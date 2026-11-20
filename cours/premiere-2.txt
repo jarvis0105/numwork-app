@@ -1,0 +1,33 @@
+@@ Géométrie repérée (1re)
+= Vecteur normal
+* Définition : un vecteur n non nul est normal à une droite d s'il est orthogonal à un vecteur directeur de d.
+! Une droite de vecteur normal n(a ; b) a une équation ax + by + c = 0.
+Ex : droite passant par A(1 ; 2) de vecteur normal n(3 ; -1) : 3x - y + c = 0, et A donne c = -1.
+= Équation d'un cercle
+Un point M(x ; y) est sur le cercle de centre Ω et de rayon r si ΩM = r, donc ΩM² = r².
+! (x - xΩ)² + (y - yΩ)² = r²
+Ex : x² - 4x + y² + 2y = 4 s'écrit (x - 2)² + (y + 1)² = 9 : centre (2 ; -1), rayon 3.
+= Reconnaître un cercle
+On complète les carrés : x² - 4x = (x - 2)² - 4. Si le membre de droite est positif, c'est un cercle.
+= Projeté orthogonal
+Le projeté H de M sur d est le point de d le plus proche de M. La distance de M à d est MH.
+@@ Algorithmes de 1re
+= Pourquoi des algorithmes ?
+Beaucoup de questions de suites ou de fonctions se résolvent avec une boucle Python : calculer un terme, trouver un seuil, approcher une solution.
+= Calculer un terme
+On part de u(0) et on applique la relation n fois dans une boucle for.
+= Recherche de seuil
+On cherche le premier n tel que u(n) dépasse une valeur. On utilise une boucle while : tant que la condition n'est pas atteinte, on avance d'un rang.
+! La boucle while s'arrête dès que sa condition devient fausse.
+Exemple :
+n, u = 0, 100
+while u <= 500:
+    u = 1.2*u
+    n += 1
+= Recherche de seuil avec un tableur
+- Colonne A : rangs 0, 1, 2, 3...
+- Colonne B : terme initial en première ligne.
+- Ligne suivante : formule de récurrence (ex. =B2*1,2), puis recopier vers le bas.
+- Repérer le premier terme qui vérifie le seuil ; lire son rang dans la colonne A.
+= Dichotomie (idée)
+Pour résoudre f(x) = 0 sur [a ; b], on coupe l'intervalle en deux et on garde la moitié où f change de signe. On recommence jusqu'à la précision voulue.

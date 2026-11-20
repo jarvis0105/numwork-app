@@ -1,0 +1,251 @@
+# Mathématiques
+## Seconde
+### Ensembles de nombres
+En bref : on range les nombres en familles, des entiers jusqu'aux réels.
+
+= Les ensembles
+- N : entiers naturels 0, 1, 2, ...
+- Z : entiers relatifs ..., -2, -1, 0, 1, ...
+- D : décimaux a/10^n (a dans Z), ex : 0,75
+- Q : rationnels p/q (q ≠ 0), ex : 1/3
+- R : réels, ex : √2, π (irrationnels)
+! N ⊂ Z ⊂ D ⊂ Q ⊂ R
+En clair : chaque famille est rangée dans la suivante, comme des poupées russes. Un entier est aussi un décimal, un décimal est aussi un réel...
+= Exemples à connaître
+- 1/3 n'est pas décimal (division infinie).
+- √2 n'est pas rationnel (preuve par l'absurde avec la parité).
+= Intervalles
+- [a ; b] : a ≤ x ≤ b (crochets fermés)
+- ]a ; b[ : a < x < b (ouverts)
+- [a ; +∞[ : x ≥ a. L'infini est toujours ouvert.
+= Valeur absolue
+|x| = x si x ≥ 0, |x| = -x si x < 0.
+|x - a| = distance entre x et a.
+! |x - a| ≤ r  <=>  x dans [a - r ; a + r]
+En clair : |x - a| est la distance entre x et a. « Distance ≤ r » veut dire : x est à moins de r de a, de chaque côté.
+### Calcul littéral
+En bref : les règles pour développer, factoriser et simplifier sans erreur.
+
+= Puissances (a, b ≠ 0)
+- a^n × a^m = a^(n+m)
+- a^n / a^m = a^(n-m)
+- (a^n)^m = a^(nm)
+- (ab)^n = a^n b^n
+- a^0 = 1 ; a^(-n) = 1/a^n
+= Racines carrées (a, b ≥ 0)
+- √(ab) = √a × √b
+- √(a/b) = √a / √b (b > 0)
+! √(a + b) ≠ √a + √b
+En clair : la racine ne se « coupe » pas sur une somme. Ex : √(9 + 16) = √25 = 5, mais √9 + √16 = 3 + 4 = 7.
+- √(x²) = |x|
+- Supprimer une racine au dénominateur : 1/√2 = √2/2
+= Identités remarquables
+! (a + b)² = a² + 2ab + b²
+! (a - b)² = a² - 2ab + b²
+! (a + b)(a - b) = a² - b²
+En clair : on les utilise dans les deux sens. De gauche à droite on développe, de droite à gauche on factorise.
+= Factoriser
+1) Chercher un facteur commun : 3x² + 6x = 3x(x + 2)
+2) Reconnaître une identité : x² - 9 = (x - 3)(x + 3)
+3) Facteur commun caché : (x+1)(2x-3) - (x+1)² = (x+1)[(2x-3) - (x+1)] = (x+1)(x-4)
+= Fractions
+a/b + c/d = (ad + bc)/(bd)
+(a/b) / (c/d) = (a/b) × (d/c)
+### Équations, inéquations
+En bref : trouver les valeurs de x qui marchent, et ne pas oublier d'inverser le sens quand on multiplie par un négatif.
+
+= 1er degré
+ax + b = 0 (a ≠ 0)  <=>  x = -b/a
+= Produit nul
+! A × B = 0  <=>  A = 0 ou B = 0
+En clair : un produit ne peut valoir 0 que si l'un des morceaux vaut 0. Ex : (x - 2)(x + 5) = 0 donne x = 2 ou x = -5.
+Ex : (2x - 1)(x + 3) = 0 : x = 1/2 ou x = -3
+= Quotient nul
+A/B = 0  <=>  A = 0 et B ≠ 0 (valeur interdite !)
+= Inéquations
+! Multiplier ou diviser par un négatif change le sens de l'inégalité.
+En clair : -2x < 6 devient x > -3 (on divise par -2, donc < se retourne en >).
+Ex : -2x > 6 <=> x < -3
+= Tableau de signes
+1) Mettre sous forme A × B ≥ 0 (ou A/B), avec 0 à droite.
+2) Signe de ax + b : signe de -a avant la racine -b/a, signe de a après.
+3) Règle des signes ligne par ligne.
+4) Double barre sous les valeurs interdites.
+= Équation x² = a
+- a > 0 : x = √a ou x = -√a
+- a = 0 : x = 0
+- a < 0 : aucune solution
+= Exemple corrigé
+Résoudre (x - 2)(3 - x) ≥ 0.
+1) Racines : x = 2 et x = 3.
+2) x - 2 : négatif avant 2, positif après.
+   3 - x : positif avant 3, négatif après.
+3) Produit ≥ 0 entre les racines.
+! Solution : [2 ; 3]
+### Fonctions : généralités
+En bref : une fonction transforme un nombre x en un nombre f(x) ; on lit images, antécédents et variations.
+
+= Vocabulaire
+- f : x ↦ f(x). x dans Df (ensemble de définition).
+- f(a) = b : b est l'image de a, a est un antécédent de b.
+- Une image est unique, un antécédent peut ne pas exister ou être multiple.
+- Courbe Cf : points (x ; f(x)).
+= Résoudre graphiquement
+- f(x) = k : abscisses des points de Cf d'ordonnée k.
+- f(x) > g(x) : x où Cf est au-dessus de Cg.
+= Variations
+En clair : croissante, la courbe monte quand on va vers la droite ; décroissante, elle descend.
+- f croissante sur I : a < b => f(a) ≤ f(b) (ordre conservé).
+- f décroissante : a < b => f(a) ≥ f(b) (ordre inversé).
+- Maximum M en a : f(x) ≤ f(a) = M pour tout x de I.
+= Parité
+- Paire : f(-x) = f(x), courbe symétrique par rapport à l'axe (Oy). Ex : x²
+- Impaire : f(-x) = -f(x), symétrique par rapport à O. Ex : x³, 1/x
+! Df doit être symétrique par rapport à 0.
+### Fonctions de référence
+En bref : les courbes à connaître par cœur : affine, carré, inverse, racine, cube.
+
+= Affine f(x) = mx + p
+- m : coefficient directeur, p : ordonnée à l'origine.
+- m = (f(b) - f(a))/(b - a)
+- m > 0 croissante, m < 0 décroissante.
+- Signe : s'annule en x = -p/m.
+= Carré x²
+Décroissante sur ]-∞ ; 0], croissante sur [0 ; +∞[. Paire. Parabole de sommet O.
+= Inverse 1/x
+Définie sur R*. Décroissante sur ]-∞ ; 0[ et sur ]0 ; +∞[ (pas sur R* entier !). Impaire. Hyperbole.
+= Racine carrée √x
+Définie et croissante sur [0 ; +∞[.
+= Cube x³
+Croissante sur R, impaire.
+= Comparaisons utiles
+! Sur [0 ; 1] : x³ ≤ x² ≤ x ≤ √x
+! Sur [1 ; +∞[ : √x ≤ x ≤ x² ≤ x³
+En clair : entre 0 et 1, élever au carré fait rapetisser (0,5² = 0,25). Après 1, ça fait grandir (2² = 4).
+### Vecteurs
+En bref : un vecteur, c'est un déplacement ; on les additionne avec Chasles.
+
+= Définition
+Le vecteur AB est défini par une direction, un sens et une norme (longueur AB).
+- AB = DC (vecteurs) <=> ABCD parallélogramme.
+- Milieu I de [AB] : AI = IB.
+= Relation de Chasles
+! AB + BC = AC
+En clair : aller de A à B puis de B à C, c'est comme aller directement de A à C.
+- AB + BA = 0 ; -AB = BA
+= Coordonnées
+- AB(xB - xA ; yB - yA)
+- ||u|| = √(x² + y²)
+- ku(kx ; ky), u + v(x + x' ; y + y')
+= Colinéarité
+u et v colinéaires <=> il existe k avec v = ku.
+! det(u, v) = xy' - x'y = 0 <=> u, v colinéaires
+En clair : colinéaires = même direction (parallèles). On vérifie avec un seul calcul : xy' - x'y.
+- (AB) // (CD) <=> AB et CD colinéaires
+- A, B, C alignés <=> AB et AC colinéaires
+### Géométrie repérée
+En bref : tout calculer avec les coordonnées : milieu, distance, équation de droite.
+
+= Repère orthonormé
+- Milieu : ((xA + xB)/2 ; (yA + yB)/2)
+- AB = √((xB - xA)² + (yB - yA)²)
+= Équations de droites
+- Cartésienne : ax + by + c = 0, vecteur directeur u(-b ; a).
+- Réduite : y = mx + p (droite non verticale), ou x = k (verticale).
+- m = (yB - yA)/(xB - xA)
+! Deux droites y = mx + p et y = m'x + p' sont parallèles <=> m = m'.
+En clair : m est la pente. Même pente = droites parallèles.
+= Systèmes 2×2
+Résoudre par substitution ou combinaison.
+- det ≠ 0 : solution unique (droites sécantes).
+- det = 0 : aucune ou infinité de solutions.
+Calculateur : {{sys2}}.
+### Statistiques
+En bref : résumer une série de valeurs : moyenne, médiane, quartiles, écart-type.
+
+= Moyenne
+x̄ = (n1 x1 + ... + np xp)/N
+Linéarité : si y = ax + b alors ȳ = a x̄ + b.
+= Médiane, quartiles
+- Ranger les valeurs dans l'ordre croissant.
+- Médiane Me : partage en deux moitiés (N impair : valeur du milieu ; N pair : moyenne des deux du milieu).
+- Q1 : plus petite valeur telle qu'au moins 25 % des valeurs soient ≤ Q1. Q3 : idem 75 %.
+- Écart interquartile Q3 - Q1.
+= Écart-type
+V = moyenne des carrés des écarts = (Σ ni (xi - x̄)²)/N
+σ = √V. Mesure la dispersion autour de x̄.
+! La médiane est peu sensible aux valeurs extrêmes, la moyenne l'est beaucoup.
+En clair : une seule note très haute fait monter la moyenne, mais presque pas la médiane.
+### Probabilités
+En bref : mesurer les chances qu'un événement arrive, entre 0 et 1.
+
+= Vocabulaire
+- Univers Ω : ensemble des issues.
+- Événement : partie de Ω. Contraire : Ā.
+- A ∩ B : A et B. A ∪ B : A ou B.
+= Règles
+- 0 ≤ P(A) ≤ 1, P(Ω) = 1
+- P(Ā) = 1 - P(A)
+! P(A ∪ B) = P(A) + P(B) - P(A ∩ B)
+En clair : on enlève P(A ∩ B) parce que les issues communes à A et B sont comptées deux fois.
+- Incompatibles (A ∩ B vide) : P(A ∪ B) = P(A) + P(B)
+= Équiprobabilité
+P(A) = (nb d'issues favorables)/(nb d'issues)
+= Fluctuation
+Plus l'échantillon est grand, plus la fréquence observée est proche de la probabilité (loi des grands nombres).
+### Pourcentages et évolutions
+En bref : une hausse de t % revient à multiplier par 1 + t/100.
+
+= Proportion
+p = (effectif de la partie)/(effectif total)
+Prendre t % de A : A × t/100
+= Évolutions
+! Coefficient multiplicateur CM = 1 + t/100
+En clair : +20 % revient à multiplier par 1,2 ; -20 % revient à multiplier par 0,8.
+- Hausse 20 % : × 1,2 ; baisse 20 % : × 0,8
+- Taux : t = (VA - VD)/VD
+- Évolutions successives : on multiplie les CM.
+Ex : +10 % puis -10 % : 1,1 × 0,9 = 0,99, soit -1 %.
+- Évolution réciproque : CM' = 1/CM.
+Calculateur : {{evol}}.
+= Exemple corrigé
+Un jean à 80 € est soldé à -30 %, puis -10 % en caisse.
+CM total = 0,7 × 0,9 = 0,63.
+Prix final = 80 × 0,63 = 50,40 €.
+! Baisse totale : 37 %, pas 40 %.
+En clair : deux pourcentages ne s'additionnent pas ; on multiplie les coefficients (0,9 × 0,7 = 0,63).
+### Arithmétique (2nde)
+En bref : multiples, diviseurs et nombres premiers.
+
+= Multiples et diviseurs
+a est un multiple de b (b diviseur de a) s'il existe k entier avec a = kb.
+- Pair : 2k ; impair : 2k + 1.
+- La somme de deux multiples de a est un multiple de a.
+= Nombres premiers
+Exactement deux diviseurs : 1 et lui-même. 2, 3, 5, 7, 11, 13, 17, 19, 23, 29...
+! 1 n'est pas premier.
+En clair : un nombre premier a exactement deux diviseurs, 1 et lui-même. 1 n'en a qu'un.
+- Tout entier ≥ 2 se décompose en produit de facteurs premiers (unique).
+- Tester les diviseurs premiers jusqu'à √n.
+= Fractions irréductibles
+Diviser numérateur et dénominateur par leur PGCD.
+Calculateur : {{pgcd}}.
+### Algorithmique (Python)
+En bref : les bases de Python pour les exercices du bac : if, for, while, fonctions.
+
+= Bases
+- Affectation : x = 3
+- Condition : if x > 0: ... elif ...: ... else: ...
+- Boucle bornée : for i in range(n): (i de 0 à n-1)
+- Boucle non bornée : while condition:
+- Fonction : def f(x): return 2*x + 1
+= Exemple : seuil
+def seuil():
+  n, u = 0, 100
+  while u > 1:
+    u = u * 0.9
+    n = n + 1
+  return n
+! Indentation obligatoire (4 espaces).
+En clair : en Python, les lignes décalées appartiennent au if, au for ou au while juste au-dessus.
+

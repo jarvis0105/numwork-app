@@ -1,0 +1,348 @@
+# Mathématiques
+## Terminale spé
+### Raisonnement par récurrence
+En bref : prouver une propriété pour tous les n, comme une file de dominos qui tombent.
+
+= Principe
+Pour montrer P(n) pour tout n ≥ n0 :
+1) Initialisation : P(n0) est vraie.
+2) Hérédité : on suppose P(n) vraie pour un n ≥ n0 fixé, et on montre P(n+1).
+3) Conclusion : P(n) vraie pour tout n ≥ n0.
+! Rédiger l'hypothèse de récurrence clairement.
+= Exemples classiques
+- 1 + 2 + ... + n = n(n+1)/2
+- Inégalité de Bernoulli : (1 + a)^n ≥ 1 + na (a > 0)
+- Encadrement 0 ≤ u(n) ≤ 3 avec u(n+1) = f(u(n)), f croissante : appliquer f aux inégalités.
+= Piège
+L'hérédité seule ne suffit pas : sans initialisation, rien n'est prouvé.
+= Exemple corrigé
+Montrer : pour tout n ≥ 0, 2^n ≥ n + 1.
+Initialisation : 2^0 = 1 ≥ 1. Vrai.
+Hérédité : on suppose 2^n ≥ n + 1.
+Alors 2^(n+1) = 2 × 2^n ≥ 2(n + 1) = 2n + 2 ≥ n + 2.
+Conclusion : vrai pour tout n ≥ 0.
+### Limites de suites
+En bref : vers quoi tendent les termes quand n devient très grand.
+
+= Définitions
+- u(n) → l : tout intervalle ouvert contenant l contient tous les u(n) à partir d'un rang.
+- u(n) → +∞ : tout intervalle ]A ; +∞[ contient tous les u(n) à partir d'un rang.
+= Limites de référence
+- 1/n, 1/n², 1/√n → 0
+- n, n², √n → +∞
+! q^n → 0 si -1 < q < 1 ; q^n → +∞ si q > 1 ; pas de limite si q ≤ -1
+= Opérations : formes indéterminées
+! ∞ - ∞ ; 0 × ∞ ; ∞/∞ ; 0/0
+Lever : factoriser par le terme dominant, ou quantité conjuguée (√).
+= Théorèmes de comparaison
+- u(n) ≤ v(n) et u(n) → +∞ => v(n) → +∞
+- v(n) ≤ u(n) et u(n) → -∞ => v(n) → -∞
+! Gendarmes : v(n) ≤ u(n) ≤ w(n), v et w → l => u(n) → l
+= Convergence monotone
+! Croissante et majorée => convergente. Décroissante et minorée => convergente.
+Croissante non majorée => tend vers +∞.
+= Point fixe
+Si u(n+1) = f(u(n)), u converge vers l et f continue, alors l = f(l).
+= Exemple corrigé
+lim u(n) avec u(n) = (2n² + 1)/(n² + 3n).
+On factorise par n² : (2 + 1/n²)/(1 + 3/n).
+1/n² → 0 et 3/n → 0, donc u(n) → 2/1 = 2.
+### Limites de fonctions
+En bref : le comportement de f aux bornes, et les asymptotes.
+
+= Asymptotes
+- lim (x→±∞) f(x) = l : asymptote horizontale y = l.
+- lim (x→a) f(x) = ±∞ : asymptote verticale x = a.
+= Références
+- 1/x → 0 en ±∞ ; 1/x → +∞ en 0+, -∞ en 0-
+- e^x → +∞ en +∞, → 0 en -∞
+- ln x → +∞ en +∞, → -∞ en 0+
+= Croissances comparées
+! lim (x→+∞) e^x/x^n = +∞
+! lim (x→-∞) x^n e^x = 0
+! lim (x→+∞) ln(x)/x = 0 ; lim (x→0+) x ln(x) = 0
+L'exponentielle l'emporte sur la puissance, la puissance sur le logarithme.
+= Polynômes et fractions en ±∞
+Limite du terme de plus haut degré (ou quotient des termes dominants).
+= Composition
+Si u → b et f → c en b, alors f(u(x)) → c.
+= Nombre dérivé limite
+lim (x→0) (e^x - 1)/x = 1 ; lim (x→0) ln(1+x)/x = 1 ; lim (x→0) sin(x)/x = 1
+### Continuité, TVI
+En bref : une courbe tracée sans lever le crayon passe par toutes les valeurs intermédiaires.
+
+= Continuité
+f continue en a : lim (x→a) f(x) = f(a). Dérivable => continue (réciproque fausse : |x| en 0).
+Fonctions usuelles continues sur leur ensemble de définition.
+= Théorème des valeurs intermédiaires
+f continue sur [a ; b], k entre f(a) et f(b) : f(x) = k a au moins une solution dans [a ; b].
+! Corollaire (bijection) : f continue ET strictement monotone sur [a ; b] => solution unique.
+= Rédaction type
+f est continue et strictement croissante sur [a ; b], f(a) < 0 < f(b), donc d'après le corollaire du TVI, f(x) = 0 admet une unique solution α dans [a ; b].
+= Encadrement
+Balayage ou dichotomie (calculatrice / Python) pour encadrer α à 10^-2.
+def dicho(f, a, b, e):
+    while b - a > e:
+        m = (a + b)/2
+        if f(a)*f(m) <= 0: b = m
+        else: a = m
+    return a, b
+### Dérivation, convexité
+En bref : dériver une fonction « dans » une autre, comme e^(2x). Puis voir si la courbe a la forme d'un creux (convexe) ou d'une bosse (concave).
+
+= Composée
+! (f(u))' = u' × f'(u)
+- (u^n)' = n u' u^(n-1)
+- (√u)' = u'/(2√u)
+- (e^u)' = u' e^u
+- (ln u)' = u'/u
+= Dérivée seconde
+f'' = (f')'.
+= Convexité
+- Convexe : courbe au-dessus de ses tangentes, f' croissante, f'' ≥ 0.
+- Concave : courbe en dessous, f' décroissante, f'' ≤ 0.
+! Point d'inflexion : f'' s'annule en changeant de signe (la courbe traverse sa tangente).
+= Inégalités de convexité
+- e^x ≥ x + 1 (e convexe)
+- ln x ≤ x - 1 (ln concave)
+### Logarithme népérien
+En bref : ln fait l'inverse de exp : ln(e^x) = x. On s'en sert pour faire « descendre » un exposant, par exemple pour trouver n dans 1,03^n > 2.
+
+= Définition
+ln est la réciproque de exp : pour x > 0, y = ln x <=> e^y = x.
+- ln 1 = 0, ln e = 1
+- e^(ln x) = x (x > 0) ; ln(e^x) = x
+= Propriétés (a, b > 0)
+! ln(ab) = ln a + ln b
+- ln(a/b) = ln a - ln b ; ln(1/a) = -ln a
+- ln(a^n) = n ln a ; ln √a = (ln a)/2
+= Équations, inéquations
+! Préciser d'abord le domaine (argument > 0) !
+ln a = ln b <=> a = b ; ln a < ln b <=> a < b
+e^x = k (k > 0) <=> x = ln k
+= Étude
+(ln x)' = 1/x : croissante sur ]0 ; +∞[, concave.
+Signe : ln x < 0 sur ]0 ; 1[, > 0 sur ]1 ; +∞[.
+= Applications
+Seuil : q^n < 0,01 <=> n ln q < ln 0,01 <=> n > ln 0,01/ln q (si 0 < q < 1, ln q < 0 : le sens change).
+Logarithme décimal : log x = ln x/ln 10.
+= Exemple corrigé
+Résoudre ln(2x - 1) ≤ 0.
+Domaine : 2x - 1 > 0, donc x > 1/2.
+ln(2x - 1) ≤ ln 1 <=> 2x - 1 ≤ 1 <=> x ≤ 1.
+! Solution : ]1/2 ; 1]
+### Fonctions trigonométriques
+En bref : étudier cos et sin comme des fonctions : dérivées, périodicité.
+
+= Dérivées
+! cos' = -sin ; sin' = cos
+(cos(ax + b))' = -a sin(ax + b) ; (sin(ax + b))' = a cos(ax + b)
+= Propriétés
+- 2π-périodiques : cos(x + 2π) = cos x
+- cos paire, sin impaire : étude sur [0 ; π] puis symétries.
+- -1 ≤ cos x, sin x ≤ 1
+= Limite
+lim (x→0) sin(x)/x = 1
+= Variations sur [0 ; π]
+cos décroît de 1 à -1. sin croît de 0 à 1 sur [0 ; π/2] puis décroît vers 0.
+### Primitives
+En bref : une primitive, c'est faire la dérivée à l'envers : on cherche F telle que F' = f.
+
+= Définition
+F primitive de f sur I : F' = f. Deux primitives diffèrent d'une constante.
+= Primitives usuelles
+- a → ax
+- x^n → x^(n+1)/(n+1) (n ≠ -1)
+- 1/x → ln x (x > 0)
+- 1/x² → -1/x
+- 1/√x → 2√x
+- e^x → e^x ; e^(ax+b) → e^(ax+b)/a
+- cos x → sin x ; sin x → -cos x
+= Formes composées
+- u' u^n → u^(n+1)/(n+1)
+- u'/u → ln|u| (ln u si u > 0)
+- u' e^u → e^u
+- u'/√u → 2√u
+- u'/u² → -1/u
+### Équations différentielles
+En bref : trouver une fonction à partir d'une relation entre elle et sa dérivée.
+
+= y' = ay
+! Solutions : y(x) = C e^(ax), C réel
+= y' = ay + b (a ≠ 0)
+! y(x) = C e^(ax) - b/a
+Solution constante (équilibre) : y = -b/a.
+= y' = ay + f(x)
+Solutions = solution particulière + C e^(ax).
+Méthode : chercher une solution particulière de la forme suggérée (polynôme...), puis ajouter C e^(ax).
+= Condition initiale
+y(x0) = y0 fixe C : solution unique.
+= Exemples
+- Refroidissement : T' = -k(T - Ta)
+- Croissance de population : P' = kP
+### Intégration
+En bref : calculer une aire sous une courbe avec une primitive.
+
+= Définition
+f continue, positive sur [a ; b] : ∫ de a à b f(x) dx = aire sous la courbe (en unités d'aire).
+! ∫ de a à b f(x) dx = F(b) - F(a) (F primitive de f)
+= Propriétés
+- Linéarité : ∫(f + g) = ∫f + ∫g ; ∫kf = k∫f
+- Chasles : ∫ de a à b + ∫ de b à c = ∫ de a à c
+- Positivité : f ≥ 0 sur [a ; b] (a ≤ b) => ∫ f ≥ 0
+- Croissance : f ≤ g => ∫f ≤ ∫g
+= Aire entre deux courbes
+f ≥ g sur [a ; b] : aire = ∫ de a à b (f - g)
+= Valeur moyenne
+! m = 1/(b - a) × ∫ de a à b f(x) dx
+= Intégration par parties
+! ∫ uv' = [uv] - ∫ u'v
+Ex : ∫ de 0 à 1 x e^x dx : u = x, v' = e^x => [x e^x] - ∫ e^x = e - (e - 1) = 1
+= Fonction intégrale
+F(x) = ∫ de a à x f(t) dt est la primitive de f qui s'annule en a.
+= Suites d'intégrales
+I(n) = ∫ ... : étudier le signe de I(n+1) - I(n), encadrer pour la limite.
+= Exemple corrigé
+Aire sous f(x) = x² entre 0 et 3 :
+F(x) = x³/3 est une primitive.
+∫ de 0 à 3 x² dx = 27/3 - 0 = 9 unités d'aire.
+Valeur moyenne sur [0 ; 3] : 9/3 = 3.
+### Dénombrement
+En bref : compter le nombre de possibilités sans les écrire toutes.
+
+= Principes
+- Produit cartésien : |E × F| = |E| × |F|
+- Nombre de k-uplets (avec répétition) de E à n éléments : n^k
+- Parties d'un ensemble à n éléments : 2^n
+= Arrangements et permutations
+- k-uplets d'éléments distincts : n!/(n - k)! = n(n-1)...(n-k+1)
+! Permutations de n éléments : n!
+= Combinaisons
+! C(n, k) = n!/(k!(n - k)!)  (« k parmi n »)
+Nombre de parties à k éléments (ordre sans importance).
+- C(n, 0) = C(n, n) = 1 ; C(n, 1) = n
+- C(n, k) = C(n, n - k)
+- Pascal : C(n, k) + C(n, k+1) = C(n+1, k+1)
+- Σ C(n, k) = 2^n
+= Choisir la formule
+Ordre important ? Oui : arrangements. Non : combinaisons. Répétitions ? Oui : n^k.
+### Géométrie dans l'espace
+En bref : droites et plans en 3D avec des coordonnées.
+
+= Vecteurs
+- u, v, w coplanaires <=> l'un est combinaison linéaire des autres.
+- Base : 3 vecteurs non coplanaires. Repère (O ; i, j, k).
+= Droites
+Représentation paramétrique, A(xA ; yA ; zA), u(a ; b ; c) :
+! x = xA + ta ; y = yA + tb ; z = zA + tc (t réel)
+= Plans
+Plan (A ; u, v) : M dans P <=> AM = su + tv.
+! Plan de vecteur normal n(a ; b ; c) : ax + by + cz + d = 0
+= Produit scalaire (espace)
+u·v = xx' + yy' + zz' ; ||u|| = √(x² + y² + z²)
+= Orthogonalité
+- d orthogonale à P <=> vecteur directeur de d colinéaire à n.
+- d orthogonale à deux droites sécantes de P => d orthogonale à P.
+- n normal à P <=> n orthogonal à deux vecteurs non colinéaires de P.
+= Positions relatives
+- Droite et plan : u·n = 0 => parallèles (ou incluse) ; sinon sécants (résoudre en remplaçant x, y, z par la paramétrique).
+- Deux plans : normales colinéaires => parallèles ; sinon sécants selon une droite.
+- Deux droites : coplanaires (parallèles ou sécantes) ou non coplanaires.
+= Distance et projeté
+Projeté orthogonal H de A sur P : H = intersection de P avec la droite passant par A dirigée par n.
+Distance de A à P = AH = |axA + byA + czA + d|/√(a² + b² + c²).
+Calculateur : {{vect}}.
+### Loi binomiale
+En bref : compter les succès quand on répète la même expérience plusieurs fois.
+
+= Épreuve de Bernoulli
+2 issues : succès (proba p), échec (1 - p).
+= Schéma de Bernoulli
+n épreuves identiques et indépendantes. X = nombre de succès.
+! X ~ B(n ; p) : P(X = k) = C(n, k) p^k (1 - p)^(n-k)
+= Indicateurs
+! E(X) = np ; V(X) = np(1 - p) ; σ = √(np(1 - p))
+= Calculatrice
+P(X ≤ k) : fonction de répartition. P(X ≥ k) = 1 - P(X ≤ k - 1).
+= Rédaction
+« On répète n fois, de manière indépendante, une épreuve à deux issues dont le succès a pour probabilité p. X compte les succès, donc X suit B(n ; p). »
+= Seuil
+Plus petit n tel que P(X ≥ 1) ≥ 0,99 : 1 - (1 - p)^n ≥ 0,99 puis ln.
+Calculateur : {{binom}}.
+= Exemple corrigé
+QCM de 10 questions, 4 choix, on répond au hasard. X = nombre de bonnes réponses.
+X ~ B(10 ; 0,25).
+P(X = 3) = C(10,3) × 0,25³ × 0,75^7 ≈ 0,250.
+P(X ≥ 1) = 1 - 0,75^10 ≈ 0,944.
+E(X) = 10 × 0,25 = 2,5 bonnes réponses en moyenne.
+### Sommes de variables aléatoires
+En bref : plus on répète une expérience, plus la moyenne obtenue se rapproche de la moyenne théorique (l'espérance).
+
+= Linéarité
+! E(X + Y) = E(X) + E(Y) ; E(aX) = aE(X)
+= Variance
+X, Y indépendantes : V(X + Y) = V(X) + V(Y) ; V(aX) = a²V(X)
+= Échantillon
+X1, ..., Xn indépendantes de même loi (E = μ, V = σ²).
+- S = X1 + ... + Xn : E(S) = nμ, V(S) = nσ²
+- Moyenne M = S/n : E(M) = μ, V(M) = σ²/n
+= Inégalité de Bienaymé-Tchebychev
+! P(|X - E(X)| ≥ δ) ≤ V(X)/δ²
+= Concentration
+P(|M - μ| ≥ δ) ≤ σ²/(nδ²)
+= Loi faible des grands nombres
+Pour tout δ > 0 : lim P(|M - μ| ≥ δ) = 0 quand n → +∞.
+### Méthodologie bac
+En bref : les pièges classiques et les bons réflexes le jour J.
+
+= Pièges fréquents
+- Oublier le domaine de ln (argument > 0).
+- Diviser par ln q < 0 sans changer le sens.
+- Confondre P_A(B) et P(A inter B).
+- Dire « croissante donc converge » sans majorant.
+- Oublier « continue » dans le corollaire du TVI.
+= Réflexes
+- Limite indéterminée : factoriser par le terme dominant.
+- Signe d'une dérivée : factoriser, e^x > 0 toujours.
+- Suite définie par u(n+1) = f(u(n)) : récurrence pour encadrer, puis convergence monotone, puis point fixe.
+- Espace : toujours vérifier que le point trouvé est bien sur les deux objets.
+= Python au bac
+Compléter un algorithme : seuil (while), somme (for), simulation (random), liste des termes.
+
+## Calculateurs
+### Algèbre
+#### !trinome Second degré ax²+bx+c
+#### !suite_auto Suite : je trouve le type
+#### !suite Suite avancée (avec n)
+#### !equa Équation pas à pas
+#### !dev Développer, réduire
+#### !sys2 Système 2×2
+### Analyse
+#### !etude Étude de fonction
+#### !deriv Dérivée pas à pas
+#### !tangente Tangente en un point
+#### !relative Position de deux courbes
+#### !trigo1 Trigonométrie
+### Géométrie
+#### !scal Produit scalaire
+#### !droite_cart Droite ax + by + c = 0
+#### !droite Droite par 2 points
+#### !cercle Équation de cercle
+#### !alkashi Al-Kashi
+#### !pythag Pythagore
+#### !vect Vecteurs de l'espace
+### Probabilités et stats
+#### !probacond Arbre de probabilités
+#### !va Variable aléatoire
+#### !binom Loi binomiale
+#### !stats Moyenne, médiane, quartiles
+### Python
+#### !liste Python : listes
+#### !algo_suite Seuil : Python et tableur
+#### !python_for Python : suite avec for
+### Automatismes
+#### !regle3 Proportionnalité
+#### !pourc Pourcentages simples
+#### !frac Fractions exactes
+#### !evol Pourcentages, évolutions
+#### !pgcd PGCD, PPCM, Bézout

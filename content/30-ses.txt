@@ -1,0 +1,410 @@
+# Révisions
+## SES
+### Méthodes et calculs
+#### Lire et calculer des données
+En bref : les calculs qui tombent à chaque épreuve : pourcentages, taux, coefficients, indices. Il suffit de savoir diviser et multiplier.
+
+= Proportion
+Part = partie/ensemble × 100 (en %).
+= Taux de variation
+! t = (VA - VD)/VD × 100
+= Coefficient multiplicateur
+CM = VA/VD = 1 + t/100. CM > 1 hausse, CM < 1 baisse.
+Ex : multiplié par 3 = hausse de 200 %.
+= Indice
+Indice = VA/VB × 100 (base 100 l'année de référence).
+Indice 130 : +30 % depuis la base. Différence de deux indices ≠ taux, sauf si l'un vaut 100.
+= Points de pourcentage
+Taux de chômage de 8 % à 10 % : +2 points, mais +25 %.
+= Taux de variation annuel moyen
+! TVAM = (VA/VD)^(1/n) - 1
+= Moyenne, médiane, déciles
+- Médiane : 50 % gagnent moins, 50 % plus.
+- D1 : 10 % gagnent moins ; D9 : 90 % gagnent moins.
+- Rapport interdécile D9/D1 : mesure des inégalités.
+= Valeurs nominales / réelles
+Valeur réelle (en volume) = nominale corrigée de l'inflation.
+Taux réel ≈ taux nominal - taux d'inflation.
+Calculateur : {{evol}}.
+#### Méthodologie : les formules de calcul
+En bref : sept formules pour lire des chiffres en SES. Il suffit de diviser et de multiplier.
+
+= Taux de variation
+! Taux de variation = (Valeur d'arrivée - Valeur de départ) / Valeur de départ × 100
+En clair : de combien ça a augmenté (ou baissé), en %.
+Ex : de 200 à 250 : (250 - 200) / 200 × 100 = 25 %.
+= Coefficient multiplicateur
+! CM = Valeur d'arrivée / Valeur de départ
+En clair : par combien on a multiplié. CM > 1 : hausse ; CM < 1 : baisse.
+Ex : 250 / 200 = 1,25.
+= Indice
+! Indice = Valeur d'arrivée / Valeur de départ × 100
+En clair : la valeur de départ vaut 100. Indice 125 : +25 % depuis le départ.
+= Production en volume
+On enlève l'effet de la hausse des prix pour voir si on produit vraiment plus.
+! Production en volume = Production en valeur / CM des prix
+! Production en volume = Production en valeur / Indice des prix × 100
+Ex : 1 100 euros produits, prix × 1,05 : volume = 1 100 / 1,05 ≈ 1 048 euros.
+= Pouvoir d'achat
+Ce que le revenu permet vraiment d'acheter, une fois la hausse des prix enlevée.
+! Pouvoir d'achat = Revenu nominal / CM des prix
+! Pouvoir d'achat = Revenu nominal / Indice des prix × 100
+Ex : revenu 2 000 euros, indice des prix 110 : 2 000 / 110 × 100 ≈ 1 818 euros d'avant.
+Calculateurs : {{evol}} ; {{reel}}.
+#### Cours : les formules à connaître
+En bref : les égalités de la comptabilité nationale, pour l'entreprise, les ménages et le pays.
+
+= Entreprise
+! Chiffre d'affaires = Quantité vendue × Prix de vente
+! Valeur ajoutée = Chiffre d'affaires - Consommations intermédiaires
+En clair : la valeur ajoutée, c'est la richesse créée par l'entreprise elle-même (sans ce qu'elle a acheté à d'autres pour produire).
+= Salaire
+! Salaire net = Salaire brut - Cotisations sociales salariales
+! Coût pour l'employeur = Salaire net + Cotisations salariales + Cotisations patronales
+En clair : l'employeur paie plus que ce que le salarié reçoit ; la différence finance la protection sociale.
+= Ménages
+! Revenu disponible = Revenus primaires - Prélèvements obligatoires + Prestations sociales
+En clair : ce qui reste à dépenser ou à épargner, après impôts et aides.
+= PIB : trois façons de le calculer
+! PIB = Somme des valeurs ajoutées + TVA + Droits de douane
+! PIB = Revenus (salaires + profits des entreprises + impôts de l'État)
+! PIB = C + FBCF + Variation des stocks + (Exportations - Importations)
+C = consommation finale des ménages ; FBCF = investissement (Formation brute de capital fixe).
+= Équilibre ressources-emplois
+! PIB + Importations = C + FBCF + Variation des stocks + Exportations
+En clair : tout ce qui est disponible (produit ici ou importé) est utilisé (consommé, investi, stocké ou exporté).
+= Chômage et budget
+! Taux de chômage = Nombre de chômeurs / Population active × 100
+Population active = personnes en emploi + chômeurs.
+! Solde budgétaire = Recettes - Dépenses
+Si le solde est négatif, c'est un déficit.
+Calculateurs : {{pib}} ; {{salaire}} ; {{chomage}}.
+#### Coûts, recette et bénéfice
+En bref : une entreprise gagne de l'argent quand ce qu'elle vend (la recette) dépasse ce qu'elle dépense (les coûts).
+
+= Les coûts
+- Coûts fixes : payés même si on ne produit rien (loyer, machines).
+- Coûts variables : grandissent avec la quantité produite (matière, énergie).
+! Coût total C(q) = coûts fixes + coûts variables
+q = la quantité produite (le nombre d'unités).
+= Coût moyen
+! CM(q) = C(q) / q
+En clair : ce que coûte UNE unité, en moyenne.
+Ex : 20 unités coûtent 1000 euros en tout : CM = 1000/20 = 50 euros par unité.
+= Coût marginal
+! Cm(q) = C(q + 1) - C(q)
+En clair : ce que coûte UNE unité de plus.
+En maths, on le calcule avec la dérivée : Cm(q) ≈ C'(q).
+Ex : C(q) = q² + 10q + 400. C'(q) = 2q + 10, donc Cm(20) ≈ 50. Avec la différence : C(21) - C(20) = 1051 - 1000 = 51.
+= Comparer Cm et CM
+- Cm < CM : la prochaine unité coûte moins que la moyenne : le coût moyen baisse.
+- Cm > CM : la prochaine unité coûte plus : le coût moyen monte.
+! Le coût moyen est le plus bas quand Cm = CM.
+= Recette et bénéfice
+! Recette R(q) = prix × quantité
+! Bénéfice B(q) = R(q) - C(q)
+- B > 0 : on gagne de l'argent. B < 0 : on en perd.
+- Le bénéfice est le plus grand quand B'(q) = 0, c'est-à-dire quand le coût marginal égale le prix (Cm = p).
+= Seuil de rentabilité
+Marge par unité = prix de vente - coût variable d'une unité.
+! Seuil = coûts fixes / marge par unité
+Ex : coûts fixes 3000, coût d'une unité 12, prix 20. Marge = 8. Seuil = 3000/8 = 375 unités.
+Calculateurs : {{cmarg}} ; {{benef}} ; {{rentab}}.
+#### Épreuves du bac
+En bref : comment construire une EC et une dissertation qui rapportent des points.
+
+= Épreuve composée
+- EC1 : mobilisation de connaissances (définir, expliquer un mécanisme).
+- EC2 : étude d'un document (lire une donnée, comparer, montrer).
+- EC3 : raisonnement argumenté à partir d'un dossier (intro, 2-3 parties, conclusion).
+= Dissertation
+Introduction : accroche, définitions des termes, problématique, annonce du plan.
+Développement : 2 ou 3 parties, chaque paragraphe : idée (A), explication (E), illustration chiffrée (I) = AEI.
+Conclusion : bilan + ouverture.
+= Utiliser un document
+Phrase type : « Selon l'INSEE, en 2022 en France, ... ». Toujours source, date, lieu, unité.
+! Ne jamais paraphraser : utiliser les chiffres pour démontrer.
+### Première
+#### Marché concurrentiel
+En bref : le prix se fixe là où offre et demande se rencontrent.
+
+= Demande et offre
+- Demande : décroissante du prix (loi de la demande).
+- Offre : croissante du prix.
+= Équilibre
+! Prix d'équilibre : quantité offerte = quantité demandée.
+- Prix > équilibre : excédent d'offre, le prix baisse.
+- Prix < équilibre : excès de demande, pénurie, le prix monte.
+= Déplacements de courbes
+- Demande vers la droite : hausse du revenu (bien normal), mode...
+- Offre vers la droite : progrès technique, baisse des coûts.
+= Surplus
+Surplus du consommateur : prix maximal accepté - prix payé. Du producteur : prix reçu - prix minimal. Le marché concurrentiel maximise le surplus total.
+= Concurrence pure et parfaite
+Atomicité, homogénéité du produit, libre entrée, transparence de l'information, mobilité des facteurs.
+= Élasticité-prix
+e = (variation % de Q)/(variation % de P). |e| > 1 : demande élastique.
+Calculateur : {{elast}}.
+#### Défaillances de marché
+En bref : les cas où le marché seul donne un mauvais résultat.
+
+= Pouvoir de marché
+Monopole, oligopole : prix plus élevé, quantité plus faible. Politique de la concurrence (Autorité de la concurrence, Commission européenne).
+= Externalités
+Effet d'un agent sur un autre sans compensation monétaire.
+- Négative : pollution. Positive : éducation, vaccination.
+- Réponses : taxe pigouvienne, normes, marché de quotas d'émission, subventions.
+= Biens collectifs
+Non-rivaux et non-excluables (éclairage public, défense). Passager clandestin => sous-production par le marché => financement public.
+= Biens communs
+Rivaux mais non-excluables (ressources halieutiques) : risque de surexploitation (tragédie des communs).
+= Asymétrie d'information
+- Sélection adverse (marché des voitures d'occasion, Akerlof).
+- Aléa moral (comportement plus risqué une fois assuré).
+- Réponses : signal (diplôme, garantie), réglementation, franchises.
+#### Monnaie et financement
+En bref : qui crée la monnaie et comment on finance l'économie.
+
+= Fonctions de la monnaie
+Intermédiaire des échanges, unité de compte, réserve de valeur.
+= Formes
+Fiduciaire (billets, pièces), scripturale (dépôts sur comptes), électronique.
+= Création monétaire
+! « Les crédits font les dépôts » : une banque crée de la monnaie en accordant un crédit. Le remboursement la détruit.
+Limites : demande de crédit, réglementation (ratios), politique de la banque centrale.
+= Banque centrale (BCE)
+Fixe les taux directeurs, refinance les banques, objectif : inflation proche de 2 %.
+- Hausse des taux : crédit plus cher, freine l'inflation.
+- Baisse des taux : soutient l'activité.
+= Financement
+- Autofinancement (épargne propre).
+- Financement externe indirect : crédit bancaire (intermédié).
+- Direct : marchés financiers (actions = propriété, dividendes ; obligations = dette, intérêts).
+- Taux d'intérêt : prix du crédit.
+= Budget de l'État
+Solde budgétaire = recettes - dépenses. Déficit financé par l'emprunt (obligations), accroît la dette publique.
+#### Socialisation
+En bref : comment on apprend les règles de la société, de la famille au travail.
+
+= Définition
+Processus par lequel l'individu apprend et intériorise les normes et valeurs de la société.
+- Normes : règles de conduite. Valeurs : idéaux.
+= Primaire / secondaire
+- Primaire (enfance) : famille, école, pairs.
+- Secondaire (adulte) : travail, couple, associations.
+= Différenciée
+Selon le milieu social (capital culturel, Bourdieu) et le genre (jouets, attentes différentes).
+Pluralité des instances : socialisations parfois contradictoires (Lahire).
+#### Liens sociaux
+En bref : ce qui nous relie aux autres et ce qui peut fragiliser ces liens.
+
+= Groupes sociaux
+Groupe primaire (famille, amis : relations directes), secondaire (entreprise : relations plus formelles).
+= Réseaux sociaux
+Liens forts / liens faibles (Granovetter : la force des liens faibles pour trouver un emploi). Capital social.
+= Cohésion sociale
+Durkheim : solidarité mécanique (similitudes, sociétés traditionnelles) → solidarité organique (complémentarité, division du travail).
+= Fragilisation des liens
+Chômage, précarité, isolement. Désaffiliation (Castel) : perte des liens au travail et à la famille.
+#### Déviance et contrôle social
+En bref : qui fixe les règles et comment on sanctionne ceux qui les enfreignent.
+
+= Définitions
+- Déviance : transgression d'une norme.
+- Délinquance : transgression d'une norme juridique (loi).
+- Contrôle social : moyens de faire respecter les normes. Formel (police, justice) / informel (regard des autres, famille).
+= Approches
+- Becker : la déviance est le produit d'un étiquetage (« Outsiders »), carrière déviante, entrepreneurs de morale.
+- Anomie (Durkheim, Merton) : décalage entre buts valorisés et moyens disponibles.
+= Mesure de la délinquance
+Statistiques policières (faits enregistrés), enquêtes de victimation (chiffre noir).
+#### Opinion publique et vote
+En bref : comment se forme l'opinion et pourquoi les gens votent ou non.
+
+= Opinion publique
+Sondages : échantillon représentatif (quotas ou aléatoire), marge d'erreur. Critiques : Bourdieu, « l'opinion publique n'existe pas ».
+= Vote
+- Participation / abstention (« dans le jeu » ou « hors-jeu »).
+- Variables lourdes : âge, diplôme, catégorie sociale, religion.
+- Vote sur enjeux, électeur plus volatil.
+#### Assurance et protection sociale
+En bref : partager les risques pour se protéger collectivement.
+
+= Risques
+Mutualisation : chacun cotise, les sinistrés sont indemnisés.
+= Protection sociale
+- Assurance (cotisations, bismarckien) : revenus de remplacement.
+- Assistance (impôts, solidarité, beveridgien) : RSA, minimum vieillesse.
+- Protection universelle : allocations familiales, PUMa (assurance maladie pour tous).
+### Terminale
+#### Croissance économique
+En bref : d'où vient la hausse de la production et quelles sont ses limites.
+
+= Mesure
+Croissance = hausse durable du PIB réel. PIB = somme des valeurs ajoutées (+ impôts sur les produits - subventions).
+= Sources
+- Facteur travail (quantité et qualité : capital humain).
+- Facteur capital (investissement).
+! PGF (productivité globale des facteurs) : part de la croissance non expliquée par les facteurs, liée au progrès technique (« résidu » de Solow).
+= Progrès technique
+Innovations de produit, de procédé, d'organisation. Schumpeter : destruction créatrice, grappes d'innovations, l'entrepreneur innovateur.
+Croissance endogène (Romer) : le progrès technique résulte de l'investissement en recherche, éducation, infrastructures, qui créent des externalités positives.
+= Institutions
+Droits de propriété, État de droit, brevets : favorisent l'investissement et l'innovation (North).
+= Inégalités et innovation
+L'innovation peut accroître les inégalités de revenus (rente de l'innovateur, hausse de la part du 1 %).
+= Limites écologiques
+Épuisement des ressources, pollution, changement climatique.
+- Soutenabilité faible : le capital naturel est substituable par du capital technique.
+- Soutenabilité forte : capital naturel non substituable, à préserver.
+#### Commerce international
+En bref : pourquoi les pays échangent et qui y gagne.
+
+= Avantages comparatifs
+Ricardo : chaque pays se spécialise là où il a l'avantage relatif le plus grand (ou le désavantage le plus faible) : gains à l'échange pour tous.
+= Dotations factorielles (HOS)
+Un pays exporte les biens qui utilisent intensément le facteur dont il est abondamment doté.
+= Commerce entre pays similaires
+Commerce intra-branche : différenciation des produits, économies d'échelle, goût pour la variété.
+= Fragmentation de la chaîne de valeur
+Les FMN répartissent la production entre pays (coûts, accès aux marchés).
+= Effets
+Gains : prix plus bas, diversité, croissance. Mais : inégalités internes (perdants : travailleurs peu qualifiés dans les pays développés), désindustrialisation.
+= Protectionnisme
+Droits de douane, quotas, normes. Arguments : industries naissantes (List), emplois. Risques : représailles, hausse des prix.
+#### Chômage
+En bref : qui est chômeur, pourquoi, et comment le réduire.
+
+= Mesure
+- Chômeur (BIT) : sans emploi, disponible sous 15 jours, recherche active.
+- Taux de chômage = chômeurs/population active × 100.
+- Halo du chômage, sous-emploi.
+= Chômage structurel
+- Appariement : frictions, inadéquation des qualifications (offres non pourvues).
+- Asymétries d'information, salaire d'efficience (salaire supérieur à l'équilibre pour motiver).
+- Institutions : salaire minimum, protection de l'emploi (effets débattus).
+= Chômage conjoncturel
+Insuffisance de la demande globale (Keynes) : les entreprises produisent moins, donc embauchent moins.
+= Politiques
+- Soutien de la demande : relance budgétaire, baisse des taux.
+- Baisse du coût du travail (allègements de cotisations sur les bas salaires).
+- Formation, flexibilisation du marché du travail, aide à l'appariement (France Travail).
+#### Crises financières
+En bref : comment une bulle se forme, éclate et se propage.
+
+= Bulles spéculatives
+Prix d'un actif qui s'éloigne de sa valeur fondamentale. Comportements mimétiques, prophéties autoréalisatrices.
+= Exemples
+1929 (krach de Wall Street) ; 2008 (subprimes : crédits immobiliers risqués titrisés).
+= Mécanismes de propagation
+- Panique bancaire (bank run), faillites en chaîne.
+- Effets de richesse négatifs, credit crunch (rationnement du crédit).
+- Déflation : baisse des prix et de l'activité.
+= Régulation
+Ratios de solvabilité (Bâle III), supervision bancaire (BCE), prêteur en dernier ressort, séparation des activités.
+= Aléa moral
+Too big to fail : les grandes banques prennent plus de risques si elles s'attendent à être sauvées.
+#### Politique économique (zone euro)
+En bref : ce que peuvent faire la BCE et les États face aux crises.
+
+= Politique monétaire unique
+BCE : objectif stabilité des prix (inflation proche de 2 %). Taux directeurs, achats de titres (quantitative easing).
+= Politiques budgétaires nationales
+Relance (hausse des dépenses, baisse des impôts) : effet multiplicateur ; limites : dette, effet d'éviction.
+Règles du pacte de stabilité : déficit < 3 % du PIB, dette < 60 % du PIB.
+= Difficultés
+Une même politique monétaire pour des pays différents (chocs asymétriques). Pas de taux de change pour s'ajuster. Problèmes de coordination et de passager clandestin.
+#### Structure sociale
+En bref : comment la société se divise en groupes : classes, PCS.
+
+= Facteurs de structuration
+Profession, revenu, diplôme, âge, genre, lieu de résidence, origine.
+= PCS (INSEE)
+Agriculteurs, artisans/commerçants/chefs d'entreprise, cadres, professions intermédiaires, employés, ouvriers.
+= Analyses
+- Marx : classes définies par la place dans les rapports de production (bourgeoisie / prolétariat), conscience de classe (classe pour soi), lutte des classes.
+- Weber : stratification multidimensionnelle : ordre économique (classes), social (groupes de statut, prestige), politique (partis).
+= Débat
+Moyennisation (Mendras) ou persistance des classes (Chauvel) ? Individualisation, mais inégalités qui demeurent.
+#### Mobilité sociale
+En bref : change-t-on de position sociale par rapport à ses parents ?
+
+= Définitions
+- Mobilité intergénérationnelle : position du fils/fille comparée à celle des parents.
+- Intragénérationnelle : au cours de la carrière.
+- Ascendante, descendante, horizontale.
+= Tables de mobilité
+- Table de destinée : que deviennent les fils de... ? (en lignes, total 100 %)
+- Table de recrutement : d'où viennent les ... ? (en colonnes, total 100 %)
+! Lire : « En 2015, sur 100 fils de cadres, 50 sont cadres » (destinée).
+- Diagonale : immobilité (reproduction).
+= Mobilité observée / fluidité
+- Mobilité structurelle : due au changement des emplois (moins d'agriculteurs, plus de cadres).
+- Fluidité sociale : égalité des chances, mesurée par les odds ratios.
+= Facteurs
+Évolution de la structure des emplois, niveau de formation, ressources familiales (capital économique, culturel, social), configurations familiales.
+#### Travail et emploi
+En bref : comment le travail s'organise et se transforme.
+
+= Organisation du travail
+- Taylorisme : division verticale (conception/exécution) et horizontale (tâches parcellisées).
+- Post-taylorisme : polyvalence, autonomie, travail en équipe, juste-à-temps. Numérique : télétravail, surveillance accrue.
+= Mutations de l'emploi
+Salariat majoritaire, montée des emplois atypiques (CDD, intérim, temps partiel subi), plateformes (auto-entrepreneurs), polarisation des emplois.
+= Travail et intégration
+Le travail procure revenu, statut, liens sociaux. Précarité et chômage fragilisent l'intégration.
+#### Engagement politique
+En bref : pourquoi et comment les gens s'engagent.
+
+= Formes
+Vote, militantisme (partis, syndicats, associations), manifestation, pétition, boycott, consommation engagée.
+= Paradoxe de l'action collective
+Olson : pourquoi agir si l'on peut profiter des gains sans en payer le coût (passager clandestin) ? Réponses : incitations sélectives, rétributions symboliques.
+= Facteurs
+Diplôme, catégorie sociale, âge, génération, sexe.
+= Nouveaux mouvements sociaux
+Revendications qualitatives (écologie, féminisme, droits LGBT) plus que salariales.
+#### Inégalités et justice sociale
+En bref : mesurer les inégalités et juger lesquelles sont justes.
+
+= Mesures
+- Rapport interdécile D9/D1.
+- Courbe de Lorenz : plus elle est éloignée de la diagonale, plus les inégalités sont fortes.
+! Coefficient de Gini : entre 0 (égalité parfaite) et 1 (inégalité maximale).
+- Part du top 1 %.
+= Égalités
+Égalité des droits, des chances, des situations.
+= Conceptions de la justice
+- Utilitarisme : maximiser le bien-être total.
+- Libertarisme : respect des libertés, État minimal.
+- Rawls : principe de différence, les inégalités sont justes si elles profitent aux plus défavorisés.
+- Égalitarisme strict.
+= Action des pouvoirs publics
+Fiscalité (impôt progressif), protection sociale, services collectifs (école, santé), lutte contre les discriminations (quotas, discrimination positive).
+Limites : coût, efficacité, désincitations, non-recours aux droits.
+#### Environnement
+En bref : comment les pouvoirs publics agissent pour le climat.
+
+= Problème public
+Construction par les acteurs : ONG, scientifiques (GIEC), médias, partis, entreprises.
+= Coopération internationale
+Accords (COP21, Paris 2015) ; difficulté : passager clandestin, inégalités Nord-Sud.
+= Instruments
+- Réglementation (normes, interdictions).
+- Taxation (taxe carbone : le pollueur paie).
+- Marché de quotas d'émission (UE, depuis 2005).
+- Subventions à l'innovation verte.
+= Limites
+Effet rebond, acceptabilité sociale (gilets jaunes), fuite de carbone, lobbying.
+### Calculateurs
+#### !reel Volume, pouvoir d'achat
+#### !pib PIB par la demande
+#### !salaire Salaire et coût du travail
+#### !chomage Taux de chômage
+#### !cmarg Coût marginal
+#### !benef Bénéfice maximal
+#### !rentab Seuil de rentabilité
+#### !equil Équilibre de marché
+#### !interet Intérêts simples/composés
+#### !evol Taux d'évolution
+#### !elast Élasticité-prix

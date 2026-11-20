@@ -1,0 +1,260 @@
+@@ Second degré
+= Introduction
+Une fonction polynôme du second degré s'écrit f(x) = ax² + bx + c, avec a, b, c réels et a ≠ 0. Sa courbe est une parabole.
+Ex : f(x) = 2x² - 4x - 6 (a = 2, b = -4, c = -6).
+= Forme canonique
+* Définition : tout polynôme du 2nd degré peut s'écrire f(x) = a(x - α)² + β, avec α = -b/(2a) et β = f(α).
+Cette écriture montre le sommet S(α ; β) de la parabole.
+- Si a > 0, la parabole est tournée vers le haut : β est le minimum.
+- Si a < 0, elle est tournée vers le bas : β est le maximum.
+Ex : 2x² - 4x - 6 = 2(x - 1)² - 8. Sommet S(1 ; -8), minimum -8.
+= Le discriminant
+* Définition : Δ = b² - 4ac.
+Le signe de Δ indique combien de fois la parabole coupe l'axe des abscisses.
+! Δ > 0 : deux racines x1 = (-b - √Δ)/(2a) et x2 = (-b + √Δ)/(2a).
+! Δ = 0 : une racine double x0 = -b/(2a).
+! Δ < 0 : aucune racine réelle.
+Pourquoi ? On part de la forme canonique : a(x - α)² + β = 0 <=> (x - α)² = Δ/(4a²). Un carré est positif, d'où les trois cas.
+= Factorisation
+- Δ > 0 : f(x) = a(x - x1)(x - x2).
+- Δ = 0 : f(x) = a(x - x0)².
+- Δ < 0 : on ne peut pas factoriser.
+= Signe du polynôme
+! f(x) a le signe de a, sauf entre les racines où il a le signe opposé.
+Ex : f(x) = 2x² - 4x - 6 a pour racines -1 et 3. a = 2 > 0, donc f(x) < 0 sur ]-1 ; 3[ et f(x) > 0 ailleurs.
+= Résoudre une inéquation du second degré
+Pour résoudre f(x) > 0, f(x) ≤ 0, etc. :
+1) Ramener tous les termes dans un même membre.
+2) Calculer Δ et les racines, ou factoriser si c'est possible.
+3) Construire le tableau de signes.
+4) Lire les intervalles où le signe demandé est vérifié.
+Ex : x² - 5x + 6 ≤ 0. Les racines sont 2 et 3 ; le trinôme est négatif entre elles. S = [2 ; 3].
+Avec < ou >, les racines sont exclues ; avec ≤ ou ≥, elles sont incluses si elles annulent le trinôme.
+= Position relative de deux courbes
+Pour comparer les courbes de f et g sur un intervalle, on étudie le signe de f(x) - g(x).
+- Si f(x) - g(x) > 0, la courbe Cf est au-dessus de Cg.
+- Si f(x) - g(x) < 0, Cf est en dessous de Cg.
+- Si f(x) - g(x) = 0, les courbes ont la même ordonnée : ce sont les abscisses des points d'intersection.
+Ex : f(x) = x² et g(x) = 2x. f(x) - g(x) = x(x - 2). Les intersections ont pour abscisses 0 et 2 ; Cf est au-dessus hors de [0 ; 2] et en dessous sur ]0 ; 2[.
+Calculateur : {{relative}}.
+= Méthode complète
+1) Identifier a, b, c.
+2) Calculer Δ = b² - 4ac en remplaçant chaque coefficient.
+3) Calculer les racines avec x1 = (-b - √Δ)/(2a) et x2 = (-b + √Δ)/(2a), si Δ > 0.
+4) Factoriser : f(x) = a(x - x1)(x - x2).
+5) Construire le tableau de signes : signe de a à l'extérieur des racines, signe opposé entre elles.
+6) Pour une inéquation, lire les intervalles qui vérifient le signe demandé et écrire l'ensemble solution S avec les bons crochets.
+7) Vérifier une racine en la remplaçant dans f.
+= Exemple corrigé : équation, factorisation et inéquation
+Soit f(x) = x² - 5x + 6. On identifie a = 1, b = -5 et c = 6.
+Δ = b² - 4ac = (-5)² - 4×1×6 = 25 - 24 = 1.
+x1 = (-b - √Δ)/(2a) = (5 - 1)/(2×1) = 4/2 = 2.
+x2 = (-b + √Δ)/(2a) = (5 + 1)/(2×1) = 6/2 = 3.
+Donc f(x) = (x - 2)(x - 3). Comme a = 1 > 0, le signe est +, puis -, puis + en traversant les racines 2 et 3.
+Pour x² - 5x + 6 ≤ 0, on garde la zone négative et les deux racines, car l'égalité est autorisée : S = [2 ; 3].
+@@ Suites : généralités
+= Qu'est-ce qu'une suite ?
+* Définition : une suite (u(n)) associe à chaque entier naturel n un réel u(n), appelé terme de rang n.
+On peut voir une suite comme une liste infinie : u(0), u(1), u(2), ...
+= Deux façons de définir une suite
+- Formule explicite : u(n) = f(n). On calcule directement n'importe quel terme.
+  Ex : u(n) = 3n + 2, donc u(10) = 32.
+- Relation de récurrence : on donne u(0) et une règle pour passer d'un terme au suivant.
+  Ex : u(0) = 1 et u(n+1) = 2u(n) + 1. Pour avoir u(3), il faut calculer u(1) = 3, u(2) = 7, puis u(3) = 15.
+= Sens de variation
+* Définition : (u(n)) est croissante si u(n+1) ≥ u(n) pour tout n, décroissante si u(n+1) ≤ u(n).
+Trois méthodes :
+1) Étudier le signe de u(n+1) - u(n).
+2) Si tous les termes sont positifs, comparer u(n+1)/u(n) à 1.
+3) Si u(n) = f(n), étudier les variations de f sur [0 ; +∞[.
+Ex : u(n) = n² + n. u(n+1) - u(n) = 2n + 2 > 0, donc la suite est croissante.
+= Représentation graphique
+On place les points (n ; u(n)). Pour une suite récurrente u(n+1) = f(u(n)), on trace la courbe de f et la droite y = x, puis on construit les termes « en escalier ».
+= Limite et suites divergentes (premiers repères)
+Une suite converge vers L si ses termes se rapprochent de la valeur finie L lorsque n devient grand.
+Une suite diverge si elle ne possède pas de limite finie : elle peut tendre vers +∞, vers -∞, ou osciller.
+Exemples : u(n) = 1/(n+1) converge vers 0 ; u(n) = 2n diverge vers +∞ ; u(n) = (-1)^n oscille et n'a pas de limite.
+Ces premiers repères sont intuitifs ; les définitions rigoureuses et les théorèmes de limites sont approfondis en Terminale.
+Exemple de convergence amortie : u(0)=2 et u(n+1)=0,5u(n)+3. Le point fixe vaut L=3/(1-0,5)=6 ; comme |0,5|<1, u(n) tend vers 6.
+Calculateur : {{suite}}.
+@@ Suites arithmétiques
+= Définition
+* Définition : une suite est arithmétique s'il existe un réel r (la raison) tel que, pour tout n, u(n+1) = u(n) + r.
+On passe d'un terme au suivant en ajoutant toujours r.
+Ex : 5, 8, 11, 14... est arithmétique de raison 3.
+= Terme général
+! u(n) = u(0) + n × r
+! u(n) = u(p) + (n - p) × r
+Ex : u(0) = 5 et r = 3, donc u(20) = 5 + 60 = 65.
+= Comment le prouver
+Pour montrer qu'une suite est arithmétique, on calcule u(n+1) - u(n) et on montre que le résultat ne dépend pas de n.
+Ex : u(n) = 4n - 7 : u(n+1) - u(n) = 4. Arithmétique, r = 4.
+= Variations
+- r > 0 : suite croissante.
+- r < 0 : suite décroissante.
+- r = 0 : suite constante.
+Les points (n ; u(n)) sont alignés : c'est la version « suite » d'une fonction affine.
+= Somme des termes
+! 1 + 2 + ... + n = n(n + 1)/2
+Idée de Gauss : on écrit la somme à l'endroit et à l'envers, chaque paire vaut n + 1.
+! S = (nombre de termes) × (premier terme + dernier terme)/2
+Ex : 5 + 8 + ... + 35 : 11 termes, S = 11 × 40/2 = 220.
+= Détermination d'un seuil par algorithme ou tableur
+On cherche le plus petit rang n tel que u(n) ≥ M (ou u(n) > M).
+Algorithme : partir de n = 0 et u = u(0), puis répéter tant que la condition n'est pas atteinte : calculer u suivant et augmenter n de 1.
+```python
+n, u = 0, 100
+while u <= 500:
+    u = 1.2*u
+    n += 1
+print(n, u)
+```
+Tableur : saisir les rangs dans la colonne A et les termes dans la colonne B. En B2, saisir le terme initial ; en B3, saisir la formule qui calcule le terme suivant à partir de B2, puis recopier vers le bas. Le premier rang dont le terme dépasse le seuil est la réponse.
+Calculateur : {{algo_suite}}.
+= Exemple corrigé : population qui dépasse un seuil
+Une population vaut 20 000 au départ et augmente de 3 % par an. Alors u(0) = 20 000 et q = 1 + 3/100 = 1,03.
+La formule est u(n) = 20 000 × 1,03^n. Pour dépasser 30 000, on cherche le premier entier n tel que 20 000 × 1,03^n > 30 000.
+On obtient n > ln(1,5)/ln(1,03), soit n > 13,72 environ. Le premier entier convenable est donc n = 14.
+Vérification : u(13) ≈ 29 371, inférieur à 30 000, et u(14) ≈ 30 252, supérieur à 30 000.
+@@ Suites géométriques
+= Définition
+* Définition : une suite est géométrique s'il existe un réel q (la raison) tel que, pour tout n, u(n+1) = q × u(n).
+On passe d'un terme au suivant en multipliant toujours par q.
+Ex : 3, 6, 12, 24... est géométrique de raison 2.
+= Terme général
+! u(n) = u(0) × q^n
+! u(n) = u(p) × q^(n-p)
+Ex : u(0) = 100, q = 0,5 : u(4) = 100 × 0,0625 = 6,25.
+= Comment le prouver
+On montre que u(n+1)/u(n) est constant (si les termes ne sont pas nuls), ou on écrit directement u(n+1) = q u(n).
+= Lien avec les pourcentages
+Augmenter de t % chaque année revient à multiplier par q = 1 + t/100. Diminuer de t % : q = 1 - t/100.
+Ex : un capital de 1000 placé à 2 % par an vaut 1000 × 1,02^n après n années.
+= Variations (u(0) > 0)
+- q > 1 : croissante.
+- 0 < q < 1 : décroissante.
+- q = 1 : constante.
+- q < 0 : les termes changent de signe, la suite n'est pas monotone.
+= Somme des termes (q ≠ 1)
+! 1 + q + q² + ... + q^n = (1 - q^(n+1))/(1 - q)
+! S = premier terme × (1 - q^k)/(1 - q), avec k = nombre de termes
+Ex : 1 + 2 + 4 + ... + 512 (10 termes) = (1 - 2^10)/(1 - 2) = 1023.
+@@ Dérivation
+= Taux de variation
+Le taux de variation de f entre a et a + h est [f(a + h) - f(a)]/h. C'est la pente de la droite qui passe par les deux points de la courbe.
+= Nombre dérivé
+* Définition : si ce taux tend vers un nombre l quand h tend vers 0, f est dérivable en a et f'(a) = l.
+f'(a) est la pente de la tangente à la courbe au point d'abscisse a.
+! Tangente en a : y = f'(a)(x - a) + f(a)
+Ex : f(x) = x², f'(3) = 6, f(3) = 9. Tangente : y = 6(x - 3) + 9 = 6x - 9.
+= Fonction dérivée
+La fonction x ↦ f'(x) est la dérivée de f. On utilise des formules plutôt que la définition.
+- (x^n)' = n x^(n-1) ; (√x)' = 1/(2√x) ; (1/x)' = -1/x²
+- (u + v)' = u' + v' ; (ku)' = k u'
+! (uv)' = u'v + uv' ; (u/v)' = (u'v - uv')/v²
+= Dérivée et variations
+! Si f' > 0 sur un intervalle, f y est croissante. Si f' < 0, f y est décroissante.
+Un extremum local se trouve là où f' s'annule en changeant de signe.
+= Méthode d'étude
+1) Calculer f'(x).
+2) Factoriser f'(x) pour étudier son signe.
+3) Faire le tableau de signe de f' puis le tableau de variations de f.
+4) Calculer les valeurs aux extremums.
+Ex : f(x) = x³ - 3x. f'(x) = 3(x - 1)(x + 1). f croît sur ]-∞ ; -1], décroît sur [-1 ; 1], croît sur [1 ; +∞[.
+@@ Fonction exponentielle
+= Définition
+* Définition : il existe une unique fonction f dérivable sur R telle que f' = f et f(0) = 1. C'est la fonction exponentielle, notée exp ou e^x.
+e = exp(1) ≈ 2,718.
+= Propriétés algébriques
+! e^(a + b) = e^a × e^b
+- e^(-a) = 1/e^a ; e^(a - b) = e^a/e^b ; (e^a)^n = e^(na)
+L'exponentielle transforme les sommes en produits : elle se manipule comme une puissance.
+= Signe et variations
+- Pour tout x, e^x > 0.
+- (e^x)' = e^x > 0 : la fonction est strictement croissante sur R.
+! e^a = e^b <=> a = b ; e^a < e^b <=> a < b
+Ex : e^(2x) > e^3 <=> 2x > 3 <=> x > 3/2.
+= Dérivée de e^u
+! (e^u)' = u' e^u
+Ex : (e^(-3x + 1))' = -3 e^(-3x + 1).
+= Lien avec les suites
+La suite u(n) = e^(na) est géométrique de raison e^a.
+= Modélisation
+Les phénomènes qui évoluent proportionnellement à leur taille (population, radioactivité, refroidissement) suivent des modèles du type f(t) = C e^(kt).
+@@ Trigonométrie
+= Le cercle trigonométrique
+C'est le cercle de centre O et de rayon 1, parcouru dans le sens inverse des aiguilles d'une montre.
+* Définition : à chaque réel x on associe un point M du cercle. cos x est l'abscisse de M, sin x son ordonnée.
+= Le radian
+Un tour complet mesure 2π radians (360°). π rad = 180°.
+Pour convertir : angle en radians = angle en degrés × π/180.
+= Valeurs à connaître
+- cos 0 = 1, sin 0 = 0
+- cos(π/6) = √3/2, sin(π/6) = 1/2
+- cos(π/4) = sin(π/4) = √2/2
+- cos(π/3) = 1/2, sin(π/3) = √3/2
+- cos(π/2) = 0, sin(π/2) = 1
+= Propriétés
+! cos²x + sin²x = 1 (Pythagore dans le cercle)
+- -1 ≤ cos x ≤ 1 et -1 ≤ sin x ≤ 1
+- cos(x + 2π) = cos x : on retombe au même point après un tour.
+- cos(-x) = cos x ; sin(-x) = -sin x (symétrie par rapport à l'axe des abscisses).
+= Résoudre cos x = cos a
+Les solutions sont x = a + 2kπ ou x = -a + 2kπ (k entier).
+Pour sin x = sin a : x = a + 2kπ ou x = π - a + 2kπ.
+Ex : cos x = 1/2 sur [0 ; 2π] : x = π/3 ou x = 5π/3.
+@@ Produit scalaire
+= Définition
+* Définition : u·v = ||u|| × ||v|| × cos(u, v), où (u, v) est l'angle entre les deux vecteurs.
+Le produit scalaire est un nombre (pas un vecteur).
+= Interprétation
+- Il est positif si l'angle est aigu, négatif s'il est obtus.
+! u·v = 0 <=> u et v sont orthogonaux.
+= Autres formules
+- Dans un repère orthonormé : u·v = xx' + yy'.
+- Avec un projeté : AB·AC = AB × AH, où H est le projeté orthogonal de C sur (AB).
+- Avec les normes : u·v = (||u + v||² - ||u||² - ||v||²)/2.
+Ex : u(2 ; 1), v(-1 ; 2) : u·v = -2 + 2 = 0, ils sont orthogonaux.
+= Propriétés de calcul
+- u·v = v·u
+- u·(v + w) = u·v + u·w
+- u·u = ||u||²
+= Applications
+! Al-Kashi : BC² = AB² + AC² - 2 AB × AC × cos(A)
+C'est Pythagore généralisé : si l'angle A est droit, cos(A) = 0.
+On l'utilise pour calculer une longueur ou un angle dans un triangle quelconque.
+@@ Probabilités conditionnelles
+= Probabilité conditionnelle
+* Définition : si P(A) ≠ 0, la probabilité de B sachant A est P_A(B) = P(A inter B)/P(A).
+C'est la probabilité de B quand on sait que A est réalisé : on restreint l'univers à A.
+! P(A inter B) = P(A) × P_A(B)
+= Arbre pondéré
+- Les premières branches portent P(A) et P(Ā).
+- Les branches suivantes portent les probabilités conditionnelles.
+- La somme des branches issues d'un nœud vaut 1.
+- La probabilité d'un chemin est le produit des branches.
+= Formule des probabilités totales
+! P(B) = P(A inter B) + P(Ā inter B)
+On additionne tous les chemins qui mènent à B.
+Ex : 60 % de filles, 30 % des filles et 20 % des garçons font du sport. P(sport) = 0,6×0,3 + 0,4×0,2 = 0,26.
+= Indépendance
+* Définition : A et B sont indépendants si P(A inter B) = P(A) × P(B).
+Cela revient à P_A(B) = P(B) : savoir que A est réalisé ne change rien pour B.
+= Inverser le conditionnement
+P_B(A) = P(A inter B)/P(B). On calcule d'abord P(B) par les probabilités totales.
+@@ Variables aléatoires
+= Définition
+* Définition : une variable aléatoire X associe un nombre réel à chaque issue d'une expérience.
+Ex : on lance un dé, on gagne 5 € si on fait 6, on perd 1 € sinon. X prend les valeurs 5 et -1.
+= Loi de probabilité
+C'est le tableau des valeurs xi de X avec les probabilités P(X = xi). La somme des probabilités vaut 1.
+Ex : P(X = 5) = 1/6 et P(X = -1) = 5/6.
+= Espérance
+! E(X) = x1 P(X = x1) + ... + xn P(X = xn)
+C'est la valeur moyenne de X si on répète l'expérience un très grand nombre de fois.
+Ex : E(X) = 5/6 - 5/6 = 0 : le jeu est équitable.
+= Variance et écart-type
+- V(X) = Σ P(X = xi)(xi - E(X))²
+- σ(X) = √V(X) mesure la dispersion autour de l'espérance.
+= Transformation affine
+! E(aX + b) = aE(X) + b ; V(aX + b) = a²V(X)

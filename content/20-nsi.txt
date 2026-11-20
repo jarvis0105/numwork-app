@@ -1,0 +1,378 @@
+# Révisions
+## NSI
+### Première
+#### Entiers en binaire
+En bref : comment un ordinateur écrit les nombres avec des 0 et des 1.
+
+= Bases
+- Base 2 : chiffres 0, 1 (bits). 8 bits = 1 octet.
+- Base 16 : 0-9 puis A=10 ... F=15. 1 chiffre hexa = 4 bits.
+- (1011)2 = 1×8 + 0×4 + 1×2 + 1×1 = 11
+- Décimal → binaire : divisions successives par 2, restes lus de bas en haut.
+! Sur n bits : de 0 à 2^n - 1 (entiers naturels)
+= Relatifs : complément à 2
+Sur n bits : de -2^(n-1) à 2^(n-1) - 1. Sur 8 bits : -128 à 127.
+Pour coder -x : écrire x en binaire, inverser tous les bits, ajouter 1.
+Ex : -5 sur 8 bits : 0000 0101 → 1111 1010 → 1111 1011
+Le bit de poids fort vaut 1 pour un négatif.
+= Python
+bin(11) → '0b1011' ; hex(255) → '0xff' ; int('1011', 2) → 11
+Calculateurs : {{bases}} ; {{todec}}.
+#### Complément à 2
+En bref : la façon dont l'ordinateur code les entiers négatifs.
+
+= Le problème
+Un ordinateur n'a que des 0 et des 1 : pas de signe « - ». Il faut une convention pour les entiers relatifs.
+- Idée naïve : un bit de signe. Problème : deux zéros (+0 et -0) et l'addition ne marche pas.
+* Le complément à 2 code les relatifs sur n bits pour que l'addition binaire normale donne le bon résultat.
+= Plage de valeurs
+! Sur n bits : de -2^(n-1) à 2^(n-1) - 1
+- 8 bits : de -128 à 127.
+- 16 bits : de -32 768 à 32 767.
+- Le bit de poids fort (le plus à gauche) vaut 1 pour un négatif, 0 pour un positif.
+= Coder un nombre
+- Positif : on l'écrit en binaire et on complète à gauche avec des 0.
+! Négatif -x : écrire x en binaire, inverser tous les bits, ajouter 1.
+Ex : -42 sur 8 bits : 0010 1010 → 1101 0101 → 1101 0110.
+Autre méthode : -x est codé comme 2^n - x. Ex : 256 - 42 = 214 = 1101 0110.
+= Décoder un nombre
+- Bit de poids fort à 0 : on lit le binaire normalement.
+- Bit de poids fort à 1 : le bit de gauche vaut -2^(n-1), les autres gardent leur valeur positive.
+Ex : 1101 0110 = -128 + 64 + 16 + 4 + 2 = -42.
+Ou : inverser les bits et ajouter 1 donne la valeur absolue.
+= Addition et dépassement
+On additionne bit à bit comme d'habitude et on ignore la retenue qui sort à gauche.
+Ex : 5 + (-3) sur 8 bits : 0000 0101 + 1111 1101 = 1 0000 0010 → on garde 0000 0010 = 2.
+! Dépassement : si le résultat sort de la plage, il est faux (127 + 1 = -128 sur 8 bits).
+= Méthode type bac
+1) Vérifier que le nombre tient sur n bits.
+2) Appliquer « inverser + 1 » pour un négatif.
+3) Contrôler : le bit de gauche doit être 1.
+Calculateur : {{comp2}}.
+#### Flottants, texte, booléens
+En bref : comment sont codés les nombres à virgule, le texte et le vrai/faux.
+
+= Flottants (IEEE 754)
+Signe, exposant, mantisse : x = (-1)^s × 1,m × 2^(e - biais).
+32 bits : 1 + 8 + 23 ; 64 bits : 1 + 11 + 52.
+! 0.1 + 0.2 == 0.3 est False en Python : nombres approchés.
+Comparer avec abs(a - b) < 1e-9.
+= Texte
+- ASCII : 7 bits, 128 caractères ('A' = 65, 'a' = 97, '0' = 48).
+- ISO-8859-1 (Latin-1) : 8 bits, accents d'Europe de l'Ouest.
+- Unicode : un numéro (point de code) par caractère.
+- UTF-8 : 1 à 4 octets par caractère, compatible ASCII.
+Python : ord('A') → 65 ; chr(97) → 'a'
+= Booléens
+- not, and, or. Tables de vérité.
+- a xor b : vrai si exactement un des deux.
+- De Morgan : not(a and b) = (not a) or (not b) ; not(a or b) = (not a) and (not b)
+- Python : évaluation paresseuse (and s'arrête au premier False).
+#### Python : bases
+En bref : variables, conditions, boucles et fonctions.
+
+= Types
+int, float, str, bool, None. type(x) donne le type.
+= Conditions et boucles
+if x > 0:
+    print("positif")
+elif x == 0:
+    print("nul")
+else:
+    print("négatif")
+for i in range(1, 10, 2):  # 1 3 5 7 9
+while n > 0:
+    n = n // 2
+= Opérateurs
+// division entière ; % reste ; ** puissance ; == égalité ; != différent
+= Fonctions
+def aire(l, L):
+    """Renvoie l'aire d'un rectangle."""
+    return l * L
+- Variable locale : n'existe que dans la fonction.
+- Spécification (docstring), préconditions : assert l >= 0
+= Tests
+assert aire(2, 3) == 6
+#### Types construits
+En bref : tuples, listes et dictionnaires pour ranger plusieurs valeurs.
+
+= Tuples (non modifiables)
+t = (3, 4) ; t[0] → 3 ; a, b = t
+= Listes (p-uplets modifiables)
+L = [5, 2, 8]
+- L[0], L[-1] (dernier), len(L)
+- L.append(x), L.pop(), L[i] = v
+- Tranche : L[1:3]
+- Compréhension : [x*x for x in L if x > 2]
+- Matrice : M = [[0]*3 for _ in range(3)] ; M[i][j]
+! M = [[0]*3]*3 crée 3 fois la même ligne (piège).
+= Dictionnaires
+d = {"nom": "Ada", "age": 36}
+- d["nom"] ; d["ville"] = "Londres"
+- "nom" in d ; for k, v in d.items():
+- Clés : immuables (str, int, tuple).
+= Copie
+L2 = L ne copie pas (même objet) ; L2 = L.copy() ou list(L).
+#### Algorithmes de base
+En bref : chercher et trier efficacement dans une liste.
+
+= Parcours séquentiel
+Maximum, moyenne, recherche d'une occurrence : coût linéaire O(n).
+= Recherche dichotomique (liste triée)
+def dicho(L, x):
+    g, d = 0, len(L) - 1
+    while g <= d:
+        m = (g + d) // 2
+        if L[m] == x: return m
+        elif L[m] < x: g = m + 1
+        else: d = m - 1
+    return -1
+! Coût O(log n). Terminaison : d - g diminue strictement (variant).
+= Tri par sélection
+Chercher le minimum de la partie non triée et l'échanger avec le premier. O(n²).
+= Tri par insertion
+Insérer chaque élément à sa place dans la partie déjà triée (à gauche). O(n²) au pire, O(n) si déjà trié.
+= Invariant de boucle
+Propriété vraie avant et après chaque tour (ex : « L[0..i] est trié ») : prouve la correction.
+#### Glouton et k plus proches voisins
+En bref : deux idées simples : prendre le meilleur choix tout de suite, ou imiter ses voisins.
+
+= Algorithme glouton
+À chaque étape, faire le choix localement optimal.
+Ex : rendu de monnaie avec 50, 20, 10, 5, 2, 1 : prendre la plus grande pièce possible.
+! Pas toujours optimal (système 1, 3, 4 pour rendre 6 : glouton 4+1+1, optimal 3+3).
+Sac à dos : trier par valeur/poids décroissant.
+= k-NN
+Classer un nouvel élément selon la classe majoritaire de ses k plus proches voisins.
+1) Calculer les distances aux données.
+2) Trier, garder les k plus petites.
+3) Vote majoritaire.
+Distance euclidienne √((x1 - x2)² + (y1 - y2)²) ; choix de k impair pour éviter les égalités.
+#### Données en table
+En bref : lire un fichier CSV et le filtrer, le trier.
+
+= CSV
+Fichier texte, une ligne = un enregistrement, séparateur , ou ;. Première ligne : descripteurs.
+import csv
+with open("f.csv", encoding="utf-8") as f:
+    table = list(csv.DictReader(f))
+= Opérations
+- Sélection : [l for l in table if l["ville"] == "Lyon"]
+- Projection : [l["nom"] for l in table]
+- Tri : sorted(table, key=lambda l: int(l["age"]), reverse=True)
+- Fusion de tables sur un attribut commun (jointure).
+! Les valeurs lues sont des chaînes : convertir avec int() ou float().
+= Qualité des données
+Doublons, valeurs manquantes, formats incohérents.
+#### Web
+En bref : ce qui se passe entre ton navigateur et un serveur.
+
+= Client / serveur
+Le navigateur (client) envoie une requête HTTP, le serveur répond (code + contenu).
+- 200 OK, 301 redirection, 404 introuvable, 500 erreur serveur.
+- HTTPS = HTTP chiffré (TLS).
+= GET et POST
+- GET : paramètres dans l'URL (?nom=val), visibles, en marque-page.
+- POST : paramètres dans le corps de la requête (mots de passe, formulaires).
+= HTML / CSS / JS
+- HTML : structure (balises <p>, <a href="">, <form>, <input>).
+- CSS : mise en forme (sélecteurs, propriétés).
+- JavaScript : interactivité côté client (événements onclick).
+- PHP / Python : traitement côté serveur.
+= URL
+https://www.site.fr:443/dossier/page.html?id=3
+protocole, nom de domaine, port, chemin, paramètres.
+#### Architecture et OS
+En bref : comment fonctionne un ordinateur, de l'intérieur jusqu'au réseau.
+
+= Von Neumann
+Processeur (UAL + unité de commande + registres), mémoire unique (programme et données), entrées-sorties, bus.
+Cycle : charger l'instruction, décoder, exécuter.
+= Portes logiques
+ET, OU, NON, XOR ; additionneur à partir de portes.
+= Système d'exploitation
+Gère processus, mémoire, fichiers, périphériques. Linux : libre.
+= Commandes Linux
+- ls, cd, pwd, mkdir, rm, cp, mv, cat
+- chmod u+x f : droits (r lecture, w écriture, x exécution) pour u, g, o
+- Chemin absolu /home/eleve ; relatif ../doc
+= Réseaux
+- Données découpées en paquets.
+- Modèle TCP/IP : application (HTTP), transport (TCP : fiable, accusés de réception ; UDP), réseau (IP : adresses, routage), liaison.
+- Protocole du bit alterné : retransmission si pas d'accusé.
+- Adresse IP v4 : 4 octets, ex 192.168.1.10/24 ; DNS : nom → IP.
+### Terminale
+#### Structures linéaires
+En bref : piles, files et listes : ranger des données dans un ordre.
+
+= Interface vs implémentation
+Interface : opérations possibles. Implémentation : comment c'est codé.
+= Pile (LIFO)
+Dernier entré, premier sorti. empiler, dépiler, est_vide, sommet.
+Usage : pile d'appels, annuler (Ctrl+Z), parenthésage, parcours en profondeur.
+Python : L.append(x) / L.pop()
+= File (FIFO)
+Premier entré, premier sorti. enfiler, défiler.
+Usage : impression, parcours en largeur.
+Python : from collections import deque ; f.append(x) ; f.popleft()
+= Liste chaînée
+Chaque maillon : valeur + lien vers le suivant. Ajout en tête O(1), accès au i-ème O(n).
+= Dictionnaire
+Accès par clé en temps quasi constant (table de hachage).
+#### Arbres
+En bref : des données organisées comme un arbre généalogique.
+
+= Vocabulaire
+Racine, nœuds, feuilles, fils, sous-arbres. Taille = nombre de nœuds. Hauteur = profondeur maximale (convention : arbre réduit à la racine de hauteur 1, ou 0 selon l'énoncé !).
+= Arbre binaire
+Chaque nœud a au plus 2 fils (gauche, droit).
+Hauteur h, taille n : h ≤ n ≤ 2^h - 1 (convention racine = 1).
+= Parcours
+- Préfixe : racine, gauche, droit
+- Infixe : gauche, racine, droit
+- Suffixe : gauche, droit, racine
+- Largeur : niveau par niveau (file)
+= Code récursif
+def taille(a):
+    if a is None: return 0
+    return 1 + taille(a.g) + taille(a.d)
+= Arbre binaire de recherche (ABR)
+! Pour chaque nœud : clés du sous-arbre gauche < clé < clés du sous-arbre droit.
+- Le parcours infixe donne les clés triées.
+- Recherche et insertion en O(h) : O(log n) si équilibré, O(n) au pire.
+#### Graphes (NSI)
+En bref : des points reliés par des liens : réseaux, cartes, labyrinthes.
+
+= Représentations
+- Matrice d'adjacence : M[i][j] = 1 si arête i-j. Mémoire n².
+- Liste (dictionnaire) d'adjacence : {"A": ["B", "C"], ...}.
+- Graphe orienté, pondéré.
+= Parcours en largeur (BFS)
+File ; visite par distance croissante ; donne le plus court chemin en nombre d'arêtes.
+= Parcours en profondeur (DFS)
+Pile ou récursion ; va le plus loin possible avant de revenir.
+def dfs(G, s, vus):
+    vus.add(s)
+    for v in G[s]:
+        if v not in vus: dfs(G, v, vus)
+= Applications
+Détection de cycle, connexité, chemin entre deux sommets, labyrinthe.
+#### Récursivité
+En bref : une fonction qui s'appelle elle-même, avec un cas d'arrêt.
+
+= Principe
+Une fonction qui s'appelle elle-même.
+! Toujours un cas de base qui arrête les appels.
+def fact(n):
+    if n == 0: return 1
+    return n * fact(n - 1)
+= Pile d'appels
+Chaque appel est empilé ; trop d'appels : RecursionError (limite ≈ 1000 en Python).
+= Exemples
+Puissance rapide, PGCD, somme d'une liste, parcours d'arbres, tours de Hanoï (2^n - 1 déplacements).
+#### Programmation objet
+En bref : regrouper données et fonctions dans des objets.
+
+= Classe
+class Compte:
+    def __init__(self, titulaire, solde=0):
+        self.titulaire = titulaire
+        self.solde = solde
+    def deposer(self, x):
+        self.solde += x
+c = Compte("Ada") ; c.deposer(50)
+= Vocabulaire
+- Classe : modèle ; objet (instance) : exemplaire.
+- Attributs : données ; méthodes : fonctions de la classe.
+- self : l'objet courant. __init__ : constructeur.
+- Encapsulation : accès via des méthodes.
+#### Bases de données
+En bref : stocker les données en tables et les interroger en SQL.
+
+= Modèle relationnel
+- Relation (table), attributs (colonnes), enregistrements (lignes), domaine.
+- Clé primaire : identifie chaque ligne de manière unique.
+- Clé étrangère : référence la clé primaire d'une autre table.
+= Contraintes d'intégrité
+Domaine, entité (clé primaire unique et non nulle), référence (clé étrangère existante).
+= SQL
+SELECT nom, age FROM Eleve WHERE age >= 17 ORDER BY nom;
+SELECT DISTINCT ville FROM Eleve;
+SELECT COUNT(*), AVG(note) FROM Note;
+SELECT e.nom, c.titre FROM Eleve AS e JOIN Classe AS c ON e.id_classe = c.id;
+INSERT INTO Eleve VALUES (1, 'Ada', 17);
+UPDATE Eleve SET age = 18 WHERE id = 1;
+DELETE FROM Eleve WHERE id = 1;
+= SGBD
+Gère accès concurrents, sécurité, persistance, cohérence (transactions).
+#### Diviser pour régner, prog. dynamique
+En bref : découper un gros problème en petits, et ne jamais recalculer deux fois.
+
+= Diviser pour régner
+Découper en sous-problèmes indépendants, résoudre récursivement, combiner.
+= Tri fusion
+Couper la liste en deux, trier chaque moitié, fusionner. O(n log n).
+def fusion(a, b):
+    r, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]: r.append(a[i]); i += 1
+        else: r.append(b[j]); j += 1
+    return r + a[i:] + b[j:]
+= Programmation dynamique
+Sous-problèmes qui se répètent : on mémorise les résultats.
+- Fibonacci naïf : exponentiel ; avec mémoïsation : linéaire.
+- Rendu de monnaie optimal, sac à dos, plus longue sous-séquence.
+memo = {}
+def fib(n):
+    if n < 2: return n
+    if n not in memo: memo[n] = fib(n-1) + fib(n-2)
+    return memo[n]
+= Recherche textuelle
+Naïf : comparer le motif à chaque position. Boyer-Moore : comparer de droite à gauche et sauter grâce à une table de décalages (souvent sous-linéaire).
+#### Réseaux et routage
+En bref : comment un paquet trouve son chemin sur Internet.
+
+= Routeurs
+Chaque routeur a une table de routage : destination, passerelle, interface, coût.
+= RIP
+Coût = nombre de sauts (max 15). Les routeurs échangent leurs tables avec leurs voisins (vecteur de distances).
+= OSPF
+Coût = lié au débit : coût = 10^8 / débit (bit/s). Chaque routeur connaît toute la topologie et calcule les plus courts chemins (Dijkstra).
+! RIP minimise les sauts, OSPF minimise le coût (débit).
+#### Sécurité
+En bref : chiffrer pour que seul le destinataire puisse lire.
+
+= Chiffrement symétrique
+Même clé pour chiffrer et déchiffrer (César, XOR, AES). Rapide, mais il faut partager la clé.
+= Chiffrement asymétrique
+Clé publique (chiffrer) et clé privée (déchiffrer) : RSA. Lent mais pas de secret à échanger.
+= HTTPS
+Échange de clé par asymétrique, puis communication en symétrique. Certificats signés par une autorité de certification.
+= Hachage
+Empreinte (SHA-256) : vérifier l'intégrité, stocker des mots de passe.
+#### Processus et OS
+En bref : comment l'ordinateur fait tourner plusieurs programmes à la fois.
+
+= Processus
+Programme en cours d'exécution, identifié par un PID. États : prêt, élu (en exécution), bloqué.
+- Linux : ps, top, kill PID.
+= Ordonnancement
+Le système partage le processeur : tourniquet (round-robin), premier arrivé premier servi, plus court d'abord, priorités.
+= Interblocage
+Deux processus attendent chacun une ressource tenue par l'autre. Conditions : exclusion mutuelle, attente circulaire...
+#### Calculabilité, mise au point
+En bref : ce qu'un programme peut ou ne peut pas faire, et comment le tester.
+
+= Calculabilité
+- Un programme est une donnée (un programme peut en prendre un autre en entrée).
+- Problème de l'arrêt : aucun programme ne peut décider si n'importe quel programme s'arrête (Turing).
+= Paradigmes
+Impératif, fonctionnel (fonctions pures, pas d'effets de bord), objet.
+= Mise au point
+- Tests unitaires : assert f(2) == 4
+- Cas limites : liste vide, 0, négatifs.
+- Typage, gestion des erreurs : try / except.
+### Calculateurs
+#### !bases Décimal → binaire/hexa
+#### !todec Base b → décimal
+#### !comp2 Complément à 2

@@ -1,0 +1,1694 @@
+/* NumR (RyanNote) : fiches de révision + calculateurs pour NumWorks. Interface (EADK).
+   Style : fond blanc bleuté, barre latérale bleu marine, icônes Lucide, titres en Geist, bordures fines.
+   Les icônes et la police des titres sont des images 4 bits stockées dans l'appli (src/assets.c) :
+   la NumWorks ne sait dessiner que ses deux polices, le reste du texte utilise donc la police de la calculatrice. */
+#include <eadk.h>
+#include <string.h>
+#include <math.h>
+#include "content.h"
+#include "solvers.h"
+#include "wrap.h"
+#include "save.h"
+#include "assets.h"
+#include "content_size.h"
+
+const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "NumR";
+const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
+
+/* Couleurs en 0xRRGGBB, converties en RGB565 à l'affichage. */
+typedef unsigned int rgb;
+static int mono; /* thème NumWorks : tout en gris et blanc */
+static eadk_color_t C(rgb c) {
+  if (mono) c = (((c >> 16 & 0xFF) * 77 + (c >> 8 & 0xFF) * 150 + (c & 0xFF) * 29) >> 8) * 0x010101u;
+  return (eadk_color_t)(((c >> 19) & 0x1F) << 11 | ((c >> 10) & 0x3F) << 5 | ((c >> 3) & 0x1F)); }
+static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
+  rgb r = 0;
+  for (int s = 0; s < 24; s += 8) r |= ((((a >> s) & 0xFF) * pct + ((b >> s) & 0xFF) * (100 - pct)) / 100) << s;
+  return r;
+}
+/* Palette (DESIGN.md) : Cloud #F4F5F7, Silver #E7EBF0, Deep Navy #193451, Blue #4C91C9, Cyan #8DC9DC.
+   HI / SH / SH2 : lumière et ombres du relief (1 à 2 px) ; INK : bleu des textes, plus foncé pour rester lisible. */
+static rgb BG, CARD, LINE, TEXT, MUTED, RED, ICE, CYAN, BLUE, HOME, RAIL, RAIL_HI, RAIL_ICON, HI, SH, SH2, INK, ON; /* ON : texte posé sur le bleu */
+static int dark_ui;
+#define WHITE 0xFFFFFF
+#define CALC BLUE
+
+static int is_game(const char *id) { return id && !strncmp(id, "g_", 2); }
+#if defined(REVIA_SIM) || defined(RN_NO_GAMES)
+static int game_run(const char *id) { (void)id; return 0; } /* aperçu PC, ou appli construite sans jeux */
+#else
+/* Non nul : les jeux se croient dans le lanceur NumPlay et ne vident pas la RAM en sortant. */
+__attribute__((used, externally_visible)) const uint8_t numplay_launcher[4] = {1};
+#include "../games/arena.h" /* tailles écrites par tools/games.sh */
+/* Un seul jeu tourne à la fois : tous partagent cette zone (tools/overlay.js y redirige leur .bss). */
+__attribute__((used, externally_visible, aligned(8))) char rn_arena[RN_ARENA];
+#define GAME(n) int rn_##n##_main(void); extern char rn_##n##_data[], rn_##n##_data_end[];
+#ifdef RN_BSS_g2048
+GAME(g2048)
+#endif
+#ifdef RN_BSS_sudoku
+GAME(sudoku)
+#endif
+#ifdef RN_BSS_blockblast
+GAME(blockblast)
+#endif
+#ifdef RN_BSS_uno
+GAME(uno)
+#endif
+#ifdef RN_BSS_snake
+GAME(snake)
+#endif
+#ifdef RN_BSS_connectfour
+GAME(connectfour)
+#endif
+#ifdef RN_BSS_crossyroad
+GAME(crossyroad)
+#endif
+#ifdef RN_BSS_numdash
+GAME(numdash)
+#endif
+#ifdef RN_BSS_rider
+GAME(rider)
+#endif
+#ifdef RN_BSS_undertale
+GAME(undertale)
+#endif
+#define ENTRY(id, n) {id, rn_##n##_main, rn_##n##_data, rn_##n##_data_end, RN_BSS_##n}
+static int game_run(const char *id) {
+  static const struct { const char *id; int (*run)(void); char *data, *data_end; unsigned bss; } g[] = {
+#ifdef RN_BSS_g2048
+    ENTRY("g_2048", g2048),
+#endif
+#ifdef RN_BSS_sudoku
+    ENTRY("g_sudoku", sudoku),
+#endif
+#ifdef RN_BSS_blockblast
+    ENTRY("g_blockblast", blockblast),
+#endif
+#ifdef RN_BSS_uno
+    ENTRY("g_uno", uno),
+#endif
+#ifdef RN_BSS_snake
+    ENTRY("g_snake", snake),
+#endif
+#ifdef RN_BSS_connectfour
+    ENTRY("g_connectfour", connectfour),
+#endif
+#ifdef RN_BSS_crossyroad
+    ENTRY("g_crossyroad", crossyroad),
+#endif
+#ifdef RN_BSS_numdash
+    ENTRY("g_numdash", numdash),
+#endif
+#ifdef RN_BSS_rider
+    ENTRY("g_rider", rider),
+#endif
+#ifdef RN_BSS_undertale
+    ENTRY("g_undertale", undertale),
+#endif
+  };
+  enum { N = sizeof g / sizeof g[0] };
+  static char init[RN_DATA_TOTAL + 4 * N]; /* .data de départ de chaque jeu (taille exacte, écrite par games.sh), gardée avant toute partie */
+  static unsigned short off[N + 1];
+  static int saved;
+  if (!saved) {
+    unsigned o = 0;
+    for (int i = 0; i < N; i++) {
+      unsigned n = (unsigned)(g[i].data_end - g[i].data);
+      off[i] = (unsigned short)o;
+      memcpy(init + o, g[i].data, n);
+      o += (n + 3) & ~3u;
+    }
+    saved = 1;
+  }
+  for (int i = 0; i < N; i++)
+    if (!strcmp(id, g[i].id)) {
+      memcpy(g[i].data, init + off[i], g[i].data_end - g[i].data); /* comme le lanceur NumPlay : chaque partie part de zéro */
+      memset(rn_arena, 0, g[i].bss);
+      g[i].run();
+      for (int k = 0; k < 200 && eadk_keyboard_scan(); k++) eadk_timing_msleep(10); /* OK de "Quitter" ne rouvre pas le jeu */
+      return 1;
+    }
+  return 0;
+}
+#endif
+
+/* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
+static struct { int dark, accent, level, open, spare; } S = {0, 0, 0, 0, 0}; /* spare : ancien réglage « animations », gardé pour la taille du fichier */
+static const rgb accents[] = {0x4C91C9, 0x3BA3BF, 0x6874C4, 0x4E9E80, 0xC98A4E, 0x8A6DC2}; /* Bleu, Cyan, Indigo, Vert, Orange, Violet (tons doux) */
+/* Couleur choisie automatiquement avec chaque thème : Clair, Sombre, NumWorks, Menthe, Lavande, Sable, Contraste */
+static const unsigned char theme_accent[7] = {0, 0, 0, 3, 5, 4, 0};
+/* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
+#define SAVE_NAME "ryannote.py"
+static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
+/* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
+   (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
+static const int save_max[5] = {7, 6, 4, 3, 32};
+static int settings_save(void) {
+  char d[sizeof save_head + 8];
+  int n = sizeof save_head - 1, v[5] = {S.dark, S.accent, S.level, S.open, S.spare};
+  memcpy(d, save_head, n);
+  for (int i = 0; i < 5; i++) d[n++] = (char)('0' + v[i]);
+  d[n++] = '"';
+  d[n++] = '\n';
+  d[n++] = 0;
+  return save_write(SAVE_NAME, d, n);
+}
+static void settings_load(void) {
+  char d[96];
+  int n = save_read(SAVE_NAME, d, sizeof d), h = sizeof save_head - 1;
+  if (n < h + 5 || memcmp(d + 1, save_head + 1, h - 1)) return; /* absent ou inconnu : réglages d'origine */
+  int *v[5] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare};
+  for (int i = 0; i < 5; i++) {
+    int x = d[h + i] - '0';
+    if (x >= 0 && x < save_max[i]) *v[i] = x;
+  }
+  S.spare = 0;
+}
+
+/* Thèmes : fond, carte (relief), bord discret, texte, gris, rouge, creux (sélection enfoncée).
+   Ordre = celui enregistré dans ryannote.py (0 Clair, 1 Sombre, 2 NumWorks gardent leur numéro). */
+static const rgb themes[][7] = {
+  {0xF4F5F7, 0xF9FAFB, 0xE1E5EA, 0x193451, 0x5E6E80, 0xC0504B, 0xE7EBF0}, /* Clair : Cloud, Silver, Deep Navy */
+  {0x111C29, 0x1B2A3A, 0x293D52, 0xE6EDF4, 0x8FA1B4, 0xF08A84, 0x14212F}, /* Sombre : Night, Surface, Relief */
+  {0xF4F5F7, 0xF9FAFB, 0xE1E5EA, 0x193451, 0x5E6E80, 0xC0504B, 0xE7EBF0}, /* NumWorks (gris) */
+  {0xF1F6F3, 0xF7FAF8, 0xDCE7E1, 0x1D3D33, 0x5D766C, 0xC0504B, 0xE3ECE7}, /* Menthe */
+  {0xF4F3F8, 0xF9F8FC, 0xE2E0EC, 0x2B2547, 0x6B6687, 0xC0504B, 0xE8E6F1}, /* Lavande */
+  {0xF6F3EE, 0xFAF8F4, 0xE7E1D7, 0x3A3024, 0x786C5C, 0xB8503B, 0xECE6DC}, /* Sable */
+  {0xFFFFFF, 0xFFFFFF, 0x000000, 0x000000, 0x333333, 0xB00020, 0xE6E6E6}, /* Contraste */
+};
+#define NTHEMES (int)(sizeof themes / sizeof themes[0])
+static void apply_theme(void) {
+  int t = S.dark < NTHEMES ? S.dark : 0;
+  mono = t == 2;
+  dark_ui = t == 1;
+  const rgb *c = themes[t];
+  BG = c[0]; CARD = c[1]; LINE = c[2]; TEXT = c[3]; MUTED = c[4]; RED = c[5]; ICE = c[6];
+  rgb acc = accents[S.accent];
+  if (dark_ui) { /* nuit : lumière = Relief, ombres plus profondes, couleurs éclaircies */
+    HI = LINE; SH = mix(0x000000, BG, 45); SH2 = mix(0x000000, BG, 22);
+    BLUE = mix(acc, 0xFFFFFF, 82); INK = BLUE; CYAN = 0x76C9DC;
+    RAIL = mix(0x000000, BG, 18);
+  } else {
+    HI = 0xFFFFFF; SH = mix(TEXT, BG, t == 6 ? 70 : 23); SH2 = mix(TEXT, BG, t == 6 ? 35 : 11);
+    BLUE = acc; INK = mix(acc, TEXT, 68); CYAN = 0x8DC9DC;
+    RAIL = mix(TEXT, BG, 5);
+    if (t == 6) BLUE = INK = mix(acc, 0x000000, 60);
+  }
+  HOME = BLUE;
+  ON = dark_ui ? BG : WHITE;
+  RAIL_HI = ICE; RAIL_ICON = MUTED;
+}
+
+#define HEADER_H 26
+#define FOOTER_H 20
+#define LARGE_W 10
+#define SMALL_W 7
+#define LINE_H 15
+#define RAIL_W 44
+#define CX RAIL_W /* début de la zone de contenu, à droite de la barre latérale */
+/* Rayons des coins (voir DESIGN.md) : légèrement arrondis, jamais en capsule. */
+#define R_CARD 6  /* cartes, bulles, fenêtres */
+#define R_CTRL 5  /* champs, boutons, éléments de liste */
+#define R_PILL 4  /* petites étiquettes (touches, pages, En clair) */
+
+static void fill(int x, int y, int w, int h, rgb c) {
+  if (w > 0 && h > 0) eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
+}
+/* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas. */
+static void rbox(int x, int y, int w, int h, int r, rgb c, rgb bg, int corners) {
+  if (2 * r > h) r = h / 2;
+  if (2 * r > w) r = w / 2;
+  for (int i = 0; i < r; i++) {
+    float dy = r - i - 0.5f, dx = r - sqrtf(r * r - dy * dy);
+    int in = (int)dx;
+    rgb edge = mix(c, bg, 100 - (int)((dx - in) * 100)); /* pixel du bord, couvert en partie */
+    for (int b = 0; b < 2; b++) {
+      if (!(corners >> b & 1)) continue;
+      int yy = b ? y + h - 1 - i : y + i;
+      fill(x + in, yy, 1, 1, edge);
+      fill(x + w - 1 - in, yy, 1, 1, edge);
+      fill(x + in + 1, yy, w - 2 * in - 2, 1, c);
+    }
+  }
+  int t = corners & 1 ? r : 0, b = corners & 2 ? r : 0;
+  fill(x, y + t, w, h - t - b, c);
+}
+static int is_comb(const char *p) { return (unsigned char)*p == 0xCC || (unsigned char)*p == 0xCD; }
+static int clen(const char *p) {
+  unsigned char c = (unsigned char)*p;
+  return c < 0x80 ? 1 : c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+}
+static int width_chars(const char *s) {
+  int n = 0;
+  for (; *s; s += clen(s)) n += !is_comb(s);
+  return n;
+}
+
+/* Affiche au plus maxc caractères de s[0..len) ; ".." si coupé ; upper = majuscules ASCII. */
+static void text_ex(const char *s, int len, int maxc, int x, int y, int large, rgb fg, rgb bg, int upper) {
+  static char buf[256];
+  if (len < 0) len = (int)strlen(s);
+  int i = 0, n = 0, cut = 0;
+  while (i < len && i < 250) {
+    int comb = is_comb(s + i);
+    if (n == maxc && !comb) { cut = 1; break; }
+    i += clen(s + i);
+    n += !comb;
+  }
+  if (i > len) i = len;
+  memcpy(buf, s, i);
+  if (cut && i >= 2) { /* remplace les 2 derniers caractères par ".." */
+    int back = 0;
+    for (int k = 0; k < 2; k++) {
+      do back++; while (((unsigned char)buf[i - back] & 0xC0) == 0x80);
+      if (is_comb(buf + i - back)) k--; /* accent : reculer encore */
+    }
+    i -= back;
+    buf[i++] = '.';
+    buf[i++] = '.';
+  }
+  buf[i] = 0;
+  if (upper)
+    for (char *p = buf; *p; p++) if (*p >= 'a' && *p <= 'z') *p -= 32;
+  eadk_display_draw_string(buf, (eadk_point_t){x, y}, large, C(fg), C(bg));
+}
+static void text(const char *s, int len, int maxc, int x, int y, int large, rgb fg, rgb bg) {
+  text_ex(s, len, maxc, x, y, large, fg, bg, 0);
+}
+
+/* Exposants dessinés en petits caractères 3x5 (la police NumWorks n'a pas ²) : "x^2" -> x². */
+/* Petite police 3x5 des exposants : chiffres, signes et les lettres qui apparaissent dans les cours. */
+static const char mini_chars[] = "0123456789-nkxap+/bmuyshletciABT,";
+static const unsigned char mini_font[][5] = {
+  {7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}, {7, 1, 7, 4, 7}, {7, 1, 7, 1, 7}, {5, 5, 7, 1, 1}, {7, 4, 7, 1, 7}, {7, 4, 7, 5, 7},
+  {7, 1, 1, 1, 1}, {7, 5, 7, 5, 7}, {7, 5, 7, 1, 7}, {0, 0, 7, 0, 0}, {0, 6, 5, 5, 5}, {4, 5, 6, 5, 5}, {0, 5, 2, 2, 5},
+  {0, 3, 5, 5, 3}, {0, 6, 5, 6, 4},
+  {0, 2, 7, 2, 0}, {1, 1, 2, 4, 4}, {4, 4, 6, 5, 6}, {0, 7, 7, 5, 5}, {0, 5, 5, 5, 7}, {5, 5, 3, 1, 6}, {0, 3, 4, 1, 6},
+  {4, 4, 6, 5, 5}, {6, 2, 2, 2, 7}, {0, 2, 5, 6, 3}, {2, 7, 2, 2, 1}, {0, 3, 4, 4, 3}, {2, 0, 2, 2, 2},
+  {2, 5, 7, 5, 5}, {6, 5, 6, 5, 6}, {7, 2, 2, 2, 2}, {0, 0, 0, 2, 4}};
+
+/* Longueur de l'exposant qui suit '^' : "2", "-1", "n", ou un groupe "(n+1)" dessiné sans ses parenthèses.
+   0 = laisser tel quel (lettre absente de la petite police, groupe trop long...). */
+static int sup_len(const char *p, const char *end) {
+  const char *q = p;
+  if (q < end && *q == '(') { /* groupe : (n+1), (-2x), (1/12)... au plus 8 caractères */
+    for (q = p + 1; q < end && q - p <= 9 && *q != ')'; q++)
+      if (*q != ' ' && !strchr(mini_chars, *q)) return 0;
+    return q < end && *q == ')' && q > p + 1 ? (int)(q - p + 1) : 0;
+  }
+  if (q < end && *q == '-') q++;
+  if (q < end && *q >= '0' && *q <= '9') { while (q < end && *q >= '0' && *q <= '9') q++; }
+  else if (q < end && *q >= 'a' && *q <= 'z' && strchr(mini_chars, *q)) q++;
+  else return 0;
+  if (q < end && ((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '(')) return 0;
+  return (int)(q - p);
+}
+
+static int width_n(const char *s, int len) {
+  int n = 0;
+  for (const char *p = s; p < s + len; p += clen(p)) n += !is_comb(p);
+  return n;
+}
+
+/* Texte avec exposants et ≠ dessinés ; la ligne doit déjà tenir dans l'écran. */
+static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, rgb bg) {
+  int cw = large ? LARGE_W : SMALL_W, sc = large ? 2 : 1, h = large ? 12 : 8;
+  const char *end = s + len, *seg = s, *p = s;
+#define FLUSH() do { if (p > seg) { text(seg, (int)(p - seg), 99, x, y, large, fg, bg); x += width_n(seg, (int)(p - seg)) * cw; } } while (0)
+  while (p < end) {
+    int k;
+    if (*p == '^' && (k = sup_len(p + 1, end)) > 0) {
+      FLUSH();
+      fill(x, y, (k + 1) * 4 * sc, large ? 18 : 14, bg); /* fond sous l'exposant */
+      for (int i = 1; i <= k; i++) {
+        if (p[i] == '(' || p[i] == ')') continue; /* groupe : sans les parenthèses */
+        if (p[i] == ' ') { x += 2 * sc; continue; }
+        const char *g = strchr(mini_chars, p[i]);
+        for (int r = 0; r < 5; r++)
+          for (int b = 0; b < 3; b++)
+            if (mini_font[g - mini_chars][r] >> (2 - b) & 1) fill(x + b * sc, y + sc + r * sc, sc, sc, fg);
+        x += 4 * sc;
+      }
+      x += large ? 3 * sc : sc;
+      p += k + 1;
+      seg = p;
+    } else if (*p >= 2 && *p <= 4) { /* ∩ ∪ ⊂ : absents de la police, dessinés au trait */
+      FLUSH();
+      text(" ", 1, 1, x, y, large, fg, bg);
+      int l = x + sc, r = x + cw - 2 * sc, t = y + (large ? 5 : 4), b = y + (large ? 14 : 11);
+      if (*p == 2) { fill(l, t + sc, sc, b - t - sc, fg); fill(r, t + sc, sc, b - t - sc, fg); fill(l + sc, t, r - l - sc, sc, fg); }
+      else if (*p == 3) { fill(l, t, sc, b - t - sc, fg); fill(r, t, sc, b - t - sc, fg); fill(l + sc, b - sc, r - l - sc, sc, fg); }
+      else { fill(l, t + sc, sc, b - t - 2 * sc, fg); fill(l + sc, t, r - l, sc, fg); fill(l + sc, b - sc, r - l, sc, fg); }
+      x += cw;
+      p++;
+      seg = p;
+    } else if (*p == '_' && p + 1 < end && p[1] >= 'A' && p[1] <= 'Z' && strchr(mini_chars, p[1])) { /* indice : P_A(B), P_Ā(B) */
+      FLUSH();
+      int bar = p + 3 < end && (unsigned char)p[2] == 0xCC && ((unsigned char)p[3] == 0x85 || (unsigned char)p[3] == 0x84);
+      const char *g = strchr(mini_chars, p[1]);
+      int y0 = y + (large ? 8 : 7);
+      fill(x, y, 5 * sc, large ? 18 : 14, bg);
+      for (int r = 0; r < 5; r++)
+        for (int b = 0; b < 3; b++)
+          if (mini_font[g - mini_chars][r] >> (2 - b) & 1) fill(x + sc + b * sc, y0 + r * sc, sc, sc, fg);
+      if (bar) fill(x + sc, y0 - 2 * sc, 3 * sc, sc, fg);
+      x += 5 * sc;
+      p += bar ? 4 : 2;
+      seg = p;
+    } else if (*p == '!' && p + 1 < end && p[1] == '=') {
+      FLUSH();
+      text("=", 1, 1, x, y, large, fg, bg);
+      for (int t = 0; t < h; t++) fill(x + cw * 3 / 4 - t * cw / 2 / h, y + (large ? 3 : 2) + t, sc, 1, fg);
+      x += cw;
+      p += 2;
+      seg = p;
+    } else p += clen(p);
+  }
+  FLUSH();
+#undef FLUSH
+}
+
+
+/* Relief doux (DESIGN.md) dans le rectangle (x, y, w, h), sur le fond bg.
+   mode 0 : surélevé (lumière 1 px en haut à gauche, ombre 2 px en bas à droite) ;
+   mode 1 : enfoncé (ombre 2 px en haut à gauche, lumière 1 px en bas à droite) ; mode 2 : enfoncé et choisi (ombre bleutée).
+   corners : 1 = haut, 2 = bas (cartes de fiche découpées ligne par ligne). */
+static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
+  int t = corners & 1, b = corners >> 1 & 1;
+  if (mode == 0) {
+    rbox(x, y, w, h, r, SH2, bg, corners);
+    rbox(x, y, w - 1, h - b, r, SH, bg, corners);
+    rbox(x, y, w - 2, h - 2 * b, r, HI, bg, corners);
+    rbox(x + 1, y + t, w - 3, h - t - 2 * b, r - 1, face, HI, corners);
+  } else {
+    rgb s1 = mode == 2 ? mix(BLUE, SH, dark_ui ? 75 : 65) : SH, s2 = mode == 2 ? mix(BLUE, face, 45) : SH2;
+    rbox(x, y, w, h, r, HI, bg, corners);
+    rbox(x, y, w - 1, h - b, r, s1, bg, corners);
+    rbox(x + 1, y + t, w - 2, h - t - b, r - 1, s2, s1, corners);
+    rbox(x + 2, y + 2 * t, w - 3, h - 2 * t - b, r - 1, face, s2, corners);
+  }
+}
+static void soft(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg) { soft_c(x, y, w, h, r, mode, face, bg, 3); }
+/* Bouton principal : bleu, légèrement surélevé (lumière et ombre d'un pixel). */
+static void button(int x, int y, int w, int h, rgb bg) {
+  rbox(x, y, w, h, R_CTRL, SH, bg, 3);
+  rbox(x, y, w - 1, h - 1, R_CTRL, mix(0xFFFFFF, INK, 30), bg, 3);
+  rbox(x + 1, y + 1, w - 2, h - 2, R_CTRL - 1, INK, INK, 3);
+}
+/* Chevron fin : dir 1 = vers la droite, -1 = vers la gauche ; hauteur 9 px. */
+static void chevron(int x, int y, int dir, rgb c) {
+  for (int t = 0; t < 5; t++) {
+    int dx = dir > 0 ? t : 4 - t;
+    fill(x + dx, y + t, 2, 1, c);
+    fill(x + dx, y + 8 - t, 2, 1, c);
+  }
+}
+
+/* ---------- Icônes Lucide (4 bits d'alpha) : une ligne envoyée à la fois, 48 pixels de tampon au plus ---------- */
+static void ramp16(eadk_color_t *ramp, rgb fg, rgb bg) {
+  for (int k = 0; k < 16; k++) ramp[k] = C(mix(fg, bg, k * 100 / 15));
+}
+static void icon(int id, int x0, int y0, rgb fg, rgb bg) {
+  int s = icon_info[id].size;
+  const unsigned char *b = icon_bits + icon_info[id].off;
+  eadk_color_t ramp[16], row[48];
+  ramp16(ramp, fg, bg);
+  for (int y = 0; y < s; y++) {
+    for (int x = 0; x < s; x++) {
+      int i = y * s + x;
+      row[x] = ramp[(b[i >> 1] >> (i & 1 ? 0 : 4)) & 15];
+    }
+    eadk_display_push_rect((eadk_rect_t){x0, y0 + y, s, 1}, row);
+  }
+}
+
+/* ---------- Archimède, le guide : image de base + zone qui change selon l'expression ---------- */
+/* pose : GUIDE_EXPLIQUE, GUIDE_ENCOURAGE ou GUIDE_ERREUR. Chaque pixel : couleur de palette + transparence sur le fond bg. */
+static void guide(int pose, int x0, int y0, rgb bg) {
+  eadk_color_t row[GUIDE_W];
+  const PatchInfo *p = pose ? &guide_patches[pose - 1] : NULL;
+  for (int y = 0; y < GUIDE_H; y++) {
+    for (int x = 0; x < GUIDE_W; x++) {
+      unsigned v = guide_bits[y * GUIDE_W + x];
+      if (p && x >= p->x && y >= p->y && x < p->x + p->w && y < p->y + p->h) v = guide_bits[p->off + (y - p->y) * p->w + (x - p->x)];
+      row[x] = C(mix(guide_palette[v >> 4], bg, (int)(v & 15) * 100 / 15));
+    }
+    eadk_display_push_rect((eadk_rect_t){x0, y0 + y, GUIDE_W, 1}, row);
+  }
+}
+
+/* ---------- Titres en Geist SemiBold ---------- */
+static unsigned utf8_next(const char **s, const char *end) {
+  const unsigned char *p = (const unsigned char *)*s;
+  unsigned c = *p;
+  int n = c < 0x80 ? 1 : c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+  if (*s + n > end) n = (int)(end - *s);
+  if (n > 1) { c &= 0xFF >> (n + 1); for (int i = 1; i < n; i++) c = c << 6 | (p[i] & 0x3F); }
+  *s += n;
+  return c;
+}
+/* Caractère suivant d'un titre : lettre + accent combinant -> lettre accentuée ; "^2" -> "²". */
+static unsigned title_cp(const char **s, const char *end) {
+  if (**s == '!' && *s + 1 < end && (*s)[1] == '=') { *s += 2; return 0x2260; } /* ≠ : absent de Geist -> police NumWorks */
+  if (**s == '^' && *s + 1 < end && ((*s)[1] == '2' || (*s)[1] == '3')) { unsigned c = (*s)[1] == '2' ? 0xB2 : 0xB3; *s += 2; return c; }
+  unsigned c = utf8_next(s, end);
+  while (*s < end && ((unsigned char)**s == 0xCC || (unsigned char)**s == 0xCD)) {
+    unsigned m = utf8_next(s, end);
+    for (int i = 0; i < title_comp_count; i++)
+      if (title_comp[i][0] == c && title_comp[i][1] == m) { c = title_comp[i][2]; break; }
+  }
+  return c;
+}
+static int title_glyph(unsigned cp) {
+  for (int i = 0; i < title_glyph_count; i++) if (title_glyphs[i].cp == cp) return i;
+  return -1;
+}
+/* Largeur en pixels, ou -1 si un caractère manque dans Geist (on prend alors la police NumWorks). */
+static int title_width(const char *s, int len) {
+  const char *end = s + len;
+  int w = 0;
+  while (s < end) {
+    int g = title_glyph(title_cp(&s, end));
+    if (g < 0) return -1;
+    w += title_glyphs[g].adv;
+  }
+  return w;
+}
+static void title_glyph_draw(int g, int x, int y, const eadk_color_t *ramp) {
+  eadk_color_t px[24 * TITLE_H];
+  int w = title_glyphs[g].adv;
+  if (w > 24) w = 24;
+  const unsigned char *b = title_bits + title_glyphs[g].off;
+  for (int i = 0; i < title_glyphs[g].adv * TITLE_H; i++) {
+    int xx = i % title_glyphs[g].adv;
+    if (xx < w) px[(i / title_glyphs[g].adv) * w + xx] = ramp[(b[i >> 1] >> (i & 1 ? 0 : 4)) & 15];
+  }
+  eadk_display_push_rect((eadk_rect_t){x, y, w, TITLE_H}, px);
+}
+/* Titre de len octets (-1 = jusqu'au bout) en x, y ; coupé avec ".." au-delà de maxw pixels. Renvoie la largeur. */
+static int title_text(const char *s, int len, int x, int y, int maxw, rgb fg, rgb bg) {
+  if (len < 0) len = (int)strlen(s);
+  int w = title_width(s, len);
+  if (w < 0) { /* repli : police de la calculatrice, avec exposants dessinés */
+    int maxc = maxw / LARGE_W;
+    if (width_n(s, len) <= maxc) { text_rich(s, len, x, y, 1, fg, bg); return width_n(s, len) * LARGE_W; }
+    text(s, len, maxc, x, y, 1, fg, bg);
+    return maxc * LARGE_W;
+  }
+  eadk_color_t ramp[16];
+  ramp16(ramp, fg, bg);
+  const char *p = s, *end = s + len;
+  int dot = title_glyph('.'), dw = 2 * title_glyphs[dot].adv, x0 = x;
+  while (p < end) {
+    int g = title_glyph(title_cp(&p, end));
+    if (w > maxw && x - x0 + title_glyphs[g].adv + dw > maxw) { /* plus de place : ".." */
+      title_glyph_draw(dot, x, y, ramp);
+      title_glyph_draw(dot, x + dw / 2, y, ramp);
+      return x + dw - x0;
+    }
+    title_glyph_draw(g, x, y, ramp);
+    x += title_glyphs[g].adv;
+  }
+  return x - x0;
+}
+
+/* Texte en petite police sur au plus maxc caractères ; trop long : coupé à la fin d'un mot, avec "..." */
+static void text_words(const char *s, int maxc, int x, int y, rgb fg, rgb bg) {
+  if (width_chars(s) <= maxc) { text(s, -1, maxc, x, y, 0, fg, bg); return; }
+  char b[96];
+  int n = 0, cut = 0, w = 0;
+  for (const char *p = s; *p && n < (int)sizeof b - 5; ) {
+    int l = clen(p);
+    if (!is_comb(p)) { if (w == maxc - 3) break; w++; }
+    if (*p == ' ') cut = n;
+    memcpy(b + n, p, l);
+    n += l;
+    p += l;
+  }
+  if (cut > n / 2) n = cut; /* on ne coupe au mot que si on garde plus de la moitié */
+  while (n && strchr(" ,;:", b[n - 1])) n--; /* pas de « signe,... » */
+  strcpy(b + n, "...");
+  text(b, -1, maxc, x, y, 0, fg, bg);
+}
+/* Petite étiquette arrondie (pages, « En clair ») : creux discret. Renvoie sa largeur. */
+static int pill(const char *s, int x, int y, rgb fg, rgb bg, rgb under) {
+  int w = width_chars(s) * SMALL_W + 10;
+  rbox(x, y, w, 16, R_PILL, bg, under, 3);
+  text(s, -1, 20, x + 5, y + 1, 0, fg == BLUE ? INK : fg, bg);
+  return w;
+}
+/* Touche du clavier, dessinée comme une petite touche en relief (barre du bas). */
+static int keycap(const char *s, int x, int y, rgb under) {
+  int w = width_chars(s) * SMALL_W + 10;
+  soft(x, y, w, 17, R_PILL, 0, CARD, under);
+  text(s, -1, 20, x + 4, y + 1, 0, INK, CARD);
+  return w;
+}
+/* En-tête des écrans plein écran (fiche, calculateur) : retour, titre en Geist, position à droite. */
+static void top_bar(const char *title, const char *right) {
+  fill(0, 0, 320, HEADER_H - 2, BG);
+  fill(0, HEADER_H - 2, 320, 1, SH2);
+  fill(0, HEADER_H - 1, 320, 1, HI);
+  chevron(10, 8, -1, INK);
+  int rw = right ? width_chars(right) * SMALL_W + 10 : 0;
+  title_text(title, -1, 24, 4, 320 - 24 - rw - 14, TEXT, BG);
+  if (right) pill(right, 312 - rw, 5, INK, ICE, BG);
+}
+
+/* Barre du bas : paires (touche, action) en pastilles ; primary = bouton bleu à droite (ou NULL). */
+static void footer_at(int x0, const char *const *items, int n, const char *primary) {
+  int y = 240 - FOOTER_H;
+  fill(x0, y, 320 - x0, FOOTER_H, BG);
+  fill(x0, y, 320 - x0, 1, SH2);
+  fill(x0, y + 1, 320 - x0, 1, HI);
+  int x = x0 + (primary ? 4 : 8);
+  for (int i = 0; i < n; i++) {
+    x += keycap(items[2 * i], x, y + 2, BG) + 3;
+    text(items[2 * i + 1], -1, 20, x, y + 3, 0, MUTED, BG);
+    x += width_chars(items[2 * i + 1]) * SMALL_W + (primary ? 8 : 12);
+  }
+  if (primary) { /* bouton principal : bleu en relief, texte blanc en Geist */
+    int tw = title_width(primary, (int)strlen(primary)), w = (tw > 0 ? tw : width_chars(primary) * LARGE_W) + 14;
+    button(317 - w, y + 2, w, 18, BG);
+    title_text(primary, -1, 324 - w, y + 2, w - 14, ON, INK);
+  }
+}
+
+static eadk_event_t next_event(void) {
+  int32_t t = 100000;
+  return eadk_event_get(&t);
+}
+
+static int event_digit(eadk_event_t e) {
+  static const eadk_event_t d[10] = {eadk_event_zero, eadk_event_one, eadk_event_two, eadk_event_three, eadk_event_four,
+                                     eadk_event_five, eadk_event_six, eadk_event_seven, eadk_event_eight, eadk_event_nine};
+  for (int i = 0; i < 10; i++) if (d[i] == e) return i;
+  return -1;
+}
+
+/* ---------- Barre latérale : les rubriques ---------- */
+
+static const struct { const char *label, *desc, *node; unsigned char icon; } sections[7] = {
+  {"Accueil", "Vue générale et accès rapide", NULL, ICON_HOUSE},
+  {"Recherche", "Archimède explique les notions", "Recherche", ICON_SEARCH},
+  {"Calculatrice", "Calculs expliqués pas à pas", "Calculatrice", ICON_CALCULATOR},
+  {"Mathématiques", "Équations, fonctions, signes", "Mathématiques", ICON_SIGMA},
+  {"Révisions", "Sciences, NSI, SES : les cours", "Révisions", ICON_BOOK_OPEN},
+  {"Paramètres", "Personnalisation et préférences", "Paramètres", ICON_SETTINGS}};
+#define NSEC 6
+#define SEC_SETTINGS (NSEC - 1) /* Paramètres : dernière rubrique */
+static int sec_node[NSEC], games_node = -1, rail_sel;
+static int root_child(const char *title) {
+  for (int i = 0; i < nodes[0].count; i++)
+    if (!strcmp(nodes[nodes[0].first + i].title, title)) return nodes[0].first + i;
+  return -1;
+}
+static void sections_init(void) {
+  for (int i = 0; i < NSEC; i++) sec_node[i] = sections[i].node ? root_child(sections[i].node) : -1;
+  games_node = root_child("Jeux");
+}
+
+/* Barre latérale : gris très clair, séparée par un pli (ombre + lumière) ; rubrique choisie : touche enfoncée. */
+static void rail_edge(int y, int h) { fill(RAIL_W - 2, y, 1, h, SH2); fill(RAIL_W - 1, y, 1, h, HI); }
+static void rail_item(int i, int sel, int focus) {
+  int y = 40 + i * 28;
+  fill(0, y, RAIL_W - 2, 28, RAIL);
+  rail_edge(y, 28);
+  rgb bg = RAIL, fg = RAIL_ICON;
+  if (sel) {
+    bg = ICE;
+    fg = focus ? BLUE : TEXT;
+    soft(6, y + 1, 31, 26, R_CTRL, focus ? 2 : 1, bg, RAIL);
+  }
+  icon(sections[i].icon, 13, y + 5 + (sel ? 1 : 0), fg, bg);
+}
+static void rail(int sel, int focus) {
+  fill(0, 0, RAIL_W - 2, 40, RAIL);
+  rail_edge(0, 240);
+  rgb face = dark_ui ? CARD : TEXT; /* logo : pastille Deep Navy en relief, N blanc, point cyan */
+  soft(7, 7, 30, 28, R_CARD, 0, face, RAIL);
+  title_text("N", 1, 16, 11, 20, dark_ui ? TEXT : WHITE, face);
+  rbox(28, 10, 4, 4, 2, CYAN, face, 3);
+  for (int i = 0; i < NSEC; i++) rail_item(i, i == sel, focus);
+  fill(0, 40 + NSEC * 28, RAIL_W - 2, 240 - 40 - NSEC * 28, RAIL);
+}
+/* En-tête de la zone de contenu : titre en Geist, puis « 03 · description » en petit. */
+static void content_header(const char *title, int num, const char *desc, const char *right) {
+  fill(CX, 0, 320 - CX, 44, BG);
+  int rw = right ? width_chars(right) * SMALL_W + 10 : 0;
+  title_text(title, -1, CX + 12, 6, 320 - CX - 24 - rw, TEXT, BG);
+  if (right) pill(right, 312 - rw, 7, INK, ICE, BG);
+  if (desc) {
+    char b[64];
+    if (num) fmt(b, sizeof b, "%d%d · %s", num / 10, num % 10, desc);
+    else fmt(b, sizeof b, "%s", desc);
+    text(b, -1, (320 - CX - 24) / SMALL_W, CX + 12, 26, 0, MUTED, BG);
+  }
+}
+
+/* ---------- Lecteur de fiche et résultats en cartes ---------- */
+
+#define MAX_LINES 900
+#define WRAP_W 40
+#define TEXT_TOP (HEADER_H + 2)
+#define TEXT_H (240 - TEXT_TOP)
+#define HEAD_H 26
+/* Sur la calculatrice, ces deux tampons de travail (refaits à chaque ouverture) vivent dans la zone commune des jeux :
+   rien n'est perdu quand un jeu s'en sert, et la RAM libérée suffit aux jeux les plus gourmands. */
+#define OUT_BUF_SIZE 8000
+#if defined(REVIA_SIM) || defined(RN_NO_GAMES)
+static Line lines[MAX_LINES];
+static char out_buf[OUT_BUF_SIZE];
+#else
+#define lines ((Line *)rn_arena)
+#define out_buf (rn_arena + sizeof(Line) * MAX_LINES)
+_Static_assert(sizeof(Line) * MAX_LINES + OUT_BUF_SIZE <= CAS_ARENA_OFFSET && CAS_ARENA_OFFSET + CAS_ARENA_BYTES <= RN_ARENA,
+               "lecteur et calcul formel doivent tenir dans rn_arena");
+_Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= RN_ARENA, "le texte décompressé d'une fiche doit tenir dans rn_arena");
+#endif
+
+static int g_n, g_fh; /* texte en cours de mise en page : nombre de lignes, premier titre */
+static int card_end(int i) { return i >= g_fh && lines[i].style != WRAP_HEAD && (i + 1 >= g_n || lines[i + 1].style == WRAP_HEAD); }
+static int lh(int i) { return lines[i].style == WRAP_HEAD ? HEAD_H : LINE_H + (card_end(i) ? 4 : 0); }
+static int layout(const char *text) { /* découpe le texte et note où commencent les cartes */
+  g_n = wrap_text(text, WRAP_W, lines, MAX_LINES);
+  g_fh = g_n;
+  for (int k = 0; k < g_n; k++) if (lines[k].style == WRAP_HEAD) { g_fh = k; break; }
+  return g_n;
+}
+/* Nombre de lignes entières affichables à partir de top */
+static int fit(int top, int n) {
+  int h = 0, k = 0;
+  while (top + k < n && h + lh(top + k) <= TEXT_H) h += lh(top + k++);
+  return k ? k : 1;
+}
+static int last_top(int n) {
+  int t = n, h = 0;
+  while (t > 0 && h + lh(t - 1) <= TEXT_H) h += lh(--t);
+  return t;
+}
+/* Pages : on avance d'un écran moins une ligne ; renvoie le total et la page de top. */
+static int pages(int n, int top, int *cur) {
+  int t = 0, p = 1, mt = last_top(n);
+  if (cur) *cur = 1;
+  while (t < mt) {
+    int step = fit(t, n) - 1;
+    t += step > 0 ? step : 1;
+    p++;
+    if (cur && t <= top) *cur = p;
+  }
+  if (cur && top >= mt) *cur = p;
+  return p;
+}
+static int head_fits(const char *s, int len) {
+  int w = title_width(s, len);
+  return (w >= 0 ? w : width_n(s, len) * LARGE_W) <= 280;
+}
+/* La ligne k continue-t-elle la phrase de la ligne d'avant (même ligne du texte source) ? */
+static int continues(const char *text, int k) { return k > 0 && lines[k].p > text && lines[k].p[-1] != '\n'; }
+static int starts(const Line *l, const char *w) { size_t n = strlen(w); return l->len >= n && !strncmp(l->p, w, n); }
+
+static eadk_event_t reader(const char *title, const char *body) {
+  const char *src = body ? body : "(fiche vide)";
+  int n = layout(src);
+  int top = 0, maxtop = last_top(n), cur, first_head = g_fh;
+  int total = pages(n, 0, NULL);
+  for (;;) {
+    char pos[16];
+    pages(n, top, &cur);
+    fmt(pos, sizeof pos, "%d/%d", cur, total);
+    top_bar(title, total > 1 ? pos : NULL);
+    fill(0, HEADER_H, 320, TEXT_TOP - HEADER_H, BG);
+    int shown = fit(top, n), y = TEXT_TOP;
+    /* « En bref » du début : on remonte au début de sa phrase si la page commence au milieu */
+    int brief = 0;
+    { int k0 = top; while (k0 > 0 && continues(src, k0)) k0--; brief = k0 < first_head && starts(&lines[k0], "En bref"); }
+    for (int i = 0; i < shown; i++) {
+      int k = top + i, h = lh(k), st = lines[k].style;
+      Line *l = &lines[k];
+      const char *p = l->p;
+      int len = l->len, x = 16;
+      rgb bg = CARD, fg = TEXT;
+      int ans = 0;
+      if (!continues(src, k)) brief = k < first_head && starts(l, "En bref");
+      if (k < first_head) { /* avant le premier titre : texte libre sur le fond, « En bref » dans un encadré glace */
+        fill(0, y, 312, h, BG);
+        if (brief) {
+          int t = !continues(src, k), b = k + 1 >= n || !continues(src, k + 1);
+          soft_c(6, y, 300, h, R_CARD, 1, ICE, BG, t | b << 1);
+          fill(8, y + (t ? 4 : 0), 2, h - (t ? 4 : 0) - (b ? 3 : 0), CYAN);
+          bg = ICE;
+        } else bg = BG;
+        x = 14;
+      } else { /* dans une carte : du titre de partie jusqu'au suivant */
+        int t = st == WRAP_HEAD, b = k + 1 >= n || lines[k + 1].style == WRAP_HEAD;
+        int y0 = y + (t ? 4 : 0), hh = h - (t ? 4 : 0);
+        int hd = k;
+        while (hd > 0 && lines[hd].style != WRAP_HEAD) hd--;
+        ans = starts(&lines[hd], "Les réponses"); /* la carte des réponses se distingue : fond teinté, titre bleu, ampoule */
+        bg = ans ? mix(BLUE, CARD, 8) : CARD;
+        fill(0, y, 312, h, BG);
+        soft_c(6, y0, 300, hh, R_CARD, 0, bg, BG, t | b << 1);
+      }
+      if (st == WRAP_HEAD) { /* titre de carte : Geist, trait fin dessous */
+        title_text(p, len, 16, y + 6, 262, ans ? INK : TEXT, bg);
+        if (ans) icon(ICON_LIGHTBULB, 282, y + 6, INK, bg);
+        fill(16, y + h - 2, 278, 1, ans ? mix(BLUE, bg, 30) : LINE);
+      } else {
+        if (st == WRAP_IMPORTANT || st == WRAP_DEF || st == WRAP_EX) { /* à retenir : glace + trait bleu ; définition : cyan */
+          int ex = st == WRAP_EX;
+          rgb bar = st == WRAP_IMPORTANT ? BLUE : st == WRAP_DEF ? CYAN : LINE;
+          bg = ex ? (k < first_head ? BG : bg) : st == WRAP_IMPORTANT ? ICE : mix(CYAN, CARD, 12);
+          if (!ex) fill(12, y, 290, h, bg);
+          fill(12, y, 3, h, bar);
+          x = 20;
+          if (ex && len >= 4 && !strncmp(p, "Ex :", 4)) { x += pill("Ex", x, y, INK, ICE, bg) + 4; p += 4; len -= 4; while (len && *p == ' ') { p++; len--; } }
+        } else if (st == WRAP_BULLET) {
+          if (!l->indent && len >= 2) { rbox(x + 1, y + 5, 5, 5, 2, BLUE, bg, 3); p += 2; len -= 2; }
+          x += 2 * SMALL_W;
+        } else if (!continues(src, k) && (starts(l, "En clair :") || starts(l, "En bref :"))) { /* étiquette en pastille */
+          int clair = starts(l, "En clair :");
+          x += pill(clair ? "En clair" : "En bref", x, y, clair ? INK : TEXT, clair ? ICE : mix(CYAN, bg, 25), bg) + 5;
+          p += clair ? 10 : 9;
+          len -= clair ? 10 : 9;
+          while (len && *p == ' ') { p++; len--; }
+        }
+        text_rich(p, len, x, y, 0, fg, bg);
+      }
+      y += h;
+    }
+    fill(0, y, 312, 240 - y, BG);
+    fill(312, TEXT_TOP, 8, TEXT_H, BG);
+    if (total > 1) { /* barre de défilement fine */
+      int hh = TEXT_H - 4, bh = hh * shown / n;
+      if (bh < 12) bh = 12;
+      fill(314, TEXT_TOP, 2, hh, SH2);
+      rbox(313, TEXT_TOP + (hh - bh) * top / (maxtop ? maxtop : 1), 4, bh, 2, BLUE, BG, 3);
+    }
+    for (;;) {
+      eadk_event_t e = next_event();
+      int old = top;
+      if (e == eadk_event_down) top++;
+      else if (e == eadk_event_up) top--;
+      else if (e == eadk_event_right || e == eadk_event_shift_down) top += shown > 1 ? shown - 1 : 1;
+      else if (e == eadk_event_left || e == eadk_event_shift_up) { /* recule d'un écran */
+        int h = 0;
+        while (top > 0 && h + lh(top - 1) <= TEXT_H - LINE_H) h += lh(--top);
+      } else if (e == eadk_event_back || e == eadk_event_ok || e == eadk_event_exe) return e;
+      else continue;
+      if (top > maxtop) top = maxtop;
+      if (top < 0) top = 0;
+      if (top != old) break;
+    }
+  }
+}
+
+/* Archimède explique une erreur de saisie dans une carte, par-dessus le calculateur ; une touche pour revenir. */
+static void guide_say(int pose, int x, int y, const char *title, const char *msg);
+static void guide_popup(const char *msg) {
+  int x = 12, y = 52, w = 296, h = 150;
+  fill(x - 4, y - 4, w + 8, h + 4, BG);
+  soft(x, y, w, h, R_CARD, 0, CARD, BG);
+  guide(GUIDE_ERREUR, x + 12, y + 10, CARD);
+  title_text("Oups, on corrige ?", -1, x + 62, y + 14, w - 74, INK, CARD);
+  text("Archimède t'aide :", -1, 30, x + 62, y + 34, 0, MUTED, CARD);
+  Line l[9];
+  int n = wrap_text(msg, (w - 24) / SMALL_W, l, 4);
+  for (int i = 0; i < n; i++) {
+    int len = l[i].len;
+    while (len && (l[i].p[len - 1] == '\n')) len--;
+    text_rich(l[i].p, len, x + 12, y + 70 + i * 14, 0, TEXT, CARD);
+  }
+  int bw = 15 * SMALL_W + 14;
+  button(x + w - bw - 12, y + h - 26, bw, 18, CARD);
+  text("OK : je corrige", -1, 16, x + w - bw - 5, y + h - 24, 0, ON, INK);
+  next_event();
+}
+
+/* ---------- Calculateur ---------- */
+
+/* Valeurs saisies, gardées pour les 6 derniers calculateurs ouverts (1,5 Ko, sans limite de nombre de calculateurs). */
+#define VSLOTS 6
+static struct { short id; unsigned short age; char v[SOLVER_MAX_FIELDS][FIELD_LEN]; } vslot[VSLOTS];
+static unsigned short vclock;
+static char (*solver_values(const Solver *sv))[FIELD_LEN] {
+  int id = (int)(sv - solvers) + 1, pick = 0; /* id 0 = emplacement libre */
+  for (int i = 0; i < VSLOTS; i++) {
+    if (vslot[i].id == id) { vslot[i].age = ++vclock; return vslot[i].v; }
+    if (vslot[i].age < vslot[pick].age) pick = i; /* le plus ancien (ou un libre) sera remplacé */
+  }
+  vslot[pick].id = (short)id;
+  vslot[pick].age = ++vclock;
+  for (int i = 0; i < SOLVER_MAX_FIELDS; i++) {
+    const char *d = i < sv->nfields && sv->defaults[i] ? sv->defaults[i] : "";
+    strncpy(vslot[pick].v[i], d, FIELD_LEN - 1);
+    vslot[pick].v[i][FIELD_LEN - 1] = 0;
+  }
+  return vslot[pick].v;
+}
+
+/* Un champ de saisie : un creux où l'on écrit, « a = 12_ ». Actif : creux à l'ombre bleutée. */
+static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, int top, int rowh, int vx) {
+  int y = top + i * rowh, h = rowh - 5, maxc = (300 - vx) / LARGE_W;
+  fill(10, y, 300, h, BG);
+  soft(10, y, 300, h, R_CTRL, act ? 2 : 1, CARD, BG);
+  int ty = y + (h - 18) / 2 + 1;
+  char lab[32];
+  fmt(lab, sizeof lab, "%s =", sv->labels[i]);
+  text(lab, -1, 12, 20, ty, 1, act ? INK : MUTED, CARD);
+  char v[FIELD_LEN + 2];
+  const char *vs = val[i];
+  for (int over = width_chars(vs) + act - maxc; over > 0; over--) vs += clen(vs); /* saisie longue : on montre la fin */
+  fmt(v, sizeof v, act ? "%s_" : "%s", vs);
+  if (!act && strchr(v, '*') == NULL && strchr(v, '^') == NULL) text(v, -1, maxc, vx, ty, 1, TEXT, CARD);
+  else if (!act) { /* x^2*e^x -> x²×e^x dessiné : on remplace * par × et on dessine les exposants */
+    char pretty[2 * FIELD_LEN];
+    int n = 0;
+    for (const char *p = v; *p && n < (int)sizeof pretty - 3; p++)
+      if (*p == '*') { memcpy(pretty + n, "×", 2); n += 2; }
+      else pretty[n++] = *p;
+    pretty[n] = 0;
+    if (width_chars(pretty) <= maxc) text_rich(pretty, n, vx, ty, 1, TEXT, CARD);
+    else text(pretty, -1, maxc, vx, ty, 1, TEXT, CARD);
+  } else text(v, -1, maxc, vx, ty, 1, TEXT, CARD);
+}
+
+/* ---------- Tableau de valeurs : les champs « liste » se remplissent case par case ---------- */
+/* Champs liste : (calculateur, 1re colonne, 2e colonne ou -1). Le contenu reste une chaîne "5 8 11" pour le calcul. */
+static int list_field(const Solver *sv, int f, int *pair) {
+  static const struct { const char *id; signed char a, b; } L[] = {{"suite_auto", 0, -1}, {"stats", 0, 1}, {"va", 0, 1}, {"liste", 0, -1}};
+  for (unsigned i = 0; i < sizeof L / sizeof L[0]; i++)
+    if (!strcmp(sv->id, L[i].id) && (L[i].a == f || L[i].b == f)) { *pair = L[i].b; return L[i].a; }
+  return -1;
+}
+#define TROWS 16
+#define TCELL 12
+#define TVIS 7 /* lignes visibles */
+static char tcell[2][TROWS][TCELL];
+static void table_split(const char *s, int col) {
+  int k = 0;
+  while (*s && k < TROWS) {
+    while (*s == ' ' || *s == ';' || *s == ',') s++;
+    if (!*s) break;
+    int n = 0;
+    while (*s && *s != ' ' && *s != ';' && *s != ',') { if (n < TCELL - 1) tcell[col][k][n++] = *s; s++; }
+    tcell[col][k++][n] = 0;
+  }
+}
+/* Recolle les cases en "a b c" ; une case vide au milieu devient "?" (le calculateur dira quoi corriger). */
+static int table_join(char *out, int col, int last) {
+  int n = 0;
+  out[0] = 0;
+  for (int k = 0; k <= last; k++) {
+    const char *c = tcell[col][k][0] ? tcell[col][k] : "?";
+    int l = (int)strlen(c);
+    if (n + l + 2 > FIELD_LEN) return 0; /* ne tient plus */
+    if (n) out[n++] = ' ';
+    memcpy(out + n, c, l);
+    n += l;
+    out[n] = 0;
+  }
+  return 1;
+}
+static void table_cell(int col, int row, int vis, int act, int ncol) {
+  int w = ncol == 2 ? 128 : 200, x = 52 + col * (w + 8), y = HEADER_H + 32 + vis * 22;
+  fill(x, y, w, 21, BG);
+  soft(x, y, w, 20, R_CTRL, act ? 2 : 1, CARD, BG);
+  char b[TCELL + 2];
+  fmt(b, sizeof b, act ? "%s_" : "%s", tcell[col][row]);
+  text(b, -1, (w - 12) / SMALL_W, x + 8, y + 4, 0, TEXT, CARD);
+}
+static void table_row(int row, int vis, int r, int c, int ncol) {
+  int y = HEADER_H + 32 + vis * 22;
+  char k[6];
+  fmt(k, sizeof k, "%d", row + 1);
+  fill(0, y, 52, 21, BG);
+  text(k, -1, 3, 40 - width_chars(k) * SMALL_W, y + 3, 0, MUTED, BG);
+  for (int col = 0; col < ncol; col++) table_cell(col, row, vis, row == r && col == c, ncol);
+}
+/* Renvoie 1 si l'élève appuie sur EXE (calculer tout de suite), 0 s'il revient au formulaire. */
+static int table_editor(const Solver *sv, char (*val)[FIELD_LEN], int fa, int fb) {
+  static const char *const keys[] = {"OK", "Suivant", "Retour", "Valider"};
+  int ncol = fb >= 0 ? 2 : 1, r = 0, c = 0, top = 0, full = 1, full_msg = 0, fresh = 1; /* fresh : la 1re frappe remplace la case */
+  memset(tcell, 0, sizeof tcell);
+  table_split(val[fa], 0);
+  if (ncol == 2) table_split(val[fb], 1);
+  for (;;) {
+    int last = -1;
+    for (int k = 0; k < TROWS; k++) if (tcell[0][k][0] || (ncol == 2 && tcell[1][k][0])) last = k;
+    int rows = last + 2 > TROWS ? TROWS : last + 2; /* une ligne vide de plus pour ajouter */
+    if (r >= rows) r = rows - 1;
+    int ntop = r < top ? r : r >= top + TVIS ? r - TVIS + 1 : top;
+    if (full || ntop != top) {
+      top = ntop;
+      top_bar(sv->title, "Tableau");
+      fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
+      int w = ncol == 2 ? 128 : 200;
+      for (int col = 0; col < ncol; col++) title_text(sv->labels[col ? fb : fa], -1, 56 + col * (w + 8), HEADER_H + 8, w - 8, INK, BG);
+      for (int v = 0; v < TVIS && top + v < rows; v++) table_row(top + v, v, r, c, ncol);
+      footer_at(0, keys, 2, "EXE Calculer");
+      full = 0;
+    }
+    fill(0, 240 - FOOTER_H - 17, 320, 16, BG);
+    text(full_msg ? "Tableau plein : enlève des chiffres." : "Une valeur par case. Retour : valider.", -1, 44, 10, 240 - FOOTER_H - 17, 0, full_msg ? RED : MUTED, BG);
+    full_msg = 0;
+    eadk_event_t e = next_event();
+    char *cl = tcell[c][r];
+    size_t L = strlen(cl);
+    int d = event_digit(e), pr = r, pc = c;
+    char ch = d >= 0 ? (char)('0' + d) : e == eadk_event_dot ? '.' : e == eadk_event_minus ? '-' : e == eadk_event_division ? '/' : 0;
+    if (ch) { if (fresh) L = 0; if (L + 1 < TCELL) { cl[L] = ch; cl[L + 1] = 0; } }
+    else if (e == eadk_event_backspace) { if (L) cl[L - 1] = 0; }
+    else if (e == eadk_event_clear) cl[0] = 0;
+    else if (e == eadk_event_up) { if (r) r--; }
+    else if (e == eadk_event_down || e == eadk_event_ok) { if (r + 1 < TROWS) r++; }
+    else if (e == eadk_event_left && c) c--;
+    else if (e == eadk_event_right && c + 1 < ncol) c++;
+    else if (e == eadk_event_back || e == eadk_event_exe) {
+      char a[FIELD_LEN], b[FIELD_LEN];
+      int lst = -1;
+      for (int k = 0; k < TROWS; k++) if (tcell[0][k][0] || (ncol == 2 && tcell[1][k][0])) lst = k;
+      if (!table_join(a, 0, lst) || (ncol == 2 && !table_join(b, 1, lst))) { full_msg = 1; continue; }
+      strcpy(val[fa], a);
+      if (ncol == 2) strcpy(val[fb], b);
+      return e == eadk_event_exe;
+    } else continue;
+    fresh = pr != r || pc != c; /* nouvelle case : la prochaine frappe remplacera son contenu */
+    /* redessin partiel : la ou les cases qui changent ; tout l'écran si on défile ou si une ligne apparaît */
+    int last2 = -1;
+    for (int k = 0; k < TROWS; k++) if (tcell[0][k][0] || (ncol == 2 && tcell[1][k][0])) last2 = k;
+    if (last2 != last || r < top || r >= top + TVIS) { full = 1; continue; }
+    table_row(pr, pr - top, r, c, ncol);
+    if (pr != r || pc != c) table_row(r, r - top, r, c, ncol);
+  }
+}
+
+static void solver_screen(const Solver *sv) {
+  char (*val)[FIELD_LEN] = solver_values(sv);
+  static const char *const keys[] = {"OK", "Suivant", "Retour", "Quitter"};
+  int cur = 0, full = 1, prev = 0, fresh = 1; /* fresh : la 1re frappe sur un champ remplace l'exemple */
+  int rowh = sv->nfields > 4 ? 26 : sv->nfields == 3 ? 30 : 32, lw = 0, top = HEADER_H + 22;
+  for (int i = 0; i < sv->nfields; i++) if (width_chars(sv->labels[i]) > lw) lw = width_chars(sv->labels[i]);
+  int vx = 20 + (lw + 3) * LARGE_W; /* valeurs alignées juste après le plus long libellé */
+  if (vx > 145) vx = 145;
+  const int hint_y = 240 - FOOTER_H - 17;
+  for (;;) {
+    if (full) { /* écran entier : à l'ouverture et au retour des résultats */
+      top_bar(sv->title, NULL);
+      fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
+      text_ex(sv->intro, -1, 44, 10, HEADER_H + 4, 0, MUTED, BG, 0);
+      for (int i = 0; i < sv->nfields; i++) field_row(sv, val, i, i == cur, top, rowh, vx);
+      int free_y = top + sv->nfields * rowh + 2;
+      if (hint_y - free_y >= 58) /* de la place sous les champs : Archimède dit quoi faire */
+        guide_say(GUIDE_EXPLIQUE, 4, hint_y - free_y >= 60 ? free_y + (hint_y - free_y - 60) / 2 : free_y - 1, "Comment faire ?", "Change les cases (un exemple est déjà mis), puis appuie sur EXE.");
+      footer_at(0, keys, 2, "EXE Calculer");
+    } else if (prev != cur) { /* on change de champ : seules deux lignes bougent */
+      field_row(sv, val, prev, 0, top, rowh, vx);
+      field_row(sv, val, cur, 1, top, rowh, vx);
+    } else field_row(sv, val, cur, 1, top, rowh, vx); /* frappe : seule la ligne active change */
+    if (full || prev != cur) {
+      fill(0, hint_y, 320, 16, BG);
+      int lp;
+      const char *hint = list_field(sv, cur, &lp) >= 0 ? "OK : remplir le tableau, case par case" : sv->hints[cur];
+      if (hint) { /* aide du champ, avec une ampoule */
+        int w = width_chars(hint), hx = w <= 41 ? 30 : 10;
+        if (w <= 41) icon(ICON_LIGHTBULB, 8, hint_y - 1, CYAN, BG);
+        if (w <= 44) text_rich(hint, (int)strlen(hint), hx, hint_y, 0, INK, BG);
+        else text(hint, -1, 44, hx, hint_y, 0, INK, BG);
+      }
+    }
+    if (full || prev != cur) fresh = 1;
+    full = 0;
+    prev = cur;
+    eadk_event_t e = next_event();
+    int pair, fa = list_field(sv, cur, &pair);
+    if (fa >= 0 && (e == eadk_event_ok || e == eadk_event_right || event_digit(e) >= 0 || e == eadk_event_minus || e == eadk_event_dot)) {
+      if (table_editor(sv, val, fa, pair)) e = eadk_event_exe; /* EXE dans le tableau : on calcule */
+      else { full = 1; continue; }
+    }
+    char *f = val[cur];
+    size_t L = strlen(f);
+    char one[2] = {0, 0};
+    const char *add = one;
+    int d = event_digit(e);
+    if (d >= 0) one[0] = (char)('0' + d);
+    else if (e == eadk_event_dot) one[0] = '.';
+    else if (e == eadk_event_minus) one[0] = '-';
+    else if (e == eadk_event_division) one[0] = '/';
+    else if (e == eadk_event_plus) one[0] = '+';
+    else if (e == eadk_event_multiplication) one[0] = '*';
+    else if (e == eadk_event_ee) one[0] = 'e';
+    else if (e == eadk_event_space || e == eadk_event_comma) one[0] = ' '; /* séparateur de liste (statistiques) */
+    else if (e >= eadk_event_lower_a && e <= eadk_event_lower_f) one[0] = (char)('A' + (e - eadk_event_lower_a));
+    else if (e >= eadk_event_upper_a && e <= eadk_event_upper_f) one[0] = (char)('A' + (e - eadk_event_upper_a));
+    else { /* calcul formel : x (ou q), puissances, fonctions */
+      static const struct { eadk_event_t e; const char *s; } k[] = {
+        {eadk_event_xnt, "x"}, {eadk_event_lower_x, "x"}, {eadk_event_lower_q, "q"}, {eadk_event_upper_q, "q"},
+        {eadk_event_power, "^"}, {eadk_event_square, "^2"}, {eadk_event_left_parenthesis, "("},
+        {eadk_event_right_parenthesis, ")"}, {eadk_event_exp, "e^("}, {eadk_event_ln, "ln("}, {eadk_event_sine, "sin("},
+        {eadk_event_cosine, "cos("}, {eadk_event_tangent, "tan("}, {eadk_event_sqrt, "√("}, {eadk_event_pi, "π"},
+        {eadk_event_greater, ">"}, {eadk_event_lower, "<"}, {eadk_event_equal, "="}};
+      add = NULL;
+      for (unsigned i = 0; i < sizeof k / sizeof k[0]; i++) if (k[i].e == e) add = k[i].s;
+    }
+    if (add && *add) {
+      if (fresh) { f[0] = 0; L = 0; } /* on tape une nouvelle valeur : l'ancienne s'efface */
+      if (L + strlen(add) < FIELD_LEN) strcat(f, add);
+      fresh = 0;
+    } else if (e == eadk_event_backspace) {
+      fresh = 0;
+      while (L && ((unsigned char)f[L - 1] & 0xC0) == 0x80) L--; /* caractère UTF-8 entier (√, π) */
+      if (L) L--;
+      while (L && f[L - 1] >= 'a' && f[L - 1] <= 'z' && f[L - 1] != 'x' && f[L - 1] != 'e' && f[L - 1] != 'q') L--; /* "ln(" s'efface d'un coup */
+      f[L] = 0;
+    } else if (e == eadk_event_clear) {
+      f[0] = 0;
+    } else if (e == eadk_event_up) {
+      cur = (cur + sv->nfields - 1) % sv->nfields;
+    } else if (e == eadk_event_down || (e == eadk_event_ok && cur < sv->nfields - 1)) {
+      cur = (cur + 1) % sv->nfields;
+    } else if (e == eadk_event_exe || e == eadk_event_ok) {
+      double v[SOLVER_MAX_FIELDS];
+      const char *s[SOLVER_MAX_FIELDS];
+      for (int i = 0; i < sv->nfields; i++) { v[i] = parse_number(val[i]); s[i] = val[i]; }
+      for (int i = sv->nfields; i < SOLVER_MAX_FIELDS; i++) { v[i] = NAN; s[i] = ""; }
+      Out o = {out_buf, OUT_BUF_SIZE, 0};
+      out_buf[0] = 0;
+      sv->run(v, s, &o);
+      if (out_buf[0] == '!' && !strchr(out_buf, '=')) guide_popup(out_buf + 2); /* saisie à corriger : Archimède le dit */
+      else reader(sv->title, out_buf);
+      full = 1;
+    } else if (e == eadk_event_back) {
+      return;
+    }
+  }
+}
+
+/* ---------- Listes (menus) dans la zone de contenu ---------- */
+
+#define ROW_H 43
+#define LIST_TOP 46
+#define MENU_ROWS ((240 - LIST_TOP - FOOTER_H) / ROW_H)
+#define MENU_CACHE 64
+
+static void open_node(int idx);
+static int parent_of(int idx);
+static void home(void);
+static int last_node = -1; /* dernière fiche lue : carte « Reprendre » de l'accueil */
+
+/* Nombre de pages d'une fiche (découpage complet du texte : on ne le fait qu'une fois par menu). */
+static int fiche_pages(const Node *c) {
+  const char *b = node_body(c);
+  return pages(layout(b ? b : ""), 0, NULL);
+}
+
+static int is_game(const char *id);
+static void subtitle(const Node *c, int npages, char *out, int cap) {
+  if (is_game(c->solver)) { fmt(out, cap, "Jeu"); return; }
+  if (c->solver) {
+    const Solver *sv = strcmp(c->solver, "search") && strcmp(c->solver, "settings") ? solver_find(c->solver) : NULL;
+    fmt(out, cap, "%s", sv ? sv->intro : "");
+    return;
+  }
+  if (!c->count) {
+    fmt(out, cap, npages > 1 ? "%s · %d pages" : "%s · 1 page", strcmp(c->title, "Cours") ? "Fiche" : "Cours", npages);
+    return;
+  }
+  int leaves = 0, calcs = 0;
+  for (int i = 0; i < c->count; i++) { leaves += nodes[c->first + i].count == 0; calcs += nodes[c->first + i].solver != NULL; }
+  if (calcs == c->count) { fmt(out, cap, is_game(nodes[c->first].solver) ? "%d jeux" : "%d calculateurs", calcs); return; }
+  if (c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) fmt(out, cap, "Cours + méthode");
+  else if (leaves == c->count) fmt(out, cap, "%d %s", c->count, c->count > 1 ? "fiches" : "fiche");
+  else fmt(out, cap, "%d rubriques", c->count);
+}
+
+/* Icône d'une rubrique, d'après ce qu'elle contient. */
+static int node_icon(int k) {
+  const Node *c = &nodes[k];
+  if (is_game(c->solver)) return ICON_GAMEPAD_2;
+  if (c->solver) return !strcmp(c->solver, "search") ? ICON_SEARCH : !strcmp(c->solver, "settings") ? ICON_SETTINGS : ICON_CALCULATOR;
+  if (!c->count) return strcmp(c->title, "Cours") ? ICON_FILE_TEXT : ICON_BOOK_OPEN;
+  if (c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) return ICON_BOOK_OPEN;
+  if (!strncmp(c->title, "Ch. ", 4) || (c->count && !strcmp(nodes[c->first].title, "L'essentiel"))) return ICON_BOOK_OPEN;
+  static const struct { const char *w; unsigned char icon; } by[] = {
+    {"Seconde", ICON_GRADUATION_CAP}, {"Première", ICON_GRADUATION_CAP}, {"Terminale", ICON_GRADUATION_CAP},
+    {"Math", ICON_SIGMA}, {"cientifique", ICON_FLASK_CONICAL}, {"Sciences", ICON_FLASK_CONICAL}, {"NSI", ICON_CODE},
+    {"SES", ICON_TRENDING_UP}, {"conomie", ICON_TRENDING_UP}, {"Calcul", ICON_CALCULATOR},
+    {"Bases", ICON_CALCULATOR}, {"Jeux", ICON_GAMEPAD_2}, {"emploi", ICON_LIGHTBULB}, {"Méthodes", ICON_LIGHTBULB}};
+  for (unsigned i = 0; i < sizeof by / sizeof by[0]; i++) if (strstr(c->title, by[i].w)) return by[i].icon;
+  return ICON_FOLDER;
+}
+
+/* Une carte de liste : icône dans un carré glace, titre en Geist, sous-titre, chevron. */
+static void list_card(int i, int icon_id, const char *title, const char *sub, int act, int chev) {
+  int x = CX + 8, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
+  rgb in = act ? ICE : CARD;
+  fill(x, y, w, h, BG);
+  soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
+  int iy = y + (h - 26) / 2;
+  rbox(x + 7, iy, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
+  icon(icon_id, x + 11, iy + 4, act ? ON : INK, act ? BLUE : ICE);
+  title_text(title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
+  text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 20, MUTED, in);
+  if (chev) chevron(x + w - 16, y + (h - 9) / 2, 1, act ? INK : mix(MUTED, in, 45));
+}
+static void menu_card(int idx, int k, int i, int act, unsigned char *pg) {
+  const Node *c = &nodes[nodes[idx].first + k];
+  int np = 0;
+  if (!c->count && !c->solver) { /* nombre de pages : calculé une fois, puis gardé tant que le menu est ouvert */
+    if (k < MENU_CACHE && pg[k]) np = pg[k];
+    else { np = fiche_pages(c); if (k < MENU_CACHE) pg[k] = (unsigned char)(np > 255 ? 255 : np); }
+  }
+  char sub[48];
+  subtitle(c, np, sub, sizeof sub);
+  list_card(i, node_icon(nodes[idx].first + k), c->title, sub, act, c->count != 0);
+}
+/* Section de la barre latérale qui contient la rubrique idx (0 = Accueil sinon). */
+static int section_of(int idx) {
+  int p;
+  while (idx > 0 && (p = parent_of(idx)) > 0) idx = p;
+  for (int i = 0; i < NSEC; i++) if (sec_node[i] == idx) return i;
+  return 0;
+}
+static void menu_page(int idx, int sel, int top, int num, unsigned char *pg) {
+  const Node *m = &nodes[idx];
+  int n = m->count, shown = n - top < MENU_ROWS ? n - top : MENU_ROWS;
+  char pos[16], sub[48];
+  fmt(pos, sizeof pos, "%d/%d", (sel < 0 ? 0 : sel) + 1, n);
+  int s = section_of(idx);
+  subtitle(m, 0, sub, sizeof sub);
+  content_header(m->title, num, num ? sections[s].desc : sub, n > MENU_ROWS ? pos : NULL);
+  fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
+  for (int i = 0; i < shown; i++) menu_card(idx, top + i, i, top + i == sel, pg);
+}
+
+static void menu(int idx, int num) {
+  const Node *m = &nodes[idx];
+  int sel = 0, top = 0, n = m->count, full = 1, psel = 0, ptop = -1;
+  unsigned char pg[MENU_CACHE];
+  memset(pg, 0, sizeof pg);
+  static const char *const keys[] = {"OK", "Ouvrir", "Retour", "Revenir"};
+  static const char *const level_names[] = {"", "Seconde", "Première", "Terminale"};
+  if (S.level) /* niveau choisi dans Paramètres : on ouvre directement le menu de ce niveau */
+    for (int k = 0; k < n; k++)
+      if (nodes[m->first + k].count && strstr(nodes[m->first + k].title, level_names[S.level])) { sel = k; open_node(m->first + k); break; }
+  for (;;) {
+    if (sel < top) top = sel;
+    if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
+    if (full || top != ptop) { /* écran entier seulement si la liste défile */
+      if (full) rail(section_of(idx), 0);
+      menu_page(idx, sel, top, num, pg);
+      footer_at(CX, keys, 2, NULL);
+    } else if (psel != sel) { /* même page : on ne redessine que l'ancienne et la nouvelle carte */
+      menu_card(idx, psel, psel - top, 0, pg);
+      menu_card(idx, sel, sel - top, 1, pg);
+      if (n > MENU_ROWS) { char pos[16]; fmt(pos, sizeof pos, "%d/%d", sel + 1, n); pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); }
+    }
+    full = 0;
+    psel = sel;
+    ptop = top;
+    eadk_event_t e = next_event();
+    int d = event_digit(e);
+    if (e == eadk_event_down) sel = (sel + 1) % n;
+    else if (e == eadk_event_up) sel = (sel + n - 1) % n;
+    else if (e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe) { open_node(m->first + sel); full = 1; }
+    else if (d >= 1 && d <= n) { sel = d - 1; open_node(m->first + sel); full = 1; }
+    else if (e == eadk_event_back || e == eadk_event_left) return;
+  }
+}
+
+/* ---------- Recherche : Archimède explique ---------- */
+
+/* Minuscule sans accent : "Élasticité" -> "elasticite" */
+static void simplify(const char *s, char *out, int cap) {
+  int n = 0;
+  for (; *s && n < cap - 1; s += clen(s)) {
+    if (is_comb(s)) continue;
+    char c = *s;
+    if ((unsigned char)c >= 0x80) continue;
+    out[n++] = c >= 'A' && c <= 'Z' ? c + 32 : c;
+  }
+  out[n] = 0;
+}
+
+static int parent_of(int idx) {
+  for (int i = 0; i < node_count; i++)
+    if (idx >= nodes[i].first && idx < nodes[i].first + nodes[i].count) return i;
+  return -1;
+}
+
+/* Phrase d'explication d'une rubrique : son « En bref », l'intro du calculateur, ou son contenu. */
+static void explain(int k, char *out, int cap) {
+  const Node *c = &nodes[k];
+  const Node *src = c;
+  if (c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) src = &nodes[c->first + 1]; /* l'« En bref » est dans la méthode */
+  else if (c->count && !strcmp(nodes[c->first].title, "L'essentiel")) src = &nodes[c->first]; /* chapitre : dans L'essentiel */
+  const char *b = node_body(src); /* l'« En bref » est dans la méthode */
+  if (b && !strncmp(b, "En bref : ", 10)) {
+    int n = 0;
+    for (b += 10; *b && *b != '\n' && n < cap - 1; b++) out[n++] = *b;
+    out[n] = 0;
+    return;
+  }
+  if (c->solver) { const Solver *sv = solver_find(c->solver); fmt(out, cap, "%s", sv ? sv->intro : "Ouvre-le avec OK."); return; }
+  char sub[48];
+  subtitle(c, 0, sub, sizeof sub);
+  fmt(out, cap, c->count ? "Une rubrique : %s." : "Ouvre la fiche avec OK.", sub);
+}
+
+/* Archimède et sa bulle (jusqu'à 3 lignes de 27 caractères). */
+static void guide_say(int pose, int x, int y, const char *title, const char *msg) {
+  fill(x, y, 320 - x, 60, BG);
+  guide(pose, x + 2, y + 2, BG);
+  int bx = x + 52, bw = 312 - bx;
+  soft(bx, y, bw, 58, R_CARD, 0, CARD, BG);
+  for (int t = 0; t <= 5; t++) { /* pointe de la bulle, tournée vers Archimède */
+    int xx = bx - 5 + t;
+    fill(xx, y + 24 - t, 1, 2 * t + 1, CARD);
+    fill(xx, y + 24 - t, 1, 1, HI);
+    fill(xx, y + 24 + t, 1, 1, SH);
+  }
+  int ty = y + 4;
+  if (title) { title_text(title, -1, bx + 10, ty, bw - 20, INK, CARD); ty += 19; }
+  Line l[5];
+  int cw = (bw - 20) / SMALL_W, max = title ? 2 : 3, n = wrap_text(msg, cw, l, max + 1);
+  for (int i = 0; i < n && i < max; i++) {
+    if (i == max - 1 && n > max) { /* trop long : on coupe la dernière ligne avec "..." */
+      char b[64];
+      int len = l[i].len;
+      while (len > 0 && width_n(l[i].p, len) > cw - 3) len--;
+      while (len > 0 && ((unsigned char)l[i].p[len] & 0xC0) == 0x80) len--;
+      while (len > 0 && is_comb(l[i].p + len)) len--;
+      memcpy(b, l[i].p, len);
+      strcpy(b + len, "...");
+      text(b, -1, cw, bx + 10, ty + i * 14, 0, TEXT, CARD);
+    } else text_rich(l[i].p, l[i].len, bx + 10, ty + i * 14, 0, TEXT, CARD);
+  }
+}
+
+static char event_letter(eadk_event_t e);
+#define MAX_RESULTS 60
+/* Clavier virtuel de la recherche (touche Toolbox) : boutons arrondis. */
+#define KB_N 29
+#define KB_Y 128
+static void kb_pos(int i, int *x, int *y, int *w) {
+  static const unsigned char row_start[4] = {0, 10, 19, 26}, row_x[3] = {CX + 6, CX + 19, CX + 46};
+  int r = i >= 26 ? 3 : i >= 19 ? 2 : i >= 10 ? 1 : 0;
+  *y = KB_Y + r * 22;
+  if (r < 3) { *x = row_x[r] + (i - row_start[r]) * 27; *w = 24; }
+  else { static const short bx[3] = {CX + 6, CX + 76, CX + 206}, bw[3] = {64, 124, 64}; *x = bx[i - 26]; *w = bw[i - 26]; }
+}
+static void search_key(int i, int active) {
+  static const char letters[] = "QWERTYUIOPASDFGHJKLZXCVBNM";
+  static const char *const big[3] = {"Effacer", "Espace", "OK"};
+  int x, y, w;
+  kb_pos(i, &x, &y, &w);
+  char l[2] = {letters[i < 26 ? i : 0], 0};
+  const char *lab = i < 26 ? l : big[i - 26];
+  rgb bg = active ? ICE : CARD, fg = active || i == 28 ? INK : TEXT; /* touche choisie : enfoncée */
+  fill(x, y, w, 19, BG);
+  soft(x, y, w, 20, R_CTRL, active ? 2 : 0, bg, BG);
+  text(lab, -1, 8, x + (w - width_chars(lab) * SMALL_W) / 2 + active, y + 2 + active, 0, fg, bg);
+}
+static int search_key_move(int selected, int direction) {
+  int x, y, w;
+  kb_pos(selected, &x, &y, &w);
+  if (direction == 1 || direction == -1) {
+    int first = selected, last = selected, fx, fy, fw;
+    while (first > 0 && (kb_pos(first - 1, &fx, &fy, &fw), fy == y)) first--;
+    while (last < KB_N - 1 && (kb_pos(last + 1, &fx, &fy, &fw), fy == y)) last++;
+    return selected == (direction > 0 ? last : first) ? (direction > 0 ? first : last) : selected + direction;
+  }
+  int best = selected, distance = 10000;
+  for (int i = 0; i < KB_N; i++) {
+    int ix, iy, iw;
+    kb_pos(i, &ix, &iy, &iw);
+    if (iy - y != (direction > 0 ? 22 : -22)) continue; /* rangée juste en dessous / au-dessus */
+    int dd = ix + iw / 2 - x - w / 2;
+    if (dd < 0) dd = -dd;
+    if (dd < distance) { distance = dd; best = i; }
+  }
+  return best;
+}
+
+static void search_draw_box(const char *q, int focus) {
+  fill(CX, 0, 320 - CX, 40, BG);
+  soft(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? 2 : 1, CARD, BG);
+  icon(ICON_SEARCH, CX + 16, 12, focus ? INK : MUTED, CARD);
+  char shown[32];
+  fmt(shown, sizeof shown, focus ? "%s_" : "%s", q);
+  if (!*q && !focus) text("Chercher une notion...", -1, 26, CX + 42, 12, 0, MUTED, CARD);
+  else text(shown, -1, 22, CX + 42, 11, 1, TEXT, CARD);
+}
+
+static void search_screen(void) {
+  static char q[24];
+  static const char keyboard_letters[] = "qwertyuiopasdfghjklzxcvbnm";
+  static short res[MAX_RESULTS];
+  static const char *const keys[] = {"Toolbox", "Clavier", "OK", "Ouvrir"};
+  int sel = 0, top = 0, keyboard = 0, key_sel = 0, nres = 0, dirty = 1;
+  rail(1, 0);
+  for (;;) {
+    if (dirty) { /* nouvelle recherche seulement quand le mot change */
+      nres = 0;
+      if (q[0]) {
+        char t[64];
+        for (int pass = 0; pass < 2; pass++) /* fiches d'abord, puis calculateurs (sans doublon) */
+          for (int i = 1; i < node_count && nres < MAX_RESULTS; i++) {
+            const char *sv = nodes[i].solver;
+            if ((sv != NULL) != pass || (sv && (!strcmp(sv, "search") || !strcmp(sv, "settings")))) continue;
+            int dup = 0;
+            for (int j = 0; sv && j < nres; j++) dup |= nodes[res[j]].solver && !strcmp(nodes[res[j]].solver, sv);
+            simplify(nodes[i].title, t, sizeof t);
+            if (!dup && strstr(t, q)) res[nres++] = (short)i;
+          }
+      }
+      dirty = 0;
+    }
+    if (sel >= nres) sel = nres ? nres - 1 : 0;
+    int rows = keyboard ? 0 : 3, y0 = 104;
+    if (sel < top) top = sel;
+    if (rows && sel >= top + rows) top = sel - rows + 1;
+    search_draw_box(q, 1);
+    fill(CX, 40, 320 - CX, 240 - 40 - FOOTER_H, BG);
+    if (!q[0]) guide_say(GUIDE_EXPLIQUE, CX + 6, 42, "Salut !", "Tape un mot, je trouve la fiche qui l'explique.");
+    else if (!nres) guide_say(GUIDE_ERREUR, CX + 6, 42, "Hmm...", "Rien trouvé. Essaie un mot plus court.");
+    else { /* Archimède explique la notion choisie avec la phrase « En bref » de la fiche */
+      char msg[160];
+      explain(res[sel], msg, sizeof msg);
+      guide_say(GUIDE_EXPLIQUE, CX + 6, 42, NULL, msg);
+    }
+    if (keyboard) { for (int i = 0; i < KB_N; i++) search_key(i, i == key_sel); }
+    else
+      for (int i = 0; i < rows && top + i < nres; i++) {
+        int k = res[top + i], act = top + i == sel;
+        char path[64] = "";
+        int p = parent_of(k), pp = p > 0 ? parent_of(p) : -1;
+        if (pp > 0) fmt(path, sizeof path, "%s > %s", nodes[pp].title, nodes[p].title);
+        else if (p > 0) fmt(path, sizeof path, "%s", nodes[p].title);
+        /* même carte que les menus, sous Archimède */
+        int x = CX + 8, y = y0 + i * 38, w = 320 - CX - 16, h = 34;
+        rgb in = act ? ICE : CARD;
+        soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
+        icon(node_icon(k), x + 8, y + 8, INK, in);
+        title_text(nodes[k].title, -1, x + 34, y + 1, w - 42, TEXT, in);
+        text(path, -1, (w - 42) / SMALL_W, x + 34, y + 18, 0, MUTED, in);
+      }
+    footer_at(CX, keys, 2, NULL);
+    for (;;) { /* touches du clavier virtuel : on ne redessine que les deux touches concernées */
+      eadk_event_t e = next_event();
+      char ch = event_letter(e);
+      size_t L = strlen(q);
+      if (keyboard && (e == eadk_event_left || e == eadk_event_right || e == eadk_event_up || e == eadk_event_down)) {
+        int old = key_sel;
+        key_sel = search_key_move(key_sel, e == eadk_event_right ? 1 : e == eadk_event_left ? -1 : e == eadk_event_down ? 2 : -2);
+        search_key(old, 0);
+        search_key(key_sel, 1);
+        continue;
+      }
+      if (e == eadk_event_toolbox) { keyboard = !keyboard; top = 0; }
+      else if (keyboard && (e == eadk_event_ok || e == eadk_event_exe)) {
+        if (key_sel < 26) { if (L + 1 < sizeof q) { q[L] = keyboard_letters[key_sel]; q[L + 1] = 0; } }
+        else if (key_sel == 26 && L) q[L - 1] = 0;
+        else if (key_sel == 27 && L + 1 < sizeof q) { q[L] = ' '; q[L + 1] = 0; }
+        else if (key_sel == 28) keyboard = 0;
+        sel = top = 0;
+        dirty = 1;
+      }
+      else if (ch && !keyboard) { if (L + 1 < sizeof q) { q[L] = ch; q[L + 1] = 0; sel = top = 0; dirty = 1; } }
+      else if (e == eadk_event_backspace) { if (L) q[L - 1] = 0; sel = top = 0; dirty = 1; }
+      else if (e == eadk_event_clear) { q[0] = 0; sel = top = 0; dirty = 1; }
+      else if (!keyboard && e == eadk_event_down && nres) sel = (sel + 1) % nres;
+      else if (!keyboard && e == eadk_event_up && nres) sel = (sel + nres - 1) % nres;
+      else if (!keyboard && (e == eadk_event_ok || e == eadk_event_exe) && nres) { open_node(res[sel]); rail(1, 0); }
+      else if (e == eadk_event_back || (e == eadk_event_left && !keyboard)) { if (keyboard) keyboard = 0; else return; }
+      else continue;
+      break;
+    }
+  }
+}
+
+static void settings_screen(void);
+
+/* Titre affiché pour une fiche : « L'essentiel », « Cours », « Méthode » ne disent pas de quoi on parle ->
+   le nom du chapitre (« Ch. 2 Suites »), suivi de « · Cours » s'il reste de la place. */
+static const char *fiche_title(int idx) {
+  static char t[80];
+  const char *n = nodes[idx].title;
+  if (strcmp(n, "L'essentiel") && strcmp(n, "Cours") && strcmp(n, "Méthode")) return n;
+  int p = parent_of(idx);
+  if (p <= 0) return n;
+  if (!strcmp(n, "L'essentiel")) return nodes[p].title;
+  fmt(t, sizeof t, "%s · %s", nodes[p].title, n);
+  return title_width(t, (int)strlen(t)) > 0 && title_width(t, (int)strlen(t)) <= 240 ? t : nodes[p].title;
+}
+
+static void open_node(int idx) {
+  const Node *c = &nodes[idx];
+  if (S.open && c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) { /* Paramètres : cours ou méthode direct */
+    last_node = idx;
+    reader(c->title, node_body(&nodes[c->first + S.open - 1]));
+    return;
+  }
+  if (c->solver && !strcmp(c->solver, "settings")) settings_screen();
+  else if (c->solver && !strcmp(c->solver, "search")) search_screen();
+  else if (is_game(c->solver)) { if (!game_run(c->solver)) reader(c->title, "! Ce jeu ne tourne que sur la calculatrice, pas dans l'aperçu PC."); }
+  else if (c->solver) {
+    const Solver *sv = solver_find(c->solver);
+    if (sv) solver_screen(sv);
+    else reader(c->title, "! Calculateur introuvable.");
+  } else if (c->count) menu(idx, 0);
+  else { last_node = idx; reader(fiche_title(idx), node_body(c)); }
+}
+
+/* ---------- Paramètres ---------- */
+
+static const char about_text[] =
+  "En bref : NumR t'aide à réviser le lycée sur ta NumWorks, sans Internet.\n"
+  "= NumR\n"
+  "* Créé par Ryan.\n"
+  "Des fiches, des cours et des calculateurs pour réviser le lycée : Maths, Enseignement scientifique, NSI et SES.\n"
+  "= Comment c'est écrit\n"
+  "- Des phrases courtes, avec des mots simples.\n"
+  "- Chaque fiche commence par \"En bref\" : l'idée en une phrase.\n"
+  "- Archimède, ton guide, résume chaque notion dans la Recherche.\n"
+  "= Se déplacer\n"
+  "- Barre de gauche : haut/bas pour choisir, droite ou OK pour entrer.\n"
+  "- Retour ou gauche : revenir. Touches 1 à 9 : accès direct.\n"
+  "- Dans une fiche : gauche/droite = page d'avant/d'après.\n"
+  "= Les encadrés\n"
+  "! Encadré bleu : à apprendre par cœur.\n"
+  "* Encadré cyan : une définition.\n"
+  "Ex : un exemple corrigé.\n"
+  "En clair : une explication sans jargon.\n"
+  "= Note sur l'app\n"
+  "- Tout suit le programme du lycée, de la Seconde à la Terminale.\n"
+  "- Elle est désactivée en mode examen, comme toutes les applis NumWorks.\n"
+  "= Crédits\n"
+  "- Icônes : Lucide (lucide.dev, licence ISC). Archimède, le guide, est dessiné dans le même style.\n"
+  "- Titres : police Geist de Vercel (SIL Open Font License).\n"
+  "- Snake, Puissance 4, Crossy Road et Rider viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Dans NumR, tous les personnages, motos et couleurs sont débloqués.\n"
+  "= Sauvegarde\n"
+  "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
+
+static const char *const set_labels[] = {"Thème", "Couleur", "Niveau", "Chapitres", "À propos", "Réinitialiser"};
+#define SET_NV 4 /* réglages à valeurs ; puis À propos et Réinitialiser */
+static const char *const set_opts[SET_NV][7] = {{"Clair", "Sombre", "NumWorks", "Menthe", "Lavande", "Sable", "Contraste"}, {"Bleu", "Cyan", "Indigo", "Vert", "Orange", "Violet"},
+                                           {"Tous", "Seconde", "Première", "Terminale"}, {"Au choix", "Cours", "Méthode"}};
+#define SET_N 6
+#define SET_ROWS SET_N
+#define SET_Y0 32
+#define SET_RH 26
+static void settings_row(int i, int r, int act) {
+  int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open};
+  int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
+  rgb in = act ? ICE : CARD;
+  fill(x, y, w, SET_RH, BG);
+  soft(x, y, w, h, R_CTRL, act ? 2 : 0, in, BG);
+  title_text(set_labels[i], -1, x + 10, y + 2, 130, TEXT, in);
+  if (i < SET_NV) {
+    const char *v = set_opts[i][*val[i]];
+    int vx = x + w - 16 - width_chars(v) * SMALL_W;
+    text(v, -1, 13, vx, y + 4, 0, act ? INK : MUTED, in);
+    if (act) { chevron(vx - 9, y + 7, -1, INK); chevron(x + w - 11, y + 7, 1, INK); }
+    if (i == 1) rbox(vx - 22, y + 6, 10, 10, 3, accents[S.accent], in, 3);
+  } else chevron(x + w - 14, y + 7, 1, act ? INK : mix(MUTED, CARD, 45));
+}
+static void settings_page(int sel, int focus) {
+  int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0;
+  char pos[8];
+  fmt(pos, sizeof pos, "%d/%d", sel + 1, SET_N);
+  fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
+  title_text("Paramètres", -1, CX + 12, 6, 180, TEXT, BG);
+  if (focus) pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG);
+  for (int r = 0; r < SET_ROWS; r++) settings_row(top + r, r, focus && top + r == sel);
+}
+
+static void settings_screen(void) {
+  static const int nopt[SET_NV] = {7, 6, 4, 3};
+  static const char *const hints[] = {"La couleur suit le thème choisi.", "Couleur principale de l'appli.",
+                                      "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
+                                      "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
+  static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
+  int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
+  for (;;) {
+    int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open};
+    int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
+    if (full || top != ptop) { rail(SEC_SETTINGS, 0); settings_page(sel, 1); footer_at(CX, keys, 2, NULL); }
+    else if (psel != sel) { settings_row(psel, psel - top, 0); settings_row(sel, sel - top, 1);
+      char pos[8];
+      fmt(pos, sizeof pos, "%d/%d", sel + 1, SET_N);
+      pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG);
+    }
+    else settings_row(sel, sel - top, 1);
+    int hy = SET_Y0 + SET_ROWS * SET_RH + 1;
+    fill(CX, hy, 320 - CX, 240 - FOOTER_H - hy, BG);
+    text(!saved ? "Sauvegarde impossible (mémoire pleine)." : done ? "Paramètres d'origine remis." : hints[sel], -1, 38, CX + 10, hy, 0,
+         !saved ? RED : done ? 0x12A57A : MUTED, BG);
+    done = full = 0;
+    psel = sel;
+    eadk_event_t e = next_event();
+    int dir = e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe ? 1 : e == eadk_event_left ? -1 : 0;
+    if (e == eadk_event_down) sel = (sel + 1) % SET_N;
+    else if (e == eadk_event_up) sel = (sel + SET_N - 1) % SET_N;
+    else if (e == eadk_event_back) return;
+    else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel <= 1;
+      if (sel == 0) S.accent = theme_accent[S.dark]; /* thème Menthe -> couleur verte, etc. ; « Couleur » reste modifiable */
+      apply_theme(); saved = settings_save(); full = th; }
+    else if (dir > 0 && sel == SET_NV) { reader("À propos", about_text); full = 1; }
+    else if (dir > 0 && sel == SET_NV + 1) { S.dark = S.accent = S.level = S.open = 0; apply_theme(); done = full = 1; saved = settings_save(); }
+    else if (dir < 0 && sel >= SET_NV) return;
+  }
+}
+
+/* ---------- Accueil : Archimède + 4 cartes d'accès rapide ---------- */
+
+static void dash_card(int i, int act) {
+  static const unsigned char icons_[4] = {ICON_HISTORY, ICON_SEARCH, ICON_CALCULATOR, ICON_GAMEPAD_2};
+  static const char *const titles[4] = {"Reprendre", "Recherche", "Calculatrice", "Jeux"};
+  static const char *const subs[4] = {"Les maths", "Une notion", "Pas à pas", "Une pause"};
+  int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
+  rgb in = act ? ICE : CARD;
+  fill(x, y, w, h, BG);
+  soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
+  rbox(x + 9, y + 9, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
+  icon(icons_[i], x + 13, y + 13, act ? ON : INK, act ? BLUE : ICE);
+  title_text(titles[i], -1, x + 9, y + 36, w - 18, TEXT, in);
+  const char *sub = subs[i];
+  if (i == 0 && last_node >= 0) sub = nodes[last_node].title; /* la dernière fiche lue */
+  text(sub, -1, (w - 18) / SMALL_W, x + 9, y + 53, 0, MUTED, in);
+}
+static void dashboard_page(int sel) {
+  fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
+  guide_say(GUIDE_ENCOURAGE, CX + 6, 6, last_node >= 0 ? "Content de te revoir !" : "Bonjour !", last_node >= 0 ? "On reprend là où tu t'es arrêté ?" : "Que veux-tu réviser aujourd'hui ?");
+  for (int i = 0; i < 4; i++) dash_card(i, i == sel);
+}
+static void dashboard(void) {
+  static const char *const keys[] = {"OK", "Ouvrir", "Retour", "Revenir"};
+  int sel = 0, full = 1, psel = 0;
+  for (;;) {
+    if (full) { rail(0, 0); dashboard_page(sel); footer_at(CX, keys, 2, NULL); }
+    else if (psel != sel) { dash_card(psel, 0); dash_card(sel, 1); }
+    full = 0;
+    psel = sel;
+    eadk_event_t e = next_event();
+    if (e == eadk_event_right && sel % 2 == 0) sel++;
+    else if (e == eadk_event_left && sel % 2 == 1) sel--;
+    else if (e == eadk_event_down || e == eadk_event_up) sel ^= 2;
+    else if (e == eadk_event_back || e == eadk_event_left) return;
+    else if (e == eadk_event_ok || e == eadk_event_exe) {
+      if (sel == 0) { if (last_node >= 0) open_node(last_node); else if (sec_node[3] >= 0) menu(sec_node[3], 4); }
+      else if (sel == 1) search_screen();
+      else if (sel == 2 && sec_node[2] >= 0) menu(sec_node[2], 3);
+      else if (sel == 3 && games_node >= 0) menu(games_node, 0);
+      full = 1;
+    }
+  }
+}
+
+/* Aperçu d'une rubrique quand la barre latérale a la main. */
+static void preview(int s) {
+  static const char *const keys[] = {"OK", "Entrer", "1-6", "Accès"};
+  unsigned char pg[MENU_CACHE];
+  memset(pg, 0, sizeof pg);
+  if (s == 0) dashboard_page(-1);
+  else if (s == 1) {
+    search_draw_box("", 0);
+    fill(CX, 40, 320 - CX, 240 - 40 - FOOTER_H, BG);
+    guide_say(GUIDE_EXPLIQUE, CX + 6, 46, "Une question ?", "Appuie sur OK, puis tape un mot.");
+  } else if (s == SEC_SETTINGS) settings_page(0, 0);
+  else if (sec_node[s] >= 0) menu_page(sec_node[s], -1, 0, s + 1, pg);
+  footer_at(CX, keys, 2, NULL);
+}
+static void enter(int s) {
+  if (s == 0) dashboard();
+  else if (s == 1) search_screen();
+  else if (s == SEC_SETTINGS) settings_screen();
+  else if (sec_node[s] >= 0) menu(sec_node[s], s + 1);
+}
+
+#define EVENT_NONE ((eadk_event_t)216) /* Ion::Events::None : délai écoulé sans touche */
+/* Barre latérale : la rubrique suit la touche tout de suite, l'aperçu (gros à dessiner) attend que l'élève
+   s'arrête 150 ms dessus. Descendre de 4 rubriques d'un coup ne dessine donc qu'un aperçu, pas 4. */
+static void home(void) {
+  int full = 1, pending = 0;
+  for (;;) {
+    if (full) { rail(rail_sel, 1); preview(rail_sel); pending = 0; }
+    full = 0;
+    eadk_event_t e;
+    if (pending) {
+      int32_t t = 150;
+      e = eadk_event_get(&t);
+      if (e == EVENT_NONE) { preview(rail_sel); pending = 0; continue; }
+    } else e = next_event();
+    int d = event_digit(e), old = rail_sel;
+    if (e == eadk_event_down || e == eadk_event_up) {
+      rail_sel = (rail_sel + (e == eadk_event_down ? 1 : NSEC - 1)) % NSEC;
+      rail_item(old, 0, 1);
+      rail_item(rail_sel, 1, 1);
+      pending = 1;
+    } else if (e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe || (d >= 1 && d <= NSEC)) {
+      if (d >= 1) rail_sel = d - 1;
+      enter(rail_sel);
+      full = 1;
+    }
+  }
+}
+
+static char event_letter(eadk_event_t e) {
+  static const eadk_event_t lo[26] = {
+    eadk_event_lower_a, eadk_event_lower_b, eadk_event_lower_c, eadk_event_lower_d, eadk_event_lower_e, eadk_event_lower_f,
+    eadk_event_lower_g, eadk_event_lower_h, eadk_event_lower_i, eadk_event_lower_j, eadk_event_lower_k, eadk_event_lower_l,
+    eadk_event_lower_m, eadk_event_lower_n, eadk_event_lower_o, eadk_event_lower_p, eadk_event_lower_q, eadk_event_lower_r,
+    eadk_event_lower_s, eadk_event_lower_t, eadk_event_lower_u, eadk_event_lower_v, eadk_event_lower_w, eadk_event_lower_x,
+    eadk_event_lower_y, eadk_event_lower_z};
+  static const eadk_event_t up[26] = {
+    eadk_event_upper_a, eadk_event_upper_b, eadk_event_upper_c, eadk_event_upper_d, eadk_event_upper_e, eadk_event_upper_f,
+    eadk_event_upper_g, eadk_event_upper_h, eadk_event_upper_i, eadk_event_upper_j, eadk_event_upper_k, eadk_event_upper_l,
+    eadk_event_upper_m, eadk_event_upper_n, eadk_event_upper_o, eadk_event_upper_p, eadk_event_upper_q, eadk_event_upper_r,
+    eadk_event_upper_s, eadk_event_upper_t, eadk_event_upper_u, eadk_event_upper_v, eadk_event_upper_w, eadk_event_upper_x,
+    eadk_event_upper_y, eadk_event_upper_z};
+  for (int i = 0; i < 26; i++) if (lo[i] == e || up[i] == e) return (char)('a' + i);
+  if (e == eadk_event_space) return ' ';
+  int d = event_digit(e);
+  return d >= 0 ? (char)('0' + d) : 0;
+}
+
+#ifndef REVIA_SIM
+/* Réclamés par abort() de newlib, absents de l'OS NumWorks : jamais appelés en pratique. */
+int _kill(int pid, int sig) { (void)pid; (void)sig; return -1; }
+int _getpid(void) { return 1; }
+void _exit(int code) { (void)code; for (;;) eadk_timing_msleep(1000); }
+#endif
+
+int main(int argc, char *argv[]) {
+  (void)argc;
+  (void)argv;
+  settings_load();
+  apply_theme();
+  sections_init();
+  wrap_head_fits = head_fits;
+  home();
+  return 0;
+}

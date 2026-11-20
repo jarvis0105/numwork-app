@@ -1,0 +1,92 @@
+# Calculatrice
+## Algèbre
+### !trinome Second degré ax²+bx+c
+### !suite_auto Suite : je trouve le type
+### !suite Suite avancée (avec n)
+### !equa Équation pas à pas
+### !dev Développer, réduire
+### !sys2 Système 2×2
+## Analyse
+### !etude Étude de fonction
+### !deriv Dérivée pas à pas
+### !tangente Tangente en un point
+### !relative Position de deux courbes
+### !trigo1 Trigonométrie
+## Géométrie
+### !scal Produit scalaire
+### !droite_cart Droite ax + by + c = 0
+### !droite Droite par 2 points
+### !cercle Équation de cercle
+### !alkashi Al-Kashi
+### !pythag Pythagore
+### !vect Vecteurs de l'espace
+## Probabilités et stats
+### !probacond Arbre de probabilités
+### !va Variable aléatoire
+### !binom Loi binomiale
+### !stats Moyenne, médiane, quartiles
+## Python
+### !liste Python : listes
+### !algo_suite Seuil : Python et tableur
+### !python_for Python : suite avec for
+## Automatismes
+### !regle3 Proportionnalité
+### !pourc Pourcentages simples
+### !frac Fractions exactes
+### !evol Pourcentages, évolutions
+### !pgcd PGCD, PPCM, Bézout
+## Autres matières
+### SES et économie
+#### !evol Taux d'évolution
+#### !elast Élasticité-prix
+#### !reel Volume, pouvoir d'achat
+#### !pib PIB par la demande
+#### !salaire Salaire et coût du travail
+#### !chomage Taux de chômage
+#### !cmarg Coût marginal
+#### !benef Bénéfice maximal
+#### !rentab Seuil de rentabilité
+#### !equil Équilibre de marché
+#### !interet Intérêts simples/composés
+### Sciences
+#### !demivie Radioactivité
+#### !datation Datation
+#### !cristal Maille cristalline
+#### !wien Loi de Wien
+#### !son Niveau sonore
+#### !numson Fichier son
+#### !erato Rayon de la Terre
+#### !rend Rendement
+### NSI
+#### !bases Décimal → binaire/hexa
+#### !todec Base b → décimal
+#### !comp2 Complément à 2
+
+## Mode d'emploi
+### Bien choisir le solveur : équations, inéquations et signes
+- `!equa` : résout gauche = droite. Entre les deux membres séparément ; le solveur ramène tout à gauche. Les polynômes de degré 1 ou 2 sont résolus exactement.
+- `!trinome` : entre a, b, c de ax²+bx+c. Il regroupe l'étude complète : domaine, dérivée, variations, Δ, racines, factorisation, forme canonique, sommet, extremum, tableau de signes et quatre ensembles solutions. Si a=0, il traite aussi le cas affine ou constant.
+- `!relative` : entre f(x) puis g(x). Le solveur étudie h(x)=f(x)-g(x), les intersections et les intervalles où Cf est au-dessus ou en dessous. Il traite les différences jusqu'au degré 3, même si f et g sont de degré supérieur. Les racines cubiques sont données numériquement.
+- Tableau de signes : les racines sont rangées dans l'ordre croissant. Pour un trinôme, le signe est celui de a à l'extérieur des deux racines et l'opposé entre elles. Une racine double ne change pas le signe.
+- Crochets : < ou > exclut la borne ; ≤ ou ≥ inclut la borne. Si P(x)=0 partout, P≤0 et P≥0 ont pour solution R, tandis que P<0 et P>0 n'ont aucune solution.
+- Vérification : remplace une valeur test de chaque intervalle dans P(x). Pour une position relative, P>0 signifie Cf au-dessus de Cg.
+= Saisie
+- Chiffres, point, signe moins.
+- Fraction possible : 1/6 (touche ÷).
+- Puissance de 10 : touche ×10^x (ex : 2e-3).
+- Lettres A à F : touche alpha puis la lettre (bases).
+- Touche effacer : un caractère ; shift + effacer : tout le champ.
+= Calcul formel
+- x : touche x,n,t. Puissance : touche ^ (ou x²).
+- e^x, ln, sin, cos, tan, √, π et parenthèses : leurs touches.
+- Multiplication sous-entendue : 2x, 3(x+1), x e^x.
+- Effacer retire une fonction entière (ln( d'un coup).
+= Navigation
+- Haut/bas : changer de champ.
+- OK : champ suivant, puis calcul.
+- EXE : calculer tout de suite.
+- Retour : revenir au menu.
+! Les valeurs saisies sont gardées tant que l'appli reste ouverte.
+
+- `!suite` : solveur commun pour u(n+1)=a*u(n)+c2*n²+c1*n+d. Les cas arithmétique (a=1, c2=c1=0) et géométrique (c2=c1=d=0) sont inclus. Entre u0, a, c2, c1, d et le rang n. Il calcule les termes avec les remplacements détaillés et compare les différences successives. Pour les suites affines u(n+1)=a*u(n)+d, il donne aussi la formule explicite et la limite lorsque |a|<1.
+- Important : le sens de variation calculé automatiquement est vérifié sur les rangs affichés. Pour conclure sur tout N, il faut une démonstration du signe de u(n+1)-u(n).

@@ -1,0 +1,212 @@
+@@ Raisonnement par récurrence
+= Le principe
+On veut prouver qu'une propriété P(n) est vraie pour tout entier n ≥ n0. On ne peut pas tout tester : on utilise l'effet domino.
+* Définition : si P(n0) est vraie (initialisation) et si P(n) vraie implique P(n+1) vraie (hérédité), alors P(n) est vraie pour tout n ≥ n0.
+= Rédaction type
+1) Initialisation : vérifier P(n0).
+2) Hérédité : supposer P(n) vraie pour un n fixé (hypothèse de récurrence) et montrer P(n+1).
+3) Conclusion : P(n) est vraie pour tout n ≥ n0.
+! Il faut utiliser l'hypothèse de récurrence dans l'hérédité.
+= Exemple
+u(0) = 1, u(n+1) = 2u(n) + 1. Montrons u(n) = 2^(n+1) - 1.
+- Initialisation : 2^1 - 1 = 1 = u(0).
+- Hérédité : u(n+1) = 2(2^(n+1) - 1) + 1 = 2^(n+2) - 1.
+= Quand l'utiliser ?
+Pour une formule de terme général, une inégalité (u(n) ≤ 3), un encadrement ou le sens de variation d'une suite récurrente.
+@@ Limites de suites
+= Limite finie
+* Définition : u(n) tend vers l si tout intervalle ouvert contenant l contient tous les termes à partir d'un certain rang. La suite converge.
+= Limite infinie
+u(n) tend vers +∞ si, pour tout réel A, tous les termes finissent par dépasser A. La suite diverge.
+Une suite peut aussi n'avoir aucune limite : (-1)^n oscille.
+= Opérations
+On combine les limites connues. Les cas où l'on ne peut pas conclure directement sont les formes indéterminées :
+! ∞ - ∞ ; 0 × ∞ ; ∞/∞ ; 0/0
+Pour lever une indétermination, on factorise par le terme dominant.
+Ex : (3n² + n)/(n² + 1) = (3 + 1/n)/(1 + 1/n²) tend vers 3.
+= Comparaison
+- Si u(n) ≤ v(n) et u(n) tend vers +∞, alors v(n) aussi.
+! Gendarmes : si v(n) ≤ u(n) ≤ w(n) et v, w tendent vers l, alors u(n) tend vers l.
+= Suites monotones
+! Croissante et majorée => convergente.
+Une suite croissante non majorée tend vers +∞.
+= Suites géométriques
+q^n tend vers 0 si -1 < q < 1, vers +∞ si q > 1, et n'a pas de limite si q ≤ -1.
+@@ Limites de fonctions
+= Limite en l'infini
+Si f(x) tend vers l quand x tend vers +∞, la courbe se rapproche de la droite y = l (asymptote horizontale).
+= Limite en un réel a
+Si f(x) tend vers +∞ ou -∞ quand x tend vers a, la droite x = a est une asymptote verticale.
+Ex : 1/x tend vers +∞ quand x tend vers 0 par valeurs positives.
+= Opérations et composition
+Les règles sont les mêmes que pour les suites. Pour une composée f(g(x)), on cherche d'abord la limite de g, puis celle de f en cette valeur.
+= Croissances comparées
+L'exponentielle l'emporte sur les puissances, qui l'emportent sur le logarithme.
+! e^x/x^n tend vers +∞ ; ln(x)/x tend vers 0 en +∞
+= Méthode
+1) Essayer de conclure directement.
+2) Forme indéterminée : factoriser par le terme le plus fort.
+3) Sinon, utiliser une croissance comparée.
+@@ Continuité, TVI
+= Continuité
+* Définition : f est continue en a si f(x) tend vers f(a) quand x tend vers a. Sur un intervalle, la courbe se trace « sans lever le crayon ».
+Les fonctions usuelles (polynômes, exp, ln, cos, sin) sont continues sur leur domaine.
+= Valeurs intermédiaires
+! Si f est continue sur [a ; b], tout réel k entre f(a) et f(b) a au moins un antécédent dans [a ; b].
+= Solution unique
+! Si de plus f est strictement monotone, l'équation f(x) = k a une unique solution.
+Ex : f(x) = x³ + x - 1 est continue et croissante, f(0) = -1, f(1) = 1 : f(x) = 0 a une solution unique dans [0 ; 1].
+= Encadrer la solution
+On utilise la calculatrice (tableau de valeurs) ou la dichotomie pour obtenir un encadrement à 0,01 près.
+= Suites récurrentes
+Si u(n+1) = f(u(n)), u converge vers l et f est continue, alors l = f(l).
+@@ Dérivation, convexité
+= Dérivée d'une composée
+! (f(u))' = u' × f'(u)
+Ex : (√(x² + 1))' = 2x/(2√(x² + 1)) = x/√(x² + 1).
+= Convexité
+* Définition : f est convexe sur I si sa courbe est au-dessus de ses tangentes (elle « sourit »). Elle est concave si elle est en dessous.
+- f convexe <=> f' croissante <=> f'' ≥ 0.
+- f concave <=> f'' ≤ 0.
+= Point d'inflexion
+! C'est un point où la courbe traverse sa tangente : f'' s'annule en changeant de signe.
+Ex : f(x) = x³, f''(x) = 6x, inflexion en 0.
+= Utilité
+La convexité donne des inégalités : e^x est convexe, donc au-dessus de sa tangente en 0 : e^x ≥ x + 1.
+@@ Logarithme népérien
+= Définition
+* Définition : pour x > 0, ln(x) est l'unique réel y tel que e^y = x. ln est la réciproque de exp.
+- ln(1) = 0 ; ln(e) = 1
+- e^(ln x) = x pour x > 0 ; ln(e^x) = x pour tout x.
+= Propriétés algébriques
+! ln(ab) = ln a + ln b
+- ln(a/b) = ln a - ln b ; ln(1/a) = -ln a
+- ln(a^n) = n ln a ; ln(√a) = (ln a)/2
+Le logarithme transforme les produits en sommes.
+= Étude de la fonction
+- ln est définie sur ]0 ; +∞[ et (ln x)' = 1/x > 0 : elle est croissante.
+- ln x tend vers -∞ en 0 et vers +∞ en +∞.
+- (ln u)' = u'/u.
+= Résoudre une équation
+! Préciser d'abord le domaine (argument > 0).
+Ex : 2^n ≥ 1000 <=> n ln 2 ≥ ln 1000 <=> n ≥ 9,97, donc n = 10.
+@@ Fonctions trigonométriques
+= Rappels
+cos et sin sont définies sur R, à valeurs dans [-1 ; 1], et 2π-périodiques : la courbe se répète tous les 2π.
+- cos est paire (courbe symétrique par rapport à l'axe des ordonnées).
+- sin est impaire (symétrique par rapport à l'origine).
+= Dérivées
+! cos' = -sin ; sin' = cos
+- (cos(ax + b))' = -a sin(ax + b)
+- (sin(ax + b))' = a cos(ax + b)
+= Étude sur une période
+cos décroît de 1 à -1 sur [0 ; π]. On étudie sur une période puis on complète par parité et périodicité.
+= Limite utile
+sin(x)/x tend vers 1 quand x tend vers 0 (c'est le nombre dérivé de sin en 0).
+@@ Primitives
+= Définition
+* Définition : F est une primitive de f sur I si F' = f.
+Si F est une primitive, toutes les autres sont F + C (C constante).
+! Une seule primitive vérifie une condition F(x0) = y0.
+= Primitives usuelles
+- x^n : x^(n+1)/(n+1) (n ≠ -1)
+- 1/x : ln x (x > 0)
+- e^x : e^x ; cos x : sin x ; sin x : -cos x
+= Formes composées
+- u' u^n : u^(n+1)/(n+1)
+- u'/u : ln|u|
+- u' e^u : e^u
+- u'/√u : 2√u
+Ex : une primitive de 2x × exp(x²) est exp(x²).
+= Méthode
+Reconnaître une forme u' × (fonction de u), puis ajuster avec une constante multiplicative.
+@@ Équations différentielles
+= Qu'est-ce que c'est ?
+Une équation dont l'inconnue est une fonction y, reliée à sa dérivée y'.
+Ex : y' = 2y décrit une croissance proportionnelle à la quantité.
+= y' = ay
+! Solutions : y(x) = C e^(ax), C réel.
+= y' = ay + b (a ≠ 0)
+! Solutions : y(x) = C e^(ax) - b/a.
+-b/a est la solution constante (celle où y' = 0).
+= Condition initiale
+Elle fixe la constante C : une seule solution vérifie y(0) = y0.
+Ex : y' = -0,5y + 10 et y(0) = 0 : y(x) = 20 - 20 e^(-0,5x).
+= y' = f
+Les solutions de y' = f sont les primitives de f.
+@@ Intégration
+= Aire sous la courbe
+* Définition : pour f continue et positive sur [a ; b], l'intégrale de a à b de f est l'aire entre la courbe, l'axe des abscisses et les droites x = a et x = b (en unités d'aire).
+= Calcul
+! ∫ de a à b f(x) dx = F(b) - F(a), F primitive de f.
+Ex : ∫ de 0 à 2 x² dx = 8/3.
+= Propriétés
+- Linéarité : ∫(f + g) = ∫f + ∫g ; ∫kf = k∫f.
+- Chasles : ∫ de a à c = ∫ de a à b + ∫ de b à c.
+- Positivité : si f ≥ 0 sur [a ; b], l'intégrale est positive.
+= Aire entre deux courbes
+Si f ≥ g sur [a ; b], l'aire est ∫ de a à b (f - g).
+= Valeur moyenne
+! m = 1/(b - a) × ∫ de a à b f(x) dx
+= Intégration par parties
+! ∫ uv' = [uv] - ∫ u'v
+On choisit u facile à dériver (x, ln x) et v' facile à intégrer.
+@@ Dénombrement
+= Principe multiplicatif
+Si un choix se fait en plusieurs étapes indépendantes, on multiplie les nombres de possibilités.
+= Listes (k-uplets)
+- Avec répétition : n^k.
+- Sans répétition (arrangements) : n × (n - 1) × ... × (n - k + 1).
+! Permutations de n éléments : n!
+= Combinaisons
+* Définition : une combinaison est un sous-ensemble de k éléments, sans ordre.
+! C(n, k) = n!/(k!(n - k)!)  (« k parmi n »)
+Ex : choisir 3 délégués parmi 30 : C(30, 3) = 4060.
+= Propriétés
+- C(n, k) = C(n, n - k)
+- Pascal : C(n, k) + C(n, k+1) = C(n+1, k+1)
+- Un ensemble de n éléments a 2^n parties.
+= Ordre ou pas ?
+L'ordre compte (podium, code) : listes. L'ordre ne compte pas (main de cartes, groupe) : combinaisons.
+@@ Géométrie dans l'espace
+= Vecteurs de l'espace
+Les règles du plan restent vraies, avec trois coordonnées (x ; y ; z).
+* Définition : trois vecteurs sont coplanaires si l'un s'écrit comme combinaison des deux autres.
+= Droite paramétrée
+! x = xA + ta ; y = yA + tb ; z = zA + tc (t réel)
+A est un point de la droite et u(a ; b ; c) un vecteur directeur.
+= Produit scalaire
+u·v = xx' + yy' + zz' dans un repère orthonormé. Il sert à prouver l'orthogonalité.
+= Équation d'un plan
+! Plan de vecteur normal n(a ; b ; c) : ax + by + cz + d = 0
+Un vecteur normal est orthogonal à deux vecteurs non colinéaires du plan.
+= Positions relatives
+- Droite et plan : on remplace x, y, z de la droite dans l'équation du plan, puis on résout en t.
+- Projeté orthogonal : intersection du plan avec la droite dirigée par n.
+@@ Loi binomiale
+= Épreuve de Bernoulli
+* Définition : une expérience à deux issues, succès (probabilité p) ou échec (1 - p).
+= Schéma de Bernoulli
+On répète n fois la même épreuve, de façon indépendante. X compte le nombre de succès.
+! X ~ B(n ; p) : P(X = k) = C(n, k) p^k (1 - p)^(n-k)
+C(n, k) compte les chemins de l'arbre avec k succès.
+= Espérance et variance
+! E(X) = np ; V(X) = np(1 - p)
+Ex : 20 lancers d'un dé, X = nombre de 6 : E(X) = 20/6 ≈ 3,3.
+= Justifier la loi
+Citer : épreuve à deux issues, même probabilité p, n répétitions indépendantes.
+= Calculatrice
+P(X ≤ k) se calcule avec la loi binomiale cumulée. P(X ≥ k) = 1 - P(X ≤ k - 1).
+@@ Sommes de variables aléatoires
+= Somme de deux variables
+! E(X + Y) = E(X) + E(Y) ; E(aX) = aE(X)
+Si X et Y sont indépendantes : V(X + Y) = V(X) + V(Y).
+= Échantillon
+Un échantillon de taille n : n variables X1, ..., Xn indépendantes de même loi.
+- Somme S = X1 + ... + Xn : E(S) = nE(X), V(S) = nV(X).
+- Moyenne M = S/n : E(M) = E(X), V(M) = V(X)/n.
+Plus n est grand, plus la moyenne est concentrée autour de E(X).
+= Bienaymé-Tchebychev
+! P(|X - E(X)| ≥ δ) ≤ V(X)/δ²
+= Loi des grands nombres
+La moyenne d'un échantillon se rapproche de l'espérance quand n augmente.

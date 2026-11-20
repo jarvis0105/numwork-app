@@ -1,0 +1,506 @@
+# Mathématiques
+## Première spé
+### Ch. 1 Second degré
+#### L'essentiel
+En bref : un trinôme s'écrit de 3 façons ; le nombre Δ dit s'il a 2, 1 ou 0 racine.
+
+= Trois formes d'un trinôme
+- Développée : f(x) = ax² + bx + c, avec a ≠ 0.
+- Canonique : f(x) = a(x - α)² + β, avec α = -b/(2a) et β = f(α).
+- Factorisée : f(x) = a(x - x1)(x - x2).
+En clair : c'est la même fonction, écrite de 3 manières selon ce qu'on veut lire.
+= Discriminant
+! Δ = b² - 4ac
+= Racines
+- Δ > 0 : deux racines x1 = (-b - √Δ)/(2a) et x2 = (-b + √Δ)/(2a).
+- Δ = 0 : une racine double x0 = -b/(2a), et f(x) = a(x - x0)².
+- Δ < 0 : aucune racine réelle, pas de factorisation.
+= Somme et produit
+! x1 + x2 = -b/a et x1 × x2 = c/a
+= Signe
+! Signe de a à l'extérieur des racines, signe contraire entre elles.
+En clair : si a > 0, la courbe est un « U » : sous l'axe seulement entre les racines.
+Calculateur : {{trinome}}.
+#### Second degré
+En bref : pour résoudre ax² + bx + c = 0, on calcule un seul nombre, Δ (« delta »). Son signe dit combien il y a de solutions : 2, 1 ou 0.
+
+= Forme développée
+f(x) = ax² + bx + c, a ≠ 0
+= Discriminant
+! Δ = b² - 4ac
+En clair : Δ est un nombre qu'on calcule avec a, b et c. Rien de plus.
+- Δ > 0 : deux racines x1,2 = (-b ± √Δ)/(2a)
+- Δ = 0 : une racine double x0 = -b/(2a)
+- Δ < 0 : aucune racine réelle
+= Forme canonique
+! f(x) = a(x - α)² + β
+α = -b/(2a), β = f(α) = -Δ/(4a)
+Sommet S(α ; β). Axe de symétrie x = α.
+- a > 0 : parabole tournée vers le haut, minimum β.
+- a < 0 : vers le bas, maximum β.
+= Forme factorisée
+- Δ > 0 : f(x) = a(x - x1)(x - x2)
+- Δ = 0 : f(x) = a(x - x0)²
+- Δ < 0 : pas de factorisation dans R
+= Signe
+! Signe de a à l'extérieur des racines, signe de -a entre les racines.
+En clair : si a > 0, la parabole est un « sourire » : elle est sous l'axe seulement entre les deux racines.
+Δ < 0 : toujours du signe de a.
+= Résoudre une inéquation
+1) Tout ramener dans un membre : f(x) > 0, f(x) ≤ 0...
+2) Factoriser si possible ou calculer les racines avec Δ.
+3) Faire le tableau de signes et lire les intervalles demandés.
+Ex : x² - 5x + 6 ≤ 0 a pour racines 2 et 3 ; solution [2 ; 3]. Calculatrice : !trinome avec a=1, b=-5, c=6. Le solveur affiche les quatre sens (<, ≤, >, ≥) : lire celui demandé.
+Lecture : avant 2, les deux facteurs sont négatifs donc le produit est positif ; entre 2 et 3, les signes sont opposés donc le produit est négatif ; après 3, le produit est positif.
+Les crochets sont fermés pour ≤ ou ≥, ouverts pour < ou >.
+#### Étude complète du second degré
+Le calculateur `!trinome` regroupe l'étude du polynôme ax²+bx+c : domaine, dérivée, variations, discriminant, racines, factorisation, forme canonique, sommet, extremum, tableau de signes et inéquations. Si a=0, il traite aussi les fonctions affines et constantes.
+Calculateur : {{trinome}}.
+
+= Position relative de deux courbes
+Calculateur : {{relative}}.
+Pour comparer Cf et Cg, étudier le signe de f(x) - g(x).
+- f(x) - g(x) > 0 : Cf au-dessus de Cg.
+- f(x) - g(x) < 0 : Cf en dessous de Cg.
+- f(x) - g(x) = 0 : points d'intersection (même ordonnée).
+Ex : x² et 2x : x² - 2x = x(x - 2), intersections x = 0 et x = 2. Le solveur accepte aussi deux fonctions de degré supérieur lorsque les termes de plus haut degré s’annulent et que f-g reste de degré 2 au plus.
+Tableau de signes : x < 0 : + ; 0 < x < 2 : - ; x > 2 : +. Donc Cf est au-dessus hors de [0 ; 2], en dessous entre 0 et 2.
+= Somme et produit
+x1 + x2 = -b/a ; x1 × x2 = c/a
+Racine évidente (1 ou -1) : l'autre vaut c/a (ou -c/a).
+= Méthode
+= Équation bicarrée ax⁴ + bx² + c = 0
+On pose X = x², on résout aX² + bX + c = 0, puis on revient à x.
+Ex : x⁴ - 5x² + 4 = 0 donne X = 1 ou X = 4,
+donc x = -1, 1, -2 ou 2.
+! X = x² est toujours ≥ 0 : on élimine les X négatifs.
+Calculateur : {{trinome}}.
+= Exemple corrigé
+Résoudre 2x² - 4x - 6 = 0.
+Δ = (-4)² - 4×2×(-6) = 16 + 48 = 64.
+√Δ = 8.
+x1 = (4 - 8)/4 = -1 ; x2 = (4 + 8)/4 = 3.
+Factorisation : 2(x + 1)(x - 3).
+! Vérification : 2×9 - 12 - 6 = 0 pour x = 3.
+### Ch. 2 Suites
+#### L'essentiel
+En bref : une suite est une liste de nombres u(0), u(1), u(2)... qui suit une règle.
+
+= Deux façons de la donner
+- Formule explicite : u(n) = f(n). On calcule directement n'importe quel terme.
+- Récurrence : u(n+1) = f(u(n)). On calcule chaque terme à partir du précédent.
+= Sens de variation
+! On regarde le signe de u(n+1) - u(n).
+- Positif : la suite augmente. Négatif : elle diminue.
+- Si tous les termes sont positifs, on peut aussi comparer u(n+1)/u(n) à 1.
+= On ajoute toujours le même nombre r
+! u(n+1) = u(n) + r et u(n) = u(0) + n × r
+u(n) = u(p) + (n - p) × r si on connaît u(p).
+! 1 + 2 + ... + n = n(n + 1)/2
+= On multiplie toujours par le même nombre q
+! u(n+1) = q × u(n) et u(n) = u(0) × q^n
+u(n) = u(p) × q^(n-p) si on connaît u(p).
+! 1 + q + q² + ... + q^n = (1 - q^(n+1))/(1 - q), si q ≠ 1
+En clair : pas besoin de savoir d'avance le type. Le calculateur « Suite : je trouve le type » regarde les premiers termes et le trouve pour toi.
+Calculateur : {{suite_auto}}.
+#### Suites : généralités
+En bref : une suite est une liste de nombres u(0), u(1), u(2)... qui suit une règle.
+
+Calculateur : {{suite_auto}}.
+
+= Définitions
+- Explicite : u(n) = f(n). Ex : u(n) = n² + 1
+- Récurrence : u(0) donné et u(n+1) = f(u(n))
+= Variations
+- Étudier le signe de u(n+1) - u(n) :
+  > 0 : croissante ; < 0 : décroissante.
+- Si u(n) > 0 : comparer u(n+1)/u(n) à 1.
+- Si u(n) = f(n) : f monotone sur [0 ; +∞[ => u de même sens.
+= Limite et divergence
+Calculateur : {{suite}} regroupe les suites arithmétiques, géométriques et les récurrences de la forme u(n+1)=a*u(n)+c2*n²+c1*n+d. Il détaille les calculs des termes et compare les différences successives ; vérifier la portée de la conclusion sur le sens de variation.
+Une suite converge si ses termes se rapprochent d'une limite réelle finie.
+Elle diverge si elle n'a pas de limite finie : elle peut tendre vers +∞ ou -∞, ou osciller.
+Exemples : 1/(n+1) tend vers 0 ; 2n tend vers +∞ ; (-1)^n oscille entre -1 et 1.
+Exemple : u(0)=2, a=0,5, b=3 donne le point fixe L=6 et la suite converge vers 6.
+- Arithmétique : r > 0 => +∞ ; r < 0 => -∞ ; r = 0 => constante.
+- Géométrique : si |q| < 1, u(n) tend vers 0 ; q = 1, suite constante.
+- Si q > 1 et u(0) > 0, u(n) tend vers +∞ ; si u(0) < 0, vers -∞.
+- q = -1 et u(0) non nul : oscillation ; q < -1 : oscillation non bornée.
+= Détermination d'un seuil
+Calculateur : {{algo_suite}}.
+Chercher le premier rang n tel que u(n) ≥ M (ou > M).
+Python : initialiser n et u, puis utiliser while u < M : calculer le terme suivant et augmenter n. Pour un dépassement strict, garder la boucle tant que u ≤ M ; à la sortie, u > M.
+Calculateur : {{algo_suite}}.
+Tableur : colonne A = rang n ; colonne B = u(n). Entrer u(0), puis en B3 la formule de récurrence, recopier vers le bas et repérer la première ligne qui atteint M.
+= Représentation
+Récurrence : tracer y = f(x) et y = x, puis l'escalier/escargot.
+= Algorithme
+u = 2
+for i in range(n):
+    u = 0.5*u + 3
+#### Suites arithmétiques
+En bref : on ajoute toujours le même nombre r pour passer au terme suivant.
+
+! u(n+1) = u(n) + r
+! u(n) = u(0) + nr = u(p) + (n - p)r
+- r > 0 croissante, r < 0 décroissante.
+Exemple de seuil : u(0)=120, r=4. u(n)=120+4n ; u(n)>200 donne n>20, donc premier rang n=21.
+- Montrer : u(n+1) - u(n) = constante.
+= Somme
+! 1 + 2 + ... + n = n(n + 1)/2
+S = (nombre de termes) × (premier + dernier)/2
+Nombre de termes de u(p) à u(n) : n - p + 1.
+= Exemple
+u(0) = 5, r = 3 : u(10) = 35, S = 11 × (5 + 35)/2 = 220.
+Calculateur : {{suite_auto}}.
+#### Suites géométriques
+En bref : on multiplie toujours par le même nombre q pour passer au terme suivant.
+
+! u(n+1) = q × u(n)
+! u(n) = u(0) × q^n = u(p) × q^(n-p)
+- Montrer : u(n+1)/u(n) = constante (si u(n) ≠ 0).
+- u(0) > 0 : q > 1 croissante, 0 < q < 1 décroissante.
+= Somme (q ≠ 1)
+! 1 + q + ... + q^n = (1 - q^(n+1))/(1 - q)
+S = premier terme × (1 - q^k)/(1 - q), avec k = nombre de termes
+= Lien avec les pourcentages
+Augmentation de t % par an : q = 1 + t/100.
+Ex : 1000 euros placés à 3 % : u(n) = 1000 × 1,03^n.
+Diminution de 10 % : q=0,9. Une valeur de 1000 passe sous 600 au premier rang n=5.
+Calculateur : {{suite_auto}}.
+= Exemple corrigé
+Une ville de 20 000 habitants gagne 3 % par an. Population dans 10 ans ?
+u(n+1) = 1,03 u(n) : géométrique, q = 1,03.
+u(10) = 20 000 × 1,03^10 ≈ 26 878.
+Au bout de combien d'années dépasse-t-on 30 000 ?
+1,03^n > 1,5 <=> n > ln 1,5/ln 1,03 ≈ 13,7.
+! Réponse : n = 14 ans.
+### Ch. 3 Dérivation
+#### L'essentiel
+En bref : la dérivée donne la pente de la courbe en chaque point.
+
+= Nombre dérivé
+! f'(a) = limite de (f(a + h) - f(a))/h quand h tend vers 0
+En clair : c'est la pente de la courbe au point d'abscisse a.
+= Tangente en a
+! y = f'(a)(x - a) + f(a)
+= Dérivées à connaître
+- (k)' = 0 (k constant)
+- (x^n)' = n x^(n-1)
+- (1/x)' = -1/x²
+- (√x)' = 1/(2√x), pour x > 0
+= Règles de calcul
+- (u + v)' = u' + v' et (ku)' = k u'
+! (uv)' = u'v + uv'
+! (u/v)' = (u'v - uv')/v² et (1/v)' = -v'/v²
+- (g(ax + b))' = a × g'(ax + b)
+Calculateurs : {{deriv}} ; {{tangente}}.
+#### Dérivation
+En bref : la dérivée f' dit si la courbe monte ou descend. f' positive : ça monte. f' négative : ça descend.
+
+= Nombre dérivé
+f'(a) = lim (h→0) [f(a + h) - f(a)]/h
+= Tangente en a
+! y = f'(a)(x - a) + f(a)
+f'(a) = coefficient directeur de la tangente.
+= Dérivées usuelles
+- k → 0
+- x → 1 ; mx + p → m
+- x² → 2x ; x^n → n x^(n-1)
+- 1/x → -1/x² (x ≠ 0)
+- √x → 1/(2√x) (x > 0)
+- e^x → e^x
+= Opérations
+- (u + v)' = u' + v'
+- (ku)' = ku'
+! (uv)' = u'v + uv'
+! (u/v)' = (u'v - uv')/v²
+- (1/v)' = -v'/v²
+- f(ax + b) → a f'(ax + b)
+= Variations
+! f' ≥ 0 sur I => f croissante ; f' ≤ 0 => f décroissante.
+En clair : on étudie le signe de f' (un nombre, plus facile) pour savoir quand f monte ou descend.
+Extremum local en a : f'(a) = 0 et f' change de signe.
+= Méthode
+1) Calculer f'(x). 2) Factoriser. 3) Tableau de signe de f'. 4) Variations + valeurs aux bornes et extremums.
+= Exemple corrigé
+f(x) = x³ - 3x + 1. Variations ?
+f'(x) = 3x² - 3 = 3(x - 1)(x + 1).
+f' > 0 si x < -1 ou x > 1 ; f' < 0 entre -1 et 1.
+f croît, puis décroît sur [-1 ; 1], puis croît.
+Maximum local f(-1) = 3 ; minimum local f(1) = -1.
+Tangente en 0 : f'(0) = -3, f(0) = 1, donc y = -3x + 1.
+### Ch. 4 Variations
+En bref : le signe de la dérivée dit si la fonction monte ou descend.
+
+= Dérivée et variations
+! Sur un intervalle : f' ≥ 0 → f croissante ; f' ≤ 0 → f décroissante ; f' = 0 → f constante.
+= Maximum, minimum
+Si f a un extremum local en c (pas au bord), alors f'(c) = 0 et f' change de signe en c.
+En clair : en haut d'une bosse ou au fond d'un creux, la tangente est horizontale.
+= Méthode
+1) Calculer f'(x). 2) Étudier son signe (tableau). 3) En déduire les variations. 4) Calculer les valeurs aux extremums.
+Calculateur : {{etude}}.
+### Ch. 5 Exponentielle
+#### L'essentiel
+En bref : e^x est toujours positive, toujours croissante, et sa dérivée est elle-même.
+
+= Définition
+L'unique fonction dérivable sur R telle que exp' = exp et exp(0) = 1. On note e^x.
+= Règles de calcul
+! e^(a+b) = e^a × e^b et e^(a-b) = e^a / e^b
+! e^(-a) = 1/e^a et (e^a)^n = e^(na)
+= Propriétés
+- Pour tout x, e^x > 0.
+- x ↦ e^x est strictement croissante sur R.
+= Dérivée
+! (e^u)' = u' e^u, donc (e^(kx))' = k e^(kx)
+Ex : (e^(3x))' = 3e^(3x).
+#### Fonction exponentielle
+En bref : e^x est une fonction qui grandit de plus en plus vite. Elle est toujours positive et sa dérivée est elle-même.
+
+= Définition
+Unique fonction dérivable sur R avec f' = f et f(0) = 1. On note e^x, e ≈ 2,718.
+= Propriétés
+- e^x > 0 pour tout x
+- e^(a+b) = e^a × e^b
+- e^(-a) = 1/e^a ; e^(a-b) = e^a/e^b
+- (e^a)^n = e^(na)
+= Équations et inéquations
+! e^a = e^b <=> a = b ; e^a < e^b <=> a < b
+= Dérivée
+(e^u)' = u' e^u. Ex : (e^(-2x))' = -2e^(-2x)
+= Variations
+Strictement croissante sur R, courbe au-dessus de l'axe, tangente en 0 : y = x + 1.
+- e^x ≥ x + 1 pour tout x.
+= Suites
+u(n) = e^(na) est géométrique de raison e^a.
+= Modèles
+f(t) = C e^(-kt) : décroissance (radioactivité, refroidissement).
+= Exemple corrigé
+Résoudre e^(2x - 1) = e^x.
+On compare les exposants : 2x - 1 = x, donc x = 1.
+Dériver f(x) = x e^x :
+f'(x) = 1×e^x + x e^x = (1 + x) e^x.
+e^x > 0, donc f' a le signe de 1 + x : f décroît sur ]-∞ ; -1], croît après.
+### Ch. 6 Trigonométrie
+#### L'essentiel
+En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
+
+= Radians
+! 2π rad = 360°, donc π rad = 180°.
+= Propriétés pour tout x
+- -1 ≤ cos(x) ≤ 1 et -1 ≤ sin(x) ≤ 1
+! cos²(x) + sin²(x) = 1
+- cos(-x) = cos(x) et sin(-x) = -sin(x)
+- cos(x + 2π) = cos(x) et sin(x + 2π) = sin(x)
+= Angles associés
+- cos(π - x) = -cos(x) et sin(π - x) = sin(x)
+- cos(π/2 - x) = sin(x) et sin(π/2 - x) = cos(x)
+= Dérivées
+! (cos x)' = -sin x et (sin x)' = cos x
+Calculateur : {{trigo1}}.
+#### Trigonométrie
+En bref : on fait tourner un point sur un cercle de rayon 1. Le cosinus est son abscisse (x), le sinus son ordonnée (y).
+
+= Cercle trigonométrique
+Rayon 1, sens direct (inverse des aiguilles d'une montre). 2π rad = 360° ; π rad = 180°.
+x° = x × π/180 rad.
+= Valeurs remarquables
+- 0 : cos 1, sin 0
+- π/6 : cos √3/2, sin 1/2
+- π/4 : cos √2/2, sin √2/2
+- π/3 : cos 1/2, sin √3/2
+- π/2 : cos 0, sin 1
+= Formules
+! cos²x + sin²x = 1
+- cos(-x) = cos x ; sin(-x) = -sin x
+- cos(π - x) = -cos x ; sin(π - x) = sin x
+- cos(π + x) = -cos x ; sin(π + x) = -sin x
+- cos(π/2 - x) = sin x ; sin(π/2 - x) = cos x
+= Équations
+- cos x = cos a <=> x = a + 2kπ ou x = -a + 2kπ
+- sin x = sin a <=> x = a + 2kπ ou x = π - a + 2kπ
+### Ch. 7 Produit scalaire
+#### L'essentiel
+En bref : un nombre calculé avec deux vecteurs ; il vaut 0 quand ils forment un angle droit.
+
+= Quatre façons de le calculer
+! u·v = ||u|| × ||v|| × cos(u, v)
+! u·v = xx' + yy' (repère orthonormé, u(x ; y), v(x' ; y'))
+- u·v = (||u + v||² - ||u||² - ||v||²)/2
+- AB·AC = AB·AH, où H est le projeté orthogonal de C sur (AB).
+= Orthogonalité
+! u et v orthogonaux ⇔ u·v = 0
+= Al-Kashi (Pythagore pour tous les triangles)
+! a² = b² + c² - 2bc × cos(Â)
+Calculateurs : {{scal}} ; {{alkashi}}.
+#### Produit scalaire
+En bref : le produit scalaire est un nombre calculé avec deux vecteurs. S'il vaut 0, les deux vecteurs forment un angle droit.
+
+= Définitions
+! u·v = ||u|| × ||v|| × cos(u, v)
+- Repère orthonormé : u·v = xx' + yy'
+- Projeté : AB·AC = AB × AH (H projeté de C sur (AB)), signe selon le sens.
+- Polarisation : u·v = (||u + v||² - ||u||² - ||v||²)/2
+= Propriétés
+! u·v = 0 <=> u et v orthogonaux
+- u·u = ||u||²
+- Bilinéaire, symétrique.
+= Al-Kashi
+! BC² = AB² + AC² - 2 AB × AC × cos(A)
+= Médiane
+MA·MB = MI² - AB²/4 (I milieu de [AB]).
+Ensemble des M tels que MA·MB = 0 : cercle de diamètre [AB].
+### Ch. 8 Géométrie repérée
+#### L'essentiel
+En bref : décrire droites et cercles par des équations, pour tout calculer avec des nombres.
+
+= Droite
+! ax + by + c = 0, avec a et b pas tous les deux nuls.
+- Vecteur directeur : u(-b ; a).
+- Vecteur normal (perpendiculaire à la droite) : n(a ; b).
+= Cercle de centre Ω(xΩ ; yΩ) et de rayon R
+! (x - xΩ)² + (y - yΩ)² = R²
+= Cercle de diamètre [AB]
+! M est sur le cercle ⇔ MA·MB = 0
+Calculateurs : {{droite_cart}} ; {{cercle}}.
+#### Géométrie repérée (1re)
+En bref : écrire un cercle ou une droite avec une équation en x et y, pour tout calculer avec des nombres.
+
+= Vecteur normal
+n(a ; b) normal à d <=> d : ax + by + c = 0
+= Cercle
+! (x - xΩ)² + (y - yΩ)² = r²
+Retrouver centre et rayon : compléter les carrés.
+Ex : x² - 4x + y² + 2y = 4 <=> (x - 2)² + (y + 1)² = 9 : centre (2 ; -1), r = 3.
+= Projeté orthogonal
+H projeté de A sur d : H dans d et AH normal à d.
+= Parabole
+y = ax² + bx + c : sommet d'abscisse -b/(2a).
+### Ch. 9 Probabilités conditionnelles
+#### L'essentiel
+En bref : la probabilité de B quand on sait déjà que A est arrivé ; un arbre aide à tout calculer.
+
+= Probabilité conditionnelle
+! P_A(B) = P(A ∩ B)/P(A), si P(A) ≠ 0
+En clair : on ne regarde plus que les cas où A est arrivé.
+= Probabilités totales
+Si A1, ..., An partagent l'univers sans se chevaucher :
+! P(B) = P(A1 ∩ B) + ... + P(An ∩ B)
+En clair : on additionne tous les chemins de l'arbre qui mènent à B.
+= Indépendance
+! A et B indépendants ⇔ P(A ∩ B) = P(A) × P(B) ⇔ P_A(B) = P(B)
+Calculateur : {{probacond}}.
+#### Probabilités conditionnelles
+En bref : la probabilité de B quand on sait déjà que A est arrivé ; on s'aide d'un arbre.
+
+= Définition
+! P_A(B) = P(A inter B)/P(A)   (P(A) ≠ 0)
+En clair : P_A(B) se lit « probabilité de B sachant A ». On sait déjà que A est arrivé ; on ne regarde plus que ces cas-là.
+P(A inter B) = P(A) × P_A(B)
+= Arbre pondéré
+- La somme des branches issues d'un nœud = 1.
+- Probabilité d'un chemin = produit des branches.
+= Probabilités totales
+Si A1, ..., An partition de Ω :
+! P(B) = P(A1 inter B) + ... + P(An inter B)
+= Indépendance
+! A et B indépendants <=> P(A inter B) = P(A) × P(B)
+<=> P_A(B) = P(B). Alors Ā et B aussi.
+= Piège
+Ne pas confondre P_A(B) et P_B(A) ! Formule de Bayes : P_B(A) = P(A) P_A(B)/P(B).
+= Exemple corrigé
+1 % des gens sont malades. Le test est positif chez 95 % des malades et chez 2 % des non-malades. Proba d'être malade si le test est positif ?
+P(T) = 0,01×0,95 + 0,99×0,02 = 0,0293.
+P_T(M) = 0,0095/0,0293 ≈ 0,32.
+! Seulement 32 % : la maladie est rare.
+### Ch. 10 Variables aléatoires
+#### L'essentiel
+En bref : X associe un nombre (souvent un gain) à chaque issue ; on calcule sa moyenne et son écart.
+
+= Loi de X
+On donne chaque valeur xi et sa probabilité pi = P(X = xi). La somme des pi vaut 1.
+= Espérance
+! E(X) = x1 p1 + x2 p2 + ... + xn pn
+En clair : la moyenne de X si on répète l'expérience un très grand nombre de fois.
+= Variance et écart-type
+! V(X) = E(X²) - E(X)² et σ(X) = √V(X)
+= Linéarité
+! E(aX + b) = aE(X) + b et V(aX + b) = a² V(X)
+Calculateur : {{va}}.
+#### Variables aléatoires
+En bref : on donne un gain à chaque résultat d'un jeu, puis on calcule le gain moyen si on jouait très souvent : l'espérance.
+
+= Loi
+X associe un nombre à chaque issue. Loi : tableau des xi et P(X = xi), somme = 1.
+= Espérance
+! E(X) = Σ xi P(X = xi)
+En clair : on multiplie chaque gain par sa probabilité, puis on additionne tout.
+Moyenne à long terme (jeu équitable : E = 0).
+= Variance, écart-type
+V(X) = Σ P(X = xi)(xi - E)² = E(X²) - E(X)²
+σ(X) = √V(X)
+= Transformation affine
+E(aX + b) = aE(X) + b ; V(aX + b) = a²V(X)
+
+### Python et automatismes
+#### L'essentiel
+En bref : toute l'année, on manipule des listes en Python et on garde des réflexes de calcul.
+
+= Listes en Python
+- L = [3, 5, 8] : une liste ; L[0] vaut 3 (on compte à partir de 0).
+- len(L) : nombre d'éléments ; L.append(x) : ajouter x à la fin.
+- for x in L: ... : faire la même chose pour chaque élément.
+- [x**2 for x in range(5)] : liste en compréhension, donne [0, 1, 4, 9, 16].
+= Automatismes
+- Fractions, puissances, pourcentages, développer, factoriser.
+- Lire une courbe : images, antécédents, signe.
+Calculateurs : {{liste}} ; {{regle3}} ; {{pourc}}.
+#### Algorithmes de 1re
+En bref : seuils, sommes et listes en Python.
+
+= Boucle while : principe
+La boucle while répète un bloc tant que sa condition est vraie. Il faut initialiser les variables avant la boucle et modifier au moins une variable dans le bloc pour que la boucle puisse s'arrêter.
+```python
+n = 0
+u = 100
+while u <= 500:
+    u = 1.2*u
+    n = n + 1
+print(n, u)
+```
+À chaque tour, on calcule le terme suivant puis on augmente le rang. À la sortie, la condition est fausse : ici u > 500.
+
+= Trouver le premier rang qui dépasse un seuil
+Pour le premier rang tel que u(n) > M, on boucle avec `while u <= M`. Pour le premier rang tel que u(n) ≥ M, on boucle avec `while u < M`. La différence entre `<` et `<=` est importante.
+
+= Méthode
+1) Initialiser le rang n et le terme u au rang 0.
+2) Écrire la condition qui signifie que le seuil n'est pas encore atteint.
+3) Dans la boucle, calculer u suivant.
+4) Incrémenter n de 1.
+5) À la sortie, annoncer n et vérifier que le rang précédent ne convenait pas.
+
+= Seuil
+```python
+def seuil(M):
+    n, u = 0, 1
+    while u < M:
+        u = 2*u + 1
+        n += 1
+    return n
+```
+
+= Listes
+L = [u0] ; L.append(x) ; L[i] ; len(L)
+En compréhension : [n**2 for n in range(10)]
+
+= Somme
+s = 0
+for k in range(1, n+1):
+    s = s + k
+
+= Méthode de Monte-Carlo
+from random import random
+Simuler N fois, compter les succès, fréquence = succès/N ≈ probabilité.
