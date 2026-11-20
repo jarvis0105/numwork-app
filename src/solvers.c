@@ -232,6 +232,14 @@ static void answers(Out *o, const char *f, ...) {
   memcpy(o->buf, t, n);
   o->len += n;
 }
+/* Nombre écrit à la française pour les phrases à recopier : 7.59 -> 7,59. */
+static const char *VIRG(const char *x) {
+  char *b = tmpbuf();
+  size_t i = 0;
+  for (; x[i] && i < 63; i++) b[i] = x[i] == '.' ? ',' : x[i];
+  b[i] = 0;
+  return b;
+}
 /* Valeur arrondie à 4 chiffres significatifs, pour les réponses (6366.2 -> 6366 ; 0.012345 -> 0.01235). */
 static const char *G(double x) {
   char *b = tmpbuf();
@@ -1056,10 +1064,10 @@ static void run_evol(const double *v, const char *const *s, Out *o) {
       outf(o, "Vérification : %s %% répété %s fois redonne × %s.\n", M(tm), N(n), G(pow(1 + tm / 100, n)));
     }
   }
-  outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [la grandeur] a %s de %s %% : elle a été multipliée par %s.\"\n", t >= 0 ? "augmenté" : "baissé", M(fabs(t) * 100), G(cm));
-  outf(o, "\"Base 100 en [date 1], l'indice vaut %s en [date 2].\"\n", M(cm * 100));
+  outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [la grandeur] a %s de %s %% : elle a été multipliée par %s.\"\n", t >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(t) * 100)), VIRG(G(cm)));
+  outf(o, "\"Base 100 en [date 1], l'indice vaut %s en [date 2].\"\n", VIRG(M(cm * 100)));
   if (cm >= 2) outf(o, "Multipliée par %s = hausse de %s %% (et non de %s %%).\n", G(cm), M(t * 100), M(cm * 100));
-  if (isfinite(tm)) outf(o, "\"En moyenne, elle a %s de %s %% par an.\"\n", tm >= 0 ? "augmenté" : "baissé", M(fabs(tm)));
+  if (isfinite(tm)) outf(o, "\"En moyenne, elle a %s de %s %% par an.\"\n", tm >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(tm))));
   outf(o, "= Rappel\nDes taux successifs se multiplient\n(via les CM), ils ne s'additionnent pas.\n");
   if (isfinite(tm)) answers(o, "! %s%s %% (CM = %s)\nTaux moyen ≈ %s %% par période, sur %s périodes\n", t >= 0 ? "+" : "", M(t * 100), G(cm), M(tm), N(n));
   else answers(o, "! %s%s %% (CM = %s)\n", t >= 0 ? "+" : "", M(t * 100), G(cm));
@@ -1082,7 +1090,7 @@ static void run_elast(const double *v, const char *const *s, Out *o) {
   } else if (e > 0) outf(o, "e > 0 : cas atypique (bien de luxe,\neffet Veblen ou Giffen).\n");
   else outf(o, "e = 0 : demande parfaitement inélastique.\n");
   outf(o, "= Pour la copie\n\"Quand le prix %s de %s %%, la quantité demandée %s de %s %% : l'élasticité-prix de la demande vaut %s.\"\n",
-       dp > 0 ? "augmente" : "baisse", N(fabs(dp)), dq < 0 ? "baisse" : "augmente", N(fabs(dq)), G(e));
+       dp > 0 ? "augmente" : "baisse", VIRG(N(fabs(dp))), dq < 0 ? "baisse" : "augmente", VIRG(N(fabs(dq))), VIRG(G(e)));
   if (e < 0) outf(o, "Conséquence : une hausse du prix %s la recette du vendeur (|e| %s 1).\n", fabs(e) > 1 ? "fait baisser" : fabs(e) < 1 ? "fait monter" : "ne change pas", fabs(e) > 1 ? ">" : fabs(e) < 1 ? "<" : "=");
 }
 
@@ -2730,7 +2738,7 @@ static void run_reel(const double *v, const char *const *s, Out *o) {
   outf(o, "= Ce que ça veut dire\nProduction : c'est la production en volume.\nRevenu : c'est le pouvoir d'achat.\n");
   outf(o, "En clair : %s d'aujourd'hui permettent d'acheter autant que %s avant la hausse des prix.\n", M(val), M(r));
   if (cm > 1) outf(o, "La hausse des prix fait perdre %s.\n", M(val - r));
-  outf(o, "= Pour la copie\n\"En euros constants, c'est-à-dire une fois la hausse des prix enlevée, %s euros courants valent %s euros de l'année de base.\"\n", M(val), M(r));
+  outf(o, "= Pour la copie\n\"En euros constants, c'est-à-dire une fois la hausse des prix enlevée, %s euros courants valent %s euros de l'année de base.\"\n", VIRG(M(val)), VIRG(M(r)));
   outf(o, "Évolution en volume : on compare des valeurs en euros constants, pas en euros courants.\n");
   answers(o, "! Valeur réelle %s %s\nPrix : %s%s %% ; %s\n", EQ(r), M(r), cm >= 1 ? "+" : "", M((cm - 1) * 100),
           cm > 1 ? "le pouvoir d'achat (ou le volume) est plus faible que la valeur affichée." : cm < 1 ? "les prix ont baissé : la valeur réelle est plus grande." : "les prix n'ont pas changé.");
@@ -2788,7 +2796,7 @@ static void run_chomage(const double *v, const char *const *s, Out *o) {
   double t = ch / act * 100;
   outf(o, "= Taux de chômage\n! Taux = chômeurs / population active × 100\n  = %s / %s × 100 = %s %%\n", M(ch), M(act), M(round(t * 100) / 100));
   outf(o, "En clair : sur 100 personnes qui travaillent ou cherchent un emploi, environ %s n'en ont pas.\n", M(round(t)));
-  outf(o, "= Pour la copie\n\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", M(t));
+  outf(o, "= Pour la copie\n\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", VIRG(M(t)));
   outf(o, "= Piège\nLe taux se calcule sur les actifs, pas sur toute la population : les inactifs (élèves, retraités...) ne comptent pas.\n");
   outf(o, "* Chômeur (BIT) : sans emploi, disponible sous 15 jours, en recherche active.\n");
   answers(o, "! Taux de chômage %s %s %%\nPopulation active : %s\n", EQ(t), M(t), M(act));
@@ -2808,7 +2816,7 @@ static void run_points(const double *v, const char *const *s, Out *o) {
   outf(o, "= Variation en %%\n! Taux de variation = (%s - %s) / %s × 100\n  %s %s%s %%\n", N(b), N(a), N(a), EQ(t), t >= 0 ? "+" : "", G(t));
   outf(o, "En clair : le taux lui-même a %s de %s %%.\n", t >= 0 ? "augmenté" : "baissé", G(fabs(t)));
   outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [le taux] est passé de %s %% à %s %% : il a %s de %s points de pourcentage, soit une %s de %s %%.\"\n",
-       N(a), N(b), d >= 0 ? "augmenté" : "baissé", G(fabs(d)), d >= 0 ? "hausse" : "baisse", G(fabs(t)));
+       VIRG(N(a)), VIRG(N(b)), d >= 0 ? "augmenté" : "baissé", VIRG(G(fabs(d))), d >= 0 ? "hausse" : "baisse", VIRG(G(fabs(t))));
   outf(o, "= Piège\nNe pas écrire \"%s%s %%\" pour l'écart : un taux qui passe de %s %% à %s %% a varié de %s points, pas de %s %%.\n",
        d >= 0 ? "+" : "-", G(fabs(d)), N(a), N(b), G(fabs(d)), G(fabs(d)));
   answers(o, "! Écart = %s%s points\nVariation du taux : %s%s %%\n", d >= 0 ? "+" : "", G(d), t >= 0 ? "+" : "", G(t));
@@ -2826,7 +2834,7 @@ static void run_part(const double *v, const char *const *s, Out *o) {
   if (t > 0 && k >= 2 && k <= 20 && fabs(100 / t - k) < 0.08 * k) outf(o, "En clair : environ 1 sur %s.\n", N(k));
   else if (t >= 45 && t <= 55) outf(o, "En clair : environ la moitié.\n");
   else if (t >= 70 && t <= 80) outf(o, "En clair : environ les trois quarts.\n");
-  outf(o, "= Pour la copie\n\"En [année], en [pays], selon [source], [la partie] représente %s %% de [l'ensemble].\"\n", G(t));
+  outf(o, "= Pour la copie\n\"En [année], en [pays], selon [source], [la partie] représente %s %% de [l'ensemble].\"\n", VIRG(G(t)));
   outf(o, "Toujours : source, date, lieu, unité. Puis dire ce que le chiffre montre pour ta question.\n");
   outf(o, "= Piège\nUne part se lit dans l'ensemble de référence : \"25 %% des chômeurs sont jeunes\" ≠ \"25 %% des jeunes sont chômeurs\".\n");
   answers(o, "! Part = %s %%\n", G(t));
@@ -2841,7 +2849,7 @@ static void run_interdec(const double *v, const char *const *s, Out *o) {
   double r = d9 / d1;
   outf(o, "= Rapport interdécile\n! D9 / D1 = %s / %s %s %s\n", M(d9), M(d1), EQ(r), G(r));
   outf(o, "* D1 : niveau sous lequel se trouvent les 10 %% les plus modestes.\n* D9 : niveau au-dessus duquel se trouvent les 10 %% les plus aisés.\n");
-  outf(o, "= Pour la copie\n\"En [année], en France, selon l'INSEE, le niveau de vie plancher des 10 %% les plus aisés est %s fois plus élevé que le niveau de vie plafond des 10 %% les plus modestes.\"\n", M(r));
+  outf(o, "= Pour la copie\n\"En [année], en France, selon l'INSEE, le niveau de vie plancher des 10 %% les plus aisés est %s fois plus élevé que le niveau de vie plafond des 10 %% les plus modestes.\"\n", VIRG(M(r)));
   if (isfinite(d5)) {
     double h = d9 / d5, b = d5 / d1;
     outf(o, "= Haut et bas de l'échelle\nD9 / D5 %s %s (écart entre le haut et le milieu)\nD5 / D1 %s %s (écart entre le milieu et le bas)\n", EQ(h), G(h), EQ(b), G(b));
@@ -2869,8 +2877,8 @@ static void run_mobil(const double *v, const char *const *s, Out *o) {
   else outf(o, "Table de recrutement : on part de la position actuelle et on regarde d'où viennent les gens. Chaque colonne fait 100 %%.\n");
   outf(o, "= Pour la copie\n");
   if (tb == 1) outf(o, "\"%s, en France, selon l'INSEE, sur 100 hommes de 35 à 59 ans dont le père était %s, %s %s %s.\"\n",
-                    an, pcs_pere[a], G(x), a == b ? "sont eux-mêmes" : "sont", pcs_pl[b]);
-  else outf(o, "\"%s, en France, selon l'INSEE, sur 100 hommes %s de 35 à 59 ans, %s ont un père %s.\"\n", an, pcs_pl[b], G(x), pcs_pere[a]);
+                    an, pcs_pere[a], VIRG(G(x)), a == b ? "sont eux-mêmes" : "sont", pcs_pl[b]);
+  else outf(o, "\"%s, en France, selon l'INSEE, sur 100 hommes %s de 35 à 59 ans, %s ont un père %s.\"\n", an, pcs_pl[b], VIRG(G(x)), pcs_pere[a]);
   outf(o, "Adapte au document : hommes ou femmes, tranche d'âge, source.\n");
   outf(o, "= Ce que la case montre\n");
   if (a == b) outf(o, "Case sur la diagonale : immobilité sociale (reproduction). L'enfant a la même PCS que son père.\n");
@@ -2894,7 +2902,7 @@ static void run_odds(const double *v, const char *const *s, Out *o) {
   outf(o, "En clair : un fils de A a %s fois %s de chances de devenir A que de devenir B.\n", G(ca >= 1 ? ca : 1 / ca), ca >= 1 ? "plus" : "moins");
   outf(o, "Groupe B (ex : fils d'ouvriers) : %s / %s %s %s\n", N(ba), N(bb), EQ(cb), G(cb));
   outf(o, "= Odds ratio\n! OR = (%s / %s) / (%s / %s) %s %s\n", N(aa), N(ab), N(ba), N(bb), EQ(r), G(r));
-  outf(o, "= Pour la copie\n\"%s, un fils de cadre a environ %s fois plus de chances qu'un fils d'ouvrier de devenir cadre plutôt qu'ouvrier.\"\n", "En [année]", G(r));
+  outf(o, "= Pour la copie\n\"%s, un fils de cadre a environ %s fois plus de chances qu'un fils d'ouvrier de devenir cadre plutôt qu'ouvrier.\"\n", "En [année]", VIRG(G(r)));
   outf(o, "(Remplace cadre et ouvrier par les groupes de ton document.)\n");
   outf(o, "= Interpréter\n- OR = 1 : parfaite fluidité, l'origine ne change rien.\n- OR > 1 : l'origine pèse sur la position ; plus il est grand, plus la société est rigide.\n");
   outf(o, "- S'il baisse au fil des enquêtes : la fluidité sociale (égalité des chances) progresse.\n");
