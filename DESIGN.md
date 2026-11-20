@@ -20,16 +20,22 @@ le style ne change jamais d'un écran à l'autre. Une modification qui les contr
 
 | Clair | | Sombre | |
 |---|---|---|---|
-| Cloud (fond) | `#F4F5F7` | Night (fond) | `#111C29` |
-| Silver (creux, sélection) | `#E7EBF0` | Surface (cartes) | `#1B2A3A` |
-| Deep Navy (texte, logo) | `#193451` | Relief (lumière, bords) | `#293D52` |
-| Blue (accent) | `#4C91C9` | Blue | `#64A9E0` |
-| Cyan (touches légères) | `#8DC9DC` | Cyan | `#76C9DC` |
+| Glacier (fond **et** cartes) | `#EFF3F7` | Night (fond) | `#111C29` |
+| Creux (champs, sélection) | `#DEE3EF` | Surface (cartes) | `#1B2A3A` |
+| Ombre proche / lointaine | `#BDC7D6` / `#CED7E7` | Relief (lumière, bords) | `#293D52` |
+| Anthracite (texte, logo) | `#29384A` | Blue | `#64A9E0` |
+| Bleu ardoise (accent, interactions) | `#426994` | Cyan | `#76C9DC` |
+| Cyan (accents pédagogiques, **jamais de texte**) | `#8DC9DC` | | |
+
+Les couleurs du thème clair sont des valeurs exactes de la grille RGB565 de l'écran : une nuance « entre deux »
+serait arrondie et pourrait changer de teinte. Toute nouvelle couleur doit être vérifiée sur cette grille.
 
 Dans le code (`apply_theme` de `src/main.c`), tout le reste se déduit de ces couleurs :
 
-- `CARD` : surface des cartes, à peine plus claire que le fond (`#F9FAFB`).
-- `HI`, `SH`, `SH2` : la lumière (blanc ou Relief) et deux ombres (le texte mélangé au fond à 23 % et 11 %).
+- `CARD` : surface des cartes. En clair, c'est la couleur du fond : une seule surface, seul le relief détache les cartes.
+- `ICE` : le fond des creux (champs de saisie, recherche, élément choisi).
+- `HI`, `SH`, `SH2` : la lumière (blanc ou Relief) et deux ombres (fixées pour Glacier ; ailleurs, le texte mélangé
+  au fond à 23 % et 11 %).
 - `BLUE` : l'accent pour les surfaces et les icônes.
 - `INK` : le bleu des **textes**, plus foncé en clair pour garder un contraste suffisant.
 - `ON` : le texte posé sur du bleu (blanc en clair, Night en sombre).
@@ -42,14 +48,14 @@ Une seule fonction dessine tous les reliefs, toujours à l'intérieur du rectang
 
 | Mode | Rendu | Usage |
 |---|---|---|
-| 0, surélevé | lumière 1 px en haut et à gauche, ombre 2 px dégradée en bas et à droite | cartes, bulles, fenêtres, touches |
+| 0, surélevé | lumière 1 px en haut et à gauche, ombre 1 px à droite, 2 px dégradée en bas | cartes, bulles, fenêtres, touches |
 | 1, enfoncé | ombre 2 px en haut et à gauche, lumière 1 px en bas et à droite | champs de saisie, recherche, « En bref » |
-| 2, enfoncé et choisi | comme 1, mais l'ombre est bleutée et le fond est Silver | élément sélectionné, champ actif, touche activée |
+| 2, enfoncé et choisi | comme 1, entouré d'un anneau bleu de 1 px | élément sélectionné, champ actif, touche activée |
 
 - Ombres de **1 à 2 px au maximum**, sans flou ni grande ombre pré-rendue.
 - Le bouton principal (`button()`, EXE) est bleu, avec 1 px de lumière et d'ombre, et un texte en Geist.
 - Les touches de la barre du bas sont de petites touches en relief (`keycap()`).
-- La sélection doit se voir **sans** le relief : fond Silver, ombre bleue, icône pleine en bleu, texte en `INK`.
+- La sélection doit se voir **sans** le relief : anneau bleu, icône pleine en bleu, texte en `INK`.
 
 ## 4. Mesures
 
@@ -74,7 +80,7 @@ N'utiliser que ces trois rayons.
   est une touche enfoncée, dont l'icône est bleue quand la barre a le focus.
 - **Cartes** : surélevées, sans bordure. « Les réponses » se distingue par un fond teinté, un titre bleu et
   l'ampoule.
-- **Champs** : des creux où l'on écrit. Le champ actif a une ombre bleutée et un curseur.
+- **Champs** : des creux (fond `ICE`) où l'on écrit. Le champ actif est entouré de bleu et a un curseur.
 - **En-tête et barre du bas** : posés sur le fond et séparés par un pli d'un pixel.
 - **Archimède** : il aide sans décorer. Il apparaît sur l'accueil, dans la recherche, dans « Comment faire ? »
   et dans les erreurs, jamais au milieu d'un résultat.

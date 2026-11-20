@@ -135,7 +135,7 @@ static int game_run(const char *id) {
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
 static struct { int dark, accent, level, open, spare; } S = {0, 0, 0, 0, 0}; /* spare : ancien réglage « animations », gardé pour la taille du fichier */
-static const rgb accents[] = {0x4C91C9, 0x3BA3BF, 0x6874C4, 0x4E9E80, 0xC98A4E, 0x8A6DC2}; /* Bleu, Cyan, Indigo, Vert, Orange, Violet (tons doux) */
+static const rgb accents[] = {0x426994, 0x3BA3BF, 0x6874C4, 0x4E9E80, 0xC98A4E, 0x8A6DC2}; /* Bleu ardoise, Cyan, Indigo, Vert, Orange, Violet (tons doux) */
 /* Couleur choisie automatiquement avec chaque thème : Clair, Sombre, NumWorks, Menthe, Lavande, Sable, Contraste */
 static const unsigned char theme_accent[7] = {0, 0, 0, 3, 5, 4, 0};
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
@@ -169,9 +169,9 @@ static void settings_load(void) {
 /* Thèmes : fond, carte (relief), bord discret, texte, gris, rouge, creux (sélection enfoncée).
    Ordre = celui enregistré dans ryannote.py (0 Clair, 1 Sombre, 2 NumWorks gardent leur numéro). */
 static const rgb themes[][7] = {
-  {0xF4F5F7, 0xF9FAFB, 0xE1E5EA, 0x193451, 0x5E6E80, 0xC0504B, 0xE7EBF0}, /* Clair : Cloud, Silver, Deep Navy */
+  {0xEFF3F7, 0xEFF3F7, 0xD6DFEF, 0x29384A, 0x636D73, 0xC0504B, 0xDEE3EF}, /* Clair : Glacier (fond = cartes), creux, anthracite */
   {0x111C29, 0x1B2A3A, 0x293D52, 0xE6EDF4, 0x8FA1B4, 0xF08A84, 0x14212F}, /* Sombre : Night, Surface, Relief */
-  {0xF4F5F7, 0xF9FAFB, 0xE1E5EA, 0x193451, 0x5E6E80, 0xC0504B, 0xE7EBF0}, /* NumWorks (gris) */
+  {0xEFF3F7, 0xEFF3F7, 0xD6DFEF, 0x29384A, 0x636D73, 0xC0504B, 0xDEE3EF}, /* NumWorks (gris) */
   {0xF1F6F3, 0xF7FAF8, 0xDCE7E1, 0x1D3D33, 0x5D766C, 0xC0504B, 0xE3ECE7}, /* Menthe */
   {0xF4F3F8, 0xF9F8FC, 0xE2E0EC, 0x2B2547, 0x6B6687, 0xC0504B, 0xE8E6F1}, /* Lavande */
   {0xF6F3EE, 0xFAF8F4, 0xE7E1D7, 0x3A3024, 0x786C5C, 0xB8503B, 0xECE6DC}, /* Sable */
@@ -194,6 +194,7 @@ static void apply_theme(void) {
     BLUE = acc; INK = mix(acc, TEXT, 68); CYAN = 0x8DC9DC;
     RAIL = mix(TEXT, BG, 5);
     if (t == 6) BLUE = INK = mix(acc, 0x000000, 60);
+    if (t == 0 || t == 2) { SH = 0xBDC7D6; SH2 = 0xCED7E7; } /* Glacier : ombres réglées sur la grille RGB565 */
   }
   HOME = BLUE;
   ON = dark_ui ? BG : WHITE;
@@ -372,21 +373,27 @@ static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, r
 
 /* Relief doux (DESIGN.md) dans le rectangle (x, y, w, h), sur le fond bg.
    mode 0 : surélevé (lumière 1 px en haut à gauche, ombre 2 px en bas à droite) ;
-   mode 1 : enfoncé (ombre 2 px en haut à gauche, lumière 1 px en bas à droite) ; mode 2 : enfoncé et choisi (ombre bleutée).
+   mode 1 : enfoncé (ombre 2 px en haut à gauche, lumière 1 px en bas à droite) ; mode 2 : enfoncé et choisi (anneau bleu 1 px).
    corners : 1 = haut, 2 = bas (cartes de fiche découpées ligne par ligne). */
 static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
   int t = corners & 1, b = corners >> 1 & 1;
-  if (mode == 0) {
+  if (mode == 0) { /* ombre 2 px en bas (proche puis lointaine), 1 px à droite */
     rbox(x, y, w, h, r, SH2, bg, corners);
-    rbox(x, y, w - 1, h - b, r, SH, bg, corners);
-    rbox(x, y, w - 2, h - 2 * b, r, HI, bg, corners);
-    rbox(x + 1, y + t, w - 3, h - t - 2 * b, r - 1, face, HI, corners);
+    rbox(x, y, w, h - b, r, SH, bg, corners);
+    rbox(x, y, w - 1, h - 2 * b, r, HI, bg, corners);
+    rbox(x + 1, y + t, w - 2, h - t - 2 * b, r - 1, face, HI, corners);
   } else {
-    rgb s1 = mode == 2 ? mix(BLUE, SH, dark_ui ? 75 : 65) : SH, s2 = mode == 2 ? mix(BLUE, face, 45) : SH2;
+    if (mode == 2) { /* choisi : anneau bleu de 1 px, le creux à l'intérieur */
+      rbox(x, y, w, h, r, BLUE, bg, corners);
+      bg = BLUE; x++; w -= 2;
+      if (t) { y++; h--; }
+      if (b) h--;
+      r--;
+    }
     rbox(x, y, w, h, r, HI, bg, corners);
-    rbox(x, y, w - 1, h - b, r, s1, bg, corners);
-    rbox(x + 1, y + t, w - 2, h - t - b, r - 1, s2, s1, corners);
-    rbox(x + 2, y + 2 * t, w - 3, h - 2 * t - b, r - 1, face, s2, corners);
+    rbox(x, y, w - 1, h - b, r, SH, bg, corners);
+    rbox(x + 1, y + t, w - 2, h - t - b, r - 1, SH2, SH, corners);
+    rbox(x + 2, y + 2 * t, w - 3, h - 2 * t - b, r - 1, face, SH2, corners);
   }
 }
 static void soft(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg) { soft_c(x, y, w, h, r, mode, face, bg, 3); }
@@ -848,20 +855,20 @@ static char (*solver_values(const Solver *sv))[FIELD_LEN] {
   return vslot[pick].v;
 }
 
-/* Un champ de saisie : un creux où l'on écrit, « a = 12_ ». Actif : creux à l'ombre bleutée. */
+/* Un champ de saisie : un creux où l'on écrit, « a = 12_ ». Actif : creux entouré de bleu. */
 static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, int top, int rowh, int vx) {
   int y = top + i * rowh, h = rowh - 5, maxc = (300 - vx) / LARGE_W;
   fill(10, y, 300, h, BG);
-  soft(10, y, 300, h, R_CTRL, act ? 2 : 1, CARD, BG);
+  soft(10, y, 300, h, R_CTRL, act ? 2 : 1, ICE, BG);
   int ty = y + (h - 18) / 2 + 1;
   char lab[32];
   fmt(lab, sizeof lab, "%s =", sv->labels[i]);
-  text(lab, -1, 12, 20, ty, 1, act ? INK : MUTED, CARD);
+  text(lab, -1, 12, 20, ty, 1, act ? INK : MUTED, ICE);
   char v[FIELD_LEN + 2];
   const char *vs = val[i];
   for (int over = width_chars(vs) + act - maxc; over > 0; over--) vs += clen(vs); /* saisie longue : on montre la fin */
   fmt(v, sizeof v, act ? "%s_" : "%s", vs);
-  if (!act && strchr(v, '*') == NULL && strchr(v, '^') == NULL) text(v, -1, maxc, vx, ty, 1, TEXT, CARD);
+  if (!act && strchr(v, '*') == NULL && strchr(v, '^') == NULL) text(v, -1, maxc, vx, ty, 1, TEXT, ICE);
   else if (!act) { /* x^2*e^x -> x²×e^x dessiné : on remplace * par × et on dessine les exposants */
     char pretty[2 * FIELD_LEN];
     int n = 0;
@@ -869,9 +876,9 @@ static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, 
       if (*p == '*') { memcpy(pretty + n, "×", 2); n += 2; }
       else pretty[n++] = *p;
     pretty[n] = 0;
-    if (width_chars(pretty) <= maxc) text_rich(pretty, n, vx, ty, 1, TEXT, CARD);
-    else text(pretty, -1, maxc, vx, ty, 1, TEXT, CARD);
-  } else text(v, -1, maxc, vx, ty, 1, TEXT, CARD);
+    if (width_chars(pretty) <= maxc) text_rich(pretty, n, vx, ty, 1, TEXT, ICE);
+    else text(pretty, -1, maxc, vx, ty, 1, TEXT, ICE);
+  } else text(v, -1, maxc, vx, ty, 1, TEXT, ICE);
 }
 
 /* ---------- Tableau de valeurs : les champs « liste » se remplissent case par case ---------- */
@@ -914,10 +921,10 @@ static int table_join(char *out, int col, int last) {
 static void table_cell(int col, int row, int vis, int act, int ncol) {
   int w = ncol == 2 ? 128 : 200, x = 52 + col * (w + 8), y = HEADER_H + 32 + vis * 22;
   fill(x, y, w, 21, BG);
-  soft(x, y, w, 20, R_CTRL, act ? 2 : 1, CARD, BG);
+  soft(x, y, w, 20, R_CTRL, act ? 2 : 1, ICE, BG);
   char b[TCELL + 2];
   fmt(b, sizeof b, act ? "%s_" : "%s", tcell[col][row]);
-  text(b, -1, (w - 12) / SMALL_W, x + 8, y + 4, 0, TEXT, CARD);
+  text(b, -1, (w - 12) / SMALL_W, x + 8, y + 4, 0, TEXT, ICE);
 }
 static void table_row(int row, int vis, int r, int c, int ncol) {
   int y = HEADER_H + 32 + vis * 22;
@@ -1334,12 +1341,12 @@ static int search_key_move(int selected, int direction) {
 
 static void search_draw_box(const char *q, int focus) {
   fill(CX, 0, 320 - CX, 40, BG);
-  soft(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? 2 : 1, CARD, BG);
-  icon(ICON_SEARCH, CX + 16, 12, focus ? INK : MUTED, CARD);
+  soft(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? 2 : 1, ICE, BG);
+  icon(ICON_SEARCH, CX + 16, 12, focus ? INK : MUTED, ICE);
   char shown[32];
   fmt(shown, sizeof shown, focus ? "%s_" : "%s", q);
-  if (!*q && !focus) text("Chercher une notion...", -1, 26, CX + 42, 12, 0, MUTED, CARD);
-  else text(shown, -1, 22, CX + 42, 11, 1, TEXT, CARD);
+  if (!*q && !focus) text("Chercher une notion...", -1, 26, CX + 42, 12, 0, MUTED, ICE);
+  else text(shown, -1, 22, CX + 42, 11, 1, TEXT, ICE);
 }
 
 static void search_screen(void) {
