@@ -1056,6 +1056,10 @@ static void run_evol(const double *v, const char *const *s, Out *o) {
       outf(o, "Vérification : %s %% répété %s fois redonne × %s.\n", M(tm), N(n), G(pow(1 + tm / 100, n)));
     }
   }
+  outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [la grandeur] a %s de %s %% : elle a été multipliée par %s.\"\n", t >= 0 ? "augmenté" : "baissé", M(fabs(t) * 100), G(cm));
+  outf(o, "\"Base 100 en [date 1], l'indice vaut %s en [date 2].\"\n", M(cm * 100));
+  if (cm >= 2) outf(o, "Multipliée par %s = hausse de %s %% (et non de %s %%).\n", G(cm), M(t * 100), M(cm * 100));
+  if (isfinite(tm)) outf(o, "\"En moyenne, elle a %s de %s %% par an.\"\n", tm >= 0 ? "augmenté" : "baissé", M(fabs(tm)));
   outf(o, "= Rappel\nDes taux successifs se multiplient\n(via les CM), ils ne s'additionnent pas.\n");
   if (isfinite(tm)) answers(o, "! %s%s %% (CM = %s)\nTaux moyen ≈ %s %% par période, sur %s périodes\n", t >= 0 ? "+" : "", M(t * 100), G(cm), M(tm), N(n));
   else answers(o, "! %s%s %% (CM = %s)\n", t >= 0 ? "+" : "", M(t * 100), G(cm));
@@ -1077,6 +1081,9 @@ static void run_elast(const double *v, const char *const *s, Out *o) {
     else outf(o, "|e| = 1 : élasticité unitaire.\n");
   } else if (e > 0) outf(o, "e > 0 : cas atypique (bien de luxe,\neffet Veblen ou Giffen).\n");
   else outf(o, "e = 0 : demande parfaitement inélastique.\n");
+  outf(o, "= Pour la copie\n\"Quand le prix %s de %s %%, la quantité demandée %s de %s %% : l'élasticité-prix de la demande vaut %s.\"\n",
+       dp > 0 ? "augmente" : "baisse", N(fabs(dp)), dq < 0 ? "baisse" : "augmente", N(fabs(dq)), G(e));
+  if (e < 0) outf(o, "Conséquence : une hausse du prix %s la recette du vendeur (|e| %s 1).\n", fabs(e) > 1 ? "fait baisser" : fabs(e) < 1 ? "fait monter" : "ne change pas", fabs(e) > 1 ? ">" : fabs(e) < 1 ? "<" : "=");
 }
 
 /* ---------- Enseignement scientifique ---------- */
@@ -2227,7 +2234,7 @@ static void run_python_for_suite(const double *v, const char *const *s, Out *o) 
 /* Étude de la limite d'une suite affine u(n+1)=a*u(n)+b. */
 
 /* ---------- Économie : coûts, recette, bénéfice ----------
-   Écrits pour un élève qui débute : chaque résultat est suivi d'une phrase « En clair ». */
+   Écrits pour un élève qui débute : chaque résultat est suivi d'une phrase \"En clair\". */
 
 
 /* Plus grande (want_max) ou plus petite valeur de f sur [a ; b] : balayage puis affinage par trisection. */
@@ -2723,6 +2730,8 @@ static void run_reel(const double *v, const char *const *s, Out *o) {
   outf(o, "= Ce que ça veut dire\nProduction : c'est la production en volume.\nRevenu : c'est le pouvoir d'achat.\n");
   outf(o, "En clair : %s d'aujourd'hui permettent d'acheter autant que %s avant la hausse des prix.\n", M(val), M(r));
   if (cm > 1) outf(o, "La hausse des prix fait perdre %s.\n", M(val - r));
+  outf(o, "= Pour la copie\n\"En euros constants, c'est-à-dire une fois la hausse des prix enlevée, %s euros courants valent %s euros de l'année de base.\"\n", M(val), M(r));
+  outf(o, "Évolution en volume : on compare des valeurs en euros constants, pas en euros courants.\n");
   answers(o, "! Valeur réelle %s %s\nPrix : %s%s %% ; %s\n", EQ(r), M(r), cm >= 1 ? "+" : "", M((cm - 1) * 100),
           cm > 1 ? "le pouvoir d'achat (ou le volume) est plus faible que la valeur affichée." : cm < 1 ? "les prix ont baissé : la valeur réelle est plus grande." : "les prix n'ont pas changé.");
 }
@@ -2779,7 +2788,118 @@ static void run_chomage(const double *v, const char *const *s, Out *o) {
   double t = ch / act * 100;
   outf(o, "= Taux de chômage\n! Taux = chômeurs / population active × 100\n  = %s / %s × 100 = %s %%\n", M(ch), M(act), M(round(t * 100) / 100));
   outf(o, "En clair : sur 100 personnes qui travaillent ou cherchent un emploi, environ %s n'en ont pas.\n", M(round(t)));
+  outf(o, "= Pour la copie\n\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", M(t));
+  outf(o, "= Piège\nLe taux se calcule sur les actifs, pas sur toute la population : les inactifs (élèves, retraités...) ne comptent pas.\n");
+  outf(o, "* Chômeur (BIT) : sans emploi, disponible sous 15 jours, en recherche active.\n");
   answers(o, "! Taux de chômage %s %s %%\nPopulation active : %s\n", EQ(t), M(t), M(act));
+}
+
+/* ---------- SES : lire des données comme au bac (EC2) ---------- */
+
+/* Points de pourcentage ou pourcentage : le piège classique des taux qui varient. */
+static void run_points(const double *v, const char *const *s, Out *o) {
+  (void)s;
+  double a = v[0], b = v[1];
+  NEED(isfinite(a) && isfinite(b), "Donne les deux taux, en % (ex : 8 et 10).");
+  NEED(a != 0, "Le premier taux ne peut pas valoir 0 (on ne peut pas calculer une variation en %).");
+  double d = b - a, t = d / a * 100;
+  outf(o, "= Écart en points\n! Écart = taux 2 - taux 1 = %s - %s = %s%s points\n", N(b), N(a), d >= 0 ? "+" : "", G(d));
+  outf(o, "En clair : c'est une soustraction de deux taux. On parle de points (de pourcentage).\n");
+  outf(o, "= Variation en %%\n! Taux de variation = (%s - %s) / %s × 100\n  %s %s%s %%\n", N(b), N(a), N(a), EQ(t), t >= 0 ? "+" : "", G(t));
+  outf(o, "En clair : le taux lui-même a %s de %s %%.\n", t >= 0 ? "augmenté" : "baissé", G(fabs(t)));
+  outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [le taux] est passé de %s %% à %s %% : il a %s de %s points de pourcentage, soit une %s de %s %%.\"\n",
+       N(a), N(b), d >= 0 ? "augmenté" : "baissé", G(fabs(d)), d >= 0 ? "hausse" : "baisse", G(fabs(t)));
+  outf(o, "= Piège\nNe pas écrire \"%s%s %%\" pour l'écart : un taux qui passe de %s %% à %s %% a varié de %s points, pas de %s %%.\n",
+       d >= 0 ? "+" : "-", G(fabs(d)), N(a), N(b), G(fabs(d)), G(fabs(d)));
+  answers(o, "! Écart = %s%s points\nVariation du taux : %s%s %%\n", d >= 0 ? "+" : "", G(d), t >= 0 ? "+" : "", G(t));
+}
+
+/* Part d'un ensemble, avec la phrase de lecture */
+static void run_part(const double *v, const char *const *s, Out *o) {
+  (void)s;
+  double p = v[0], e = v[1];
+  NEED(isfinite(p) && isfinite(e) && e != 0, "Donne la partie et l'ensemble (non nul), dans la même unité.");
+  NEED(p >= 0 && p <= e, "La partie doit être entre 0 et l'ensemble (sinon, ce n'est pas une part).");
+  double t = p / e * 100;
+  outf(o, "= Part\n! Part = partie / ensemble × 100\n  = %s / %s × 100 %s %s %%\n", M(p), M(e), EQ(t), G(t));
+  double k = round(100 / t);
+  if (t > 0 && k >= 2 && k <= 20 && fabs(100 / t - k) < 0.08 * k) outf(o, "En clair : environ 1 sur %s.\n", N(k));
+  else if (t >= 45 && t <= 55) outf(o, "En clair : environ la moitié.\n");
+  else if (t >= 70 && t <= 80) outf(o, "En clair : environ les trois quarts.\n");
+  outf(o, "= Pour la copie\n\"En [année], en [pays], selon [source], [la partie] représente %s %% de [l'ensemble].\"\n", G(t));
+  outf(o, "Toujours : source, date, lieu, unité. Puis dire ce que le chiffre montre pour ta question.\n");
+  outf(o, "= Piège\nUne part se lit dans l'ensemble de référence : \"25 %% des chômeurs sont jeunes\" ≠ \"25 %% des jeunes sont chômeurs\".\n");
+  answers(o, "! Part = %s %%\n", G(t));
+}
+
+/* Rapport interdécile : D9/D1 (et D9/D5, D5/D1 si la médiane est donnée) */
+static void run_interdec(const double *v, const char *const *s, Out *o) {
+  (void)s;
+  double d1 = v[0], d5 = v[1], d9 = v[2];
+  NEED(isfinite(d1) && isfinite(d9) && d1 > 0 && d9 > d1, "Donne D1 et D9 (D9 plus grand que D1). La médiane est facultative.");
+  NEED(!isfinite(d5) || (d5 > d1 && d5 < d9), "La médiane doit être entre D1 et D9 (ou laisse-la vide).");
+  double r = d9 / d1;
+  outf(o, "= Rapport interdécile\n! D9 / D1 = %s / %s %s %s\n", M(d9), M(d1), EQ(r), G(r));
+  outf(o, "* D1 : niveau sous lequel se trouvent les 10 %% les plus modestes.\n* D9 : niveau au-dessus duquel se trouvent les 10 %% les plus aisés.\n");
+  outf(o, "= Pour la copie\n\"En [année], en France, selon l'INSEE, le niveau de vie plancher des 10 %% les plus aisés est %s fois plus élevé que le niveau de vie plafond des 10 %% les plus modestes.\"\n", M(r));
+  if (isfinite(d5)) {
+    double h = d9 / d5, b = d5 / d1;
+    outf(o, "= Haut et bas de l'échelle\nD9 / D5 %s %s (écart entre le haut et le milieu)\nD5 / D1 %s %s (écart entre le milieu et le bas)\n", EQ(h), G(h), EQ(b), G(b));
+    outf(o, "En clair : les inégalités sont plus fortes %s.\n", h > b ? "dans le haut de la distribution" : h < b ? "dans le bas de la distribution" : "de façon égale en haut et en bas");
+  }
+  outf(o, "= Limites\n- Ne dit rien des extrêmes : ni des 10 %% les plus pauvres entre eux, ni du top 1 %%.\n- À compléter par le coefficient de Gini (toute la distribution) et la part du top 1 %%.\n");
+  if (isfinite(d5)) answers(o, "! D9/D1 %s %s\nD9/D5 %s %s ; D5/D1 %s %s\n", EQ(r), G(r), EQ(d9 / d5), G(d9 / d5), EQ(d5 / d1), G(d5 / d1));
+  else answers(o, "! D9/D1 %s %s\n", EQ(r), G(r));
+}
+
+/* Tables de mobilité : lire une case (destinée ou recrutement). PCS de 1 à 6 (nomenclature INSEE). */
+static const char *const pcs_pere[6] = {"agriculteur", "artisan, commerçant ou chef d'entreprise", "cadre", "de profession intermédiaire", "employé", "ouvrier"};
+static const char *const pcs_pl[6] = {"agriculteurs", "artisans, commerçants ou chefs d'entreprise", "cadres", "de profession intermédiaire", "employés", "ouvriers"};
+static int pcs_rank(int k) { return k == 2 ? 3 : k == 3 ? 2 : k == 4 || k == 5 ? 1 : 0; } /* 0 : pas de hiérarchie claire */
+static void run_mobil(const double *v, const char *const *s, Out *o) {
+  double x = v[0], tb = v[1], og = v[2], ps = v[3];
+  NEED(isfinite(x) && x >= 0 && x <= 100, "La valeur lue dans la case : un pourcentage entre 0 et 100.");
+  NEED(tb == 1 || tb == 2, "Table : 1 = destinée (on lit en ligne), 2 = recrutement (on lit en colonne).");
+  NEED(is_int(og) && og >= 1 && og <= 6 && is_int(ps) && ps >= 1 && ps <= 6, "Origine et position : un numéro de PCS de 1 à 6 (1 agri., 2 artisans, 3 cadres, 4 prof. inter., 5 employés, 6 ouvriers).");
+  int a = (int)og - 1, b = (int)ps - 1;
+  char an[24];
+  if (s[4][0]) fmt(an, sizeof an, "En %s", s[4]); else fmt(an, sizeof an, "En [année]");
+  outf(o, "= Quelle table ?\n");
+  if (tb == 1) outf(o, "Table de destinée : on part de l'origine (le père) et on regarde ce que deviennent les enfants. Chaque ligne fait 100 %%.\n");
+  else outf(o, "Table de recrutement : on part de la position actuelle et on regarde d'où viennent les gens. Chaque colonne fait 100 %%.\n");
+  outf(o, "= Pour la copie\n");
+  if (tb == 1) outf(o, "\"%s, en France, selon l'INSEE, sur 100 hommes de 35 à 59 ans dont le père était %s, %s %s %s.\"\n",
+                    an, pcs_pere[a], G(x), a == b ? "sont eux-mêmes" : "sont", pcs_pl[b]);
+  else outf(o, "\"%s, en France, selon l'INSEE, sur 100 hommes %s de 35 à 59 ans, %s ont un père %s.\"\n", an, pcs_pl[b], G(x), pcs_pere[a]);
+  outf(o, "Adapte au document : hommes ou femmes, tranche d'âge, source.\n");
+  outf(o, "= Ce que la case montre\n");
+  if (a == b) outf(o, "Case sur la diagonale : immobilité sociale (reproduction). L'enfant a la même PCS que son père.\n");
+  else if (pcs_rank(a) && pcs_rank(b) && pcs_rank(a) != pcs_rank(b))
+    outf(o, "Mobilité %s : la position de l'enfant est %s que celle de son père.\n", pcs_rank(b) > pcs_rank(a) ? "ascendante" : "descendante", pcs_rank(b) > pcs_rank(a) ? "plus élevée" : "moins élevée");
+  else outf(o, "Mobilité %s : les deux PCS ne se classent pas clairement l'une au-dessus de l'autre.\n", a == 4 || a == 5 ? "horizontale" : "dont le sens se discute");
+  outf(o, "= Piège\nDestinée et recrutement ne se lisent pas pareil : \"sur 100 fils de cadres, 50 sont cadres\" ≠ \"sur 100 cadres, 50 sont fils de cadres\".\n");
+  outf(o, "Pour comparer les chances de deux groupes, utilise l'odds ratio (calculateur \"Odds ratio\").\n");
+  if (tb == 1) answers(o, "! Sur 100 fils %s, %s sont %s\n(table de destinée, lecture en ligne)\n", a == 1 ? "d'artisans ou commerçants" : a == 3 ? "de prof. intermédiaires" : a == 0 ? "d'agriculteurs" : a == 2 ? "de cadres" : a == 4 ? "d'employés" : "d'ouvriers", G(x), pcs_pl[b]);
+  else answers(o, "! Sur 100 %s, %s ont un père %s\n(table de recrutement, lecture en colonne)\n", pcs_pl[b], G(x), pcs_pere[a]);
+}
+
+/* Odds ratio : comparer les chances relatives de deux groupes (fluidité sociale) */
+static void run_odds(const double *v, const char *const *s, Out *o) {
+  (void)s;
+  double aa = v[0], ab = v[1], ba = v[2], bb = v[3];
+  NEED(isfinite(aa) && isfinite(ab) && isfinite(ba) && isfinite(bb), "Remplis les 4 cases (en % ou en effectifs).");
+  NEED(aa > 0 && ab > 0 && ba > 0 && bb > 0, "Les 4 valeurs doivent être strictement positives.");
+  double ca = aa / ab, cb = ba / bb, r = ca / cb;
+  outf(o, "= Chances relatives de chaque groupe\nGroupe A (ex : fils de cadres) : %s / %s %s %s\n", N(aa), N(ab), EQ(ca), G(ca));
+  outf(o, "En clair : un fils de A a %s fois %s de chances de devenir A que de devenir B.\n", G(ca >= 1 ? ca : 1 / ca), ca >= 1 ? "plus" : "moins");
+  outf(o, "Groupe B (ex : fils d'ouvriers) : %s / %s %s %s\n", N(ba), N(bb), EQ(cb), G(cb));
+  outf(o, "= Odds ratio\n! OR = (%s / %s) / (%s / %s) %s %s\n", N(aa), N(ab), N(ba), N(bb), EQ(r), G(r));
+  outf(o, "= Pour la copie\n\"%s, un fils de cadre a environ %s fois plus de chances qu'un fils d'ouvrier de devenir cadre plutôt qu'ouvrier.\"\n", "En [année]", G(r));
+  outf(o, "(Remplace cadre et ouvrier par les groupes de ton document.)\n");
+  outf(o, "= Interpréter\n- OR = 1 : parfaite fluidité, l'origine ne change rien.\n- OR > 1 : l'origine pèse sur la position ; plus il est grand, plus la société est rigide.\n");
+  outf(o, "- S'il baisse au fil des enquêtes : la fluidité sociale (égalité des chances) progresse.\n");
+  outf(o, "En clair : l'odds ratio mesure la fluidité sans l'effet des changements de structure des emplois (mobilité structurelle).\n");
+  answers(o, "! OR %s %s\n%s\n", EQ(r), G(r), r > 1.05 ? "L'origine sociale pèse : la société n'est pas parfaitement fluide." : r < 0.95 ? "Le groupe B est avantagé (OR < 1)." : "Presque 1 : situation proche de la parfaite fluidité.");
 }
 
 /* ---------- Première spé : solveurs généraux ---------- */
@@ -3225,6 +3345,16 @@ const Solver solvers[] = {
    {"Salaire brut, en euros", "Cotisations salariales, en euros", "Facultatif : cotisations patronales"}, run_salaire},
   {"chomage", "Taux de chômage", "Chômeurs / population active.", 3, {"chômeurs", "en emploi", "actifs"}, {"2.3", "28", ""},
    {"Nombre de chômeurs (ex : en millions)", "Actifs qui ont un emploi", "Ou : population active totale"}, run_chomage},
+  {"points", "Points ou pourcentage ?", "Deux taux : écart en points et en %.", 2, {"taux 1 %", "taux 2 %"}, {"8", "10"},
+   {"Le taux de départ, en % (ex : 8)", "Le taux d'arrivée, en % (ex : 10)"}, run_points},
+  {"part", "Part, proportion", "Quelle part de l'ensemble, en % ?", 2, {"partie", "ensemble"}, {"300", "1200"},
+   {"La partie (ex : nombre de cadres)", "L'ensemble (même unité)"}, run_part},
+  {"interdec", "Inégalités : D9/D1", "Rapport interdécile et sa phrase.", 3, {"D1", "médiane", "D9"}, {"12000", "23000", "40000"},
+   {"1er décile : plafond des 10 % du bas", "Médiane (facultatif)", "9e décile : plancher des 10 % du haut"}, run_interdec},
+  {"mobil", "Table de mobilité : lire", "Phrase de lecture d'une case.", 5, {"valeur %", "table", "origine", "position", "année"}, {"50", "1", "3", "3", "2015"},
+   {"Le chiffre de la case, en %", "1 = destinée, 2 = recrutement", "PCS du père : 1 à 6 (3 cadres, 6 ouvr.)", "PCS de l'enfant : 1 à 6", "Année de l'enquête (facultatif)"}, run_mobil},
+  {"odds", "Odds ratio (fluidité)", "Comparer les chances de deux groupes.", 4, {"A → A", "A → B", "B → A", "B → B"}, {"50", "10", "10", "45"},
+   {"% des fils de A devenus A (ex : cadres)", "% des fils de A devenus B (ex : ouvriers)", "% des fils de B devenus A", "% des fils de B devenus B"}, run_odds},
   {"demivie", "Radioactivité", "Noyaux restants après une durée t.", 3, {"N0", "t1/2", "t"}, {"1000", "8", "24"},
    {"Nombre de noyaux au départ", "Demi-vie (ex : 8 jours)", "Durée écoulée (même unité)"}, run_demivie},
   {"datation", "Datation", "Âge avec le % restant (carbone 14...).", 2, {"% restant", "t1/2"}, {"25", "5700"},

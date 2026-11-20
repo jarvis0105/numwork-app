@@ -4,6 +4,31 @@ App NumWorks hors-ligne : 150 fiches (Maths 2nde → Terminale spé, NSI, SES, E
 51 calculateurs qui expliquent chaque étape, des jeux, et Archimède comme guide.
 Règles de design : voir [DESIGN.md](DESIGN.md).
 
+## Version 11 : SES utile pour le bac, design Glacier
+
+- **SES : des cours pour l'épreuve.** Chaque chapitre de Première et de Terminale est réécrit avec :
+  - les **définitions à savoir** (les notions du programme, formulées comme en partie 1 de l'EC) ;
+  - les **mécanismes** enchaînés étape par étape (A → B → C) ;
+  - les **auteurs** à citer ;
+  - une rubrique **« Pour la copie »** (exemple, piège, ce qu'il faut écrire).
+- **Nouveaux chapitres** : « Raisonner en sciences sociales », « Marchés imparfaits », « Organisation des entreprises ».
+- **Nouvelles fiches de méthode** : « Épreuves du bac : la méthode » (EC1, EC2, EC3, dissertation, verbes du sujet) et
+  « Phrases de lecture » (comment lire chaque type de donnée).
+- **5 nouveaux calculateurs SES**, qui donnent la phrase à recopier :
+  - Points ou pourcentage ? ;
+  - Part, proportion ;
+  - Inégalités : D9/D1 ;
+  - Table de mobilité : lire ;
+  - Odds ratio (fluidité).
+- **« Pour la copie »** ajouté aux calculateurs Taux d'évolution, Élasticité-prix, Taux de chômage et Volume, pouvoir d'achat.
+- **Design (DESIGN.md)** :
+  - palette Glacier, une seule surface (fond = cartes), couleurs sur la grille RGB565 ;
+  - sélection : anneau bleu de 1 px ;
+  - Geist en 15 (en-têtes), 13 (titres de carte, EXE) et 11 (touches, libellés) ;
+  - grand résultat en Geist 22 dans « Les réponses ».
+- **Paramètres** : plus de réglage « Couleur », l'accent suit le thème.
+- **Aperçu Linux** : utilise les vraies polices NumWorks si `../tools/epsilon-fonts/` les contient.
+
 ## Version 10 : tous les calculateurs améliorés
 
 - **« Les réponses » d'abord, partout.** Les 51 calculateurs commencent par la carte des réponses (avant : 9).

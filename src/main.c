@@ -716,14 +716,16 @@ static int hero_parse(const char *p, int len, Hero *h) {
     int ap = i + 4 < len && p[i] == ' ' && !strncmp(p + i + 1, "≈", 3) && p[i + 4] == ' ';
     if (eq || ap) { if (first < 0) first = i; last = i; }
   }
-  if (first <= 0 || first > 14) return 0;
+  if (first <= 0 || first > 22) return 0;
+  for (int i = 0; i < last; i++) if (p[i] == ',' || p[i] == ':') return 0; /* « n = 6, avec u(6) = 5.9 » : pas un résultat unique */
   h->op = p[last + 1] == '=' ? "=" : "≈";
   h->val = p + last + (h->op[0] == '=' ? 3 : 5);
   h->vlen = (int)(p + len - h->val);
   h->var = first;
   h->mid = first != last ? last : 0;
-  int w = geist_width(F_HERO, h->val, h->vlen);
-  return h->vlen > 0 && w > 0 && w <= 170;
+  int w = geist_width(F_HERO, h->val, h->vlen), nw = geist_width(F_TITLE, p, first);
+  if (nw < 0) nw = width_n(p, first) * LARGE_W;
+  return h->vlen > 0 && w > 0 && nw + 22 + w <= 266; /* nom + signe + valeur tiennent dans le creux */
 }
 static int layout(const char *text) { /* découpe le texte et note où commencent les cartes */
   g_n = wrap_text(text, WRAP_W, lines, MAX_LINES);
@@ -734,7 +736,7 @@ static int layout(const char *text) { /* découpe le texte et note où commencen
     if (lines[k].style != WRAP_HEAD || lines[k].len < 12 || strncmp(lines[k].p, "Les réponses", 12)) continue;
     int r = k + 1, imp = 0;
     for (int j = r; j < g_n && lines[j].style != WRAP_HEAD; j++) imp += lines[j].style == WRAP_IMPORTANT;
-    int alone = r + 1 >= g_n || lines[r + 1].p[-1] == '\n';
+    int alone = r + 1 >= g_n || lines[r + 1].style != WRAP_IMPORTANT; /* la suite d'une ligne coupée garde son style */
     Hero h;
     if (lines[r].style == WRAP_IMPORTANT && imp == 1 && alone && hero_parse(lines[r].p, lines[r].len, &h)) lines[r].style = WRAP_HERO;
     break;
@@ -822,9 +824,10 @@ static eadk_event_t reader(const char *title, const char *body) {
         soft(12, y + 3, 288, 33, R_CTRL, 1, ICE, bg);
         fill(16, y + 8, 3, 23, CYAN);
         char name[48];
-        memcpy(name, p, (size_t)hr.var); /* hr.var <= 14 */
+        memcpy(name, p, (size_t)hr.var); /* hr.var <= 22 */
         fmt(name + hr.var, sizeof name - (size_t)hr.var, " %s", hr.op);
-        int xv = 26 + geist_text(F_TITLE, name, -1, 26, base - 14, 120, TEXT, ICE) + 6;
+        int vw = geist_width(F_HERO, hr.val, hr.vlen);
+        int xv = 26 + geist_text(F_TITLE, name, -1, 26, base - 14, 292 - 26 - 6 - vw, TEXT, ICE) + 6;
         xv += geist_text(F_HERO, hr.val, hr.vlen, xv, base - 14, 292 - xv, INK, ICE);
         int mw = hr.mid ? width_n(p, hr.mid) * SMALL_W : 0;
         if (mw && xv + 12 + mw <= 292) text_rich(p, hr.mid, 292 - mw, base - 11, 0, MUTED, ICE);

@@ -284,6 +284,20 @@ int main(int argc, char **argv) {
   { const char *want[] = {"plus grand que l'autre côté", NULL}; HAS("pythag", "", "13", "5", 0, 0, 0); }
   { const char *want[] = {"= 2200 / 1.1 = 2000", "= 2200 / 110 × 100 = 2000", "fait perdre 200", NULL}; HAS("reel", "2200", "1.1", "110", 0, 0, 0); }
   { const char *want[] = {"Donne le coefficient", NULL}; HAS("reel", "2200", "", "", 0, 0, 0); }
+  /* SES : phrases de lecture (EC2) */
+  { const char *want[] = {"! Écart = +2 points", "= +25 %", "augmenté de 2 points de pourcentage, soit une hausse de 25 %", NULL}; HAS("points", "8", "10", 0, 0, 0, 0); }
+  { const char *want[] = {"! Écart = -1 points", "= -12.5 %", NULL}; HAS("points", "8", "7", 0, 0, 0, 0); }
+  { const char *want[] = {"! Part = 25 %", "environ 1 sur 4", "représente 25 % de", NULL}; HAS("part", "300", "1200", 0, 0, 0, 0); }
+  { const char *want[] = {"entre 0 et l'ensemble", NULL}; HAS("part", "1300", "1200", 0, 0, 0, 0); }
+  { const char *want[] = {"! D9/D1 = 4", "4 fois plus élevé", NULL}; HAS("interdec", "10000", "", "40000", 0, 0, 0); }
+  { const char *want[] = {"D9/D5 = 2 ; D5/D1 = 2", "de façon égale", NULL}; HAS("interdec", "10", "20", "40", 0, 0, 0); }
+  { const char *want[] = {"dont le père était cadre, 50 sont eux-mêmes cadres", "diagonale", NULL}; HAS("mobil", "50", "1", "3", "3", "2015", 0); }
+  { const char *want[] = {"sur 100 hommes cadres de 35 à 59 ans, 12 ont un père ouvrier", "Mobilité ascendante", NULL}; HAS("mobil", "12", "2", "6", "3", "", 0); }
+  { const char *want[] = {"PCS de 1 à 6", NULL}; HAS("mobil", "12", "2", "7", "3", "", 0); }
+  { const char *want[] = {"! OR = 22.5", "22.5 fois plus de chances", NULL}; HAS("odds", "50", "10", "10", "45", 0, 0); }
+  { const char *want[] = {"! OR = 1", "parfaite fluidité", NULL}; HAS("odds", "20", "20", "30", "30", 0, 0); }
+  { const char *want[] = {"elle a été multipliée par 1.25", "l'indice vaut 125", NULL}; HAS("evol", "200", "250", "1", 0, 0, 0); }
+  { const char *want[] = {"des actifs sont au chômage au sens du BIT", NULL}; HAS("chomage", "3", "", "30", 0, 0, 0); }
   { const char *want[] = {"PIB = 1660", "Solde commercial = X - M = -50", "déficit commercial", "Ressources : PIB + M = 2410", "Emplois : C + FBCF + stocks + X = 2410", NULL}; HAS("pib", "1200", "500", "10", "700", "750", 0); }
   { const char *want[] = {"= 2000 - 440 = 1560", "= 1560 + 440 + 900 = 2900", "85.9 % de plus", NULL}; HAS("salaire", "2000", "440", "900", 0, 0, 0); }
   { const char *want[] = {"28 + 2 = 30", "= 2 / 30 × 100 = 6.67 %", NULL}; HAS("chomage", "2", "28", "", 0, 0, 0); }

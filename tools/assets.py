@@ -30,7 +30,7 @@ for x, y, w, h, data in gpatches:
     patch_info.append((len(guide_bytes), x, y, w, h))
     guide_bytes += bytes(data)
 # ---- caractères utilisés dans les titres ----
-used = set('0123456789 .,:;!?()-+=/\'²³')
+used = set('0123456789 .,:;!?()-+=/\'²³≈')  # ≈ : nom du grand résultat (« a ≈ »)
 def add(s): used.update(unicodedata.normalize('NFC', s))
 for f in glob.glob(os.path.join(root, 'content', '*.txt')) + glob.glob(os.path.join(root, 'cours', '*.txt')):
     for l in open(f, encoding='utf8'):

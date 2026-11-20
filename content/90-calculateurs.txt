@@ -38,15 +38,20 @@
 ## Autres matières
 ### SES et économie
 #### !evol Taux d'évolution
-#### !elast Élasticité-prix
+#### !points Points ou pourcentage ?
+#### !part Part, proportion
 #### !reel Volume, pouvoir d'achat
+#### !chomage Taux de chômage
+#### !interdec Inégalités : D9/D1
+#### !mobil Table de mobilité : lire
+#### !odds Odds ratio (fluidité)
+#### !elast Élasticité-prix
+#### !equil Équilibre de marché
 #### !pib PIB par la demande
 #### !salaire Salaire et coût du travail
-#### !chomage Taux de chômage
 #### !cmarg Coût marginal
 #### !benef Bénéfice maximal
 #### !rentab Seuil de rentabilité
-#### !equil Équilibre de marché
 #### !interet Intérêts simples/composés
 ### Sciences
 #### !demivie Radioactivité
