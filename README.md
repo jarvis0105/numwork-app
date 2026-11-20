@@ -21,6 +21,10 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - Table de mobilité : lire ;
   - Odds ratio (fluidité).
 - **« Pour la copie »** ajouté aux calculateurs Taux d'évolution, Élasticité-prix, Taux de chômage et Volume, pouvoir d'achat.
+  Les phrases à recopier écrivent les nombres à la française (7,59 et non 7.59).
+- **Cartes flash** (SES Première et Terminale) : une notion s'affiche, tu dis la définition, OK pour vérifier.
+  Les cartes sont tirées des définitions des fiches (lignes « * Notion : définition ») par tools/gen.js :
+  elles restent à jour quand on modifie un cours. 69 cartes en Première, 63 en Terminale.
 - **Design (DESIGN.md)** :
   - palette Glacier, une seule surface (fond = cartes), couleurs sur la grille RGB565 ;
   - sélection : anneau bleu de 1 px ;
