@@ -112,6 +112,23 @@ const calcPath = {}, calcTitle = {};
   n.children.forEach(link);
 })(tree);
 
+// Cartes flash : une rubrique « !flash » reçoit les définitions (lignes « * Notion : définition ») des fiches
+// de son menu, groupées par chapitre (« = Chapitre »). Elle reste à jour quand on modifie les fiches.
+(function flash(n) {
+  for (const c of n.children) {
+    if (c.solver === 'flash' && !c.body.length) {
+      const collect = f => {
+        const defs = f.body.filter(l => l.startsWith('* ') && l.indexOf(' : ') > 2).map(l => l.slice(2));
+        if (defs.length) c.body.push('= ' + f.title, ...defs);
+        f.children.forEach(collect);
+      };
+      n.children.filter(f => f !== c && !f.solver).forEach(collect);
+      if (!c.body.length) throw new Error(`cartes flash vides : « ${c.title} »`);
+    }
+    flash(c);
+  }
+})(tree);
+
 // Parcours en largeur : les enfants de chaque nœud sont contigus.
 const flat = [tree];
 for (let i = 0; i < flat.length; i++) {

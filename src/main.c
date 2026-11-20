@@ -1193,6 +1193,7 @@ static int fiche_pages(const Node *c) {
 static int is_game(const char *id);
 static void subtitle(const Node *c, int npages, char *out, int cap) {
   if (is_game(c->solver)) { fmt(out, cap, "Jeu"); return; }
+  if (c->solver && !strcmp(c->solver, "flash")) { fmt(out, cap, "Réviser les définitions"); return; }
   if (c->solver) {
     const Solver *sv = strcmp(c->solver, "search") && strcmp(c->solver, "settings") ? solver_find(c->solver) : NULL;
     fmt(out, cap, "%s", sv ? sv->intro : "");
@@ -1214,6 +1215,7 @@ static void subtitle(const Node *c, int npages, char *out, int cap) {
 static int node_icon(int k) {
   const Node *c = &nodes[k];
   if (is_game(c->solver)) return ICON_GAMEPAD_2;
+  if (c->solver && !strcmp(c->solver, "flash")) return ICON_LIGHTBULB;
   if (c->solver) return !strcmp(c->solver, "search") ? ICON_SEARCH : !strcmp(c->solver, "settings") ? ICON_SETTINGS : ICON_CALCULATOR;
   if (!c->count) return strcmp(c->title, "Cours") ? ICON_FILE_TEXT : ICON_BOOK_OPEN;
   if (c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) return ICON_BOOK_OPEN;
@@ -1338,6 +1340,7 @@ static void explain(int k, char *out, int cap) {
     out[n] = 0;
     return;
   }
+  if (c->solver && !strcmp(c->solver, "flash")) { fmt(out, cap, "Une notion, tu dis la définition, OK pour vérifier."); return; }
   if (c->solver) { const Solver *sv = solver_find(c->solver); fmt(out, cap, "%s", sv ? sv->intro : "Ouvre-le avec OK."); return; }
   char sub[48];
   subtitle(c, 0, sub, sizeof sub);
@@ -1531,6 +1534,63 @@ static const char *fiche_title(int idx) {
   return title_width(t, (int)strlen(t)) > 0 && title_width(t, (int)strlen(t)) <= 240 ? t : nodes[p].title;
 }
 
+/* ---------- Cartes flash : réviser les définitions (rubriques « !flash », remplies par tools/gen.js) ---------- */
+/* Texte : « = Chapitre » puis des lignes « Notion : définition ». La notion s'affiche ; OK montre la définition. */
+#define FLASH_MAX 800 /* cartes rangées dans lines[0..FLASH_MAX), lignes de la définition après */
+static void flash_screen(const char *title, const char *body) {
+  Line *cards = lines, *wl = lines + FLASH_MAX;
+  const char *chap[48];
+  int clen_[48], nch = 0, n = 0;
+  for (const char *p = body; p && *p;) {
+    const char *e = strchr(p, '\n');
+    if (!e) e = p + strlen(p);
+    if (p[0] == '=' && p[1] == ' ') { if (nch < 48) { chap[nch] = p + 2; clen_[nch] = (int)(e - p - 2); nch++; } }
+    else if (nch && n < FLASH_MAX && e - p > 4) cards[n++] = (Line){p, (unsigned short)(e - p), 0, (unsigned char)(nch - 1)};
+    p = *e ? e + 1 : e;
+  }
+  if (!n) { reader(title, "! Aucune définition à réviser."); return; }
+  for (int i = n - 1; i > 0; i--) { /* ordre au hasard à chaque ouverture */
+    int j = (int)(eadk_random() % (unsigned)(i + 1));
+    Line t = cards[i]; cards[i] = cards[j]; cards[j] = t;
+  }
+  int i = 0, shown = 0;
+  for (;;) {
+    char pos[16], def[320];
+    fmt(pos, sizeof pos, "%d/%d", i + 1, n);
+    top_bar(title, pos);
+    fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
+    const Line *c = &cards[i];
+    geist_text(F_UI, chap[c->indent], clen_[c->indent], 14, HEADER_H + 2, 292, MUTED, BG); /* chapitre */
+    const char *sep = c->p;
+    while (sep + 3 <= c->p + c->len && strncmp(sep, " : ", 3)) sep++;
+    int nlen = (int)(sep - c->p), dlen = (int)(c->p + c->len - sep - 3);
+    if (dlen < 0) dlen = 0;
+    if (dlen > (int)sizeof def - 1) dlen = (int)sizeof def - 1;
+    memcpy(def, sep + 3, (size_t)dlen);
+    def[dlen] = 0;
+    soft(8, HEADER_H + 22, 304, 240 - FOOTER_H - HEADER_H - 28, R_CARD, 0, CARD, BG);
+    const GeistFont *nf = geist_width(F_TITLE, c->p, nlen) <= 280 ? F_TITLE : F_CARD;
+    geist_text(nf, c->p, nlen, 20, HEADER_H + 30, 280, TEXT, CARD);
+    fill(20, HEADER_H + 54, 280, 1, LINE);
+    if (shown) { /* la définition, coupée en lignes */
+      int k = wrap_text(def, 39, wl, 9);
+      for (int j = 0; j < k; j++) text_rich(wl[j].p, wl[j].len, 20, HEADER_H + 62 + j * 15, 0, TEXT, CARD);
+    } else {
+      icon(ICON_LIGHTBULB, 20, HEADER_H + 66, CYAN, CARD);
+      text("Dis la définition à voix haute,", -1, 36, 46, HEADER_H + 64, 0, MUTED, CARD);
+      text("puis appuie sur OK pour vérifier.", -1, 36, 46, HEADER_H + 79, 0, MUTED, CARD);
+    }
+    static const char *const k1[] = {"OK", "Réponse", "<>", "Changer", "Retour", "Quitter"};
+    static const char *const k2[] = {"OK", "Suivante", "<>", "Changer", "Retour", "Quitter"};
+    footer_at(0, shown ? k2 : k1, 3, NULL);
+    eadk_event_t e = next_event();
+    if (e == eadk_event_back) return;
+    if (e == eadk_event_ok || e == eadk_event_exe) { if (!shown) shown = 1; else { i = (i + 1) % n; shown = 0; } }
+    else if (e == eadk_event_right || e == eadk_event_down) { i = (i + 1) % n; shown = 0; }
+    else if (e == eadk_event_left || e == eadk_event_up) { i = (i + n - 1) % n; shown = 0; }
+  }
+}
+
 static void open_node(int idx) {
   const Node *c = &nodes[idx];
   if (S.open && c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) { /* Paramètres : cours ou méthode direct */
@@ -1541,6 +1601,7 @@ static void open_node(int idx) {
   if (c->solver && !strcmp(c->solver, "settings")) settings_screen();
   else if (c->solver && !strcmp(c->solver, "search")) search_screen();
   else if (is_game(c->solver)) { if (!game_run(c->solver)) reader(c->title, "! Ce jeu ne tourne que sur la calculatrice, pas dans l'aperçu PC."); }
+  else if (c->solver && !strcmp(c->solver, "flash")) flash_screen(c->title, node_body(c));
   else if (c->solver) {
     const Solver *sv = solver_find(c->solver);
     if (sv) solver_screen(sv);
