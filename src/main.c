@@ -184,6 +184,7 @@ static void apply_theme(void) {
   dark_ui = t == 1;
   const rgb *c = themes[t];
   BG = c[0]; CARD = c[1]; LINE = c[2]; TEXT = c[3]; MUTED = c[4]; RED = c[5]; ICE = c[6];
+  S.accent = theme_accent[t]; /* plus de réglage « Couleur » : l'accent suit le thème */
   rgb acc = accents[S.accent];
   if (dark_ui) { /* nuit : lumière = Relief, ombres plus profondes, couleurs éclaircies */
     HI = LINE; SH = mix(0x000000, BG, 45); SH2 = mix(0x000000, BG, 22);
@@ -1524,16 +1525,16 @@ static const char about_text[] =
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Thème", "Couleur", "Niveau", "Chapitres", "À propos", "Réinitialiser"};
-#define SET_NV 4 /* réglages à valeurs ; puis À propos et Réinitialiser */
-static const char *const set_opts[SET_NV][7] = {{"Clair", "Sombre", "NumWorks", "Menthe", "Lavande", "Sable", "Contraste"}, {"Bleu", "Cyan", "Indigo", "Vert", "Orange", "Violet"},
+static const char *const set_labels[] = {"Thème", "Niveau", "Chapitres", "À propos", "Réinitialiser"};
+#define SET_NV 3 /* réglages à valeurs ; puis À propos et Réinitialiser. La couleur d'accent suit le thème. */
+static const char *const set_opts[SET_NV][7] = {{"Clair", "Sombre", "NumWorks", "Menthe", "Lavande", "Sable", "Contraste"},
                                            {"Tous", "Seconde", "Première", "Terminale"}, {"Au choix", "Cours", "Méthode"}};
-#define SET_N 6
+#define SET_N 5
 #define SET_ROWS SET_N
 #define SET_Y0 32
 #define SET_RH 26
 static void settings_row(int i, int r, int act) {
-  int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open};
+  int *val[SET_NV] = {&S.dark, &S.level, &S.open};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
   rgb in = act ? ICE : CARD;
   fill(x, y, w, SET_RH, BG);
@@ -1544,7 +1545,6 @@ static void settings_row(int i, int r, int act) {
     int vx = x + w - 16 - width_chars(v) * SMALL_W;
     text(v, -1, 13, vx, y + 4, 0, act ? INK : MUTED, in);
     if (act) { chevron(vx - 9, y + 7, -1, INK); chevron(x + w - 11, y + 7, 1, INK); }
-    if (i == 1) rbox(vx - 22, y + 6, 10, 10, 3, accents[S.accent], in, 3);
   } else chevron(x + w - 14, y + 7, 1, act ? INK : mix(MUTED, CARD, 45));
 }
 static void settings_page(int sel, int focus) {
@@ -1558,14 +1558,14 @@ static void settings_page(int sel, int focus) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {7, 6, 4, 3};
-  static const char *const hints[] = {"La couleur suit le thème choisi.", "Couleur principale de l'appli.",
+  static const int nopt[SET_NV] = {7, 4, 3};
+  static const char *const hints[] = {"La couleur suit le thème choisi.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
   for (;;) {
-    int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open};
+    int *val[SET_NV] = {&S.dark, &S.level, &S.open};
     int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
     if (full || top != ptop) { rail(SEC_SETTINGS, 0); settings_page(sel, 1); footer_at(CX, keys, 2, NULL); }
     else if (psel != sel) { settings_row(psel, psel - top, 0); settings_row(sel, sel - top, 1);
@@ -1585,8 +1585,7 @@ static void settings_screen(void) {
     if (e == eadk_event_down) sel = (sel + 1) % SET_N;
     else if (e == eadk_event_up) sel = (sel + SET_N - 1) % SET_N;
     else if (e == eadk_event_back) return;
-    else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel <= 1;
-      if (sel == 0) S.accent = theme_accent[S.dark]; /* thème Menthe -> couleur verte, etc. ; « Couleur » reste modifiable */
+    else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel == 0;
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { reader("À propos", about_text); full = 1; }
     else if (dir > 0 && sel == SET_NV + 1) { S.dark = S.accent = S.level = S.open = 0; apply_theme(); done = full = 1; saved = settings_save(); }
