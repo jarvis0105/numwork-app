@@ -1,5 +1,6 @@
 # Génère src/assets.c : icônes Lucide (ISC), Archimède (tools/archimede.py), et la police Geist (SIL OFL) en trois tailles :
-# SemiBold 15 (en-têtes), SemiBold 13 (titres de carte, bouton EXE), Medium 11 (touches, libellés). Geist-Medium.ttf est
+# SemiBold 15 (en-têtes), SemiBold 13 (titres de carte, bouton EXE), Medium 11 (touches, libellés),
+# SemiBold 22 réduite aux chiffres (grand résultat de « Les réponses »). Geist-Medium.ttf est
 # pris dans le même dossier que Geist-SemiBold.ttf.
 # Alpha sur 4 bits (16 niveaux) ; l'appli mélange couleur et fond au dessin.
 # Pour la taille : Archimède = une image de base + seulement la zone qui change pour chaque expression ; seuls les caractères
@@ -44,14 +45,16 @@ for f in ('main.c', 'solvers.c'):  # titres de section des résultats ("= ...") 
         for m in re.finditer(r'\{"\w+", "([^"]*)"', src): add(m.group(1))  # titres des calculateurs
         for m in re.finditer(r'\{"\w+", "[^"]*", "[^"]*", \d+, \{([^}]*)\}', src):  # libellés des champs
             for lab in re.findall(r'"([^"]*)"', m.group(1)): add(lab + ' =')
-chars = [chr(c) for c in range(32, 127)] + list("àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŒÆ²³×→≈’«»·°–—…ΔπΣ√∞≤≥")
+chars = [chr(c) for c in range(32, 127)] + list("àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŒÆ²³×→≈’«»·°–—…ΔπΣ√∞≤≥−€")
 # (nom, fichier, taille px, hauteur de la boîte, ligne de base). Toutes les boîtes se posent sur la même ligne de base
 # que les en-têtes (14 px sous le haut d'une boîte de 18) : l'appli décale y de 14 - base.
-FONTS = [('title', ttf, 15, 18, 14),
-         ('card', ttf, 13, 16, 12),
-         ('ui', os.path.join(os.path.dirname(ttf), 'Geist-Medium.ttf'), 11, 14, 11)]
+HERO = set('0123456789.,-−+%€/° ')  # grand résultat : chiffres et quelques signes seulement
+FONTS = [('title', ttf, 15, 18, 14, None),
+         ('card', ttf, 13, 16, 12, None),
+         ('ui', os.path.join(os.path.dirname(ttf), 'Geist-Medium.ttf'), 11, 14, 11, None),
+         ('hero', ttf, 22, 26, 21, HERO)]
 fonts_out, gblob, all_cps = [], bytearray(), set()
-for name, path, size, H, BASE in FONTS:
+for name, path, size, H, BASE, only in FONTS:
     font = ImageFont.truetype(path, size)
     def mask(ch):
         im = Image.new('L', (40, H), 0)
@@ -60,7 +63,7 @@ for name, path, size, H, BASE in FONTS:
     missing = mask('').tobytes()
     glyphs = []
     for ch in chars:
-        if ch not in used: continue
+        if ch not in (only or used): continue
         m = mask(ch)
         if ch != ' ' and m.tobytes() == missing: continue
         adv = max(1, round(font.getlength(ch)))
@@ -98,9 +101,9 @@ with open(os.path.join(root, 'src', 'assets.h'), 'w') as o:
     o.write('typedef struct { unsigned short off; unsigned char x, y, w, h; } PatchInfo;\n')
     o.write('typedef struct { unsigned short cp; unsigned char adv; unsigned short off; } TitleGlyph;\n')
     o.write('typedef struct { const TitleGlyph *glyphs; short count; unsigned char h, base; } GeistFont; /* base : ligne de base */\n')
-    o.write('#define TITLE_H 18 /* hauteur de boîte la plus grande */\n')
+    o.write('#define TITLE_H %d /* hauteur de boîte la plus grande */\n' % max(f[1] for f in fonts_out))
     o.write('extern const unsigned char icon_bits[], title_bits[];\nextern const IconInfo icon_info[ICON_COUNT];\nextern const unsigned char guide_bits[];\nextern const PatchInfo guide_patches[2];\nextern const unsigned int guide_palette[];\n')
-    o.write('extern const GeistFont geist_title, geist_card, geist_ui;\nextern const int title_comp_count;\nextern const unsigned short title_comp[][3];\n#endif\n')
+    o.write('extern const GeistFont geist_title, geist_card, geist_ui, geist_hero;\nextern const int title_comp_count;\nextern const unsigned short title_comp[][3];\n#endif\n')
 print(f'{len(icons)} icônes : {len(blob)} o ; Archimède (3 expressions) : {len(guide_bytes)} o ; police : {len(glyphs)} glyphes, {len(gblob)} o')
 for name, H, BASE, gl in fonts_out: print(f'  {name} : {len(gl)} glyphes')
 print('absents (police NumWorks) :', ''.join(sorted(c for c in used if c not in {chr(g[0]) for g in glyphs} and c.strip())))

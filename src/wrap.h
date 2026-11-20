@@ -1,7 +1,8 @@
 #ifndef WRAP_H
 #define WRAP_H
 
-enum { WRAP_TEXT, WRAP_HEAD, WRAP_IMPORTANT, WRAP_BULLET, WRAP_DEF, WRAP_EX };
+enum { WRAP_TEXT, WRAP_HEAD, WRAP_IMPORTANT, WRAP_BULLET, WRAP_DEF, WRAP_EX,
+       WRAP_HERO }; /* WRAP_HERO : posé par l'appli (pas par wrap_text) sur le résultat unique de « Les réponses » */
 
 typedef struct {
   const char *p;

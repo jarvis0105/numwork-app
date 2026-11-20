@@ -471,6 +471,7 @@ static unsigned title_cp(const char **s, const char *end) {
 #define F_TITLE (&geist_title)
 #define F_CARD (&geist_card)
 #define F_UI (&geist_ui)
+#define F_HERO (&geist_hero) /* chiffres seulement */
 static int title_glyph(const GeistFont *f, unsigned cp) {
   for (int i = 0; i < f->count; i++) if (f->glyphs[i].cp == cp) return i;
   return -1;
@@ -699,11 +700,45 @@ _Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= RN_ARENA, "le texte décompre
 
 static int g_n, g_fh; /* texte en cours de mise en page : nombre de lignes, premier titre */
 static int card_end(int i) { return i >= g_fh && lines[i].style != WRAP_HEAD && (i + 1 >= g_n || lines[i + 1].style == WRAP_HEAD); }
-static int lh(int i) { return lines[i].style == WRAP_HEAD ? HEAD_H : LINE_H + (card_end(i) ? 4 : 0); }
+#define HERO_H 38
+static int lh(int i) {
+  return lines[i].style == WRAP_HEAD ? HEAD_H : (lines[i].style == WRAP_HERO ? HERO_H : LINE_H) + (card_end(i) ? 4 : 0);
+}
+/* Grand résultat : « a = √39 ≈ 6.245 » -> nom « a », signe « ≈ », valeur « 6.245 » (en chiffres Geist 22),
+   et au besoin le calcul exact « a = √39 » en petit. Refusé si la valeur n'est pas faite de chiffres, ou s'il y a
+   plusieurs résultats sur la ligne. */
+typedef struct { int var, mid, vlen; const char *op, *val; } Hero;
+static int hero_parse(const char *p, int len, Hero *h) {
+  int first = -1, last = -1;
+  for (int i = 0; i + 2 < len; i++) {
+    if (p[i] == ';' || !strncmp(p + i, " ou ", 4) || !strncmp(p + i, " et ", 4)) return 0;
+    int eq = p[i] == ' ' && p[i + 1] == '=' && p[i + 2] == ' ';
+    int ap = i + 4 < len && p[i] == ' ' && !strncmp(p + i + 1, "≈", 3) && p[i + 4] == ' ';
+    if (eq || ap) { if (first < 0) first = i; last = i; }
+  }
+  if (first <= 0 || first > 14) return 0;
+  h->op = p[last + 1] == '=' ? "=" : "≈";
+  h->val = p + last + (h->op[0] == '=' ? 3 : 5);
+  h->vlen = (int)(p + len - h->val);
+  h->var = first;
+  h->mid = first != last ? last : 0;
+  int w = geist_width(F_HERO, h->val, h->vlen);
+  return h->vlen > 0 && w > 0 && w <= 170;
+}
 static int layout(const char *text) { /* découpe le texte et note où commencent les cartes */
   g_n = wrap_text(text, WRAP_W, lines, MAX_LINES);
   g_fh = g_n;
   for (int k = 0; k < g_n; k++) if (lines[k].style == WRAP_HEAD) { g_fh = k; break; }
+  /* « Les réponses » qui commence par un seul résultat court, sur une seule ligne : il passe en grand */
+  for (int k = g_fh; k + 1 < g_n; k++) {
+    if (lines[k].style != WRAP_HEAD || lines[k].len < 12 || strncmp(lines[k].p, "Les réponses", 12)) continue;
+    int r = k + 1, imp = 0;
+    for (int j = r; j < g_n && lines[j].style != WRAP_HEAD; j++) imp += lines[j].style == WRAP_IMPORTANT;
+    int alone = r + 1 >= g_n || lines[r + 1].p[-1] == '\n';
+    Hero h;
+    if (lines[r].style == WRAP_IMPORTANT && imp == 1 && alone && hero_parse(lines[r].p, lines[r].len, &h)) lines[r].style = WRAP_HERO;
+    break;
+  }
   return g_n;
 }
 /* Nombre de lignes entières affichables à partir de top */
@@ -779,6 +814,22 @@ static eadk_event_t reader(const char *title, const char *body) {
         bg = ans ? mix(BLUE, CARD, 8) : CARD;
         fill(0, y, 312, h, BG);
         soft_c(6, y0, 300, hh, R_CARD, 0, bg, BG, t | b << 1);
+      }
+      if (st == WRAP_HERO) { /* grand résultat : creux, filet cyan, « a ≈ » puis la valeur en grand, calcul exact à droite */
+        Hero hr;
+        hero_parse(p, len, &hr);
+        int base = y + 29;
+        soft(12, y + 3, 288, 33, R_CTRL, 1, ICE, bg);
+        fill(16, y + 8, 3, 23, CYAN);
+        char name[48];
+        memcpy(name, p, (size_t)hr.var); /* hr.var <= 14 */
+        fmt(name + hr.var, sizeof name - (size_t)hr.var, " %s", hr.op);
+        int xv = 26 + geist_text(F_TITLE, name, -1, 26, base - 14, 120, TEXT, ICE) + 6;
+        xv += geist_text(F_HERO, hr.val, hr.vlen, xv, base - 14, 292 - xv, INK, ICE);
+        int mw = hr.mid ? width_n(p, hr.mid) * SMALL_W : 0;
+        if (mw && xv + 12 + mw <= 292) text_rich(p, hr.mid, 292 - mw, base - 11, 0, MUTED, ICE);
+        y += h;
+        continue;
       }
       if (st == WRAP_HEAD) { /* titre de carte : Geist, trait fin dessous */
         geist_text(F_CARD, p, len, 16, y + 6, 262, ans ? INK : TEXT, bg);
