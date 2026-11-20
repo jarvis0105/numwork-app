@@ -1,4 +1,6 @@
-# Génère src/assets.c : icônes Lucide (ISC), Archimède (tools/archimede.py), et la police Geist SemiBold (SIL OFL) des titres.
+# Génère src/assets.c : icônes Lucide (ISC), Archimède (tools/archimede.py), et la police Geist (SIL OFL) en trois tailles :
+# SemiBold 15 (en-têtes), SemiBold 13 (titres de carte, bouton EXE), Medium 11 (touches, libellés). Geist-Medium.ttf est
+# pris dans le même dossier que Geist-SemiBold.ttf.
 # Alpha sur 4 bits (16 niveaux) ; l'appli mélange couleur et fond au dessin.
 # Pour la taille : Archimède = une image de base + seulement la zone qui change pour chaque expression ; seuls les caractères
 # qui apparaissent dans un titre sont gardés dans la police (les autres s'affichent en police NumWorks).
@@ -40,39 +42,51 @@ for f in ('main.c', 'solvers.c'):  # titres de section des résultats ("= ...") 
         for m in re.finditer(r'"([^"\\]{1,40})"', src): add(m.group(1))
     else:
         for m in re.finditer(r'\{"\w+", "([^"]*)"', src): add(m.group(1))  # titres des calculateurs
-H, SIZE, BASE = 18, 15, 14
-font = ImageFont.truetype(ttf, SIZE)
+        for m in re.finditer(r'\{"\w+", "[^"]*", "[^"]*", \d+, \{([^}]*)\}', src):  # libellés des champs
+            for lab in re.findall(r'"([^"]*)"', m.group(1)): add(lab + ' =')
 chars = [chr(c) for c in range(32, 127)] + list("àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŒÆ²³×→≈’«»·°–—…ΔπΣ√∞≤≥")
-def mask(ch):
-    im = Image.new('L', (40, H), 0)
-    ImageDraw.Draw(im).text((4, BASE), ch, font=font, fill=255, anchor='ls')
-    return im
-missing = mask('').tobytes()
-glyphs, gblob = [], bytearray()
-for ch in chars:
-    if ch not in used: continue
-    m = mask(ch)
-    if ch != ' ' and m.tobytes() == missing: continue
-    adv = max(1, round(font.getlength(ch)))
-    glyphs.append((ord(ch), adv, len(gblob)))
-    gblob += pack([min(15, (v + 8) // 17) for v in m.crop((4, 0, 4 + adv, H)).tobytes()])
+# (nom, fichier, taille px, hauteur de la boîte, ligne de base). Toutes les boîtes se posent sur la même ligne de base
+# que les en-têtes (14 px sous le haut d'une boîte de 18) : l'appli décale y de 14 - base.
+FONTS = [('title', ttf, 15, 18, 14),
+         ('card', ttf, 13, 16, 12),
+         ('ui', os.path.join(os.path.dirname(ttf), 'Geist-Medium.ttf'), 11, 14, 11)]
+fonts_out, gblob, all_cps = [], bytearray(), set()
+for name, path, size, H, BASE in FONTS:
+    font = ImageFont.truetype(path, size)
+    def mask(ch):
+        im = Image.new('L', (40, H), 0)
+        ImageDraw.Draw(im).text((4, BASE), ch, font=font, fill=255, anchor='ls')
+        return im
+    missing = mask('').tobytes()
+    glyphs = []
+    for ch in chars:
+        if ch not in used: continue
+        m = mask(ch)
+        if ch != ' ' and m.tobytes() == missing: continue
+        adv = max(1, round(font.getlength(ch)))
+        glyphs.append((ord(ch), adv, len(gblob)))
+        gblob += pack([min(15, (v + 8) // 17) for v in m.crop((4, 0, 4 + adv, H)).tobytes()])
+    fonts_out.append((name, H, BASE, glyphs))
+    all_cps.update(g[0] for g in glyphs)
+glyphs = [g for f in fonts_out for g in f[3]]
 comp = []
-for cp, _, _ in glyphs:
+for cp in sorted(all_cps):
     d = unicodedata.normalize('NFD', chr(cp))
     if len(d) == 2: comp.append((ord(d[0]), ord(d[1]), cp))
 def carr(b): return ',\n'.join(','.join(str(x) for x in b[i:i + 32]) for i in range(0, len(b), 32))
 with open(os.path.join(root, 'src', 'assets.c'), 'w') as o:
     o.write('/* Généré par tools/assets.py : ne pas modifier à la main.\n')
     o.write('   Icônes : Lucide (lucide.dev, licence ISC). Archimède : tools/assets/archimede.js.\n')
-    o.write('   Police des titres : Geist SemiBold 15 px (Vercel, SIL Open Font License 1.1), réduite aux caractères utilisés. */\n#include "assets.h"\n\n')
+    o.write('   Police : Geist SemiBold 15 et 13 px, Medium 11 px (Vercel, SIL Open Font License 1.1), réduite aux caractères utilisés. */\n#include "assets.h"\n\n')
     o.write('const unsigned char icon_bits[] = {\n%s};\n' % carr(blob))
     o.write('const IconInfo icon_info[ICON_COUNT] = {%s};\n' % ', '.join('{%d, %d}' % t for t in icons))
     o.write('const unsigned char guide_bits[] = {\n%s};\n' % carr(guide_bytes))
     o.write('const PatchInfo guide_patches[2] = {%s};\n' % ', '.join('{%d, %d, %d, %d, %d}' % t for t in patch_info))
     o.write('const unsigned int guide_palette[%d] = {%s};\n' % (len(archimede.PAL), ', '.join('0x%02X%02X%02X' % c for c in archimede.PAL)))
     o.write('const unsigned char title_bits[] = {\n%s};\n' % carr(gblob))
-    o.write('const TitleGlyph title_glyphs[] = {\n%s};\n' % ',\n'.join('{%d, %d, %d}' % g for g in glyphs))
-    o.write('const int title_glyph_count = %d;\n' % len(glyphs))
+    for name, H, BASE, gl in fonts_out:
+        o.write('static const TitleGlyph %s_glyphs[] = {\n%s};\n' % (name, ',\n'.join('{%d, %d, %d}' % g for g in gl)))
+        o.write('const GeistFont geist_%s = {%s_glyphs, %d, %d, %d};\n' % (name, name, len(gl), H, BASE))
     o.write('const unsigned short title_comp[][3] = {%s};\n' % ', '.join('{%d, %d, %d}' % c for c in comp))
     o.write('const int title_comp_count = %d;\n' % len(comp))
 with open(os.path.join(root, 'src', 'assets.h'), 'w') as o:
@@ -83,8 +97,10 @@ with open(os.path.join(root, 'src', 'assets.h'), 'w') as o:
     o.write('typedef struct { unsigned short off; unsigned char size; } IconInfo;\n')
     o.write('typedef struct { unsigned short off; unsigned char x, y, w, h; } PatchInfo;\n')
     o.write('typedef struct { unsigned short cp; unsigned char adv; unsigned short off; } TitleGlyph;\n')
-    o.write('#define TITLE_H %d\n' % H)
+    o.write('typedef struct { const TitleGlyph *glyphs; short count; unsigned char h, base; } GeistFont; /* base : ligne de base */\n')
+    o.write('#define TITLE_H 18 /* hauteur de boîte la plus grande */\n')
     o.write('extern const unsigned char icon_bits[], title_bits[];\nextern const IconInfo icon_info[ICON_COUNT];\nextern const unsigned char guide_bits[];\nextern const PatchInfo guide_patches[2];\nextern const unsigned int guide_palette[];\n')
-    o.write('extern const TitleGlyph title_glyphs[];\nextern const int title_glyph_count, title_comp_count;\nextern const unsigned short title_comp[][3];\n#endif\n')
+    o.write('extern const GeistFont geist_title, geist_card, geist_ui;\nextern const int title_comp_count;\nextern const unsigned short title_comp[][3];\n#endif\n')
 print(f'{len(icons)} icônes : {len(blob)} o ; Archimède (3 expressions) : {len(guide_bytes)} o ; police : {len(glyphs)} glyphes, {len(gblob)} o')
+for name, H, BASE, gl in fonts_out: print(f'  {name} : {len(gl)} glyphes')
 print('absents (police NumWorks) :', ''.join(sorted(c for c in used if c not in {chr(g[0]) for g in glyphs} and c.strip())))

@@ -69,7 +69,12 @@ N'utiliser que ces trois rayons.
 
 ## 5. Typographie et icônes
 
-- **Titres** : Geist SemiBold 15 px (`title_text`).
+- **En-têtes d'écran** : Geist SemiBold 15 px (`title_text`, `F_TITLE`).
+- **Titres de carte** (fiches, résultats, listes, Archimède, paramètres) et **bouton EXE** : Geist SemiBold 13 px (`F_CARD`).
+- **Touches, actions de la barre du bas et libellés des champs** : Geist Medium 11 px (`F_UI`).
+- Les trois tailles se posent sur la même ligne de base (`geist_text`). Un texte qui contient un caractère absent de Geist
+  passe entièrement en police NumWorks (grande pour 15 et 13, petite pour 11).
+- Un titre doit rester **moins imposant** que la valeur ou le résultat qu'il annonce.
 - **Contenu et maths** : la police native NumWorks, lisible et avec tous les symboles.
 - **Icônes** : Lucide, 18 px, trait fin, une seule couleur.
 

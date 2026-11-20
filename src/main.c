@@ -445,7 +445,7 @@ static void guide(int pose, int x0, int y0, rgb bg) {
   }
 }
 
-/* ---------- Titres en Geist SemiBold ---------- */
+/* ---------- Texte en Geist : SemiBold 15 (en-têtes), SemiBold 13 (titres de carte), Medium 11 (touches, libellés) ---------- */
 static unsigned utf8_next(const char **s, const char *end) {
   const unsigned char *p = (const unsigned char *)*s;
   unsigned c = *p;
@@ -467,57 +467,74 @@ static unsigned title_cp(const char **s, const char *end) {
   }
   return c;
 }
-static int title_glyph(unsigned cp) {
-  for (int i = 0; i < title_glyph_count; i++) if (title_glyphs[i].cp == cp) return i;
+#define F_TITLE (&geist_title)
+#define F_CARD (&geist_card)
+#define F_UI (&geist_ui)
+static int title_glyph(const GeistFont *f, unsigned cp) {
+  for (int i = 0; i < f->count; i++) if (f->glyphs[i].cp == cp) return i;
   return -1;
 }
 /* Largeur en pixels, ou -1 si un caractère manque dans Geist (on prend alors la police NumWorks). */
-static int title_width(const char *s, int len) {
+static int geist_width(const GeistFont *f, const char *s, int len) {
+  if (len < 0) len = (int)strlen(s);
   const char *end = s + len;
   int w = 0;
   while (s < end) {
-    int g = title_glyph(title_cp(&s, end));
+    int g = title_glyph(f, title_cp(&s, end));
     if (g < 0) return -1;
-    w += title_glyphs[g].adv;
+    w += f->glyphs[g].adv;
   }
   return w;
 }
-static void title_glyph_draw(int g, int x, int y, const eadk_color_t *ramp) {
+static int title_width(const char *s, int len) { return geist_width(F_TITLE, s, len); }
+/* y : haut d'une boîte d'en-tête (18 px, ligne de base à 14) ; les petites tailles se posent sur la même ligne de base. */
+static void title_glyph_draw(const GeistFont *f, int g, int x, int y, const eadk_color_t *ramp) {
   eadk_color_t px[24 * TITLE_H];
-  int w = title_glyphs[g].adv;
+  const TitleGlyph *gl = &f->glyphs[g];
+  int w = gl->adv;
   if (w > 24) w = 24;
-  const unsigned char *b = title_bits + title_glyphs[g].off;
-  for (int i = 0; i < title_glyphs[g].adv * TITLE_H; i++) {
-    int xx = i % title_glyphs[g].adv;
-    if (xx < w) px[(i / title_glyphs[g].adv) * w + xx] = ramp[(b[i >> 1] >> (i & 1 ? 0 : 4)) & 15];
+  const unsigned char *b = title_bits + gl->off;
+  for (int i = 0; i < gl->adv * f->h; i++) {
+    int xx = i % gl->adv;
+    if (xx < w) px[(i / gl->adv) * w + xx] = ramp[(b[i >> 1] >> (i & 1 ? 0 : 4)) & 15];
   }
-  eadk_display_push_rect((eadk_rect_t){x, y, w, TITLE_H}, px);
+  eadk_display_push_rect((eadk_rect_t){x, y + 14 - f->base, w, f->h}, px);
 }
-/* Titre de len octets (-1 = jusqu'au bout) en x, y ; coupé avec ".." au-delà de maxw pixels. Renvoie la largeur. */
-static int title_text(const char *s, int len, int x, int y, int maxw, rgb fg, rgb bg) {
+/* Texte Geist de len octets (-1 = jusqu'au bout) en x, y ; coupé avec ".." au-delà de maxw pixels. Renvoie la largeur.
+   Un caractère absent de Geist : tout le texte passe en police NumWorks (grande pour F_TITLE et F_CARD, petite pour F_UI). */
+static int geist_text(const GeistFont *f, const char *s, int len, int x, int y, int maxw, rgb fg, rgb bg) {
   if (len < 0) len = (int)strlen(s);
-  int w = title_width(s, len);
+  int w = geist_width(f, s, len);
   if (w < 0) { /* repli : police de la calculatrice, avec exposants dessinés */
-    int maxc = maxw / LARGE_W;
-    if (width_n(s, len) <= maxc) { text_rich(s, len, x, y, 1, fg, bg); return width_n(s, len) * LARGE_W; }
-    text(s, len, maxc, x, y, 1, fg, bg);
-    return maxc * LARGE_W;
+    int large = f != F_UI, cw = large ? LARGE_W : SMALL_W, maxc = maxw / cw;
+    if (!large) y += 3; /* petite police (base à 11 px) : même ligne de base */
+    if (width_n(s, len) <= maxc) { text_rich(s, len, x, y, large, fg, bg); return width_n(s, len) * cw; }
+    text(s, len, maxc, x, y, large, fg, bg);
+    return maxc * cw;
   }
   eadk_color_t ramp[16];
   ramp16(ramp, fg, bg);
   const char *p = s, *end = s + len;
-  int dot = title_glyph('.'), dw = 2 * title_glyphs[dot].adv, x0 = x;
+  int dot = title_glyph(f, '.'), dw = 2 * f->glyphs[dot].adv, x0 = x;
   while (p < end) {
-    int g = title_glyph(title_cp(&p, end));
-    if (w > maxw && x - x0 + title_glyphs[g].adv + dw > maxw) { /* plus de place : ".." */
-      title_glyph_draw(dot, x, y, ramp);
-      title_glyph_draw(dot, x + dw / 2, y, ramp);
+    int g = title_glyph(f, title_cp(&p, end));
+    if (w > maxw && x - x0 + f->glyphs[g].adv + dw > maxw) { /* plus de place : ".." */
+      title_glyph_draw(f, dot, x, y, ramp);
+      title_glyph_draw(f, dot, x + dw / 2, y, ramp);
       return x + dw - x0;
     }
-    title_glyph_draw(g, x, y, ramp);
-    x += title_glyphs[g].adv;
+    title_glyph_draw(f, g, x, y, ramp);
+    x += f->glyphs[g].adv;
   }
   return x - x0;
+}
+/* Largeur d'un libellé en Geist 11, ou en petite police NumWorks si un caractère manque. */
+static int ui_width(const char *s) {
+  int w = geist_width(F_UI, s, -1);
+  return w >= 0 ? w : width_chars(s) * SMALL_W;
+}
+static int title_text(const char *s, int len, int x, int y, int maxw, rgb fg, rgb bg) {
+  return geist_text(F_TITLE, s, len, x, y, maxw, fg, bg);
 }
 
 /* Texte en petite police sur au plus maxc caractères ; trop long : coupé à la fin d'un mot, avec "..." */
@@ -547,9 +564,9 @@ static int pill(const char *s, int x, int y, rgb fg, rgb bg, rgb under) {
 }
 /* Touche du clavier, dessinée comme une petite touche en relief (barre du bas). */
 static int keycap(const char *s, int x, int y, rgb under) {
-  int w = width_chars(s) * SMALL_W + 10;
+  int w = ui_width(s) + 10;
   soft(x, y, w, 17, R_PILL, 0, CARD, under);
-  text(s, -1, 20, x + 4, y + 1, 0, INK, CARD);
+  geist_text(F_UI, s, -1, x + 5, y - 2, w, INK, CARD);
   return w;
 }
 /* En-tête des écrans plein écran (fiche, calculateur) : retour, titre en Geist, position à droite. */
@@ -571,14 +588,18 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
   fill(x0, y + 1, 320 - x0, 1, HI);
   int x = x0 + (primary ? 4 : 8);
   for (int i = 0; i < n; i++) {
-    x += keycap(items[2 * i], x, y + 2, BG) + 3;
-    text(items[2 * i + 1], -1, 20, x, y + 3, 0, MUTED, BG);
-    x += width_chars(items[2 * i + 1]) * SMALL_W + (primary ? 8 : 12);
+    x += keycap(items[2 * i], x, y + 2, BG) + 4;
+    geist_text(F_UI, items[2 * i + 1], -1, x, y, 80, MUTED, BG);
+    x += ui_width(items[2 * i + 1]) + (primary ? 9 : 13);
   }
-  if (primary) { /* bouton principal : bleu en relief, texte blanc en Geist */
-    int tw = title_width(primary, (int)strlen(primary)), w = (tw > 0 ? tw : width_chars(primary) * LARGE_W) + 14;
+  if (primary) { /* bouton principal : bleu en relief ; « EXE » en petit, l'action en Geist 13 blanc */
+    const char *act = primary, *key = NULL;
+    if (!strncmp(primary, "EXE ", 4)) { key = "EXE"; act = primary + 4; }
+    int kw = key ? ui_width(key) + 5 : 0, tw = geist_width(F_CARD, act, -1);
+    int w = kw + (tw > 0 ? tw : width_chars(act) * LARGE_W) + 16;
     button(317 - w, y + 2, w, 18, BG);
-    title_text(primary, -1, 324 - w, y + 2, w - 14, ON, INK);
+    if (key) geist_text(F_UI, key, -1, 325 - w, y + 1, kw, mix(ON, INK, 62), INK);
+    geist_text(F_CARD, act, -1, 325 - w + kw, y + 2, w - 16 - kw, ON, INK);
   }
 }
 
@@ -709,7 +730,7 @@ static int pages(int n, int top, int *cur) {
   return p;
 }
 static int head_fits(const char *s, int len) {
-  int w = title_width(s, len);
+  int w = geist_width(F_CARD, s, len);
   return (w >= 0 ? w : width_n(s, len) * LARGE_W) <= 280;
 }
 /* La ligne k continue-t-elle la phrase de la ligne d'avant (même ligne du texte source) ? */
@@ -759,7 +780,7 @@ static eadk_event_t reader(const char *title, const char *body) {
         soft_c(6, y0, 300, hh, R_CARD, 0, bg, BG, t | b << 1);
       }
       if (st == WRAP_HEAD) { /* titre de carte : Geist, trait fin dessous */
-        title_text(p, len, 16, y + 6, 262, ans ? INK : TEXT, bg);
+        geist_text(F_CARD, p, len, 16, y + 6, 262, ans ? INK : TEXT, bg);
         if (ans) icon(ICON_LIGHTBULB, 282, y + 6, INK, bg);
         fill(16, y + h - 2, 278, 1, ans ? mix(BLUE, bg, 30) : LINE);
       } else {
@@ -818,7 +839,7 @@ static void guide_popup(const char *msg) {
   fill(x - 4, y - 4, w + 8, h + 4, BG);
   soft(x, y, w, h, R_CARD, 0, CARD, BG);
   guide(GUIDE_ERREUR, x + 12, y + 10, CARD);
-  title_text("Oups, on corrige ?", -1, x + 62, y + 14, w - 74, INK, CARD);
+  geist_text(F_CARD, "Oups, on corrige ?", -1, x + 62, y + 14, w - 74, INK, CARD);
   text("Archimède t'aide :", -1, 30, x + 62, y + 34, 0, MUTED, CARD);
   Line l[9];
   int n = wrap_text(msg, (w - 24) / SMALL_W, l, 4);
@@ -863,7 +884,7 @@ static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, 
   int ty = y + (h - 18) / 2 + 1;
   char lab[32];
   fmt(lab, sizeof lab, "%s =", sv->labels[i]);
-  text(lab, -1, 12, 20, ty, 1, act ? INK : MUTED, ICE);
+  geist_text(F_UI, lab, -1, 20, ty, vx - 26, act ? INK : MUTED, ICE);
   char v[FIELD_LEN + 2];
   const char *vs = val[i];
   for (int over = width_chars(vs) + act - maxc; over > 0; over--) vs += clen(vs); /* saisie longue : on montre la fin */
@@ -952,7 +973,7 @@ static int table_editor(const Solver *sv, char (*val)[FIELD_LEN], int fa, int fb
       top_bar(sv->title, "Tableau");
       fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
       int w = ncol == 2 ? 128 : 200;
-      for (int col = 0; col < ncol; col++) title_text(sv->labels[col ? fb : fa], -1, 56 + col * (w + 8), HEADER_H + 8, w - 8, INK, BG);
+      for (int col = 0; col < ncol; col++) geist_text(F_CARD, sv->labels[col ? fb : fa], -1, 56 + col * (w + 8), HEADER_H + 8, w - 8, INK, BG);
       for (int v = 0; v < TVIS && top + v < rows; v++) table_row(top + v, v, r, c, ncol);
       footer_at(0, keys, 2, "EXE Calculer");
       full = 0;
@@ -996,8 +1017,12 @@ static void solver_screen(const Solver *sv) {
   static const char *const keys[] = {"OK", "Suivant", "Retour", "Quitter"};
   int cur = 0, full = 1, prev = 0, fresh = 1; /* fresh : la 1re frappe sur un champ remplace l'exemple */
   int rowh = sv->nfields > 4 ? 26 : sv->nfields == 3 ? 30 : 32, lw = 0, top = HEADER_H + 22;
-  for (int i = 0; i < sv->nfields; i++) if (width_chars(sv->labels[i]) > lw) lw = width_chars(sv->labels[i]);
-  int vx = 20 + (lw + 3) * LARGE_W; /* valeurs alignées juste après le plus long libellé */
+  for (int i = 0; i < sv->nfields; i++) {
+    char lab[32];
+    fmt(lab, sizeof lab, "%s =", sv->labels[i]);
+    if (ui_width(lab) > lw) lw = ui_width(lab);
+  }
+  int vx = 20 + lw + 14; /* valeurs alignées juste après le plus long libellé (Geist 11) */
   if (vx > 145) vx = 145;
   const int hint_y = 240 - FOOTER_H - 17;
   for (;;) {
@@ -1156,7 +1181,7 @@ static void list_card(int i, int icon_id, const char *title, const char *sub, in
   int iy = y + (h - 26) / 2;
   rbox(x + 7, iy, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
   icon(icon_id, x + 11, iy + 4, act ? ON : INK, act ? BLUE : ICE);
-  title_text(title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
+  geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
   text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 20, MUTED, in);
   if (chev) chevron(x + w - 16, y + (h - 9) / 2, 1, act ? INK : mix(MUTED, in, 45));
 }
@@ -1277,7 +1302,7 @@ static void guide_say(int pose, int x, int y, const char *title, const char *msg
     fill(xx, y + 24 + t, 1, 1, SH);
   }
   int ty = y + 4;
-  if (title) { title_text(title, -1, bx + 10, ty, bw - 20, INK, CARD); ty += 19; }
+  if (title) { geist_text(F_CARD, title, -1, bx + 10, ty, bw - 20, INK, CARD); ty += 19; }
   Line l[5];
   int cw = (bw - 20) / SMALL_W, max = title ? 2 : 3, n = wrap_text(msg, cw, l, max + 1);
   for (int i = 0; i < n && i < max; i++) {
@@ -1399,7 +1424,7 @@ static void search_screen(void) {
         rgb in = act ? ICE : CARD;
         soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
         icon(node_icon(k), x + 8, y + 8, INK, in);
-        title_text(nodes[k].title, -1, x + 34, y + 1, w - 42, TEXT, in);
+        geist_text(F_CARD, nodes[k].title, -1, x + 34, y + 1, w - 42, TEXT, in);
         text(path, -1, (w - 42) / SMALL_W, x + 34, y + 18, 0, MUTED, in);
       }
     footer_at(CX, keys, 2, NULL);
@@ -1513,7 +1538,7 @@ static void settings_row(int i, int r, int act) {
   rgb in = act ? ICE : CARD;
   fill(x, y, w, SET_RH, BG);
   soft(x, y, w, h, R_CTRL, act ? 2 : 0, in, BG);
-  title_text(set_labels[i], -1, x + 10, y + 2, 130, TEXT, in);
+  geist_text(F_CARD, set_labels[i], -1, x + 10, y + 2, 130, TEXT, in);
   if (i < SET_NV) {
     const char *v = set_opts[i][*val[i]];
     int vx = x + w - 16 - width_chars(v) * SMALL_W;
@@ -1581,7 +1606,7 @@ static void dash_card(int i, int act) {
   soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
   rbox(x + 9, y + 9, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
   icon(icons_[i], x + 13, y + 13, act ? ON : INK, act ? BLUE : ICE);
-  title_text(titles[i], -1, x + 9, y + 36, w - 18, TEXT, in);
+  geist_text(F_CARD, titles[i], -1, x + 9, y + 36, w - 18, TEXT, in);
   const char *sub = subs[i];
   if (i == 0 && last_node >= 0) sub = nodes[last_node].title; /* la dernière fiche lue */
   text(sub, -1, (w - 18) / SMALL_W, x + 9, y + 53, 0, MUTED, in);
