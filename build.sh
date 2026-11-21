@@ -45,11 +45,17 @@ fi
 
 CFLAGS="-std=c99 -Os -Wall -mthumb -mfloat-abi=hard -mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -DPLATFORM_DEVICE=1 -I$TOOLS/node_modules/nwlink/dist/eadk -fdata-sections -ffunction-sections -flto -fno-fat-lto-objects -fwhole-program -fvisibility=internal"
 LDFLAGS="$($NWLINK eadk-ldflags-device) --specs=nano.specs -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level -Wl,--gc-sections -flinker-output=nolto-rel"
-$NWLINK png-icon-o src/icon.png output/icon.o
+# ./build.sh discret : une icône toute blanche et sans nom (la dernière de l'écran d'accueil), qui ouvre NumR comme d'habitude
+OUT=NumR ICON=src/icon.png
+if [ "${1:-}" = discret ]; then
+  OUT=NumR-discret ICON=output/icon-blanc.png CFLAGS="$CFLAGS -DRN_DISCRET"
+  python3 -c "from PIL import Image; Image.new('RGBA', Image.open('src/icon.png').size, (255, 255, 255, 255)).save('$ICON')"
+fi
+$NWLINK png-icon-o $ICON output/icon.o
 # jeux NumPlay : recompilés si absents ou si l'on change de version
-[ -f output/games/rider.o ] || bash tools/games.sh
+[ -f output/games/arena.h ] || bash tools/games.sh
 # shellcheck disable=SC2086
-$GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o output/games/*.o -lm -o output/NumR.nwa
+$GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o output/games/*.o -lm -o output/$OUT.nwa
 # Allège le fichier : retire debug et symboles inutiles ; le binaire installé (nwlink nwa-bin) reste identique octet pour octet.
-${ARM}objcopy --strip-debug --strip-unneeded -R .comment   --keep-symbol=main --keep-symbol=eadk_app_name --keep-symbol=eadk_app_icon --keep-symbol=eadk_api_level output/NumR.nwa
-echo "OK : output/NumR.nwa ($(wc -c < output/NumR.nwa) octets)"
+${ARM}objcopy --strip-debug --strip-unneeded -R .comment   --keep-symbol=main --keep-symbol=eadk_app_name --keep-symbol=eadk_app_icon --keep-symbol=eadk_api_level output/$OUT.nwa
+echo "OK : output/$OUT.nwa ($(wc -c < output/$OUT.nwa) octets)"
