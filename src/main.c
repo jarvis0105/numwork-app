@@ -38,6 +38,11 @@ static int dark_ui;
 #define CALC BLUE
 
 static int is_game(const char *id) { return id && !strncmp(id, "g_", 2); }
+#if !defined(REVIA_SIM)
+#define GAME_MISSING "! Ce jeu n'est pas dans cette version de NumR : il s'installe à part, comme une autre appli."
+#else
+#define GAME_MISSING "! Ce jeu ne tourne que sur la calculatrice, pas dans l'aperçu PC."
+#endif
 #if defined(REVIA_SIM) || defined(RN_NO_GAMES)
 static int game_run(const char *id) { (void)id; return 0; } /* aperçu PC, ou appli construite sans jeux */
 #else
@@ -1656,7 +1661,7 @@ static void open_node(int idx) {
   }
   if (c->solver && !strcmp(c->solver, "settings")) settings_screen();
   else if (c->solver && !strcmp(c->solver, "search")) search_screen();
-  else if (is_game(c->solver)) { if (!game_run(c->solver)) reader(c->title, "! Ce jeu ne tourne que sur la calculatrice, pas dans l'aperçu PC."); }
+  else if (is_game(c->solver)) { if (!game_run(c->solver)) reader(c->title, GAME_MISSING); }
   else if (c->solver) {
     const Solver *sv = solver_find(c->solver);
     if (sv) solver_screen(sv);
