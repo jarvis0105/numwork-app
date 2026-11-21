@@ -29,6 +29,10 @@ static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
 /* Palette (DESIGN.md) : Cloud #F4F5F7, Silver #E7EBF0, Deep Navy #193451, Blue #4C91C9, Cyan #8DC9DC.
    HI / SH / SH2 : lumière et ombres du relief (1 à 2 px) ; INK : bleu des textes, plus foncé pour rester lisible. */
 static rgb BG, CARD, LINE, TEXT, MUTED, RED, ICE, CYAN, BLUE, HOME, RAIL, RAIL_HI, RAIL_ICON, HI, SH, SH2, INK, ON; /* ON : texte posé sur le bleu */
+static rgb BTN; /* fond du bouton principal (EXE) */
+/* Style : forme des cartes et des touches. Doux = relief (DESIGN.md) ; les autres dessinent des aplats (flat_c). */
+enum { ST_SOFT, ST_BRUTAL, ST_TERM, ST_SWISS, ST_NEON };
+static int style, square, native_titles;
 static int dark_ui;
 #define WHITE 0xFFFFFF
 #define CALC BLUE
@@ -135,15 +139,16 @@ static int game_run(const char *id) {
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
 static struct { int dark, accent, level, open, spare; } S = {0, 0, 0, 0, 0}; /* spare : ancien réglage « animations », gardé pour la taille du fichier */
-static const rgb accents[] = {0x426994, 0x3BA3BF, 0x6874C4, 0x4E9E80, 0xC98A4E, 0x8A6DC2}; /* Bleu ardoise, Cyan, Indigo, Vert, Orange, Violet (tons doux) */
-/* Couleur choisie automatiquement avec chaque thème : Clair, Sombre, NumWorks, Menthe, Lavande, Sable, Contraste */
-static const unsigned char theme_accent[7] = {0, 0, 0, 3, 5, 4, 0};
+static const rgb accents[] = {0x426994, 0x3BA3BF, 0x6874C4, 0x4E9E80, 0xC98A4E, 0x8A6DC2, /* Bleu ardoise, Cyan, Indigo, Vert, Orange, Violet (tons doux) */
+                              0x3D5AFE, 0x47FF7A, 0xE3000F, 0xFF3EA5}; /* styles : Néo-brutal, Terminal, Suisse, Néon */
+/* Couleur choisie automatiquement avec chaque thème : Clair, Sombre, NumWorks, Menthe, Lavande, Sable, Contraste, puis les styles */
+static const unsigned char theme_accent[11] = {0, 0, 0, 3, 5, 4, 0, 6, 7, 8, 9};
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
-static const int save_max[5] = {7, 6, 4, 3, 32};
+static const int save_max[5] = {11, 10, 4, 3, 32};
 static int settings_save(void) {
   char d[sizeof save_head + 8];
   int n = sizeof save_head - 1, v[5] = {S.dark, S.accent, S.level, S.open, S.spare};
@@ -176,12 +181,20 @@ static const rgb themes[][7] = {
   {0xF4F3F8, 0xF9F8FC, 0xE2E0EC, 0x2B2547, 0x6B6687, 0xC0504B, 0xE8E6F1}, /* Lavande */
   {0xF6F3EE, 0xFAF8F4, 0xE7E1D7, 0x3A3024, 0x786C5C, 0xB8503B, 0xECE6DC}, /* Sable */
   {0xFFFFFF, 0xFFFFFF, 0x000000, 0x000000, 0x333333, 0xB00020, 0xE6E6E6}, /* Contraste */
+  /* Styles : ils changent aussi la forme des cartes et des touches (voir flat_c) */
+  {0xFFF3D6, 0xFFFFFF, 0x111111, 0x111111, 0x4A4A4A, 0xE5383B, 0xFFE066}, /* Néo-brutal : crème, encre noire, jaune */
+  {0x07110A, 0x0B1A10, 0x1F6F3A, 0x47FF7A, 0x2BA352, 0xFF5C5C, 0x10301B}, /* Terminal : phosphore vert */
+  {0xFFFFFF, 0xFFFFFF, 0x111111, 0x111111, 0x5C5C5C, 0xE3000F, 0xF2F2F2}, /* Suisse : blanc, noir, un rouge */
+  {0x120A26, 0x1C1036, 0x3A2466, 0xF4ECFF, 0xA594CC, 0xFF6B6B, 0x24164A}, /* Néon : nuit violette, rose et cyan */
 };
 #define NTHEMES (int)(sizeof themes / sizeof themes[0])
 static void apply_theme(void) {
   int t = S.dark < NTHEMES ? S.dark : 0;
   mono = t == 2;
-  dark_ui = t == 1;
+  style = t >= 7 ? t - 6 : ST_SOFT;
+  square = style == ST_TERM || style == ST_SWISS;
+  native_titles = style == ST_TERM;
+  dark_ui = t == 1 || style == ST_TERM || style == ST_NEON;
   const rgb *c = themes[t];
   BG = c[0]; CARD = c[1]; LINE = c[2]; TEXT = c[3]; MUTED = c[4]; RED = c[5]; ICE = c[6];
   S.accent = theme_accent[t]; /* plus de réglage « Couleur » : l'accent suit le thème */
@@ -200,6 +213,15 @@ static void apply_theme(void) {
   HOME = BLUE;
   ON = dark_ui ? BG : WHITE;
   RAIL_HI = ICE; RAIL_ICON = MUTED;
+  BTN = INK;
+  switch (style) { /* les styles : couleurs franches, plis et bordures pleins */
+    case ST_BRUTAL: HI = SH = SH2 = 0x111111; BLUE = acc; INK = 0x111111; CYAN = 0xFF5FA2; RAIL = 0xFFE066; BTN = acc; ON = WHITE; break;
+    case ST_TERM: HI = BG; SH = SH2 = LINE; BLUE = INK = acc; CYAN = MUTED; RAIL = BG; BTN = acc; ON = BG; break;
+    case ST_SWISS: HI = BG; SH = SH2 = 0x111111; BLUE = acc; INK = 0x111111; CYAN = acc; RAIL = 0xF2F2F2; BTN = acc; ON = WHITE; break;
+    case ST_NEON: HI = mix(acc, BG, 30); SH = SH2 = mix(0x000000, BG, 40); BLUE = acc; INK = mix(acc, 0xFFFFFF, 60); CYAN = 0x2DE2E6;
+      RAIL = mix(0x000000, BG, 25); BTN = acc; ON = WHITE; break;
+  }
+  HOME = BLUE;
 }
 
 #define HEADER_H 26
@@ -219,6 +241,8 @@ static void fill(int x, int y, int w, int h, rgb c) {
 }
 /* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas. */
 static void rbox(int x, int y, int w, int h, int r, rgb c, rgb bg, int corners) {
+  if (square || r < 0) r = 0;
+  if (w <= 0 || h <= 0) return;
   if (2 * r > h) r = h / 2;
   if (2 * r > w) r = w / 2;
   for (int i = 0; i < r; i++) {
@@ -376,7 +400,36 @@ static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, r
    mode 0 : surélevé (lumière 1 px en haut à gauche, ombre 2 px en bas à droite) ;
    mode 1 : enfoncé (ombre 2 px en haut à gauche, lumière 1 px en bas à droite) ; mode 2 : enfoncé et choisi (anneau bleu 1 px).
    corners : 1 = haut, 2 = bas (cartes de fiche découpées ligne par ligne). */
+/* Styles en aplat : bordure, ombre dure décalée (Néo-brutal) ou halo (Néon), au lieu du relief doux.
+   Mêmes modes que soft_c : 0 carte / touche, 1 creux (champ), 2 élément choisi. */
+static void flat_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
+  int t = corners & 1, b = corners >> 1 & 1, bw = 1, sd = 0, glow = 0;
+  rgb bc = LINE, sc = 0, gc = 0;
+  switch (style) {
+    case ST_BRUTAL: bw = h < 22 ? 1 : 2; bc = 0x111111; if (mode != 1) { sd = h < 22 ? 2 : 3; sc = mode == 2 ? BLUE : 0x111111; } break;
+    case ST_TERM: bc = mode == 2 ? TEXT : LINE; break;
+    case ST_SWISS: if (mode == 1) bw = 0; else if (mode == 2) { bw = 2; bc = BLUE; } else bc = 0x111111; break;
+    case ST_NEON: bc = mode == 2 ? BLUE : mode == 0 ? mix(BLUE, face, 55) : LINE;
+      if (mode != 1) { glow = 1; gc = mix(BLUE, bg, mode == 2 ? 40 : 18); } break;
+  }
+  if (sd) { /* ombre dure : un aplat décalé en bas à droite */
+    rbox(x + sd, y + (t ? sd : 0), w - sd, h - (t ? sd : 0), r, sc, bg, corners);
+    w -= sd;
+    if (b) h -= sd;
+  }
+  if (glow) { /* halo : une bordure pâle autour de la bordure vive */
+    rbox(x, y, w, h, r, gc, bg, corners);
+    bg = gc; x++; w -= 2; r--;
+    if (t) { y++; h--; }
+    if (b) h--;
+  }
+  if (bw) {
+    rbox(x, y, w, h, r, bc, bg, corners);
+    rbox(x + bw, y + (t ? bw : 0), w - 2 * bw, h - (t ? bw : 0) - (b ? bw : 0), r - bw, face, bc, corners);
+  } else rbox(x, y, w, h, r, face, bg, corners);
+}
 static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
+  if (style != ST_SOFT) { flat_c(x, y, w, h, r, mode, face, bg, corners); return; }
   int t = corners & 1, b = corners >> 1 & 1;
   if (mode == 0) { /* ombre 2 px en bas (proche puis lointaine), 1 px à droite */
     rbox(x, y, w, h, r, SH2, bg, corners);
@@ -400,6 +453,7 @@ static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg
 static void soft(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg) { soft_c(x, y, w, h, r, mode, face, bg, 3); }
 /* Bouton principal : bleu, légèrement surélevé (lumière et ombre d'un pixel). */
 static void button(int x, int y, int w, int h, rgb bg) {
+  if (style != ST_SOFT) { flat_c(x, y, w, h, R_CTRL, 0, BTN, bg, 3); return; }
   rbox(x, y, w, h, R_CTRL, SH, bg, 3);
   rbox(x, y, w - 1, h - 1, R_CTRL, mix(0xFFFFFF, INK, 30), bg, 3);
   rbox(x + 1, y + 1, w - 2, h - 2, R_CTRL - 1, INK, INK, 3);
@@ -478,6 +532,7 @@ static int title_glyph(const GeistFont *f, unsigned cp) {
 }
 /* Largeur en pixels, ou -1 si un caractère manque dans Geist (on prend alors la police NumWorks). */
 static int geist_width(const GeistFont *f, const char *s, int len) {
+  if (native_titles) return -1; /* style Terminal : tout en police de la calculatrice */
   if (len < 0) len = (int)strlen(s);
   const char *end = s + len;
   int w = 0;
@@ -508,7 +563,7 @@ static int geist_text(const GeistFont *f, const char *s, int len, int x, int y, 
   if (len < 0) len = (int)strlen(s);
   int w = geist_width(f, s, len);
   if (w < 0) { /* repli : police de la calculatrice, avec exposants dessinés */
-    int large = f != F_UI, cw = large ? LARGE_W : SMALL_W, maxc = maxw / cw;
+    int large = f == F_TITLE || f == F_HERO || (f == F_CARD && !native_titles), cw = large ? LARGE_W : SMALL_W, maxc = maxw / cw;
     if (!large) y += 3; /* petite police (base à 11 px) : même ligne de base */
     if (width_n(s, len) <= maxc) { text_rich(s, len, x, y, large, fg, bg); return width_n(s, len) * cw; }
     text(s, len, maxc, x, y, large, fg, bg);
@@ -598,10 +653,10 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
     const char *act = primary, *key = NULL;
     if (!strncmp(primary, "EXE ", 4)) { key = "EXE"; act = primary + 4; }
     int kw = key ? ui_width(key) + 5 : 0, tw = geist_width(F_CARD, act, -1);
-    int w = kw + (tw > 0 ? tw : width_chars(act) * LARGE_W) + 16;
+    int w = kw + (tw > 0 ? tw : width_chars(act) * (native_titles ? SMALL_W : LARGE_W)) + 16;
     button(317 - w, y + 2, w, 18, BG);
-    if (key) geist_text(F_UI, key, -1, 325 - w, y + 1, kw, mix(ON, INK, 62), INK);
-    geist_text(F_CARD, act, -1, 325 - w + kw, y + 2, w - 16 - kw, ON, INK);
+    if (key) geist_text(F_UI, key, -1, 325 - w, y + 1, kw, mix(ON, BTN, 62), BTN);
+    geist_text(F_CARD, act, -1, 325 - w + kw, y + 2, w - 16 - kw, ON, BTN);
   }
 }
 
@@ -921,7 +976,7 @@ static void guide_popup(const char *msg) {
   }
   int bw = 15 * SMALL_W + 14;
   button(x + w - bw - 12, y + h - 26, bw, 18, CARD);
-  text("OK : je corrige", -1, 16, x + w - bw - 5, y + h - 24, 0, ON, INK);
+  text("OK : je corrige", -1, 16, x + w - bw - 5, y + h - 24, 0, ON, BTN);
   next_event();
 }
 
@@ -1635,7 +1690,7 @@ static const char about_text[] =
 
 static const char *const set_labels[] = {"Thème", "Niveau", "Chapitres", "À propos", "Réinitialiser"};
 #define SET_NV 3 /* réglages à valeurs ; puis À propos et Réinitialiser. La couleur d'accent suit le thème. */
-static const char *const set_opts[SET_NV][7] = {{"Clair", "Sombre", "NumWorks", "Menthe", "Lavande", "Sable", "Contraste"},
+static const char *const set_opts[SET_NV][11] = {{"Clair", "Sombre", "NumWorks", "Menthe", "Lavande", "Sable", "Contraste", "Néo-brutal", "Terminal", "Suisse", "Néon"},
                                            {"Tous", "Seconde", "Première", "Terminale"}, {"Au choix", "Cours", "Méthode"}};
 #define SET_N 5
 #define SET_ROWS SET_N
@@ -1666,7 +1721,7 @@ static void settings_page(int sel, int focus) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {7, 4, 3};
+  static const int nopt[SET_NV] = {11, 4, 3};
   static const char *const hints[] = {"La couleur suit le thème choisi.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};

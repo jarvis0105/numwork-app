@@ -42,6 +42,21 @@ Dans le code (`apply_theme` de `src/main.c`), tout le reste se déduit de ces co
 
 Les autres thèmes (NumWorks, Menthe, Lavande, Sable, Contraste) changent les teintes, jamais la structure.
 
+### Styles
+
+Quatre thèmes sont des **styles** : ils changent aussi la forme des cartes et des touches. `soft_c()` les renvoie vers
+`flat_c()`, qui garde les trois modes (carte, creux, élément choisi) :
+
+| Style | Palette | Forme |
+|---|---|---|
+| Néo-brutal | crème, blanc, encre noire, jaune, bleu vif, rose | bordure noire 2 px (1 px pour les petites touches), ombre dure décalée de 3 px ; élément choisi : fond jaune, ombre bleue |
+| Terminal | phosphore vert sur noir | angles droits, bordure 1 px, aucune ombre, tout en police de la calculatrice |
+| Suisse | blanc, noir, un seul rouge | angles droits, filets 1 px, creux sans bordure, élément choisi : bordure rouge 2 px |
+| Néon | nuit violette, rose, cyan | bordure vive 1 px entourée d'un halo pâle 1 px |
+
+Ces styles suivent les mêmes règles : élément choisi visible au premier coup d'œil, maths en police native, cyan (ou
+son équivalent) pour la pédagogie.
+
 ## 3. Le relief : `soft()`
 
 Une seule fonction dessine tous les reliefs, toujours à l'intérieur du rectangle donné :

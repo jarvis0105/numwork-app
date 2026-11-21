@@ -32,6 +32,9 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **Quatre styles** dans Paramètres > Thème, en plus des sept thèmes : **Néo-brutal** (bordures noires, ombres dures,
+  jaune), **Terminal** (phosphore vert, police de la calculatrice), **Suisse** (blanc, noir, rouge, angles droits) et
+  **Néon** (nuit violette, contours lumineux). Ils changent la forme des cartes et des touches, pas seulement les couleurs.
 - **SES, production** : nouveau calculateur « Coûts, recette, profit » à partir d'un tableau (quantités et coûts totaux,
   saisis case par case) : CF, CV, coût moyen, coût marginal, recette totale et marginale, profit, quantité qui maximise
   le profit (règle Rm = Cm), valeur ajoutée si l'on donne les consommations intermédiaires. La fiche devient
