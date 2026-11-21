@@ -1,5 +1,6 @@
 # Mathématiques
 ## Terminale spé
+### !flash Formules : cartes flash
 ### Raisonnement par récurrence
 En bref : prouver une propriété pour tous les n, comme une file de dominos qui tombent.
 

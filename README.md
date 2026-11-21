@@ -25,6 +25,11 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
 - **Cartes flash** (SES Première et Terminale) : une notion s'affiche, tu dis la définition, OK pour vérifier.
   Les cartes sont tirées des définitions des fiches (lignes « * Notion : définition ») par tools/gen.js :
   elles restent à jour quand on modifie un cours. 69 cartes en Première, 63 en Terminale.
+- **Cartes flash de formules** (Maths Seconde, Première spé, Terminale spé) : le titre d'une section, tu
+  redonnes la formule à retenir (Seconde 16, Première 62, Terminale 43 cartes). Même écran que les définitions.
+- **Recherche par notion** : la recherche trouve aussi les sections des fiches (« discriminant »), les définitions
+  (« externalité ») et les auteurs de SES (« Schumpeter ») : 682 notions. Archimède donne la définition, et la fiche
+  s'ouvre directement sur la bonne section.
 - **Design (DESIGN.md)** :
   - palette Glacier, une seule surface (fond = cartes), couleurs sur la grille RGB565 ;
   - sélection : anneau bleu de 1 px ;

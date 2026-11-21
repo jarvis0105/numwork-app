@@ -1210,7 +1210,7 @@ static int fiche_pages(const Node *c) {
 static int is_game(const char *id);
 static void subtitle(const Node *c, int npages, char *out, int cap) {
   if (is_game(c->solver)) { fmt(out, cap, "Jeu"); return; }
-  if (c->solver && !strcmp(c->solver, "flash")) { fmt(out, cap, "Réviser les définitions"); return; }
+  if (c->solver && !strcmp(c->solver, "flash")) { fmt(out, cap, "Cartes à réviser de tête"); return; }
   if (c->solver) {
     const Solver *sv = strcmp(c->solver, "search") && strcmp(c->solver, "settings") ? solver_find(c->solver) : NULL;
     fmt(out, cap, "%s", sv ? sv->intro : "");
@@ -1378,7 +1378,7 @@ static void explain(int k, char *out, int cap) {
     out[n] = 0;
     return;
   }
-  if (c->solver && !strcmp(c->solver, "flash")) { fmt(out, cap, "Une notion, tu dis la définition, OK pour vérifier."); return; }
+  if (c->solver && !strcmp(c->solver, "flash")) { fmt(out, cap, "Une carte, tu réponds de tête, OK pour vérifier."); return; }
   if (c->solver) { const Solver *sv = solver_find(c->solver); fmt(out, cap, "%s", sv ? sv->intro : "Ouvre-le avec OK."); return; }
   char sub[48];
   subtitle(c, 0, sub, sizeof sub);
@@ -1590,7 +1590,8 @@ static const char *fiche_title(int idx) {
 }
 
 /* ---------- Cartes flash : réviser les définitions (rubriques « !flash », remplies par tools/gen.js) ---------- */
-/* Texte : « = Chapitre » puis des lignes « Notion : définition ». La notion s'affiche ; OK montre la définition. */
+/* Texte : « = Chapitre » puis des lignes « Question : réponse » (notion : définition, ou section : formule).
+   La question s'affiche ; OK montre la réponse. */
 #define FLASH_MAX 800 /* cartes rangées dans lines[0..FLASH_MAX), lignes de la définition après */
 static void flash_screen(const char *title, const char *body) {
   Line *cards = lines, *wl = lines + FLASH_MAX;
@@ -1624,16 +1625,26 @@ static void flash_screen(const char *title, const char *body) {
     memcpy(def, sep + 3, (size_t)dlen);
     def[dlen] = 0;
     soft(8, HEADER_H + 22, 304, 240 - FOOTER_H - HEADER_H - 28, R_CARD, 0, CARD, BG);
-    const GeistFont *nf = geist_width(F_TITLE, c->p, nlen) <= 280 ? F_TITLE : F_CARD;
-    geist_text(nf, c->p, nlen, 20, HEADER_H + 30, 280, TEXT, CARD);
-    fill(20, HEADER_H + 54, 280, 1, LINE);
-    if (shown) { /* la définition, coupée en lignes */
-      int k = wrap_text(def, 39, wl, 9);
-      for (int j = 0; j < k; j++) text_rich(wl[j].p, wl[j].len, 20, HEADER_H + 62 + j * 15, 0, TEXT, CARD);
+    int wt = geist_width(F_TITLE, c->p, nlen), wc = geist_width(F_CARD, c->p, nlen), dy = 0;
+    if (wt >= 0 && wt <= 280) geist_text(F_TITLE, c->p, nlen, 20, HEADER_H + 30, 280, TEXT, CARD);
+    else if (wc >= 0 && wc <= 280) geist_text(F_CARD, c->p, nlen, 20, HEADER_H + 30, 280, TEXT, CARD);
+    else { /* question longue ou avec un symbole absent de Geist : police NumWorks, sur deux lignes */
+      char qb[160];
+      int ql = nlen < (int)sizeof qb - 1 ? nlen : (int)sizeof qb - 1;
+      memcpy(qb, c->p, (size_t)ql);
+      qb[ql] = 0;
+      int k = wrap_text(qb, 28, wl, 2);
+      for (int j = 0; j < k; j++) text_rich(wl[j].p, wl[j].len, 20, HEADER_H + 29 + j * 18, 1, TEXT, CARD);
+      dy = k > 1 ? 18 : 0;
+    }
+    fill(20, HEADER_H + 54 + dy, 280, 1, LINE);
+    if (shown) { /* la réponse, coupée en lignes */
+      int k = wrap_text(def, 39, wl, dy ? 8 : 9);
+      for (int j = 0; j < k; j++) text_rich(wl[j].p, wl[j].len, 20, HEADER_H + 62 + dy + j * 15, 0, TEXT, CARD);
     } else {
-      icon(ICON_LIGHTBULB, 20, HEADER_H + 66, CYAN, CARD);
-      text("Dis la définition à voix haute,", -1, 36, 46, HEADER_H + 64, 0, MUTED, CARD);
-      text("puis appuie sur OK pour vérifier.", -1, 36, 46, HEADER_H + 79, 0, MUTED, CARD);
+      icon(ICON_LIGHTBULB, 20, HEADER_H + 66 + dy, CYAN, CARD);
+      text("Dis la réponse à voix haute,", -1, 36, 46, HEADER_H + 64 + dy, 0, MUTED, CARD);
+      text("puis appuie sur OK pour vérifier.", -1, 36, 46, HEADER_H + 79 + dy, 0, MUTED, CARD);
     }
     static const char *const k1[] = {"OK", "Réponse", "<>", "Changer", "Retour", "Quitter"};
     static const char *const k2[] = {"OK", "Suivante", "<>", "Changer", "Retour", "Quitter"};
