@@ -32,8 +32,12 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
-- **Jeux** : Snow Rider 3D rejoint Snake, Puissance 4, Crossy Road et Rider (prebuilt/snowrider.nwa, version
-  NumPlay déjà compilée). NumR occupe environ 1,26 Mo sur les 1,9 Mo des applis externes. Moto X3M (1,87 Mo) ne tient pas.
+- **Jeux** : Snake, Puissance 4, Crossy Road et **Moto X3M** (Rider et Snow Rider 3D retirés pour lui faire de la place).
+  Moto X3M est allégé de moitié (prebuilt/motox3m.nwa, 997 Ko au lieu de 1,87 Mo, ses 50 niveaux, ses 6 motos) :
+  niveaux compressés (deflate) décompressés au chargement dans la fin de son arène, images en 16 couleurs, grands fonds
+  en demi-résolution ; son arène passe de 70 000 à 66 500 octets (assez pour les 50 niveaux, mesuré sur ARM).
+  Recette dans ../ext/NumPlay/games/motox3m : `python3 tools/lite.py` puis `make EXTRA=-DMX_ARENA=66500`.
+  NumR installé : 1,44 Mo sur 2,03 Mo ; RAM : 130 889 octets sur 133 652.
 - **« Pour la copie » dans les 57 calculateurs** : juste après « Les réponses », la rédaction attendue en phrases
   (« Δ > 0, donc l'équation admet deux solutions… », « Or …, donc … », théorèmes cités, unités), avec les vrais nombres
   du calcul et des virgules décimales. Le détail des calculs suit plus bas.
@@ -156,8 +160,7 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   Al-Kashi, Arbre de probabilités, Variable aléatoire, Python : listes (55 calculateurs).
 - Calculatrice rangée par thème : Calcul et équations, Second degré et fonctions, Suites, Trigonométrie,
   Géométrie, Probabilités, Python, Bases (2nde), Économie, Sciences, NSI, SES.
-- Moto X3M (NumPlay) ne peut pas remplacer Rider : 1 862 Ko et 125 726 octets de RAM à lui seul,
-  NumR compris on dépasse la place des applis (1 984 Ko) et la RAM (133 652 octets).
+- (Moto X3M ne tenait pas à l'époque : 1 862 Ko et 125 726 octets de RAM. Il a remplacé Rider depuis, allégé.)
 
 ## Version 4 (19/11/2026) : Archimède et une appli 2,5 fois plus légère
 

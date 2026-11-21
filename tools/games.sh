@@ -79,8 +79,8 @@ game uno "-std=gnu11 -DEPSILON_XL=1 -I$L" $U/main.c $U/game.c $U/bot.c $U/draw.c
 game snake "-std=c11" $NP/games/snake/src/main.c
 game connectfour "-std=c11" $NP/games/connectfour/src/main.c
 # Jeux déjà compilés (NumPlay 1.24) : ceux de prebuilt/ qui sont présents sont ajoutés (voir README)
-for n in ${RN_PREBUILT:-crossyroad rider snowrider}; do
-  case " ${RN_UNLOCK-crossyroad rider} " in *" $n "*) unlocked $n ;; *) prebuilt $n ;; esac
+for n in ${RN_PREBUILT:-crossyroad motox3m}; do
+  case " ${RN_UNLOCK-crossyroad} " in *" $n "*) unlocked $n ;; *) prebuilt $n ;; esac
 done
 echo "#define RN_ARENA $ARENA" >> output/games/arena.h
 echo "#define RN_DATA_TOTAL $DATA" >> output/games/arena.h
