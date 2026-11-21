@@ -33,6 +33,8 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
 - **Barre latérale** : une rubrique Jeux (manette), entre Matières et Paramètres ; touches 1 à 6.
+- **Animations** : la pastille de la barre latérale glisse d'une rubrique à l'autre, les cartes d'un menu arrivent
+  en cascade, celles de l'accueil apparaissent l'une après l'autre, et une carte s'enfonce un instant quand on l'ouvre.
 - **Jeux** : Snake, Puissance 4, Crossy Road et **Moto X3M** (Rider et Snow Rider 3D retirés pour lui faire de la place).
   Moto X3M est allégé de moitié (prebuilt/motox3m.nwa, 997 Ko au lieu de 1,87 Mo, ses 50 niveaux, ses 6 motos) :
   niveaux compressés (deflate) décompressés au chargement dans la fin de son arène, images en 16 couleurs, grands fonds

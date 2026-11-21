@@ -730,6 +730,17 @@ static void rail_item(int i, int sel, int focus) {
   }
   icon(sections[i].icon, 13, y + 5 + (sel ? 1 : 0), fg, bg);
 }
+/* Animation : la pastille glisse de la rubrique from à to (3 étapes de 12 ms ; pas quand on fait le tour) */
+static void rail_slide(int from, int to) {
+  if (to - from > 1 || from - to > 1) return;
+  for (int f = 1; f <= 3; f++) {
+    int y = 40 + from * 28 + (to - from) * 28 * f / 4;
+    rail_item(from, 0, 1);
+    rail_item(to, 0, 1);
+    soft(6, y + 1, 31, 26, R_CTRL, 2, ICE, RAIL);
+    eadk_timing_msleep(12);
+  }
+}
 static void rail(int sel, int focus) {
   fill(0, 0, RAIL_W - 2, 40, RAIL);
   rail_edge(0, 240);
@@ -1323,11 +1334,13 @@ static int node_icon(int k) {
 }
 
 /* Une carte de liste : icône dans un carré glace, titre en Geist, sous-titre, chevron. */
+static int card_dx; /* animation : les cartes arrivent de 8 px à droite */
+/* act : 0 normale, 1 choisie, 2 enfoncée (OK vient d'être appuyé) */
 static void list_card(int i, int icon_id, const char *title, const char *sub, int act, int chev) {
-  int x = CX + 8, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
+  int x = CX + 8 + card_dx, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
   rgb in = act ? ICE : CARD;
-  fill(x, y, w, h, BG);
-  soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
+  fill(CX + 8, y, w + 8, h, BG);
+  soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
   int iy = y + (h - 26) / 2;
   rbox(x + 7, iy, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
   icon(icon_id, x + 11, iy + 4, act ? ON : INK, act ? BLUE : ICE);
@@ -1353,6 +1366,7 @@ static int section_of(int idx) {
   for (int i = 0; i < NSEC; i++) if (sec_node[i] == idx) return i;
   return 0;
 }
+static int cascade; /* le prochain menu_page fait arriver ses cartes l'une après l'autre */
 static void menu_page(int idx, int sel, int top, int num, unsigned char *pg) {
   const Node *m = &nodes[idx];
   int n = m->count, shown = n - top < MENU_ROWS ? n - top : MENU_ROWS;
@@ -1362,7 +1376,16 @@ static void menu_page(int idx, int sel, int top, int num, unsigned char *pg) {
   subtitle(m, 0, sub, sizeof sub);
   content_header(m->title, num, num ? sections[s].desc : sub, n > MENU_ROWS ? pos : NULL);
   fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
-  for (int i = 0; i < shown; i++) menu_card(idx, top + i, i, top + i == sel, pg);
+  for (int i = 0; i < shown; i++) {
+    if (cascade) { card_dx = 8; menu_card(idx, top + i, i, top + i == sel, pg); eadk_timing_msleep(10); card_dx = 0; }
+    menu_card(idx, top + i, i, top + i == sel, pg);
+  }
+  cascade = 0;
+}
+/* OK sur une carte : elle s'enfonce un instant avant de s'ouvrir */
+static void press_card(int idx, int k, int i, unsigned char *pg) {
+  menu_card(idx, k, i, 2, pg);
+  eadk_timing_msleep(70);
 }
 
 static void menu(int idx, int num) {
@@ -1379,6 +1402,7 @@ static void menu(int idx, int num) {
     if (sel < top) top = sel;
     if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
     if (full || top != ptop) { /* écran entier seulement si la liste défile */
+      if (ptop < 0) cascade = 1; /* première fois : les cartes arrivent en cascade */
       if (full) rail(section_of(idx), 0);
       menu_page(idx, sel, top, num, pg);
       footer_at(CX, keys, 2, NULL);
@@ -1394,7 +1418,7 @@ static void menu(int idx, int num) {
     int d = event_digit(e);
     if (e == eadk_event_down) sel = (sel + 1) % n;
     else if (e == eadk_event_up) sel = (sel + n - 1) % n;
-    else if (e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe) { open_node(m->first + sel); full = 1; }
+    else if (e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe) { press_card(idx, sel, sel - top, pg); open_node(m->first + sel); full = 1; }
     else if (d >= 1 && d <= n) { sel = d - 1; open_node(m->first + sel); full = 1; }
     else if (e == eadk_event_back || e == eadk_event_left) return;
   }
@@ -1789,7 +1813,7 @@ static void dash_card(int i, int act) {
   int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
   rgb in = act ? ICE : CARD;
   fill(x, y, w, h, BG);
-  soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
+  soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
   rbox(x + 9, y + 9, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
   icon(icons_[i], x + 13, y + 13, act ? ON : INK, act ? BLUE : ICE);
   geist_text(F_CARD, titles[i], -1, x + 9, y + 36, w - 18, TEXT, in);
@@ -1800,7 +1824,10 @@ static void dash_card(int i, int act) {
 static void dashboard_page(int sel) {
   fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
   guide_say(GUIDE_ENCOURAGE, CX + 6, 6, last_node >= 0 ? "Content de te revoir !" : "Bonjour !", last_node >= 0 ? "On reprend là où tu t'es arrêté ?" : "Que veux-tu réviser aujourd'hui ?");
-  for (int i = 0; i < 4; i++) dash_card(i, i == sel);
+  for (int i = 0; i < 4; i++) {
+    dash_card(i, i == sel);
+    if (sel >= 0) eadk_timing_msleep(25); /* (pas dans l'aperçu) : les cartes apparaissent l'une après l'autre */
+  }
 }
 static void dashboard(void) {
   static const char *const keys[] = {"OK", "Ouvrir", "Retour", "Revenir"};
@@ -1816,6 +1843,8 @@ static void dashboard(void) {
     else if (e == eadk_event_down || e == eadk_event_up) sel ^= 2;
     else if (e == eadk_event_back || e == eadk_event_left) return;
     else if (e == eadk_event_ok || e == eadk_event_exe) {
+      dash_card(sel, 2);
+      eadk_timing_msleep(70);
       if (sel == 0) { if (last_node >= 0) open_node(last_node); else if (sec_node[3] >= 0) menu(sec_node[3], 4); }
       else if (sel == 1) search_screen();
       else if (sel == 2 && sec_node[2] >= 0) menu(sec_node[2], 3);
@@ -1863,6 +1892,7 @@ static void home(void) {
     int d = event_digit(e), old = rail_sel;
     if (e == eadk_event_down || e == eadk_event_up) {
       rail_sel = (rail_sel + (e == eadk_event_down ? 1 : NSEC - 1)) % NSEC;
+      rail_slide(old, rail_sel);
       rail_item(old, 0, 1);
       rail_item(rail_sel, 1, 1);
       pending = 1;
