@@ -785,6 +785,32 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     if (n > 0) fmt(var, sizeof var, "%s", constant ? "Les termes calculés sont égaux." : increasing ? "Croissante sur les rangs calculés." : decreasing ? "Décroissante sur les rangs calculés." : "Ni croissante ni décroissante sur ces rangs.");
     if (a > 0 && a < 1 && c2 == 0 && c1 == 0 && u0 != d0 / (1 - a)) fmt(var, sizeof var, "Strictement %s (démontré plus bas).", u0 < d0 / (1 - a) ? "croissante" : "décroissante");
     if (a != 1 && c2 == 0 && c1 == 0 && fabs(a) < 1) fmt(lim, sizeof lim, "\nLimite : u(n) tend vers %s.", N(d0 / (1 - a)));
+    COPIE_BEGIN
+    if (a == 1 && c2 == 0 && c1 == 0) {
+      outf(W, "Pour tout entier n, u(n+1) - u(n) = %s : la suite est arithmétique de raison r = %s.\n", CP(d0), CP(d0));
+      outf(W, "Donc u(n) = u(0) + n × r = %s + %s n, et u(%s) = %s.\n", CP(u0), CPP(d0), CP(n), CP(u));
+      outf(W, d0 > 0 ? "r > 0, donc la suite est strictement croissante.\n" : d0 < 0 ? "r < 0, donc la suite est strictement décroissante.\n" : "r = 0 : la suite est constante.\n");
+    } else if (c2 == 0 && c1 == 0 && d0 == 0) {
+      outf(W, "Pour tout entier n, u(n+1) = %s × u(n) : la suite est géométrique de raison q = %s.\n", CP(a), CP(a));
+      outf(W, "Donc u(n) = u(0) × q^n = %s × %s^n, et u(%s) = %s.\n", CP(u0), VIRG(PW(a)), CP(n), CP(u));
+    } else if (a != 1 && c2 == 0 && c1 == 0) {
+      double L = d0 / (1 - a);
+      outf(W, "On pose v(n) = u(n) - %s. Pour tout n :\nv(n+1) = u(n+1) - %s = %s u(n) + %s - %s", CP(L), CP(L), CP(a), CP(d0), CP(L));
+      outf(W, " = %s (u(n) - %s) = %s v(n).\n", CP(a), CP(L), CP(a));
+      outf(W, "Donc (v(n)) est géométrique de raison %s et de premier terme v(0) = %s - %s = %s.\n", CP(a), CP(u0), CP(L), CP(u0 - L));
+      outf(W, "Ainsi v(n) = %s × %s^n ", CP(u0 - L), VIRG(PW(a)));
+      outf(W, "et u(n) = v(n) + %s = %s + %s × %s^n.\n", CP(L), CP(L), CPP(u0 - L), VIRG(PW(a)));
+      if (a > 0 && a < 1 && u0 != L) {
+        outf(W, "u(n+1) - u(n) = %s × %s^n × (%s - 1) = %s × %s^n", CPP(u0 - L), VIRG(PW(a)), CP(a), CPP((u0 - L) * (a - 1)), VIRG(PW(a)));
+        outf(W, " %s 0, donc la suite est strictement %s.\n", (u0 - L) * (a - 1) > 0 ? ">" : "<", (u0 - L) * (a - 1) > 0 ? "croissante" : "décroissante");
+        outf(W, "Comme 0 < %s < 1, %s^n tend vers 0 : u(n) tend vers %s.\n", CP(a), VIRG(PW(a)), CP(L));
+      }
+      outf(W, "Enfin u(%s) = %s.\n", CP(n), CP(u));
+    } else {
+      outf(W, "On calcule les termes de proche en proche avec u(k+1) = %s : on obtient u(%s) = %s.\n", VS(rec_expr(a, c2, c1, d0, "u(k)", "k")), CP(n), CP(u));
+      if (a == 1) outf(W, "Ici u(n+1) - u(n) = %s : son signe donne le sens de variation (voir l'étude plus bas).\n", VS(lin3(c2, c1, d0, "n²", "n", "")));
+    }
+    COPIE_END
     answers(o, "! u(%s) = %s\n%s%s\n", N(n), N(u), var, lim);
   }
 }
@@ -828,6 +854,13 @@ static void run_binom(const double *v, const char *const *s, Out *o) {
   outf(o, "= Indicateurs\nE(X) = np = %s\nV(X) = np(1-p) = %s\nσ(X) = √V ≈ %s\n", N(n * p),
        N(n * p * (1 - p)), G(sqrt(n * p * (1 - p))));
   outf(o, "En clair : sur un grand nombre de séries de %d essais, on obtient en moyenne %s succès.\n", N_, G(n * p));
+  COPIE_BEGIN
+  outf(W, "On répète %d fois, de façon identique et indépendante, une épreuve de Bernoulli dont le succès a la probabilité %s.\n", N_, CP(p));
+  outf(W, "X compte le nombre de succès, donc X suit la loi binomiale B(%d ; %s).\n", N_, CP(p));
+  outf(W, "P(X = %d) = C(%d ; %d) × %s^%d × %s^%d ≈ %s.\n", K, N_, K, VIRG(PW(p)), K, VIRG(PW(1 - p)), N_ - K, VIRG(G(at)));
+  outf(W, "À la calculatrice : P(X ≤ %d) ≈ %s et P(X ≥ %d) = 1 - P(X ≤ %d) ≈ %s.\n", K, VIRG(G(le_k)), K, K - 1, VIRG(G(fmax(0, 1 - below))));
+  outf(W, "E(X) = np = %d × %s = %s : en moyenne, on obtient %s succès sur %d essais.\n", N_, CP(p), CP(n * p), VIRG(G(n * p)), N_);
+  COPIE_END
   answers(o, "! P(X = %d) ≈ %s ; P(X ≤ %d) ≈ %s\nP(X ≥ %d) ≈ %s ; E(X) = %s\n", K, G(at), K, G(le_k), K, G(fmax(0, 1 - below)), N(n * p));
 }
 
@@ -923,6 +956,14 @@ static void run_vect(const double *v, const char *const *s, Out *o) {
   outf(o, "Produit vectoriel (hors programme) :\nu×v(%s ; %s ; %s)\n", N(cx), N(cy), N(cz));
   char an[32] = "";
   if (isfinite(ang)) fmt(an, sizeof an, " ; angle %s %s°", EQ(ang), G(ang));
+  COPIE_BEGIN
+  outf(W, "Dans un repère orthonormé, u·v = xx' + yy' + zz' = %s × %s + %s × %s", CPP(ux), CPP(vx), CPP(uy), CPP(vy));
+  outf(W, " + %s × %s = %s.\n", CPP(uz), CPP(vz), CP(dot));
+  outf(W, fabs(dot) < 1e-12 ? "u·v = 0, donc les vecteurs u et v sont orthogonaux.\n" : "u·v ≠ 0, donc les vecteurs u et v ne sont pas orthogonaux.\n");
+  if (fabs(cx) + fabs(cy) + fabs(cz) < 1e-12) outf(W, "Les coordonnées de u et v sont proportionnelles : u et v sont colinéaires.\n");
+  else outf(W, "Les coordonnées de u et v ne sont pas proportionnelles : u et v ne sont pas colinéaires.\n");
+  outf(W, "‖u‖ = √(x² + y² + z²) = %s et ‖v‖ = %s.\n", VS(root_str(n2u)), VS(root_str(n2v)));
+  COPIE_END
   answers(o, "! u·v = %s : %s\n‖u‖ = %s ; ‖v‖ = %s%s\n", N(dot),
           fabs(dot) < 1e-12 ? "u et v sont orthogonaux" : fabs(cx) + fabs(cy) + fabs(cz) < 1e-12 ? "u et v sont colinéaires" : "ni orthogonaux, ni colinéaires",
           root_str(n2u), root_str(n2v), an);
@@ -1962,6 +2003,17 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
       for (int i = 0; i < nsg; i++)
         if (sg[i].s) outf(o, "%s%s sur %s", said++ ? ", " : "f ", var_word(sg[i].s), var_int(&sg[i]));
       if (said) outf(o, "\n");
+      outf(o, "= Pour la copie\nf est dérivable sur son ensemble de définition et, pour tout x, f'(x) = ");
+      prv(o, df0);
+      outf(o, ".\n");
+      for (int i = 0; i < nsg; i++) {
+        if (!sg[i].s) continue;
+        if (sg[i].s == 2) outf(o, "Sur %s, f'(x) = 0, donc f est constante.\n", VS(var_int(&sg[i])));
+        else outf(o, "Sur %s, f'(x) %s 0, donc f est %s.\n", VS(var_int(&sg[i])), sg[i].s > 0 ? ">" : "<", var_word(sg[i].s));
+        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo)
+          outf(o, "f' s'annule en changeant de signe en x = %s : f admet un %s local, égal à f(%s) %s %s.\n", CP(sg[i].x0), sg[i - 1].s > 0 ? "maximum" : "minimum", CP(sg[i].x0), EQ(ev(f, sg[i].x0)), VIRG(M(ev(f, sg[i].x0))));
+      }
+      outf(o, "(Dans la copie, justifie le signe de f'(x) : étude du signe de chaque facteur ou tableau de signes.)\n");
     }
   }
   prl(o, "= Fonction\nf(x) = ", f, "\n");
@@ -2505,6 +2557,14 @@ static void run_trigo1(const double *v, const char *const *s, Out *o) {
     outf(o, "Dans ]-π ; π] : x = %s ou x = %s.\n", ra, nr);
   }
   outf(o, "Rappel : pour une solution dans un intervalle donné, garder uniquement les valeurs qui appartiennent à cet intervalle.\n");
+  COPIE_BEGIN
+  if (xs) outf(W, "a = %s est un angle remarquable. Sur le cercle trigonométrique, cos(a) = %s et sin(a) = %s,\ndonc tan(a) = sin(a) / cos(a) = %s.\n", VS(aa), xc, xs, xt);
+  else outf(W, "À la calculatrice (en radians) : cos(a) ≈ %s et sin(a) ≈ %s.\n", VIRG(G(cs)), VIRG(G(sn)));
+  if (!strcmp(mode, "cos")) outf(W, "cos(x) = cos(a) ⇔ x = a + 2kπ ou x = -a + 2kπ, avec k entier.\n");
+  else if (!strcmp(mode, "sin")) outf(W, "sin(x) = sin(a) ⇔ x = a + 2kπ ou x = π - a + 2kπ, avec k entier.\n");
+  else outf(W, "tan(x) = tan(a) ⇔ x = a + kπ, avec k entier.\n");
+  outf(W, "Les solutions sont : %s.\n", VS(sol));
+  COPIE_END
   if (xs) answers(o, "! cos(a) = %s ; sin(a) = %s ; tan(a) = %s\n%s\n", xc, xs, xt, sol);
   else answers(o, "! cos(a) ≈ %s ; sin(a) ≈ %s%s%s\n%s\n", G(cs), G(sn), isfinite(tn) ? " ; tan(a) ≈ " : "", isfinite(tn) ? G(tn) : "", sol);
 }
@@ -2555,6 +2615,13 @@ static void run_algo_suite(const double *v, const char *const *s, Out *o) {
   if (rk >= 0) {
     double w = u0;
     for (int k = 0; k < rk; k++) w = a * w + b;
+    COPIE_BEGIN
+    double wprev = u0;
+    for (int k = 0; k + 1 < rk; k++) wprev = a * wprev + b;
+    outf(W, "La boucle while calcule les termes un par un et s'arrête dès que la condition de seuil est atteinte.\n");
+    if (rk > 0) outf(W, "u(%d) = %s ne convient pas encore, mais u(%d) = %s convient.\n", rk - 1, CP(wprev), rk, CP(w));
+    outf(W, "Le programme renvoie donc n = %d : c'est le premier rang qui convient.\n", rk);
+    COPIE_END
     answers(o, "! Premier rang : n = %d, avec u(%d) = %s\nC'est ce qu'affiche le programme Python ci-dessous.\n", rk, rk, N(w));
   } else if (rk == -1) answers(o, "! Aucun rang ne convient : la condition n'est jamais vraie.\nLe programme s'arrête grâce à n_max.\n");
   else if (rk == -2) answers(o, "u(n+1) = %s ; u(5) = %s\nRemplis le seuil pour trouver le premier rang.\n", affine(a, b, "u(n)", "×"), N(u));
@@ -2588,6 +2655,11 @@ static void run_python_for_suite(const double *v, const char *const *s, Out *o) 
   outf(o, "= Résultat\nu(%d) = %s\n", n, N(u));
   if (n == 0) outf(o, "Vérification : avec n = 0, la boucle ne fait aucun tour ; u garde sa valeur de départ u(0).\n");
   else outf(o, "Vérification : la boucle fait exactement %d tour%s, un par terme calculé.\n", n, n > 1 ? "s" : "");
+  COPIE_BEGIN
+  outf(W, "La variable u vaut d'abord u(0) = %s. La boucle for i in range(1, n + 1) s'exécute %d fois :\n", CP(u0), n);
+  outf(W, "à chaque tour, u est remplacé par %s × u + %s, c'est-à-dire par le terme suivant.\n", CP(a), CPP(b));
+  outf(W, "Après %d tours, u contient u(%d) : print(suite(%d)) affiche %s.\n", n, n, n, CP(u));
+  COPIE_END
   answers(o, "! print(suite(%d)) affiche %s\nC'est u(%d), le terme de rang %d.\n", n, N(u), n, n);
 }
 
@@ -2853,7 +2925,8 @@ static void run_regle3(const double *v, const char *const *s, Out *o) {
   outf(o, "En clair : si %s donne %s, alors %s donne %s.\n", N(a), N(b), N(c), N(x));
   outf(o, "Vérification : %s / %s = %s / %s ? oui, les deux font %s.\n", N(b), N(a), N(x), N(c), N(b / a));
   COPIE_BEGIN
-  outf(W, "Les deux grandeurs sont proportionnelles, donc d'après l'égalité des produits en croix :\n? = %s × %s / %s = %s / %s = %s.\n", CP(b), CP(c), CP(a), CP(b * c), CP(a), CP(x));
+  outf(W, "Les deux grandeurs sont proportionnelles, donc d'après l'égalité des produits en croix :\n? = %s × %s / %s", CP(b), CP(c), CP(a));
+  outf(W, " = %s / %s = %s.\n", CP(b * c), CP(a), CP(x));
   outf(W, "Si %s correspond à %s, alors %s correspond à %s.\n", CP(a), CP(b), CP(c), CP(x));
   COPIE_END
   answers(o, "! ? = %s\nSi %s donne %s, alors %s donne %s.\n", N(x), N(a), N(b), N(c), N(x));
@@ -2917,7 +2990,8 @@ static void run_pythag(const double *v, const char *const *s, Out *o) {
     outf(o, "= Vérifier si le triangle est rectangle\na² + b² = %s + %s = %s\nc² = %s\n", N(a * a), N(b * b), N(l), N(r));
     NEED(c >= a && c >= b, "c doit être le plus grand côté (l'hypoténuse) : échange les cases.");
     COPIE_BEGIN
-    outf(W, "Le plus grand côté mesure %s. D'une part, c² = %s² = %s.\nD'autre part, a² + b² = %s² + %s² = %s.\n", CP(c), CP(c), CP(r), CP(a), CP(b), CP(l));
+    outf(W, "Le plus grand côté mesure %s. D'une part, c² = %s² = %s.\n", CP(c), CP(c), CP(r));
+    outf(W, "D'autre part, a² + b² = %s² + %s² = %s.\n", CP(a), CP(b), CP(l));
     if (fabs(l - r) < 1e-9 * fmax(1, r)) outf(W, "On constate que c² = a² + b², donc d'après la réciproque du théorème de Pythagore, le triangle est rectangle ; l'angle droit est en face du côté de longueur %s.\n", CP(c));
     else outf(W, "On constate que c² ≠ a² + b², donc d'après la contraposée du théorème de Pythagore, le triangle n'est pas rectangle.\n");
     COPIE_END
@@ -2947,7 +3021,8 @@ static void run_pythag(const double *v, const char *const *s, Out *o) {
   else outf(o, "côté = %s ≈ %s\n", root_str(s2), N(round(sqrt(s2) * 1000) / 1000));
   outf(o, "En clair : le côté manquant mesure %s %s.\n", is_int(sqrt(s2)) ? "exactement" : "environ", N(is_int(sqrt(s2)) ? sqrt(s2) : round(sqrt(s2) * 100) / 100));
   COPIE_BEGIN
-  outf(W, "Le triangle est rectangle, d'hypoténuse %s, donc d'après le théorème de Pythagore :\n%s² = %s² + côté², d'où côté² = %s - %s = %s.\n", CP(c), CP(c), CP(k), CP(c * c), CP(k * k), CP(s2));
+  outf(W, "Le triangle est rectangle, d'hypoténuse %s, donc d'après le théorème de Pythagore :\n%s² = %s² + côté²,", CP(c), CP(c), CP(k));
+  outf(W, " d'où côté² = %s - %s = %s.\n", CP(c * c), CP(k * k), CP(s2));
   outf(W, "Une longueur est positive, donc côté = √%s = %s%s%s.\n", CP(s2), VS(root_str(s2)), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : CP(round(sqrt(s2) * 100) / 100));
   COPIE_END
   answers(o, "! Côté manquant = %s%s%s\n", root_str(s2), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : G(sqrt(s2)));
@@ -3543,6 +3618,22 @@ static void run_etude(const double *v, const char *const *s, Out *o) {
     }
     if (np0 == 2) outf(o, "! f est %s sur [%s ; %s]\n", ev(df, (a + b) / 2) > 0 ? "croissante" : "décroissante", N(a), N(b));
     outf(o, "Le tableau de variations est détaillé plus bas.\n");
+    {
+      VarSeg sg[12];
+      int ns = var_segments(f, df, a, b, sg, 12);
+      outf(o, "= Pour la copie\nf est dérivable sur [%s ; %s] et f'(x) = ", CP(a), CP(b));
+      prv(o, df);
+      outf(o, ".\n");
+      for (int i = 0; i < ns; i++) {
+        if (!sg[i].s) continue;
+        if (sg[i].s == 2) outf(o, "Sur %s, f'(x) = 0 : f est constante.\n", VS(var_int(&sg[i])));
+        else outf(o, "Sur %s, f'(x) %s 0, donc f est %s.\n", VS(var_int(&sg[i])), sg[i].s > 0 ? ">" : "<", var_word(sg[i].s));
+        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo)
+          outf(o, "f'(x) s'annule et change de signe en x %s %s : f admet un %s local, ", EQ(sg[i].x0), VIRG(M(sg[i].x0)), sg[i - 1].s > 0 ? "maximum" : "minimum");
+        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo) outf(o, "f(%s) %s %s.\n", VIRG(M(sg[i].x0)), EQ(ev(f, sg[i].x0)), VIRG(M(ev(f, sg[i].x0))));
+      }
+      outf(o, "On résume ces résultats dans le tableau de variations de f.\n");
+    }
   }
   prl(o, "= La fonction\nf(x) = ", f, "\n");
   outf(o, "Étude sur [%s ; %s].\n= 1) Dérivée\nf'(x) = ", N(a), N(b));
@@ -3598,6 +3689,12 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
   outf(o, "! y = %s\n", lin3(dfa, p, 0, "x", "", NULL));
   outf(o, "En clair : c'est la droite qui touche la courbe au point (%s ; %s) avec la même pente.\n", N(a), N(fa));
   if (dfa == 0) outf(o, "f'(a) = 0 : la tangente est horizontale (souvent un maximum ou un minimum).\n");
+  COPIE_BEGIN
+  outf(W, "f est dérivable en a = %s, avec f'(x) = ", CP(a)); prv(W, df);
+  outf(W, ".\nf(%s) = %s et f'(%s) = %s.\n", CP(a), CP(fa), CP(a), CP(dfa));
+  outf(W, "La tangente à Cf au point d'abscisse %s a pour équation y = f'(a)(x - a) + f(a),\n", CP(a));
+  outf(W, "soit y = %s(x - %s) + %s, c'est-à-dire y = %s.\n", CP(dfa), CPP(a), CP(fa), VS(lin3(dfa, p, 0, "x", "", NULL)));
+  COPIE_END
   answers(o, "! Tangente en %s : y = %s\nElle passe par (%s ; %s), de pente f'(%s) = %s.\n", N(a), lin3(dfa, p, 0, "x", "", NULL), N(a), N(fa), N(a), N(dfa));
 }
 
@@ -3621,6 +3718,15 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
   {
     char an[32] = "";
     if (n1 > 0 && n2 > 0) { double ang = acos(fmax(-1, fmin(1, ps / (n1 * n2)))) * 180 / PI; fmt(an, sizeof an, " ; angle %s %s°", EQ(ang), G(ang)); }
+    COPIE_BEGIN
+    outf(W, "Dans un repère orthonormé, u·v = xx' + yy' = %s × %s + %s × %s = %s.\n", CPP(x), CPP(x2), CPP(y), CPP(y2), CP(ps));
+    if (fabs(ps) < 1e-12) outf(W, "u·v = 0, donc les vecteurs u et v sont orthogonaux.\n");
+    else if (n1 > 0 && n2 > 0) {
+      outf(W, "‖u‖ = √(%s) = %s et ‖v‖ = √(%s) = %s.\n", CP(x * x + y * y), VS(root_str(x * x + y * y)), CP(x2 * x2 + y2 * y2), VS(root_str(x2 * x2 + y2 * y2)));
+      double cc = fmax(-1, fmin(1, ps / (n1 * n2)));
+      outf(W, "cos(u, v) = u·v / (‖u‖ × ‖v‖) %s %s, donc l'angle (u, v) mesure environ %s°.\n", EQ(cc), VIRG(G(cc)), VIRG(M(acos(cc) * 180 / PI)));
+    }
+    COPIE_END
     answers(o, "! u·v = %s%s\n%s\n", N(ps), an, fabs(ps) < 1e-12 ? "Les vecteurs sont orthogonaux." : fabs(x * y2 - y * x2) < 1e-12 ? "Les vecteurs sont colinéaires." : ps > 0 ? "L'angle est aigu." : "L'angle est obtus.");
   }
 }
@@ -3638,6 +3744,10 @@ static void run_cercle(const double *v, const char *const *s, Out *o) {
       outf(o, "= Forme développée\nx² + y²%s%s = 0\n", all0 ? "" : rest[0] == '-' ? " - " : " + ", all0 ? "" : rest[0] == '-' ? rest + 1 : rest);
     }
     outf(o, "En clair : tous les points à la distance %s du centre (%s ; %s).\n", N(R), N(xo), N(yo));
+    COPIE_BEGIN
+    outf(W, "M(x ; y) appartient au cercle de centre Ω(%s ; %s) et de rayon %s\n⇔ ΩM = %s ⇔ ΩM² = %s\n", CP(xo), CP(yo), CP(R), CP(R), CP(R * R));
+    outf(W, "⇔ (%s)² + (%s)² = %s.\n", VS(lin3(1, -xo, 0, "x", "", NULL)), VS(lin3(0, 1, -yo, NULL, "y", "")), CP(R * R));
+    COPIE_END
     answers(o, "! (%s)² + (%s)² = %s\nCentre Ω(%s ; %s), rayon %s.\n", lin3(1, -xo, 0, "x", "", NULL), lin3(0, 1, -yo, NULL, "y", ""), N(R * R), N(xo), N(yo), N(R));
     return;
   }
@@ -3651,6 +3761,12 @@ static void run_cercle(const double *v, const char *const *s, Out *o) {
   outf(o, "Donc (x - %s)² + (y - %s)² = %s\n", N(xo), N(yo), N(R2));
   if (R2 > 0) {
     outf(o, "! Cercle de centre Ω(%s ; %s) et de rayon R = %s\n", N(xo), N(yo), root_str(R2));
+    COPIE_BEGIN
+    outf(W, "On fait apparaître des carrés : %s = (%s)² - %s", VS(lin3(1, a, 0, "x²", "x", NULL)), VS(lin3(1, -xo, 0, "x", "", NULL)), CP(xo * xo));
+    outf(W, " et %s = (%s)² - %s.\n", VS(lin3(1, b, 0, "y²", "y", NULL)), VS(lin3(1, -yo, 0, "y", "", NULL)), CP(yo * yo));
+    outf(W, "L'équation équivaut donc à (%s)² + (%s)² = %s.\n", VS(lin3(1, -xo, 0, "x", "", NULL)), VS(lin3(1, -yo, 0, "y", "", NULL)), CP(R2));
+    outf(W, "Or %s > 0, donc c'est le cercle de centre Ω(%s ; %s) et de rayon √%s = %s.\n", CP(R2), CP(xo), CP(yo), CP(R2), VS(root_str(R2)));
+    COPIE_END
     answers(o, "! Centre Ω(%s ; %s) ; rayon R = %s%s%s\n", N(xo), N(yo), root_str(R2), is_int(sqrt(R2)) ? "" : " ≈ ", is_int(sqrt(R2)) ? "" : G(sqrt(R2)));
   } else if (R2 == 0) {
     outf(o, "! Ce n'est qu'un point : Ω(%s ; %s).\n", N(xo), N(yo));
@@ -3675,6 +3791,10 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
     if (is_int(a2)) outf(o, "! a = %s%s%s\n", root_str(a2), is_int(sqrt(a2)) ? "" : " ≈ ", is_int(sqrt(a2)) ? "" : G(sqrt(a2)));
     else outf(o, "! a ≈ %s\n", G(sqrt(a2)));
     if (A == 90) outf(o, "Â = 90° : on retrouve Pythagore.\n");
+    COPIE_BEGIN
+    outf(W, "Dans le triangle, d'après le théorème d'Al-Kashi :\na² = b² + c² - 2bc × cos(Â) = %s² + %s² - 2 × %s × %s × cos(%s°)\n", CP(b), CP(c), CP(b), CP(c), CP(A));
+    outf(W, "a² = %s.\na est une longueur, donc a > 0 et a = √%s %s %s.\n", CP(a2), CP(a2), EQ(sqrt(a2)), VIRG(G(sqrt(a2))));
+    COPIE_END
     if (is_int(a2) && !is_int(sqrt(a2))) answers(o, "! a = %s ≈ %s\n(côté en face de l'angle Â = %s°)\n", root_str(a2), G(sqrt(a2)), N(A));
     else answers(o, "! a %s %s\n(côté en face de l'angle Â = %s°)\n", EQ(sqrt(a2)), G(sqrt(a2)), N(A));
     return;
@@ -3686,6 +3806,13 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
   outf(o, "= Les angles\ncos(Â) = (b² + c² - a²) / (2bc) ≈ %s, Â ≈ %s°\n", M(cA), M(Ad));
   outf(o, "cos(B̂) = (a² + c² - b²) / (2ac) ≈ %s, B̂ ≈ %s°\nĈ = 180° - Â - B̂ ≈ %s°\n", M(cB), M(Bd), M(180 - Ad - Bd));
   outf(o, "Vérification : Â + B̂ + Ĉ = 180°.\n");
+  COPIE_BEGIN
+  outf(W, "D'après le théorème d'Al-Kashi, a² = b² + c² - 2bc × cos(Â), donc cos(Â) = (b² + c² - a²) / (2bc).\n");
+  outf(W, "cos(Â) = (%s² + %s² - %s²) / (2 × %s × %s)", CP(b), CP(c), CP(a), CP(b), CP(c));
+  outf(W, " %s %s, donc Â ≈ %s°.\n", EQ(cA), VIRG(G(cA)), VIRG(M(Ad)));
+  outf(W, "De même, cos(B̂) = (a² + c² - b²) / (2ac) %s %s, donc B̂ ≈ %s°.\n", EQ(cB), VIRG(G(cB)), VIRG(M(Bd)));
+  outf(W, "La somme des angles d'un triangle vaut 180°, donc Ĉ = 180° - Â - B̂ ≈ %s°.\n", VIRG(M(180 - Ad - Bd)));
+  COPIE_END
   answers(o, "! Â ≈ %s° ; B̂ ≈ %s° ; Ĉ ≈ %s°\n%s\n", M(Ad), M(Bd), M(180 - Ad - Bd),
           fabs(Ad - 90) < 1e-6 || fabs(Bd - 90) < 1e-6 || fabs(180 - Ad - Bd - 90) < 1e-6 ? "Le triangle est rectangle." : Ad > 90 || Bd > 90 || 180 - Ad - Bd > 90 ? "Un angle dépasse 90° : le triangle est obtusangle." : "Les trois angles sont aigus.");
 }
@@ -3700,6 +3827,11 @@ static void run_probacond(const double *v, const char *const *s, Out *o) {
   outf(o, "= Les réponses\n! P(B) = %s\n", N(pb));
   if (pb > 0) outf(o, "P_B(A) ≈ %s (la chance que A soit arrivé, sachant B)\n", N(round(pab / pb * 10000) / 10000));
   outf(o, fabs(pba - pb) < 1e-12 ? "A et B sont indépendants.\n" : "A et B ne sont pas indépendants.\n");
+  outf(o, "= Pour la copie\nA et Ā forment une partition de l'univers, donc d'après la formule des probabilités totales :\n");
+  outf(o, "P(B) = P(A ∩ B) + P(Ā ∩ B) = P(A) × P_A(B) + P(Ā) × P_Ā(B)\n");
+  outf(o, "P(B) = %s × %s + %s × %s = %s.\n", CP(pa), CP(pba), CP(1 - pa), CP(pbna), CP(pb));
+  if (pb > 0) outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s ≈ %s.\n", CP(pab), CP(pb), VIRG(G(pab / pb)));
+  outf(o, fabs(pba - pb) < 1e-12 ? "P_A(B) = P(B), donc les événements A et B sont indépendants.\n" : "P_A(B) ≠ P(B), donc les événements A et B ne sont pas indépendants.\n");
   outf(o, "= L'arbre\nP(A) = %s ; P(Ā) = 1 - P(A) = %s\nP_A(B) = %s ; P_A(B̄) = %s\nP_Ā(B) = %s ; P_Ā(B̄) = %s\n", N(pa), N(1 - pa), N(pba), N(1 - pba), N(pbna), N(1 - pbna));
   outf(o, "= Chemins (on multiplie le long des branches)\nP(A ∩ B) = %s × %s = %s\nP(Ā ∩ B) = %s × %s = %s\n", N(pa), N(pba), N(pab), N(1 - pa), N(pbna), N(pnab));
   outf(o, "= Probabilités totales\n! P(B) = P(A ∩ B) + P(Ā ∩ B) = %s\n", N(pb));
@@ -3726,6 +3858,12 @@ static void run_va(const double *v, const char *const *s, Out *o) {
     double vv = e2 - e * e;
     outf(o, "= Les réponses\n! E(X) = %s ; V(X) = %s ; σ(X) ≈ %s\n", N(e), N(vv < 0 ? 0 : vv), M(sqrt(vv < 0 ? 0 : vv)));
     outf(o, fabs(e) < 1e-12 ? "Si X est un gain : jeu équitable.\n" : e > 0 ? "Si X est un gain : jeu favorable au joueur.\n" : "Si X est un gain : jeu défavorable au joueur.\n");
+    outf(o, "= Pour la copie\nE(X) = ");
+    for (int i = 0; i < n && i < 8; i++) outf(o, "%s × %s%s", CPP(x[i]), CP(p[i]), i + 1 < n && i < 7 ? " + " : "");
+    outf(o, n > 8 ? " + ... = %s.\n" : " = %s.\n", CP(e));
+    if (fabs(e) < 1e-12) outf(o, "E(X) = 0 : si X représente le gain du joueur, le jeu est équitable.\n");
+    else outf(o, "E(X) %s 0 : si X représente le gain du joueur, le jeu lui est %s.\n", e > 0 ? ">" : "<", e > 0 ? "favorable" : "défavorable");
+    outf(o, "V(X) = E(X²) - E(X)² = %s - %s² = %s, et σ(X) = √V(X) ≈ %s.\n", CP(e2), CPP(e), CP(vv < 0 ? 0 : vv), VIRG(M(sqrt(vv < 0 ? 0 : vv))));
   }
   outf(o, "= Espérance\n! E(X) = somme des xi × pi\n  = ");
   for (int i = 0; i < n; i++) outf(o, "%s×%s%s", N(x[i]), N(p[i]), i + 1 < n ? " + " : "");
@@ -3784,6 +3922,11 @@ static void run_liste(const double *v, const char *const *s, Out *o) {
   outf(o, "= Liste en compréhension\n[x * 2 for x in L] = [");
   for (int i = 0; i < n; i++) outf(o, "%s%s", N(2 * x[i]), i + 1 < n ? ", " : "]\n");
   outf(o, "En clair : Python refait la même chose pour chaque élément de la liste.\n");
+  COPIE_BEGIN
+  outf(W, "La boucle for parcourt les %d éléments de L ; à chaque tour, s augmente de l'élément lu.\n", n);
+  outf(W, "À la fin, s contient la somme : s = %s. La moyenne vaut s / len(L) = %s / %d = %s.\n", CP(sum), CP(sum), n, CP(sum / n));
+  outf(W, "Le maximum, obtenu en gardant le plus grand élément rencontré, vaut %s.\n", CP(mx));
+  COPIE_END
   answers(o, "! Somme = %s ; moyenne = %s ; maximum = %s\nlen(L) = %d éléments, numérotés de 0 à %d.\n", N(sum), N(sum / n), N(mx), n, n - 1);
 }
 
