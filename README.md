@@ -36,7 +36,8 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   Moto X3M est allégé de moitié (prebuilt/motox3m.nwa, 997 Ko au lieu de 1,87 Mo, ses 50 niveaux, ses 6 motos) :
   niveaux compressés (deflate) décompressés au chargement dans la fin de son arène, images en 16 couleurs, grands fonds
   en demi-résolution ; son arène passe de 70 000 à 66 500 octets (assez pour les 50 niveaux, mesuré sur ARM).
-  Recette dans ../ext/NumPlay/games/motox3m : `python3 tools/lite.py` puis `make EXTRA=-DMX_ARENA=66500`.
+  Recette dans ../ext/NumPlay/games/motox3m : `python3 tools/lite.py` puis `make EXTRA="-DMX_ARENA=66500 -DMX_UNLOCK"`
+  (MX_UNLOCK : les 50 niveaux ouverts et les 6 motos à soi dès le départ, les étoiles gagnées restent).
   NumR installé : 1,44 Mo sur 2,03 Mo ; RAM : 130 889 octets sur 133 652.
 - **« Pour la copie » dans les 57 calculateurs** : juste après « Les réponses », la rédaction attendue en phrases
   (« Δ > 0, donc l'équation admet deux solutions… », « Or …, donc … », théorèmes cités, unités), avec les vrais nombres
