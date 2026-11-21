@@ -33,6 +33,7 @@ typedef struct {
 extern const Solver solvers[];
 extern const int solver_count;
 const Solver *solver_find(const char *id);
+void copie_reorder(Out *o); /* place « Pour la copie » juste après « Les réponses » */
 double parse_number(const char *s); /* "3", "-2.5", "1/3", "2e-3" -> double, NAN if invalid */
 
 #endif

@@ -1234,6 +1234,7 @@ static void solver_screen(const Solver *sv) {
       Out o = {out_buf, OUT_BUF_SIZE, 0};
       out_buf[0] = 0;
       sv->run(v, s, &o);
+      copie_reorder(&o);
       if (out_buf[0] == '!' && !strchr(out_buf, '=')) guide_popup(out_buf + 2); /* saisie à corriger : Archimède le dit */
       else reader(sv->title, out_buf);
       full = 1;

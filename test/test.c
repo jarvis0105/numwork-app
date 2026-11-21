@@ -26,6 +26,7 @@ static const char *run(const char *id, const char *a, const char *b, const char 
   Out o = {buf, sizeof buf, 0};
   buf[0] = 0;
   sv->run(v, s, &o);
+  copie_reorder(&o);
   if (verbose) printf("----- %s\n%s\n", id, buf);
   return buf;
 }

@@ -32,6 +32,9 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **« Pour la copie » dans les 57 calculateurs** : juste après « Les réponses », la rédaction attendue en phrases
+  (« Δ > 0, donc l'équation admet deux solutions… », « Or …, donc … », théorèmes cités, unités), avec les vrais nombres
+  du calcul et des virgules décimales. Le détail des calculs suit plus bas.
 - **Sens de variation d'une suite, rédigé** : nouveau calculateur « Sens de variation (suite) ». On donne u(n) ; il écrit
   la rédaction attendue : u(n+1) - u(n) = ... développé, signe justifié, conclusion (« croissante à partir du rang 2 »).
   Polynômes en n (calcul exact), A × q^n + B (factorisation par q^n), sinon fonction associée f. « Suite : je trouve

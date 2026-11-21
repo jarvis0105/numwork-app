@@ -254,6 +254,25 @@ static const char *VS(const char *t) { /* une expression entière, virgules déc
   r[i] = 0;
   return r;
 }
+/* La section « Pour la copie » se place juste après « Les réponses », dans tous les calculateurs
+   (certains l'écrivent plus bas, dans le détail) : on la déplace sur place, sans tampon de plus. */
+void copie_reorder(Out *o) {
+  char *b = o->buf, *ans = strncmp(b, "= Les réponses\n", 15) ? strstr(b, "\n= Les réponses\n") : b;
+  char *cp = strstr(b, "\n= Pour la copie\n");
+  if (!ans || !cp) return;
+  if (ans != b) ans++;
+  char *ans_end = strstr(ans + 1, "\n= "); /* fin de la section des réponses */
+  if (!ans_end || ans_end >= cp) return; /* déjà juste après les réponses */
+  cp++; /* début de la section « Pour la copie » */
+  char *cp_end = strstr(cp + 1, "\n= ");
+  size_t len = cp_end ? (size_t)(cp_end + 1 - cp) : strlen(cp), dst = (size_t)(ans_end + 1 - b);
+  if (!cp_end && cp[len - 1] != '\n') return; /* dernière section : elle doit finir par un retour à la ligne */
+  /* rotation de [dst, cp + len) : la section passe devant ce qui la précède */
+  char *lo = b + dst, *mid = cp, *hi = cp + len;
+  for (char *x = lo, *y = mid - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+  for (char *x = mid, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+  for (char *x = lo, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+}
 static void copie_flush(Out *o, Out *w) {
   size_t n = w->len;
   if (!n || n + 1 >= o->cap) return;
@@ -1085,6 +1104,10 @@ static void run_bases(const double *v, const char *const *s, Out *o) {
     size_t k = 0;
     for (int i = w - 1; i >= 0 && k < sizeof bb - 3; i--) { bb[k++] = (char)('0' + ((a >> i) & 1)); if (i && i % 4 == 0) bb[k++] = ' '; }
     bb[k] = 0;
+    COPIE_BEGIN
+    outf(W, "On effectue des divisions euclidiennes successives par 2 et on lit les restes du dernier au premier :\n%lld = (%s%s) en base 2.\n", n, n < 0 ? "-" : "", bb);
+    outf(W, "En regroupant les bits par paquets de 4 à partir de la droite (un paquet = un chiffre hexadécimal) :\n%lld = (%s%llX) en base 16.\n", n, n < 0 ? "-" : "", a);
+    COPIE_END
     answers(o, "! %lld = %s%s en binaire\n! %lld = %s%llX en hexadécimal\n", n, n < 0 ? "-" : "", bb, n, n < 0 ? "-" : "", a);
   }
   if (a <= 1023) {
@@ -1181,6 +1204,14 @@ static void run_ip(const double *v, const char *const *s, Out *o) {
     outf(o, (other & mask) == net ? "Même adresse réseau que %s : les deux machines communiquent directement.\n"
                                   : "Adresse réseau différente de %s : il faut passer par un routeur.\n", ip_str(net));
   }
+  COPIE_BEGIN
+  outf(W, "Le masque /%d contient %d bits à 1 (partie réseau) et %d bits à 0 (partie machine).\n", n, n, 32 - n);
+  outf(W, "L'adresse du réseau s'obtient par un ET logique bit à bit entre l'adresse et le masque : %s.\n", ip_str(net));
+  outf(W, "L'adresse de diffusion s'obtient en mettant à 1 tous les bits de la partie machine : %s.\n", ip_str(bc));
+  if (n <= 30) outf(W, "Nombre de machines : 2^(32 - %d) - 2 = %s (on retire l'adresse du réseau et celle de diffusion).\n", n, N(hosts));
+  if (has_other) outf(W, (other & mask) == net ? "%s ET masque = %s : même adresse réseau, les deux machines communiquent directement.\n"
+                                               : "%s ET masque = %s : adresse réseau différente, il faut passer par un routeur.\n", ip_str(other), ip_str(other & mask));
+  COPIE_END
   answers(o, "%s", ans);
 }
 
@@ -1216,6 +1247,11 @@ static void run_comp2(const double *v, const char *const *s, Out *o) {
       size_t k = 0;
       for (int i = w - 1; i >= 0; i--) { bb[k++] = (char)('0' + (((n & mask) >> i) & 1)); if (i && i % 4 == 0) bb[k++] = ' '; }
       bb[k] = 0;
+      COPIE_BEGIN
+      if (n >= 0) outf(W, "%lld ≥ 0 : on l'écrit en binaire et on complète à gauche par des 0 jusqu'à %d bits : %s.\n", n, w, bb);
+      else outf(W, "%lld < 0 : on écrit |%lld| = %lld en binaire sur %d bits, on inverse tous les bits, puis on ajoute 1.\nOn obtient %s (on peut vérifier : 2^%d - %lld = %lld).\n", n, n, -n, w, bb, w, -n, (1LL << w) + n);
+      outf(W, "Le bit de poids fort vaut %d : le nombre est %s.\n", n < 0, n < 0 ? "négatif" : "positif");
+      COPIE_END
       answers(o, "! %lld sur %d bits : %s\nBit de gauche = %d : %s.\n", n, w, bb, n < 0, n < 0 ? "c'est un nombre négatif" : "c'est un nombre positif");
     }
     return;
@@ -1241,6 +1277,10 @@ static void run_comp2(const double *v, const char *const *s, Out *o) {
     outf(o, "= Vérification\nInverser les bits et ajouter 1 donne |n| = %lld.\n", -(x - (1LL << w)));
   }
   outf(o, "= Résultat\nDécimal : %lld\n", neg ? x - (1LL << w) : x);
+  COPIE_BEGIN
+  if (neg) outf(W, "Le bit de poids fort vaut 1 : le nombre est négatif. Sa valeur est x - 2^%d = %lld - %lld = %lld.\n", w, x, 1LL << w, x - (1LL << w));
+  else outf(W, "Le bit de poids fort vaut 0 : le nombre est positif, on le convertit directement : %lld.\n", x);
+  COPIE_END
   answers(o, "! %s sur %d bits = %lld en décimal\n", s[1], w, neg ? x - (1LL << w) : x);
 }
 
@@ -1273,6 +1313,15 @@ static void run_todec(const double *v, const char *const *s, Out *o) {
   while (w < 52 && (acc >> w)) w++;
   bits(o, (unsigned long long)acc, w);
   outf(o, "\n");
+  COPIE_BEGIN
+  outf(W, "Chaque chiffre est multiplié par la puissance de %d correspondant à son rang (rang 0 à droite), puis on additionne :\n(%s) en base %d = ", base, p, base);
+  for (int i = 0; i < len && i < 12; i++) {
+    char ch = p[i];
+    int dv = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : 0;
+    outf(W, "%s%d × %d^%d", i ? " + " : "", dv, base, len - 1 - i);
+  }
+  outf(W, len > 12 ? " + ... = %lld.\n" : " = %lld.\n", acc);
+  COPIE_END
   answers(o, "! (%s) en base %d = %lld en décimal\n", p, base, acc);
 }
 
@@ -1343,6 +1392,11 @@ static void run_demivie(const double *v, const char *const *s, Out *o) {
   outf(o, "En clair : à chaque demi-vie, il reste la moitié des noyaux.\n");
   outf(o, "= Noyaux restants\nN = N0/2^n = %s/2^%s %s %s\n", N(n0), G(n), EQ(n0 * f), G(n0 * f));
   outf(o, "Il reste %s %% des noyaux.\nDésintégrés : %s\n", G(f * 100), G(n0 * (1 - f)));
+  COPIE_BEGIN
+  outf(W, "La durée écoulée correspond à t / t1/2 = %s / %s = %s demi-vie%s.\n", CP(t), CP(th), CP(n), n > 1 ? "s" : "");
+  outf(W, "À chaque demi-vie, le nombre de noyaux est divisé par 2, donc N = N0 × (1/2)^%s = %s × 0,5^%s %s %s.\n", CP(n), CP(n0), CP(n), EQ(n0 * f), VIRG(G(n0 * f)));
+  outf(W, "Il reste donc %s %% des noyaux ; %s se sont désintégrés.\n", VIRG(G(f * 100)), VIRG(G(n0 * (1 - f))));
+  COPIE_END
   answers(o, "! Il reste %s%s noyaux (%s %%)\nDésintégrés : %s\n", EQ(n0 * f)[0] == '=' ? "" : "environ ", G(n0 * f), G(f * 100), G(n0 * (1 - f)));
   outf(o, "= Rappel\nt et t1/2 doivent être dans la même unité.\n");
 }
@@ -1356,6 +1410,11 @@ static void run_datation(const double *v, const char *const *s, Out *o) {
   outf(o, "= Nombre de demi-vies\nIl reste 100/2^n %%, donc 2^n = 100/%s = %s.\nn = log2(100/%s) %s %s\n", N(pct), G(100 / pct), N(pct), EQ(n), G(n));
   outf(o, "(log2(y) = ln(y)/ln(2) sur la calculatrice)\n");
   outf(o, "= Âge de l'échantillon\nt = n × t1/2 = %s × %s %s %s\n(même unité que la demi-vie)\n", G(n), N(th), EQ(n * th), G(n * th));
+  COPIE_BEGIN
+  outf(W, "Après n demi-vies, il reste 100 / 2^n %% des noyaux. Ici il en reste %s %%, donc 2^n = 100 / %s = %s.\n", CP(pct), CP(pct), VIRG(G(100 / pct)));
+  outf(W, "On en déduit n %s %s demi-vies (par lecture graphique ou avec la calculatrice).\n", EQ(n), VIRG(G(n)));
+  outf(W, "L'âge est t = n × t1/2 %s %s × %s %s %s.\n", EQ(n * th), VIRG(G(n)), CP(th), EQ(n * th), VIRG(G(n * th)));
+  COPIE_END
   answers(o, "! Âge %s %s (même unité que t1/2)\nSoit %s demi-vies.\n", EQ(n * th), G(n * th), G(n));
   outf(o, "= Rappel\nAprès n demi-vies, il reste 100/2^n %%.\n");
 }
@@ -1374,6 +1433,12 @@ static void run_wien(const double *v, const char *const *s, Out *o) {
   const char *dom = lam < 400 ? "ultraviolet (λ < 400 nm)" : lam <= 800 ? "visible (400 à 800 nm)" : "infrarouge (λ > 800 nm)";
   outf(o, "= Domaine\nLe maximum d'émission est dans le domaine %s.\n", dom);
   outf(o, "En clair : plus l'objet est chaud, plus λmax est petite.\n");
+  COPIE_BEGIN
+  outf(W, "D'après la loi de Wien, λmax × T = 2,9 × 10^-3 m·K (λmax en mètres).\n");
+  if (isfinite(v[0]) && v[0] > 0) outf(W, "Donc T = 2,9 × 10^-3 / λmax = 2,9 × 10^-3 / (%s × 10^-9) ≈ %s K.\n", CP(lam), VIRG(G(t)));
+  else outf(W, "Donc λmax = 2,9 × 10^-3 / T = 2,9 × 10^-3 / %s ≈ %s m, soit environ %s nm.\n", CP(t), VIRG(G(lam * 1e-9)), VIRG(G(lam)));
+  outf(W, "Le maximum d'émission est dans le domaine %s.\n", dom);
+  COPIE_END
   answers(o, "! T ≈ %s K ; λmax ≈ %s nm\nDomaine : %s\n", G(t), G(lam), dom);
 }
 
@@ -1388,6 +1453,11 @@ static void run_son(const double *v, const char *const *s, Out *o) {
   outf(o, "= Effet sur l'audition\n%s\n", lt >= 120 ? "! Seuil de douleur (≥ 120 dB)." : lt >= 85 ? "! Dangereux en exposition prolongée (≥ 85 dB)."
                                                                                        : "Pas de danger particulier (< 85 dB).");
   outf(o, "= Rappel\nDoubler l'intensité ajoute 3 dB.\n");
+  COPIE_BEGIN
+  outf(W, "L = 10 log(I / I0), avec I0 = 10^-12 W·m^-2, donc I = I0 × 10^(L/10) = 10^-12 × 10^(%s/10) %s %s W·m^-2.\n", CP(l), EQ(1e-12 * pow(10, l / 10)), VIRG(G(1e-12 * pow(10, l / 10))));
+  if (n > 1) outf(W, "Pour %s sources identiques, les intensités s'ajoutent : L = %s + 10 log(%s) ≈ %s dB.\n", CP(n), CP(l), CP(n), VIRG(G(lt)));
+  outf(W, lt >= 120 ? "%s dB dépasse le seuil de douleur (120 dB).\n" : lt >= 85 ? "%s dB dépasse le seuil de danger (85 dB) en exposition prolongée.\n" : "%s dB reste sous le seuil de danger (85 dB).\n", VIRG(G(lt)));
+  COPIE_END
   answers(o, "! L %s %s dB : %s\nI %s %s W·m^-2%s\n", n > 1 ? "≈" : "=", G(lt), lt >= 120 ? "seuil de douleur" : lt >= 85 ? "dangereux si l'exposition dure" : "pas de danger particulier",
           EQ(1e-12 * pow(10, lt / 10)), G(1e-12 * pow(10, lt / 10)), n > 1 ? " (toutes les sources)" : "");
 }
@@ -1400,6 +1470,10 @@ static void run_rend(const double *v, const char *const *s, Out *o) {
   outf(o, "= Rendement\nη = Eu/Er = %s/%s\n  %s %s = %s %%\n", N(eu), N(er), EQ(eu / er), G(eu / er), G(eu / er * 100));
   outf(o, "= Pertes\nEr - Eu = %s\n(souvent perdues en chaleur)\n", N(er - eu));
   outf(o, "En clair : sur 100 J reçus, %s J sont utiles.\n", G(eu / er * 100));
+  COPIE_BEGIN
+  outf(W, "Le rendement est η = énergie utile / énergie reçue = %s / %s %s %s, soit %s %%.\n", CP(eu), CP(er), EQ(eu / er), VIRG(G(eu / er)), VIRG(G(eu / er * 100)));
+  outf(W, "Les pertes valent %s - %s = %s, le plus souvent sous forme de chaleur.\n", CP(er), CP(eu), CP(er - eu));
+  COPIE_END
   answers(o, "! η %s %s %%\nPertes : %s (%s %%)\n", EQ(eu / er * 100), G(eu / er * 100), N(er - eu), G(100 - eu / er * 100));
 }
 
@@ -1411,6 +1485,11 @@ static void run_numson(const double *v, const char *const *s, Out *o) {
   outf(o, "= Taille du fichier\nfe × bits × voies × durée\n  = %s × %s × %s × %s\n  = %s bits\n", N(fe), N(b), N(c), N(t), N(bits));
   outf(o, "On divise par 8 (1 octet = 8 bits) :\n  = %s octets\n  ≈ %s Mo (1 Mo = 10^6 octets)\n", N(bits / 8), G(bits / 8e6));
   outf(o, "= Qualité\n2^%s = %s valeurs possibles par mesure.\nFréquence max restituée : fe/2 = %s Hz\n", N(b), b <= 40 ? N(pow(2, b)) : G(pow(2, b)), N(fe / 2));
+  COPIE_BEGIN
+  outf(W, "Nombre de bits = fréquence d'échantillonnage × bits par échantillon × nombre de voies × durée,\n");
+  outf(W, "soit %s × %s × %s × %s = %s bits.\n", CP(fe), CP(b), CP(c), CP(t), CP(bits));
+  outf(W, "Un octet vaut 8 bits : %s / 8 = %s octets, soit environ %s Mo.\n", CP(bits), CP(bits / 8), VIRG(G(bits / 8e6)));
+  COPIE_END
   answers(o, "! Taille ≈ %s Mo (%s octets)\n", G(bits / 8e6), N(bits / 8));
 }
 
@@ -1423,6 +1502,12 @@ static void run_erato(const double *v, const char *const *s, Out *o) {
   outf(o, "= Rayon de la Terre\nLongueur d'un arc : L = R × α (α en radians)\nα = %s° = %s × π/180 ≈ %s rad\nR = L/α = %s/%s ≈ %s\n", N(a), N(a), G(a * PI / 180), N(d), G(a * PI / 180), G(r));
   outf(o, "= Circonférence\n2πR ≈ %s\n(même unité que la distance)\n", G(2 * PI * r));
   outf(o, "En clair : l'angle %s° est la fraction %s/360 d'un tour, donc le tour complet mesure %s × 360/%s.\n", N(a), N(a), N(d), N(a));
+  COPIE_BEGIN
+  outf(W, "Les rayons du Soleil arrivent parallèles ; l'angle au centre de la Terre entre les deux lieux vaut %s°.\n", CP(a));
+  outf(W, "La longueur d'un arc est proportionnelle à son angle : d = R × α, avec α en radians.\n");
+  outf(W, "α = %s × π / 180 ≈ %s rad, donc R = d / α = %s / %s ≈ %s.\n", CP(a), VIRG(G(a * PI / 180)), CP(d), VIRG(G(a * PI / 180)), VIRG(G(r)));
+  outf(W, "La circonférence vaut 2πR ≈ %s.\n", VIRG(G(2 * PI * r)));
+  COPIE_END
   answers(o, "! R ≈ %s ; circonférence ≈ %s\n(dans l'unité de la distance)\n", G(r), G(2 * PI * r));
 }
 
@@ -1443,9 +1528,23 @@ static void run_cristal(const double *v, const char *const *s, Out *o) {
   if (isfinite(m) && m > 0) {
     double a_cm = a * 1e-10, rho = n * m / (6.022e23 * a_cm * a_cm * a_cm);
     outf(o, "= Masse volumique\nρ = N × M/(NA × a³), a en cm (1 pm = 10^-10 cm)\n  ≈ %s g·cm^-3\n  ≈ %s kg·m^-3\n", G(rho), G(rho * 1000));
+    COPIE_BEGIN
+    outf(W, cfc ? "Dans une maille cubique à faces centrées, chacun des 8 sommets compte pour 1/8 et chacune des 6 faces pour 1/2 : 8 × 1/8 + 6 × 1/2 = 4 atomes.\n"
+                : "Dans une maille cubique simple, chacun des 8 sommets compte pour 1/8 : 8 × 1/8 = 1 atome.\n");
+    outf(W, cfc ? "Les atomes sont tangents le long de la diagonale d'une face : 4r = a√2, donc r = a√2 / 4 %s %s pm.\n"
+                : "Les atomes sont tangents le long d'une arête : 2r = a, donc r = a / 2 %s %s pm.\n", EQ(r), VIRG(G(r)));
+    outf(W, "Compacité = volume des atomes / volume de la maille = %d × (4/3)πr³ / a³ ≈ %s, soit %s %%.\n", n, VIRG(G(c)), VIRG(M(c * 100)));
+    COPIE_END
     answers(o, "! %d atome%s par maille ; r ≈ %s pm\n! Compacité ≈ %s %% ; ρ ≈ %s g·cm^-3\n", n, n > 1 ? "s" : "", G(r), M(c * 100), G(rho));
   } else {
     outf(o, "= Masse volumique\nDonne M (g/mol) pour la calculer.\n");
+    COPIE_BEGIN
+    outf(W, cfc ? "Dans une maille cubique à faces centrées, chacun des 8 sommets compte pour 1/8 et chacune des 6 faces pour 1/2 : 8 × 1/8 + 6 × 1/2 = 4 atomes.\n"
+                : "Dans une maille cubique simple, chacun des 8 sommets compte pour 1/8 : 8 × 1/8 = 1 atome.\n");
+    outf(W, cfc ? "Les atomes sont tangents le long de la diagonale d'une face : 4r = a√2, donc r = a√2 / 4 %s %s pm.\n"
+                : "Les atomes sont tangents le long d'une arête : 2r = a, donc r = a / 2 %s %s pm.\n", EQ(r), VIRG(G(r)));
+    outf(W, "Compacité = volume des atomes / volume de la maille = %d × (4/3)πr³ / a³ ≈ %s, soit %s %%.\n", n, VIRG(G(c)), VIRG(M(c * 100)));
+    COPIE_END
     answers(o, "! %d atome%s par maille ; r ≈ %s pm\n! Compacité ≈ %s %%\n", n, n > 1 ? "s" : "", G(r), M(c * 100));
   }
 }
@@ -2749,6 +2848,12 @@ static void cmarg(const double *v, const char *const *s, Out *o) {
 
   outf(o, "= Les réponses\n! Coût total C(%s) = %s ; coût moyen CM = %s ; coût marginal Cm = %s\n", N(q), M(c), M(cmoy), M(cm));
   outf(o, cm < cmoy - 1e-9 ? "Cm < CM : produire plus fait baisser le coût moyen.\n" : cm > cmoy + 1e-9 ? "Cm > CM : produire plus fait monter le coût moyen.\n" : "Cm = CM : le coût moyen est à son minimum.\n");
+  outf(o, "= Pour la copie\nLe coût total de %s unités est C(%s) = %s.\n", CP(q), CP(q), CP(c));
+  outf(o, "Le coût moyen est CM(%s) = C(%s) / %s = %s / %s", CP(q), CP(q), CP(q), CP(c), CP(q));
+  outf(o, " = %s.\n", VIRG(M(cmoy)));
+  outf(o, "Le coût marginal est approché par la dérivée : Cm(%s) = C'(%s) = %s.\n", CP(q), CP(q), CP(cm));
+  outf(o, "(Exactement : la %s-ième unité coûte C(%s) - C(%s) = %s.)\n", CP(q + 1), CP(q + 1), CP(q), CP(c1 - c));
+  outf(o, cm < cmoy - 1e-9 ? "Cm < CM : produire une unité de plus fait baisser le coût moyen.\n" : cm > cmoy + 1e-9 ? "Cm > CM : produire une unité de plus fait augmenter le coût moyen.\n" : "Cm = CM : le coût moyen est à son minimum.\n");
   outf(o, "= Ta fonction coût\n");
   show_fn(o, "C", C);
   outf(o, "C(q) = ce que coûte la fabrication de q unités, en tout.\n");
@@ -2833,6 +2938,17 @@ static void benef(const double *v, const char *const *s, Out *o) {
     }
   }
 
+  {
+    double at1, best1 = best_on(B, a, b, 1, &at1);
+    outf(o, "= Pour la copie\nLe bénéfice est B(q) = R(q) - C(q) = ");
+    prv(o, B);
+    outf(o, ".\nB'(q) = ");
+    prv(o, dB);
+    if (isfinite(best1)) {
+      outf(o, " s'annule en q %s %s en passant du positif au négatif.\n", EQ(at1), VIRG(M(at1)));
+      outf(o, "B est donc croissante puis décroissante : le bénéfice est maximal pour q %s %s, et vaut B %s %s.\n", EQ(at1), VIRG(M(at1)), EQ(best1), VIRG(M(best1)));
+    } else outf(o, ".\n");
+  }
   outf(o, "= Les fonctions\n");
   show_fn(o, "C", C);
   show_fn(o, "R", R);
@@ -2899,6 +3015,12 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   outf(o, "En clair : au prix %s, on vend exactement %s unités : ni stock en trop, ni manque.\n", N(P), N(Q));
   outf(o, "Vérification : Qd = %s et Qo = %s %s %s × %s = %s : c'est bien la même quantité.\n", N(Q), N(c), dd < 0 ? "-" : "+", N(fabs(dd)), N(P), N(c + dd * P));
   outf(o, "Dépense des acheteurs = P* × Q* = %s\n", N(P * Q));
+  COPIE_BEGIN
+  outf(W, "À l'équilibre, la quantité demandée est égale à la quantité offerte :\n%s = %s\n", VS(lin3(a, -b, 0, "", "P", NULL)), VS(lin3(c, dd, 0, "", "P", NULL)));
+  outf(W, "⇔ %s = %s ⇔ P* = %s.\n", VS(lin3(b + dd, 0, 0, "P", "", NULL)), CP(a - c), CP(P));
+  outf(W, "On remplace dans la demande : Q* = %s - %s × %s = %s.\n", CP(a), CP(b), CPP(P), CP(Q));
+  outf(W, "Le prix d'équilibre est %s et la quantité échangée %s.\n", CP(P), CP(Q));
+  COPIE_END
   answers(o, "! Prix d'équilibre P* = %s ; quantité Q* = %s\nÀ ce prix, offre = demande.\n", N(P), N(Q));
   if (isfinite(pt)) {
     double qd = a - b * pt, qo = c + dd * pt;
@@ -3152,6 +3274,13 @@ static void run_pib(const double *v, const char *const *s, Out *o) {
     outf(o, "= Parts dans le PIB\n- Consommation : %s %%\n- Investissement (FBCF) : %s %%\n", M(round(c / pib * 1000) / 10), M(round(fbcf / pib * 1000) / 10));
     outf(o, "- Taux d'ouverture : (X + M)/2 / PIB = %s %%\n", M(round((x + m) / 2 / pib * 1000) / 10));
   }
+  COPIE_BEGIN
+  outf(W, "Par l'approche de la demande, PIB = C + FBCF + variation des stocks + (X - M),\n");
+  outf(W, "soit PIB = %s + %s + %s + (%s - %s)", CP(c), CP(fbcf), CP(ds), CP(x), CP(m));
+  outf(W, " = %s.\n", VIRG(M(pib)));
+  outf(W, "Le solde commercial X - M = %s est %s : le pays %s.\n", VIRG(M(x - m)), x > m ? "positif" : x < m ? "négatif" : "nul",
+       x > m ? "exporte plus qu'il n'importe (excédent)" : x < m ? "importe plus qu'il n'exporte (déficit)" : "est à l'équilibre");
+  COPIE_END
   answers(o, "! PIB = %s\nSolde commercial X - M = %s : %s\n", M(pib), M(x - m), x > m ? "excédent" : x < m ? "déficit" : "équilibre");
 }
 
@@ -3170,9 +3299,17 @@ static void run_salaire(const double *v, const char *const *s, Out *o) {
     outf(o, "= Coût pour l'employeur\n! Coût = net + cotisations salariales + cotisations patronales\n  = %s + %s + %s = %s\n", M(net), M(csal), M(cpat), M(cout));
     outf(o, "Les cotisations (%s en tout) financent la protection sociale : santé, retraite, chômage.\n", M(csal + cpat));
     outf(o, "En clair : pour verser %s au salarié, l'employeur dépense %s, soit %s %% de plus.\n", M(net), M(cout), M(round((cout / net - 1) * 1000) / 10));
+    COPIE_BEGIN
+    outf(W, "Salaire net = salaire brut - cotisations salariales = %s - %s = %s.\n", CP(brut), CP(csal), CP(net));
+    outf(W, "Coût du travail pour l'employeur = salaire brut + cotisations patronales = %s + %s = %s.\n", CP(brut), CP(cpat), CP(cout));
+    outf(W, "Les cotisations (%s en tout) financent la protection sociale (santé, retraite, chômage).\n", CP(csal + cpat));
+    COPIE_END
     answers(o, "! Net = %s ; coût pour l'employeur = %s\nCotisations en tout : %s\n", M(net), M(cout), M(csal + cpat));
     return;
   }
+  COPIE_BEGIN
+  outf(W, "Salaire net = salaire brut - cotisations salariales = %s - %s = %s.\n", CP(brut), CP(csal), CP(net));
+  COPIE_END
   answers(o, "! Salaire net = %s\n", M(net));
 }
 
