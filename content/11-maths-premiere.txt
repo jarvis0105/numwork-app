@@ -94,6 +94,13 @@ En bref : une suite est une liste de nombres u(0), u(1), u(2)... qui suit une r�
 ! On regarde le signe de u(n+1) - u(n).
 - Positif : la suite augmente. Négatif : elle diminue.
 - Si tous les termes sont positifs, on peut aussi comparer u(n+1)/u(n) à 1.
+= Rédiger le sens de variation
+! Pour tout entier n : u(n+1) - u(n) = ... (on calcule et on simplifie). Or ... (on justifie le signe). Donc u(n+1) - u(n) ≥ 0 : la suite est croissante.
+Ex : u(n) = n² - 4n + 1. u(n+1) - u(n) = (n+1)² - 4(n+1) + 1 - (n² - 4n + 1) = 2n - 3. Or 2n - 3 ≥ 0 ⇔ n ≥ 1,5. Donc la suite est croissante à partir du rang 2.
+- u(n) = f(n) : si f est croissante sur [0 ; +∞[, la suite est croissante (la réciproque est fausse).
+- u(n) = A × q^n + B : u(n+1) - u(n) = A × q^n × (q - 1), du signe de A × (q - 1) quand q > 0.
+- Ne pas conclure sur quelques termes calculés : il faut un calcul valable pour tout n.
+Calculateur : {{suitevar}}.
 = On ajoute toujours le même nombre r
 ! u(n+1) = u(n) + r et u(n) = u(0) + n × r
 u(n) = u(p) + (n - p) × r si on connaît u(p).

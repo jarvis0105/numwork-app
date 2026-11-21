@@ -32,6 +32,10 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **Sens de variation d'une suite, rédigé** : nouveau calculateur « Sens de variation (suite) ». On donne u(n) ; il écrit
+  la rédaction attendue : u(n+1) - u(n) = ... développé, signe justifié, conclusion (« croissante à partir du rang 2 »).
+  Polynômes en n (calcul exact), A × q^n + B (factorisation par q^n), sinon fonction associée f. « Suite : je trouve
+  le type » rédige aussi le cas arithmétique et géométrique. La fiche Suites gagne un modèle de rédaction.
 - **Quatre styles** dans Paramètres > Thème, en plus des sept thèmes : **Néo-brutal** (bordures noires, ombres dures,
   jaune), **Terminal** (phosphore vert, police de la calculatrice), **Suisse** (blanc, noir, rouge, angles droits) et
   **Néon** (nuit violette, contours lumineux). Ils changent la forme des cartes et des touches, pas seulement les couleurs.

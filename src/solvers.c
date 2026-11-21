@@ -3070,6 +3070,129 @@ static void run_odds(const double *v, const char *const *s, Out *o) {
 
 /* ---------- Première spé : solveurs généraux ---------- */
 
+/* Sens de variation d'une suite donnée par u(n) = f(n), rédigé comme sur une copie : u(n+1) - u(n) = ..., son signe,
+   la conclusion. Polynôme en n : calcul exact. A×q^n + B : factorisation par q^n. Sinon : la fonction associée f. */
+static void suitevar(const double *v, const char *const *s, Out *o) {
+  cas_reset();
+  int f = cas_parse(s[0]);
+  NEED(f >= 0, "Je ne comprends pas u(n). Exemple : n^2 - 4n + 1, 3×2^n, n/(n+1) (n : touche x,n,t).");
+  int n0 = isfinite(v[1]) ? (int)v[1] : 0;
+  NEED(!s[1][0] || (is_int(v[1]) && v[1] >= 0 && v[1] <= 1000), "Premier rang : un entier positif (0 en général).");
+  double u[14];
+  for (int k = 0; k < 14; k++) u[k] = ev(f, n0 + k);
+  NEED(isfinite(u[0]) && isfinite(u[1]) && isfinite(u[2]), "u(n) n'est pas définie pour les premiers rangs : change le premier rang.");
+  prl(o, "= La suite\nu(n) = ", f, "\n");
+  outf(o, "Premiers termes : ");
+  for (int k = 0; k < 6; k++) outf(o, "u(%d) = %s%s", n0 + k, M(u[k]), k < 5 ? " ; " : "\n");
+  char concl[160] = "", diff[160] = "";
+  double c[PD];
+  int dg = poly(f, c);
+  if (dg >= 0 && dg < PD - 1) { /* polynôme : u(n+1) = somme des c[j] (n+1)^j, développé */
+    double g[PD] = {0}, dl[PD];
+    for (int j = 0; j < PD; j++) {
+      double bin = 1; /* C(j, k) */
+      for (int k = 0; k <= j; k++) { g[k] += c[j] * bin; bin = bin * (j - k) / (k + 1); }
+    }
+    for (int k = 0; k < PD; k++) dl[k] = g[k] - c[k];
+    char sg[200], sc[200];
+    strcpy(sg, pstr(g));
+    strcpy(sc, pstr(c));
+    strcpy(diff, pstr(dl));
+    int dd = pdeg(dl);
+    outf(o, "= Pour la copie\nPour tout entier n ≥ %d :\nu(n+1) - u(n) = %s - (%s)\n  = %s\n", n0, sg, sc, diff);
+    int rk = n0, up = 0; /* rk : rang à partir duquel le signe ne change plus ; up : 1 croissante, -1 décroissante, 0 constante */
+    if (dd <= 0) {
+      up = dl[0] > 1e-12 ? 1 : dl[0] < -1e-12 ? -1 : 0;
+      outf(o, up ? "u(n+1) - u(n) = %s %s 0 pour tout n.\n" : "u(n+1) - u(n) = 0 pour tout n.\n", N(dl[0]), up > 0 ? ">" : "<");
+    } else if (dd == 1) {
+      double a = dl[1], b = dl[0], r = -b / a;
+      up = a > 0 ? 1 : -1;
+      rk = (int)ceil(r - 1e-9);
+      if (rk < n0) rk = n0;
+      outf(o, "%s %s 0 ⇔ n ≥ %s%s\n", diff, a > 0 ? "≥" : "≤", N(r), a < 0 ? " (on divise par un nombre négatif : le sens change)" : "");
+      if (rk > n0) outf(o, "Pour n ≥ %d, u(n+1) - u(n) %s 0.\n", rk, a > 0 ? "≥" : "≤");
+      else outf(o, "Comme n ≥ %d, on a bien n ≥ %s : u(n+1) - u(n) %s 0 pour tout n.\n", n0, N(r), a > 0 ? "≥" : "≤");
+    } else if (dd == 2) {
+      double a = dl[2], b = dl[1], cc = dl[0], D = b * b - 4 * a * cc;
+      up = a > 0 ? 1 : -1;
+      outf(o, "C'est un trinôme en n : discriminant Δ = b² - 4ac = %s.\n", N(D));
+      if (D < 0) outf(o, "Δ < 0 : le trinôme est toujours du signe de a = %s, donc u(n+1) - u(n) %s 0 pour tout n.\n", N(a), a > 0 ? ">" : "<");
+      else {
+        double r1 = (-b - sqrt(D)) / (2 * a), r2 = (-b + sqrt(D)) / (2 * a);
+        if (r1 > r2) { double t = r1; r1 = r2; r2 = t; }
+        rk = (int)ceil(r2 - 1e-9);
+        if (rk < n0) rk = n0;
+        outf(o, "Racines : %s et %s. Le trinôme est du signe de a = %s à l'extérieur des racines.\n", M(r1), M(r2), N(a));
+        outf(o, "Donc pour n ≥ %d, u(n+1) - u(n) %s 0.\n", rk, a > 0 ? "≥" : "≤");
+      }
+    } else { /* degré 3 ou plus : signe final = celui du coefficient dominant ; rang trouvé en calculant */
+      up = dl[dd] > 0 ? 1 : -1;
+      rk = n0;
+      for (int k = n0; k < n0 + 1000; k++) { double t = 0; for (int j = dd; j >= 0; j--) t = t * k + dl[j]; if (t * up < 0) rk = k + 1; }
+      outf(o, "Le signe se lit sur le terme de plus haut degré : u(n+1) - u(n) %s 0 pour n ≥ %d (vérifié en calculant).\n", up > 0 ? "≥" : "≤", rk);
+    }
+    if (!up) fmt(concl, sizeof concl, "La suite est constante.");
+    else if (dd <= 0) fmt(concl, sizeof concl, "La suite (u(n)) est strictement %s.", up > 0 ? "croissante" : "décroissante");
+    else if (rk <= n0) fmt(concl, sizeof concl, "La suite (u(n)) est %s.", up > 0 ? "croissante" : "décroissante");
+    else fmt(concl, sizeof concl, "La suite (u(n)) est %s à partir du rang %d.", up > 0 ? "croissante" : "décroissante", rk);
+    outf(o, "Conclusion : %s\n", concl);
+    if (rk > n0) outf(o, "(Avant le rang %d, elle va dans l'autre sens : regarde les premiers termes.)\n", rk);
+  } else { /* A×q^n + B ? les écarts successifs forment une suite géométrique */
+    double d0 = u[1] - u[0], q = d0 != 0 ? (u[2] - u[1]) / d0 : NAN;
+    int geo = isfinite(q) && q != 1 && q != 0;
+    for (int k = 1; geo && k < 12; k++) {
+      double want = d0 * pow(q, k), got = u[k + 1] - u[k];
+      if (!isfinite(got) || fabs(got - want) > 1e-9 * fmax(1, fabs(want))) geo = 0;
+    }
+    if (geo) {
+      double A = d0 / ((q - 1) * pow(q, n0)), B = u[0] - A * pow(q, n0), K = A * (q - 1);
+      char sa[40], sq[40], sk[40];
+      fmt(sa, sizeof sa, A < 0 ? "(%s)" : "%s", N(A));
+      fmt(sq, sizeof sq, q < 0 ? "(%s)" : "%s", N(q));
+      if (fabs(K - 1) < 1e-12) sk[0] = 0; else fmt(sk, sizeof sk, "%s × ", N(K));
+      outf(o, "= Pour la copie\nu(n) s'écrit A × q^n + B avec A = %s, q = %s, B = %s.\nPour tout entier n ≥ %d :\n", N(A), N(q), N(B), n0);
+      outf(o, "u(n+1) - u(n) = %s × %s^(n+1) - %s × %s^n\n  = %s × %s^n × (%s - 1)\n  = %s%s^n\n", sa, sq, sa, sq, sa, sq, N(q), sk, sq);
+      fmt(diff, sizeof diff, "%s%s^n", sk, sq);
+      if (q > 0) {
+        outf(o, "Or %s^n > 0 pour tout n, donc u(n+1) - u(n) est du signe de %s : %s 0.\n", sq, N(K), K > 0 ? ">" : "<");
+        fmt(concl, sizeof concl, "La suite (u(n)) est strictement %s.", K > 0 ? "croissante" : "décroissante");
+      } else {
+        outf(o, "q < 0 : %s^n change de signe à chaque rang, donc u(n+1) - u(n) aussi.\n", sq);
+        fmt(concl, sizeof concl, "La suite n'est ni croissante ni décroissante.");
+      }
+      outf(o, "Conclusion : %s\n", concl);
+      if (B == 0 && q > 0 && A > 0) outf(o, "Autre méthode (termes positifs) : u(n+1) / u(n) = %s, %s 1.\n", N(q), q > 1 ? "plus grand que" : "plus petit que");
+    } else { /* fonction associée : si f est monotone sur [n0 ; +∞[, la suite l'est aussi */
+      int df = d(f);
+      VarSeg sg[12];
+      int ns = var_segments(f, df, n0, n0 + 1000, sg, 12);
+      int same = ns == 1 && sg[0].s && sg[0].s != 2;
+      outf(o, "= Pour la copie\nOn pose f(x) = ");
+      VAR = 'x'; /* la fonction associée s'écrit avec x */
+      pr(o, f);
+      outf(o, " sur [%d ; +∞[, de sorte que u(n) = f(n).\nf'(x) = ", n0);
+      pr(o, df);
+      VAR = 'n';
+      outf(o, "\n");
+      if (same) {
+        outf(o, "f'(x) %s 0 sur [%d ; +∞[ (à justifier : signe de chaque facteur), donc f est %s,\n", sg[0].s > 0 ? ">" : "<", n0, var_word(sg[0].s));
+        fmt(concl, sizeof concl, "La suite (u(n)) est %s.", var_word(sg[0].s));
+        outf(o, "et la suite (u(n)) aussi : si n < n+1, alors f(n) %s f(n+1).\nConclusion : %s\n", sg[0].s > 0 ? "<" : ">", concl);
+      } else {
+        int inc = 1, dec = 1; /* une égalité ne change pas le sens */
+        for (int k = 0; k < 13; k++) { if (u[k + 1] < u[k] - 1e-12) inc = 0; if (u[k + 1] > u[k] + 1e-12) dec = 0; }
+        int up = inc, ok = inc || dec;
+        fmt(concl, sizeof concl, ok ? "Sur les premiers rangs, la suite est %s." : "La suite change de sens sur les premiers rangs.", up ? "croissante" : "décroissante");
+        outf(o, "Le signe de f' change sur [%d ; +∞[ : on ne peut pas conclure avec f seule.\n%s\n", n0, concl);
+        outf(o, "Méthode : étudier le signe de u(n+1) - u(n), ou comparer u(n+1)/u(n) à 1 si tous les termes sont positifs.\n");
+      }
+    }
+  }
+  if (diff[0]) answers(o, "! %s\nu(n+1) - u(n) = %s\n", concl, diff);
+  else answers(o, "! %s\n", concl);
+}
+static void run_suitevar(const double *v, const char *const *s, Out *o) { VAR = 'n'; suitevar(v, s, o); VAR = 'x'; }
+
 /* Suite : on donne les premiers termes, le solveur trouve tout seul le type (on ajoute ? on multiplie ? les deux ?). */
 static void run_suite_auto(const double *v, const char *const *s, Out *o) {
   double t[12];
@@ -3115,6 +3238,7 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
     if (p) outf(o, "= Formule\nu(n) = u(%d) + (n - %d) × r = %s + (n - %d) × %s\n", p, p, N(t[0]), p, N(r));
     else outf(o, "= Formule\nu(n) = u(0) + n × r = %s\n", lin3(t[0], r, 0, "", "n", NULL));
     outf(o, "= Sens de variation\n%s\n", r > 0 ? "r > 0 : la suite augmente. Elle tend vers +∞." : r < 0 ? "r < 0 : la suite diminue. Elle tend vers -∞." : "r = 0 : la suite est constante.");
+    outf(o, "= Pour la copie\nPour tout entier n, u(n+1) - u(n) = %s.\n%s\n", N(r), r > 0 ? "Comme r > 0, u(n+1) - u(n) > 0 : la suite est strictement croissante." : r < 0 ? "Comme r < 0, u(n+1) - u(n) < 0 : la suite est strictement décroissante." : "u(n+1) = u(n) : la suite est constante.");
     if (is_int(want) && want >= p) {
       double un = t[0] + (want - p) * r, nb = want - p + 1;
       outf(o, "= Terme demandé\nu(%s) = %s + %s × %s = %s\n", N(want), N(t[0]), N(want - p), N(r), N(un));
@@ -3135,6 +3259,12 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
     else if (q > 0 && q < 1) outf(o, "0 < q < 1 : les termes se rapprochent de 0 (limite 0).\n");
     else if (q == 1) outf(o, "q = 1 : la suite est constante.\n");
     else outf(o, "q < 0 : le signe change à chaque terme (%s).\n", fabs(q) < 1 ? "les termes se rapprochent de 0" : "pas de limite");
+    if (q > 0 && q != 1 && t[0] != 0) {
+      outf(o, "= Pour la copie\nPour tout entier n ≥ %d, u(n) = %s × %s^(n - %d), donc :\n", p, N(t[0]), N(q), p);
+      outf(o, "u(n+1) - u(n) = u(n) × %s - u(n) = u(n) × (%s - 1) = %s × u(n).\n", N(q), N(q), N(q - 1));
+      outf(o, "Tous les termes sont du signe de u(%d), donc %s 0, et %s - 1 %s 0.\n", p, t[0] > 0 ? ">" : "<", N(q), q > 1 ? ">" : "<");
+      outf(o, "Donc u(n+1) - u(n) %s 0 : la suite est strictement %s.\n", (t[0] > 0) == (q > 1) ? ">" : "<", (t[0] > 0) == (q > 1) ? "croissante" : "décroissante");
+    }
     if (is_int(want) && want >= p) {
       double un = t[0] * pow(q, want - p), nb = want - p + 1;
       outf(o, "= Terme demandé\nu(%s) = %s × %s^%s = %s\n", N(want), N(t[0]), N(q), N(want - p), N(un));
@@ -3438,6 +3568,8 @@ const Solver solvers[] = {
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté à chaque étape", "La valeur à dépasser", ">, >=, <, <= ou ="}, run_algo_suite},
   {"python_for", "Python : suite avec for", "Écrit le code et montre chaque tour.", 4, {"u0", "a", "b", "n"}, {"7", "3", "-5", "3"},
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté", "Jusqu'à quel rang ? (0 à 500)"}, run_python_for_suite},
+  {"suitevar", "Sens de variation (suite)", "u(n) donnée : la rédaction pour la copie.", 2, {"u(n)", "1er rang"}, {"n^2-4n+1", "0"},
+   {"Ex : n^2-4n+1, 3*2^n, n/(n+1)", "Premier rang (0 en général)"}, run_suitevar},
   {"suite", "Suites : solveur unique", "u(n+1) = a u(n) + c2 n² + c1 n + d", 6, {"u0", "a", "c2", "c1", "d", "n"}, {"42", "0.95", "0", "0", "6", "4"},
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Devant n² (0 si rien)", "Devant n (0 si rien)", "Le nombre ajouté", "Rang à calculer (0 à 500)"}, run_suite},
   {"deriv", "Dérivée pas à pas", "Dérivée, règles et sens de variation.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},

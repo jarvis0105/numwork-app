@@ -18,6 +18,7 @@
 #### !trinome Second degré ax²+bx+c
 #### !suite_auto Suite : je trouve le type
 #### !suite Suite avancée (avec n)
+#### !suitevar Sens de variation (suite)
 ### Analyse
 #### !deriv Dérivée pas à pas
 #### !tangente Tangente en un point
@@ -40,6 +41,7 @@ En bref : mesurer les chances qu'un événement arrive, entre 0 et 1.
 #### !algo_suite Seuil : Python et tableur
 ## Terminale spé
 ### !suite Suite avancée (avec n)
+### !suitevar Sens de variation (suite)
 ### !algo_suite Seuil : Python et tableur
 ### !etude Étude de fonction
 ### !deriv Dérivée pas à pas

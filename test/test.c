@@ -278,6 +278,15 @@ int main(int argc, char **argv) {
   { const char *want[] = {"plus grand que l'autre côté", NULL}; HAS("pythag", "", "13", "5", 0, 0, 0); }
   { const char *want[] = {"= 2200 / 1.1 = 2000", "= 2200 / 110 × 100 = 2000", "fait perdre 200", NULL}; HAS("reel", "2200", "1.1", "110", 0, 0, 0); }
   { const char *want[] = {"Donne le coefficient", NULL}; HAS("reel", "2200", "", "", 0, 0, 0); }
+  /* Sens de variation d'une suite, rédigé */
+  { const char *want[] = {"u(n+1) - u(n) = n^2 - 2n - 2 - (n^2 - 4n + 1)", "= 2n - 3", "n ≥ 1.5", "croissante à partir du rang 2", NULL}; HAS("suitevar", "n^2-4n+1", "0", 0, 0, 0, 0); }
+  { const char *want[] = {"-2n + 2 ≤ 0", "n ≥ 1 (on divise par un nombre négatif", "décroissante à partir du rang 1", NULL}; HAS("suitevar", "-n^2+3n+10", "", 0, 0, 0, 0); }
+  { const char *want[] = {"= 3 × 2^n", "strictement croissante", NULL}; HAS("suitevar", "3*2^n", "", 0, 0, 0, 0); }
+  { const char *want[] = {"(-2) × 0.5^(n+1) - (-2) × 0.5^n", "strictement croissante", NULL}; HAS("suitevar", "5-2*0.5^n", "", 0, 0, 0, 0); }
+  { const char *want[] = {"ni croissante ni décroissante", NULL}; HAS("suitevar", "(-2)^n", "", 0, 0, 0, 0); }
+  { const char *want[] = {"On pose f(x) = x/(x + 1)", "La suite (u(n)) est croissante.", NULL}; HAS("suitevar", "n/(n+1)", "", 0, 0, 0, 0); }
+  { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite_auto", "5 8 11 14", "0", "", 0, 0, 0); }
+  { const char *want[] = {"= 0.5 × u(n)", "strictement croissante", NULL}; HAS("suite_auto", "4 6 9 13.5", "0", "", 0, 0, 0); }
   /* SES : coûts, recette, profit (tableau) */
   { const char *want[] = {"! Profit maximal = 50 pour q = 4 ou 5", "Coût moyen minimal pour q = 4", "q = 3 : CT = 115 (CF 40, CV 75) ; CM = 38.33 ; Cm = 25 ; RT = 150 ; profit = 35",
                           "de 5 à 6 : Cm = 70 > Rm = 50 : on y perd", "Passer de 3 à 4 unités", NULL}; HAS("prod", "0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "50", "", 0, 0); }
