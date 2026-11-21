@@ -775,10 +775,27 @@ static int head_fits(const char *s, int len) {
 static int continues(const char *text, int k) { return k > 0 && lines[k].p > text && lines[k].p[-1] != '\n'; }
 static int starts(const Line *l, const char *w) { size_t n = strlen(w); return l->len >= n && !strncmp(l->p, w, n); }
 
+static int g_jump = -1; /* notion de la recherche à montrer à l'ouverture de la fiche (index dans notions[]) */
+/* Première ligne de la fiche qui porte la notion j : son titre de section, sa définition ou sa ligne d'auteur. */
+static int jump_line(int j, int n) {
+  const Notion *nt = &notions[j];
+  int len = (int)strlen(nt->name);
+  for (int k = 0; k < n; k++) {
+    const Line *l = &lines[k];
+    const char *p = l->p;
+    int ln = l->len, want = nt->kind == 0 ? WRAP_HEAD : nt->kind == 1 ? WRAP_DEF : WRAP_BULLET;
+    if (nt->kind == 2 && ln >= 2 && p[0] == '-' && p[1] == ' ') { p += 2; ln -= 2; }
+    if (l->style != want || ln < len || strncmp(p, nt->name, (size_t)len)) continue;
+    if (nt->kind) for (int b = 1; b <= 3 && k - b >= 0; b++) if (lines[k - b].style == WRAP_HEAD) return k - b; /* avec son titre */
+    return k;
+  }
+  return 0;
+}
 static eadk_event_t reader(const char *title, const char *body) {
   const char *src = body ? body : "(fiche vide)";
   int n = layout(src);
   int top = 0, maxtop = last_top(n), cur, first_head = g_fh;
+  if (g_jump >= 0) { top = jump_line(g_jump, n); if (top > maxtop) top = maxtop; g_jump = -1; }
   int total = pages(n, 0, NULL);
   for (;;) {
     char pos[16];
@@ -1328,6 +1345,27 @@ static int parent_of(int idx) {
 }
 
 /* Phrase d'explication d'une rubrique : son « En bref », l'intro du calculateur, ou son contenu. */
+/* Notion trouvée : la définition (ou l'idée de l'auteur) tirée de la fiche ; une section : l'« En bref » de la fiche. */
+static void explain(int k, char *out, int cap);
+static void notion_explain(int j, char *out, int cap) {
+  const Notion *nt = &notions[j];
+  if (nt->kind) {
+    const char *b = node_body(&nodes[nt->node]);
+    size_t len = strlen(nt->name);
+    for (const char *p = b; p && *p;) {
+      const char *q = p + 2; /* après « * » ou « - » */
+      if ((p[0] == '*' || p[0] == '-') && p[1] == ' ' && !strncmp(q, nt->name, len) && !strncmp(q + len, " : ", 3)) {
+        int n = 0;
+        for (q += len + 3; *q && *q != '\n' && n < cap - 1; q++) out[n++] = *q;
+        out[n] = 0;
+        return;
+      }
+      const char *e = strchr(p, '\n');
+      p = e ? e + 1 : NULL;
+    }
+  }
+  explain(nt->node, out, cap);
+}
 static void explain(int k, char *out, int cap) {
   const Node *c = &nodes[k];
   const Node *src = c;
@@ -1444,12 +1482,21 @@ static void search_screen(void) {
       nres = 0;
       if (q[0]) {
         char t[64];
-        for (int pass = 0; pass < 2; pass++) /* fiches d'abord, puis calculateurs (sans doublon) */
+        for (int pass = 0; pass < 3; pass++) /* titres de fiches, puis notions dans les fiches, puis calculateurs */
+          if (pass == 1) {
+            for (int j = 0; j < notion_count && nres < MAX_RESULTS; j++) {
+              simplify(notions[j].name, t, sizeof t);
+              if (!strstr(t, q)) continue;
+              int dup = 0; /* même nom qu'une fiche déjà trouvée : inutile de le répéter */
+              for (int r = 0; r < nres && !dup; r++) dup = res[r] >= 0 && !strcmp(nodes[res[r]].title, notions[j].name);
+              if (!dup) res[nres++] = (short)(-1 - j);
+            }
+          } else
           for (int i = 1; i < node_count && nres < MAX_RESULTS; i++) {
             const char *sv = nodes[i].solver;
-            if ((sv != NULL) != pass || (sv && (!strcmp(sv, "search") || !strcmp(sv, "settings")))) continue;
+            if ((sv != NULL) != (pass == 2) || (sv && (!strcmp(sv, "search") || !strcmp(sv, "settings")))) continue;
             int dup = 0;
-            for (int j = 0; sv && j < nres; j++) dup |= nodes[res[j]].solver && !strcmp(nodes[res[j]].solver, sv);
+            for (int j = 0; sv && j < nres; j++) dup |= res[j] >= 0 && nodes[res[j]].solver && !strcmp(nodes[res[j]].solver, sv);
             simplify(nodes[i].title, t, sizeof t);
             if (!dup && strstr(t, q)) res[nres++] = (short)i;
           }
@@ -1466,23 +1513,27 @@ static void search_screen(void) {
     else if (!nres) guide_say(GUIDE_ERREUR, CX + 6, 42, "Hmm...", "Rien trouvé. Essaie un mot plus court.");
     else { /* Archimède explique la notion choisie avec la phrase « En bref » de la fiche */
       char msg[160];
-      explain(res[sel], msg, sizeof msg);
+      if (res[sel] >= 0) explain(res[sel], msg, sizeof msg);
+      else notion_explain(-1 - res[sel], msg, sizeof msg);
+      if (msg[0] >= 'a' && msg[0] <= 'z') msg[0] = (char)(msg[0] - 32); /* phrase : majuscule au début */
       guide_say(GUIDE_EXPLIQUE, CX + 6, 42, NULL, msg);
     }
     if (keyboard) { for (int i = 0; i < KB_N; i++) search_key(i, i == key_sel); }
     else
       for (int i = 0; i < rows && top + i < nres; i++) {
-        int k = res[top + i], act = top + i == sel;
+        int r = res[top + i], k = r >= 0 ? r : notions[-1 - r].node, act = top + i == sel;
         char path[64] = "";
-        int p = parent_of(k), pp = p > 0 ? parent_of(p) : -1;
+        int p = r >= 0 ? parent_of(k) : k, pp = p > 0 ? parent_of(p) : -1; /* notion : chemin = sa fiche */
+        if (r < 0 && !strcmp(nodes[p].title, "Cours") && pp > 0) { p = pp; pp = parent_of(pp); } /* « Dérivation > Cours » -> « Dérivation » */
         if (pp > 0) fmt(path, sizeof path, "%s > %s", nodes[pp].title, nodes[p].title);
         else if (p > 0) fmt(path, sizeof path, "%s", nodes[p].title);
         /* même carte que les menus, sous Archimède */
         int x = CX + 8, y = y0 + i * 38, w = 320 - CX - 16, h = 34;
         rgb in = act ? ICE : CARD;
         soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
-        icon(node_icon(k), x + 8, y + 8, INK, in);
-        geist_text(F_CARD, nodes[k].title, -1, x + 34, y + 1, w - 42, TEXT, in);
+        int ic = r >= 0 ? node_icon(k) : notions[-1 - r].kind == 1 ? ICON_LIGHTBULB : notions[-1 - r].kind == 2 ? ICON_GRADUATION_CAP : ICON_FILE_TEXT;
+        icon(ic, x + 8, y + 8, INK, in);
+        geist_text(F_CARD, r >= 0 ? nodes[k].title : notions[-1 - r].name, -1, x + 34, y + 1, w - 42, TEXT, in);
         text(path, -1, (w - 42) / SMALL_W, x + 34, y + 18, 0, MUTED, in);
       }
     footer_at(CX, keys, 2, NULL);
@@ -1511,7 +1562,11 @@ static void search_screen(void) {
       else if (e == eadk_event_clear) { q[0] = 0; sel = top = 0; dirty = 1; }
       else if (!keyboard && e == eadk_event_down && nres) sel = (sel + 1) % nres;
       else if (!keyboard && e == eadk_event_up && nres) sel = (sel + nres - 1) % nres;
-      else if (!keyboard && (e == eadk_event_ok || e == eadk_event_exe) && nres) { open_node(res[sel]); rail(1, 0); }
+      else if (!keyboard && (e == eadk_event_ok || e == eadk_event_exe) && nres) {
+        if (res[sel] >= 0) open_node(res[sel]);
+        else { g_jump = -1 - res[sel]; open_node(notions[g_jump].node); g_jump = -1; } /* la fiche s'ouvre sur la notion */
+        rail(1, 0);
+      }
       else if (e == eadk_event_back || (e == eadk_event_left && !keyboard)) { if (keyboard) keyboard = 0; else return; }
       else continue;
       break;

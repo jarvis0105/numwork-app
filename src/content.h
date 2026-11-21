@@ -16,4 +16,13 @@ extern const Node nodes[];
 extern const int node_count;
 const char *node_body(const Node *n); /* NULL si la rubrique n'a pas de texte */
 
+/* Index de la recherche (tools/gen.js) : kind 0 = titre de section, 1 = définition (« * Notion : »), 2 = auteur. */
+typedef struct {
+  const char *name;
+  unsigned short node; /* rubrique dont le texte contient la notion */
+  unsigned char kind;
+} Notion;
+extern const Notion notions[];
+extern const int notion_count;
+
 #endif

@@ -164,6 +164,32 @@ flat.forEach((n, i) => {
   out += `  {${c(n.title)}, ${zoff[i]}, ${rawlen[i]}, ${n.first}, ${n.children.length}, ${n.solver ? c(n.solver) : 'NULL'}},\n`;
 });
 out += `};\nconst int node_count = ${flat.length};\n`;
+
+// Index des notions pour la recherche : sections (« = Titre »), définitions (« * Notion : ... ») et auteurs
+// (« - Nom : ... » sous « = Auteurs »). Les titres de section trop généraux (Méthode, Exemple...) sont ignorés.
+const STOP = new Set(['Définition', 'Définitions', 'Exemple', 'Exemples', 'Exemple corrigé', 'Méthode', 'Méthodes', 'Propriétés',
+  'Propriété', 'Remarque', 'Remarques', 'Vocabulaire', 'À retenir', 'Principe', 'Pour la copie', 'Mécanismes', 'Auteurs',
+  'Définitions à savoir', 'Piège', 'Limites', 'Effets', 'Mesure', 'Mesurer', 'Exemples', 'Régulation', 'Politiques', 'Rappel',
+  'Formules', 'Résumé', 'Conclusion', 'Introduction', 'Cours', 'Ex', 'Facteurs', 'Analyses', 'Débat', 'Formes', 'Sources', 'Instruments',
+  'Opérations', 'Variations', 'Application', 'Applications', 'Les erreurs qui coûtent cher'].map(t => t.normalize('NFD')));
+const notions = [], seen = new Set();
+flat.forEach((n, i) => {
+  if (n.solver || !n.body.length) return;
+  let sec = '';
+  for (const l of n.body) {
+    let m, name, kind;
+    if ((m = /^= (.+)$/.exec(l))) { sec = m[1].trim(); if (STOP.has(sec) || STOP.has(sec.split(' : ')[0])) continue; name = sec; kind = 0; }
+    else if ((m = /^\* (.+?) : /.exec(l))) { name = m[1]; kind = 1; }
+    else if (sec === 'Auteurs'.normalize('NFD') && (m = /^- (.+?) : /.exec(l))) { name = m[1]; kind = 2; }
+    else continue;
+    if (name.length > 60 || seen.has(name + '|' + i)) continue;
+    seen.add(name + '|' + i);
+    notions.push([name, i, kind]);
+  }
+});
+out += 'const Notion notions[] = {\n' + notions.map(([t, i, k]) => `  {${c(t)}, ${i}, ${k}},\n`).join('') + '};\n';
+out += `const int notion_count = ${notions.length};\n`;
+console.log(`recherche : ${notions.length} notions indexées (${notions.filter(x => x[2] === 1).length} définitions, ${notions.filter(x => x[2] === 2).length} auteurs)`);
 fs.writeFileSync(path.join(outDir, 'content.c'), out);
 const maxBody = Math.max(...rawlen);
 fs.writeFileSync(path.join(outDir, 'content_size.h'),
