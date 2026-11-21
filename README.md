@@ -30,6 +30,8 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - sélection : anneau bleu de 1 px ;
   - Geist en 15 (en-têtes), 13 (titres de carte, EXE) et 11 (touches, libellés) ;
   - grand résultat en Geist 22 dans « Les réponses ».
+- **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
+  (gestion, hors du programme de SES).
 - **Matières** : le bouton Σ de la barre latérale ouvre maintenant Mathématiques, Sciences, NSI et SES. L'ancienne
   rubrique « Révisions » est retirée (5 boutons au lieu de 6, touches 1 à 5). « Enseignement scientifique » s'appelle
   « Sciences ».

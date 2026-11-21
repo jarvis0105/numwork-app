@@ -263,14 +263,8 @@ int main(int argc, char **argv) {
                           "B(q) = 0 pour q ≈ 10", "B(q) = 0 pour q ≈ 40", "Rentable pour q entre 10 et 40", "augmente", "diminue", NULL};
     HAS("benef", "q^2+10q+400", "60", "0", "50", 0, 0); }
   { const char *want[] = {"jamais rentable", NULL}; HAS("benef", "q^2+400", "10", "0", "50", 0, 0); }
-  { const char *want[] = {"m = prix - coût variable = 20 - 12 = 8", "Seuil = 3000 / 8 = 375", "au moins 375 unités", "Bénéfice de 1000", NULL};
-    HAS("rentab", "3000", "12", "20", "500", 0, 0); }
-  { const char *want[] = {"au moins 334 unités", "Perte de", NULL}; HAS("rentab", "1000", "2", "5", "100", 0, 0); }
-  { const char *want[] = {"pas de seuil", NULL}; HAS("rentab", "1000", "8", "5", "", 0, 0); }
   { const char *want[] = {"P* = 30", "Q* = 40", "Excédent d'offre : 15 unités", NULL}; HAS("equil", "100", "2", "10", "1", "35", 0); }
   { const char *want[] = {"Pénurie", "il manque 30 unités", NULL}; HAS("equil", "100", "2", "10", "1", "20", 0); }
-  { const char *want[] = {"Capital = C0 × (1 + n × t) = 1300", "1343.92", "Doubler son capital", "24 ans", NULL}; HAS("interet", "1000", "3", "10", "", 0, 0); }
-  { const char *want[] = {"Composés : atteint au bout de 15 ans", NULL}; HAS("interet", "1000", "5", "1", "2000", 0, 0); }
   { const char *want[] = {"? = 15", "k = b / a = 1.5", NULL}; HAS("regle3", "4", "6", "10", 0, 0, 0); }
   { const char *want[] = {"25 % de 80, c'est 20", "80 → 100", "80 → 60", NULL}; HAS("pourc", "80", "25", "", 0, 0, 0); }
   { const char *want[] = {"= 20 / 80 × 100 = 25 %", NULL}; HAS("pourc", "80", "", "20", 0, 0, 0); }

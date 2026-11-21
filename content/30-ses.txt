@@ -135,11 +135,7 @@ Ex : C(q) = q² + 10q + 400. C'(q) = 2q + 10, donc Cm(20) ≈ 50. Avec la diffé
 ! Bénéfice B(q) = R(q) - C(q)
 - B > 0 : on gagne de l'argent. B < 0 : on en perd.
 - Le bénéfice est le plus grand quand B'(q) = 0, c'est-à-dire quand le coût marginal égale le prix (Cm = p).
-= Seuil de rentabilité
-Marge par unité = prix de vente - coût variable d'une unité.
-! Seuil = coûts fixes / marge par unité
-Ex : coûts fixes 3000, coût d'une unité 12, prix 20. Marge = 8. Seuil = 3000/8 = 375 unités.
-Calculateurs : {{cmarg}} ; {{benef}} ; {{rentab}}.
+Calculateurs : {{cmarg}} ; {{benef}}.
 #### Comptabilité nationale
 En bref : les égalités qui servent en croissance, en commerce international et en politique économique.
 
@@ -626,5 +622,3 @@ Limites : acceptabilité sociale (gilets jaunes et taxe carbone), fuites de carb
 #### !salaire Salaire et coût du travail
 #### !cmarg Coût marginal
 #### !benef Bénéfice maximal
-#### !rentab Seuil de rentabilité
-#### !interet Intérêts simples/composés

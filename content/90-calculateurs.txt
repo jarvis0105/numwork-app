@@ -58,8 +58,6 @@
 ### !salaire Salaire et coût du travail
 ### !cmarg Coût marginal
 ### !benef Bénéfice maximal
-### !rentab Seuil de rentabilité
-### !interet Intérêts simples/composés
 ## Sciences
 ### !demivie Radioactivité
 ### !datation Datation

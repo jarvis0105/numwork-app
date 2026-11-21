@@ -2549,38 +2549,6 @@ static void benef(const double *v, const char *const *s, Out *o) {
 }
 static void run_benef(const double *v, const char *const *s, Out *o) { VAR = 'q'; benef(v, s, o); VAR = 'x'; }
 
-static void run_rentab(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double cf = v[0], cv = v[1], p = v[2], q = v[3];
-  NEED(isfinite(cf) && cf >= 0, "Coûts fixes : un nombre ≥ 0 (loyer, machines... payés même sans rien vendre).");
-  NEED(isfinite(cv) && cv >= 0, "Coût variable par unité : un nombre ≥ 0 (matière, emballage...).");
-  NEED(isfinite(p) && p > 0, "Prix de vente d'une unité : un nombre > 0.");
-  double m = p - cv;
-  outf(o, "= Marge par unité\nm = prix - coût variable = %s - %s = %s\n", M(p), M(cv), M(m));
-  NEED(m > 0, "La marge est ≤ 0 : chaque vente fait perdre de l'argent. Il n'y a pas de seuil de rentabilité : il faut vendre plus cher ou baisser les coûts.");
-  outf(o, "En clair : chaque unité vendue rapporte %s pour payer les coûts fixes.\n", M(m));
-  outf(o, "Taux de marge = m / prix = %s %%\n", M(m / p * 100));
-  double qs = cf / m;
-  ll n = (ll)ceil(qs - 1e-9);
-  outf(o, "= Seuil de rentabilité\n! Seuil = coûts fixes / marge par unité\n");
-  outf(o, "Seuil = %s / %s = %s\n", M(cf), M(m), N(qs));
-  outf(o, "! Il faut vendre au moins %lld unités.\n", n);
-  outf(o, "Chiffre d'affaires au seuil = %s × %s = %s\n", M(p), N(qs), M(p * qs));
-  outf(o, "En clair : en dessous de %lld unités, on perd de l'argent ; au-dessus, on en gagne.\n", n);
-  if (isfinite(q)) {
-    NEED(q >= 0, "Quantité vendue : un nombre ≥ 0.");
-    double ca = p * q, ct = cf + cv * q, res = ca - ct;
-    outf(o, "= Pour %s unités vendues\n", N(q));
-    outf(o, "Chiffre d'affaires = %s × %s = %s\n", M(p), N(q), M(ca));
-    outf(o, "Coût total = %s + %s × %s = %s\n", M(cf), M(cv), N(q), M(ct));
-    outf(o, "Résultat = %s - %s = %s\n", M(ca), M(ct), M(res));
-    outf(o, res >= 0 ? "! Bénéfice de %s.\n" : "! Perte de %s.\n", M(fabs(res)));
-    answers(o, "! Seuil : %lld unités (CA = %s)\n%s %s pour %s unités vendues.\n", n, M(p * qs), res >= 0 ? "Bénéfice de" : "Perte de", M(fabs(res)), N(q));
-    return;
-  }
-  answers(o, "! Seuil de rentabilité : %lld unités\nChiffre d'affaires au seuil : %s\n", n, M(p * qs));
-}
-
 static void run_equil(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1], c = v[2], dd = v[3], pt = v[4];
@@ -2607,48 +2575,6 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
     if (fabs(qd - qo) < 1e-9) outf(o, "C'est le prix d'équilibre.\n");
     else if (qo > qd) outf(o, "! Excédent d'offre : %s unités en trop.\nLes vendeurs ne vendent pas tout : le prix va baisser.\n", N(qo - qd));
     else outf(o, "! Pénurie (excès de demande) : il manque %s unités.\nTrop d'acheteurs : le prix va monter.\n", N(qd - qo));
-  }
-}
-
-static void run_interet(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double c0 = v[0], t = v[1], n = v[2], goal = v[3];
-  NEED(isfinite(c0) && c0 > 0, "Capital de départ : un nombre > 0 (ex : 1000).");
-  NEED(isfinite(t) && t > -100, "Taux en % par an (ex : 3 pour 3 %).");
-  NEED(is_int(n) && n >= 0 && n <= 200, "Durée : un nombre entier d'années (0 à 200).");
-  double r = t / 100, cs = c0 * (1 + r * n), cc = c0 * pow(1 + r, n);
-  outf(o, "= Intérêts simples\nOn gagne toujours %s %% du capital de DÉPART.\n", N(t));
-  outf(o, "Intérêts par an = %s × %s = %s\n", M(c0), N(r), M(c0 * r));
-  outf(o, "! Capital = C0 × (1 + n × t) = %s\n", M(cs));
-  outf(o, "= Intérêts composés\nLes intérêts s'ajoutent au capital, puis rapportent à leur tour.\n");
-  outf(o, "! Capital = C0 × (1 + t)^n = %s × %s^%s = %s\n", M(c0), N(1 + r), N(n), M(cc));
-  outf(o, "C'est une suite géométrique de raison q = %s.\n", N(1 + r));
-  outf(o, "= Comparaison après %s ans\nSimples : %s ; composés : %s\n", N(n), M(cs), M(cc));
-  if (n > 1 && r > 0) outf(o, "En clair : les intérêts composés rapportent %s de plus.\n", M(cc - cs));
-  int show = n < 5 ? (int)n : 5;
-  if (show > 0) {
-    outf(o, "= Année par année\n");
-    for (int k = 1; k <= show; k++) outf(o, "- an %d : %s (simples) | %s (composés)\n", k, M(c0 * (1 + r * k)), M(c0 * pow(1 + r, k)));
-  }
-  if (r > 0) {
-    int k = 0;
-    double c = c0;
-    while (c < 2 * c0 && k < 1000) { c *= 1 + r; k++; }
-    outf(o, "= Doubler son capital\nAvec les intérêts composés : %d ans.\n", k);
-  }
-  answers(o, "! Après %s ans : %s (simples) ; %s (composés)\n%s\n", N(n), M(cs), M(cc),
-          r > 0 && n > 1 ? "Les intérêts composés rapportent plus." : "Les deux placements donnent le même montant.");
-  if (isfinite(goal)) {
-    outf(o, "= Objectif %s\n", M(goal));
-    if (goal <= c0) outf(o, "C'est déjà atteint au départ.\n");
-    else if (r <= 0) outf(o, "Avec un taux ≤ 0, le capital n'augmente pas : objectif jamais atteint.\n");
-    else {
-      int k = 0;
-      double c = c0;
-      while (c < goal && k < 2000) { c *= 1 + r; k++; }
-      double ks = ceil((goal / c0 - 1) / r - 1e-12);
-      outf(o, "Composés : atteint au bout de %d ans (%s).\nSimples : au bout de %s ans.\n", k, M(c), N(ks));
-    }
   }
 }
 
@@ -3410,12 +3336,8 @@ const Solver solvers[] = {
    {"Coût total. q : alpha puis q (ou x,n,t)", "Nombre d'unités fabriquées", "Facultatif : prix de vente d'une unité"}, run_cmarg},
   {"benef", "Bénéfice maximal", "B = R - C : quand gagne-t-on le plus ?", 4, {"C(q)", "R(q)", "q min", "q max"}, {"q^2+10q+400", "60q", "0", "50"},
    {"Coût total. q : alpha puis q", "Recette : un prix (ex : 60) ou 60q", "Plus petite quantité (souvent 0)", "Plus grande quantité possible"}, run_benef},
-  {"rentab", "Seuil de rentabilité", "Combien vendre pour ne plus perdre ?", 4, {"coût fixe", "coût/unité", "prix", "q vendue"}, {"3000", "12", "20", ""},
-   {"Payés même sans vendre (loyer...)", "Coût variable d'une unité", "Prix de vente d'une unité", "Facultatif : quantité vendue"}, run_rentab},
   {"equil", "Équilibre de marché", "Le prix où offre = demande.", 5, {"a", "b", "c", "d", "prix testé"}, {"100", "2", "10", "1", ""},
    {"Demande Qd = a - b×P : a", "Demande Qd = a - b×P : b", "Offre Qo = c + d×P : c", "Offre Qo = c + d×P : d", "Facultatif : un prix à tester"}, run_equil},
-  {"interet", "Intérêts simples/composés", "Ce que devient ton argent placé.", 4, {"capital", "taux %", "années", "objectif"}, {"1000", "3", "10", ""},
-   {"Argent placé au départ", "Taux par an (3 pour 3 %)", "Durée en années", "Facultatif : somme à atteindre"}, run_interet},
   {"regle3", "Proportionnalité", "Règle de trois : a donne b, c donne ?", 3, {"a", "b", "c"}, {"4", "6", "10"},
    {"Ex : 4 cahiers...", "...coûtent 6 euros", "Combien pour 10 cahiers ?"}, run_regle3},
   {"pourc", "Pourcentages simples", "Remplis 2 cases sur 3.", 3, {"total", "%", "partie"}, {"80", "25", ""},
