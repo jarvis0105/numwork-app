@@ -1,5 +1,7 @@
-/* Aperçu PC de RyanNote : implémente les fonctions EADK utilisées par main.c avec Windows GDI.
-   Écran 320x240 affiché en x2. Touches : flèches, Entrée = OK, Maj+Entrée = EXE, Échap = Retour,
+/* Aperçu PC de NumR : implémente les fonctions EADK utilisées par main.c avec Windows GDI.
+   Écran 320x240 affiché en x2 (x3 sur un grand écran). Les pixels vont dans une image mémoire (DIB) :
+   rapide, et fidèle à la calculatrice (RGB565). Texte : les polices NumWorks si output/simfont.h existe
+   (python3 tools/simfont.py output/simfont.h), sinon Consolas sur la même grille. Touches : flèches, Entrée = OK, Maj+Entrée = EXE, Échap = Retour,
    Retour arrière = effacer, Suppr = vider, Tab = boîte à outils, chiffres . - / a-f. F12 = capture PNG dans output/captures.
    Variable REVIA_KEYS="down,ok,shot,..." : rejoue des touches sans fenêtre (captures auto). */
 #include <windows.h>
@@ -7,30 +9,49 @@
 #include <stdlib.h>
 #include <string.h>
 #include <eadk.h>
+#if defined(__has_include)
+#if __has_include("simfont.h")
+#include "simfont.h"
+#define HAVE_SIMFONT 1
+#endif
+#endif
 
 #define W 320
 #define H 240
-#define SCALE 2
+static int SCALE = 2;
 
 static HDC mem;
 static HBITMAP bmp;
+static unsigned int *fb; /* 0x00RRGGBB, W x H, ligne 0 en haut */
 static HWND win;
 static HFONT fonts[2];
 static int shot_n;
 static char *script, *script_pos;
 
+#ifndef HAVE_SIMFONT
 static COLORREF cref(eadk_color_t c) {
   int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
   return RGB(r * 255 / 31, g * 255 / 63, b * 255 / 31);
 }
+#endif
 
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l);
 
 static void init(void) {
   if (mem) return;
+  SetProcessDPIAware(); /* sinon Windows agrandit la fenêtre en flou */
   HDC screen = GetDC(NULL);
   mem = CreateCompatibleDC(screen);
-  bmp = CreateCompatibleBitmap(screen, W, H);
+  BITMAPINFO bi;
+  memset(&bi, 0, sizeof bi);
+  bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  bi.bmiHeader.biWidth = W;
+  bi.bmiHeader.biHeight = -H; /* ligne 0 en haut */
+  bi.bmiHeader.biPlanes = 1;
+  bi.bmiHeader.biBitCount = 32;
+  bi.bmiHeader.biCompression = BI_RGB;
+  bmp = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, (void **)&fb, NULL, 0);
+  if (GetSystemMetrics(SM_CYSCREEN) >= 1000) SCALE = 3;
   ReleaseDC(NULL, screen);
   SelectObject(mem, bmp);
   /* Grille fixe 7x14 / 10x18 comme les polices NumWorks */
@@ -46,24 +67,71 @@ static void init(void) {
   RegisterClassW(&wc);
   RECT r = {0, 0, W * SCALE, H * SCALE};
   AdjustWindowRect(&r, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
-  win = CreateWindowW(L"revia", L"RyanNote - aperçu NumWorks  (Entrée=OK, Maj+Entrée=EXE, Échap=Retour, F12=capture)",
+  win = CreateWindowW(L"revia", L"NumR - aperçu  (Entrée = OK, Maj+Entrée = EXE, Échap = Retour, Tab = Toolbox, F12 = capture)",
                       WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE, CW_USEDEFAULT, CW_USEDEFAULT,
                       r.right - r.left, r.bottom - r.top, NULL, NULL, wc.hInstance, NULL);
 }
 
+static unsigned int rgb32(eadk_color_t c) {
+  int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+  return (unsigned)(r * 255 / 31) << 16 | (unsigned)(g * 255 / 63) << 8 | (unsigned)(b * 255 / 31);
+}
+static void put(int x, int y, unsigned int c) { if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = c; }
+
 void eadk_display_push_rect_uniform(eadk_rect_t r, eadk_color_t c) {
   init();
-  HBRUSH b = CreateSolidBrush(cref(c));
-  RECT rc = {r.x, r.y, r.x + r.width, r.y + r.height};
-  FillRect(mem, &rc, b);
-  DeleteObject(b);
+  GdiFlush();
+  unsigned int v = rgb32(c);
+  for (int y = r.y; y < r.y + r.height; y++)
+    for (int x = r.x; x < r.x + r.width; x++) put(x, y, v);
 }
 
 void eadk_display_push_rect(eadk_rect_t r, const eadk_color_t *px) {
   init();
+  GdiFlush();
   for (int y = 0; y < r.height; y++)
-    for (int x = 0; x < r.width; x++) SetPixel(mem, r.x + x, r.y + y, cref(px[y * r.width + x]));
+    for (int x = 0; x < r.width; x++) put(r.x + x, r.y + y, rgb32(px[y * r.width + x]));
 }
+
+#ifdef HAVE_SIMFONT
+static unsigned decode(const char **s) {
+  const unsigned char *p = (const unsigned char *)*s;
+  unsigned c = *p;
+  int n = c < 0x80 ? 1 : c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+  if (n > 1) { c &= 0xFF >> (n + 1); for (int i = 1; i < n && p[i]; i++) c = c << 6 | (p[i] & 0x3F); }
+  *s += n;
+  return c;
+}
+static int glyph_index(unsigned cp) {
+  for (unsigned i = 0; i < sizeof sf_cp / sizeof sf_cp[0]; i++) if (sf_cp[i] == cp) return (int)i;
+  return -1;
+}
+/* Même rendu que l'aperçu Linux : glyphes 7x14 / 10x18 mélangés entre l'encre et le fond. */
+void eadk_display_draw_string(const char *s, eadk_point_t p, bool large, eadk_color_t fg, eadk_color_t bg) {
+  init();
+  GdiFlush();
+  int cw = large ? 10 : 7, ch = large ? 18 : 14, x = p.x;
+  unsigned f = rgb32(fg), b = rgb32(bg);
+  while (*s) {
+    unsigned cp = decode(&s);
+    while ((unsigned char)*s == 0xCC || (unsigned char)*s == 0xCD) {
+      unsigned m = decode(&s);
+      for (unsigned i = 0; i < sizeof sf_comp / sizeof sf_comp[0]; i++)
+        if (sf_comp[i][0] == cp && sf_comp[i][1] == m) { cp = sf_comp[i][2]; break; }
+    }
+    int g = glyph_index(cp);
+    if (g < 0) g = glyph_index('?');
+    const unsigned char *a = large ? sf_large[g] : sf_small[g];
+    for (int yy = 0; yy < ch; yy++)
+      for (int xx = 0; xx < cw; xx++) {
+        unsigned k = a[yy * cw + xx], c = 0;
+        for (int sh = 0; sh < 24; sh += 8) c |= ((((f >> sh) & 255) * k + ((b >> sh) & 255) * (255 - k)) / 255) << sh;
+        put(x + xx, p.y + yy, c);
+      }
+    x += cw;
+  }
+}
+#else
 
 void eadk_display_draw_string(const char *s, eadk_point_t p, bool large, eadk_color_t fg, eadk_color_t bg) {
   init();
@@ -88,6 +156,7 @@ void eadk_display_draw_string(const char *s, eadk_point_t p, bool large, eadk_co
     s = e;
   }
 }
+#endif
 
 static void save_png(void) {
   CreateDirectoryA("output", NULL);
@@ -95,6 +164,7 @@ static void save_png(void) {
   char bmpname[64], cmd[512];
   shot_n++;
   snprintf(bmpname, sizeof bmpname, "output\\captures\\ecran%02d.bmp", shot_n);
+  GdiFlush();
   BITMAPINFOHEADER bi = {sizeof bi, W, -H, 1, 24, BI_RGB};
   int stride = (W * 3 + 3) & ~3;
   unsigned char *px = malloc(stride * H);
@@ -161,6 +231,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_PAINT: {
       PAINTSTRUCT ps;
       HDC dc = BeginPaint(h, &ps);
+      SetStretchBltMode(dc, COLORONCOLOR); /* agrandi sans lissage, comme les pixels de l'écran */
       StretchBlt(dc, 0, 0, W * SCALE, H * SCALE, mem, 0, 0, W, H, SRCCOPY);
       EndPaint(h, &ps);
       return 0;

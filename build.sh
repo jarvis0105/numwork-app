@@ -31,11 +31,15 @@ if [ "${1:-}" = apercu ] && [ -z "$EXE" ]; then # Linux : aperçu sans fenêtre,
   exit
 fi
 
-if [ "${1:-}" = apercu ]; then # fenêtre PC qui fait tourner la même interface
-  $TOOLS/w64devkit/bin/gcc -std=c99 -O1 -Wall -DPLATFORM_DEVICE=1 -DREVIA_SIM -D_WIN32_WINNT=0x0601 -I$TOOLS/node_modules/nwlink/dist/eadk -Ioutput/src \
+# Fenêtre Windows qui fait tourner la même interface. Sous Windows : ./build.sh apercu (w64devkit dans ../tools).
+# Depuis Linux : ./build.sh apercu-win (paquet mingw-w64). Polices NumWorks si python3 et ../tools/epsilon-fonts/ sont là.
+if [ "${1:-}" = apercu ] || [ "${1:-}" = apercu-win ]; then
+  if [ "$1" = apercu-win ]; then WINCC=x86_64-w64-mingw32-gcc; else WINCC=$TOOLS/w64devkit/bin/gcc; fi
+  python3 tools/simfont.py output/simfont.h 2>/dev/null || rm -f output/simfont.h # sans python : police Consolas
+  $WINCC -std=c99 -O2 -Wall -DPLATFORM_DEVICE=1 -DREVIA_SIM -D_WIN32_WINNT=0x0601 -I$TOOLS/node_modules/nwlink/dist/eadk -Ioutput/src -Ioutput \
     output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_win32.c \
-    -lgdi32 -luser32 -lm -o output/RyanNote-apercu.exe
-  echo "OK : output/RyanNote-apercu.exe"
+    -static -mwindows -lgdi32 -luser32 -lm -o output/NumR-apercu.exe
+  echo "OK : output/NumR-apercu.exe"
   exit
 fi
 
