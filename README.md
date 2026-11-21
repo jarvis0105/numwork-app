@@ -32,6 +32,10 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **SES, production** : nouveau calculateur « Coûts, recette, profit » à partir d'un tableau (quantités et coûts totaux,
+  saisis case par case) : CF, CV, coût moyen, coût marginal, recette totale et marginale, profit, quantité qui maximise
+  le profit (règle Rm = Cm), valeur ajoutée si l'on donne les consommations intermédiaires. La fiche devient
+  « Coûts, recettes et profit », avec le vocabulaire de SES (définitions, mécanismes, pièges).
 - **NSI** :
   - nouvelle fiche « Recherche textuelle » (Terminale) : algorithme naïf, Boyer-Moore (version Horspool), table de
     décalages, exemple déroulé pas à pas et code Python (vérifié contre l'algorithme naïf) ;

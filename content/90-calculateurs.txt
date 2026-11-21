@@ -30,6 +30,8 @@
 #### !cercle Équation de cercle
 #### !droite_cart Droite ax + by + c = 0
 ### Probabilités
+En bref : mesurer les chances qu'un événement arrive, entre 0 et 1.
+
 #### !probacond Arbre de probabilités
 #### !va Variable aléatoire
 ### Python
@@ -52,6 +54,7 @@
 ### !interdec Inégalités : D9/D1
 ### !mobil Table de mobilité : lire
 ### !odds Odds ratio (fluidité)
+### !prod Coûts, recette, profit
 ### !elast Élasticité-prix
 ### !equil Équilibre de marché
 ### !pib PIB par la demande

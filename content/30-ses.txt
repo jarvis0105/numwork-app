@@ -109,33 +109,44 @@ Population active = actifs occupés + chômeurs.
 ! Rapport interdécile = D9 / D1
 ! Odds ratio = (a/b) / (c/d)
 Calculateurs : {{evol}} ; {{points}} ; {{part}} ; {{reel}} ; {{chomage}} ; {{elast}} ; {{interdec}} ; {{odds}}.
-#### Coûts, recette et bénéfice
-En bref : une entreprise gagne de l'argent quand ce qu'elle vend (la recette) dépasse ce qu'elle dépense (les coûts).
+#### Coûts, recettes et profit
+En bref : le producteur compare ce que coûte et ce que rapporte une unité de plus ; il produit tant qu'elle rapporte au moins ce qu'elle coûte.
 
-= Les coûts
-- Coûts fixes : payés même si on ne produit rien (loyer, machines).
-- Coûts variables : grandissent avec la quantité produite (matière, énergie).
-! Coût total C(q) = coûts fixes + coûts variables
-q = la quantité produite (le nombre d'unités).
-= Coût moyen
-! CM(q) = C(q) / q
-En clair : ce que coûte UNE unité, en moyenne.
-Ex : 20 unités coûtent 1000 euros en tout : CM = 1000/20 = 50 euros par unité.
-= Coût marginal
-! Cm(q) = C(q + 1) - C(q)
-En clair : ce que coûte UNE unité de plus.
-En maths, on le calcule avec la dérivée : Cm(q) ≈ C'(q).
-Ex : C(q) = q² + 10q + 400. C'(q) = 2q + 10, donc Cm(20) ≈ 50. Avec la différence : C(21) - C(20) = 1051 - 1000 = 51.
-= Comparer Cm et CM
-- Cm < CM : la prochaine unité coûte moins que la moyenne : le coût moyen baisse.
-- Cm > CM : la prochaine unité coûte plus : le coût moyen monte.
-! Le coût moyen est le plus bas quand Cm = CM.
-= Recette et bénéfice
-! Recette R(q) = prix × quantité
-! Bénéfice B(q) = R(q) - C(q)
-- B > 0 : on gagne de l'argent. B < 0 : on en perd.
-- Le bénéfice est le plus grand quand B'(q) = 0, c'est-à-dire quand le coût marginal égale le prix (Cm = p).
-Calculateurs : {{cmarg}} ; {{benef}}.
+= Définitions à savoir
+* Coût fixe (CF) : coût qui ne dépend pas de la quantité produite (loyer, machines, assurance).
+* Coût variable (CV) : coût qui augmente avec la quantité produite (matières premières, énergie, salaires des intérimaires).
+* Coût total (CT) : somme du coût fixe et du coût variable.
+* Coût moyen (CM) : coût total divisé par la quantité produite, le coût d'une unité en moyenne.
+* Coût marginal (Cm) : coût de production d'une unité supplémentaire.
+* Recette totale (RT) : chiffre d'affaires, prix × quantité vendue.
+* Recette marginale (Rm) : recette tirée de la vente d'une unité supplémentaire ; en concurrence, elle est égale au prix.
+* Profit : recette totale - coût total.
+* Consommations intermédiaires (CI) : biens et services achetés à d'autres entreprises et détruits ou transformés pendant la production.
+= Les formules
+! CT = CF + CV
+! CM = CT / q
+! Cm = variation du CT / variation de q
+! RT = prix × q
+! Profit = RT - CT
+! Valeur ajoutée = chiffre d'affaires - consommations intermédiaires
+= Lire un tableau de coûts
+Ex : q = 3 coûte 115, q = 4 coûte 150. Cm de la 4e unité = 150 - 115 = 35. Si le prix est 50, cette unité rapporte 50 : on y gagne 15.
+- Le coût fixe se lit à q = 0 : on le paie même sans produire.
+- Si les quantités vont de 10 en 10, Cm = variation du CT / 10.
+= Mécanismes
+! Rm > Cm → produire une unité de plus augmente le profit → le producteur augmente sa production.
+! Rm < Cm → la dernière unité coûte plus qu'elle ne rapporte → le profit baisse → il réduit sa production.
+! Le profit est maximal quand Rm = Cm, c'est-à-dire, en concurrence, quand le coût marginal est égal au prix.
+- Rendements décroissants : au-delà d'un certain niveau, chaque unité supplémentaire coûte de plus en plus cher (Cm croissant).
+- Le coût moyen est le plus bas quand Cm = CM : tant que Cm < CM, la nouvelle unité fait baisser la moyenne.
+= De la courbe de coût marginal à l'offre
+Si le prix monte, le producteur peut produire des unités dont le coût marginal est plus élevé : il produit plus. C'est pourquoi la courbe d'offre est croissante.
+= Pour la copie
+- Toujours écrire la règle : le producteur produit tant que Rm ≥ Cm.
+- Distinguer coût moyen (une unité en moyenne) et coût marginal (la dernière unité).
+- Profit ≠ chiffre d'affaires : le profit enlève les coûts.
+- Valeur ajoutée ≠ profit : la valeur ajoutée sert aussi à payer les salaires, les impôts et les intérêts.
+Calculateurs : {{prod}} ; {{cmarg}} ; {{benef}}.
 #### Comptabilité nationale
 En bref : les égalités qui servent en croissance, en commerce international et en politique économique.
 
@@ -202,7 +213,7 @@ En bref : comment se forment les prix sur un marché concurrentiel.
 - Un changement de prix fait bouger SUR la courbe ; un autre facteur DÉPLACE la courbe.
 = Élasticité-prix
 * Élasticité-prix de la demande : variation en % de la quantité demandée quand le prix augmente de 1 %.
-Calculateurs : {{equil}} ; {{elast}} ; {{cmarg}}.
+Calculateurs : {{equil}} ; {{elast}} ; {{prod}} ; {{cmarg}}.
 = Pour la copie
 Le marché concurrentiel maximise le surplus total : c'est un argument pour la concurrence, mais il suppose des hypothèses rarement réunies (concurrence pure et parfaite).
 #### Marchés imparfaits
@@ -616,6 +627,7 @@ Limites : acceptabilité sociale (gilets jaunes et taxe carbone), fuites de carb
 #### !interdec Inégalités : D9/D1
 #### !mobil Table de mobilité : lire
 #### !odds Odds ratio (fluidité)
+#### !prod Coûts, recette, profit
 #### !elast Élasticité-prix
 #### !equil Équilibre de marché
 #### !pib PIB par la demande

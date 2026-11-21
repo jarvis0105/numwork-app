@@ -2898,6 +2898,68 @@ static void run_chomage(const double *v, const char *const *s, Out *o) {
   answers(o, "! Taux de chômage %s %s %%\nPopulation active : %s\n", EQ(t), M(t), M(act));
 }
 
+/* SES : coûts, recette et profit à partir d'un tableau (quantités et coûts totaux), prix de marché donné. */
+static void run_prod(const double *v, const char *const *s, Out *o) {
+  double q[16], ct[16];
+  int n = parse_list(s[0], q, 16), k = parse_list(s[1], ct, 16);
+  double p = v[2], ci = v[3];
+  NEED(n >= 2, "Quantités : au moins 2 valeurs, séparées par des espaces (ex : 0 1 2 3 4).");
+  NEED(k == n, "Il faut autant de coûts totaux que de quantités (une colonne CT pour chaque q).");
+  NEED(isfinite(p) && p >= 0, "Prix de vente d'une unité : un nombre positif (le prix du marché).");
+  NEED(!s[3][0] || (isfinite(ci) && ci >= 0), "CI par unité : un nombre positif (ou laisse vide).");
+  for (int i = 1; i < n; i++) NEED(q[i] > q[i - 1], "Les quantités doivent être rangées dans l'ordre croissant.");
+  int has0 = q[0] == 0;
+  double cf = has0 ? ct[0] : NAN;
+  int best = 0, cmin = -1;
+  for (int i = 0; i < n; i++) {
+    if (p * q[i] - ct[i] > p * q[best] - ct[best] + 1e-9) best = i;
+    if (q[i] > 0 && (cmin < 0 || ct[i] / q[i] < ct[cmin] / q[cmin] - 1e-9)) cmin = i;
+  }
+  outf(o, "= Le tableau\n");
+  for (int i = 0; i < n; i++) {
+    outf(o, "q = %s : CT = %s", N(q[i]), M(ct[i]));
+    if (has0) outf(o, " (CF %s, CV %s)", M(cf), M(ct[i] - cf));
+    if (q[i] > 0) outf(o, " ; CM = %s", M(ct[i] / q[i]));
+    if (i) outf(o, " ; Cm = %s", M((ct[i] - ct[i - 1]) / (q[i] - q[i - 1])));
+    outf(o, " ; RT = %s ; profit = %s\n", M(p * q[i]), M(p * q[i] - ct[i]));
+  }
+  outf(o, "= Les formules\n");
+  outf(o, "* Coût total (CT) : coût fixe (CF) + coût variable (CV).\n");
+  outf(o, "* Coût moyen (CM) : CT / q, le coût d'une unité en moyenne.\n");
+  outf(o, "* Coût marginal (Cm) : variation du CT / variation de q, le coût d'une unité de plus.\n");
+  outf(o, "* Recette totale (RT) : prix × q. Recette marginale (Rm) : ce que rapporte une unité de plus ; en concurrence, Rm = prix = %s.\n", M(p));
+  outf(o, "* Profit : RT - CT.\n");
+  outf(o, "= La quantité qui rapporte le plus\n");
+  outf(o, "On produit une unité de plus tant qu'elle rapporte au moins ce qu'elle coûte : tant que Rm ≥ Cm.\n");
+  for (int i = 1; i < n; i++) {
+    double cm = (ct[i] - ct[i - 1]) / (q[i] - q[i - 1]);
+    outf(o, "- de %s à %s : Cm = %s %s Rm = %s : %s\n", N(q[i - 1]), N(q[i]), M(cm), cm < p ? "<" : cm > p ? ">" : "=", M(p),
+         cm < p ? "on y gagne" : cm > p ? "on y perd" : "ni gain ni perte");
+  }
+  int tie = best + 1 < n && fabs((p * q[best + 1] - ct[best + 1]) - (p * q[best] - ct[best])) < 1e-9;
+  if (tie) outf(o, "! Profit maximal = %s pour q = %s ou %s (Cm = Rm entre les deux)\n", M(p * q[best] - ct[best]), N(q[best]), N(q[best + 1]));
+  else outf(o, "! Profit maximal = %s pour q = %s\n", M(p * q[best] - ct[best]), N(q[best]));
+  if (p * q[best] - ct[best] < 0) outf(o, "Le profit reste négatif : l'entreprise perd de l'argent même à son meilleur niveau (le prix est trop bas).\n");
+  if (cmin >= 0) outf(o, "Le coût moyen est le plus bas pour q = %s (CM = %s).\n", N(q[cmin]), M(ct[cmin] / q[cmin]));
+  if (isfinite(ci) && s[3][0]) {
+    double rt = p * q[best], va = rt - ci * q[best];
+    outf(o, "= Valeur ajoutée (pour q = %s)\n! Valeur ajoutée = chiffre d'affaires - consommations intermédiaires\n  = %s - %s × %s = %s\n", N(q[best]), M(rt), M(ci), N(q[best]), M(va));
+    outf(o, "* Consommations intermédiaires (CI) : biens et services achetés à d'autres entreprises et détruits dans la production (matières, énergie).\n");
+    outf(o, "En clair : la valeur ajoutée, c'est la richesse créée par l'entreprise elle-même.\n");
+  }
+  outf(o, "= Pour la copie\n");
+  if (best > 0) {
+    double cmb = (ct[best] - ct[best - 1]) / (q[best] - q[best - 1]);
+    outf(o, "\"Passer de %s à %s unités fait augmenter le coût total de %s euros par unité (coût marginal) et rapporte %s euros par unité (recette marginale) : comme la recette marginale est supérieure ou égale au coût marginal, le producteur a intérêt à produire jusqu'à %s unités.\"\n",
+         N(q[best - 1]), N(q[best]), VIRG(M(cmb)), VIRG(M(p)), N(q[best]));
+  }
+  outf(o, "Règle à retenir : le producteur augmente sa production tant que la recette marginale est supérieure ou égale au coût marginal.\n");
+  char extra[120] = "";
+  if (cmin >= 0) fmt(extra, sizeof extra, "Coût moyen minimal pour q = %s\n", N(q[cmin]));
+  if (tie) answers(o, "! Profit maximal = %s pour q = %s ou %s\nRègle : on produit tant que Rm (%s) ≥ Cm\n%s", M(p * q[best] - ct[best]), N(q[best]), N(q[best + 1]), M(p), extra);
+  else answers(o, "! Profit maximal = %s pour q = %s\nRègle : on produit tant que Rm (%s) ≥ Cm\n%s", M(p * q[best] - ct[best]), N(q[best]), M(p), extra);
+}
+
 /* ---------- SES : lire des données comme au bac (EC2) ---------- */
 
 /* Points de pourcentage ou pourcentage : le piège classique des taux qui varient. */
@@ -3411,6 +3473,9 @@ const Solver solvers[] = {
    {"Valeur au début", "Valeur à la fin", "Nombre d'années (taux moyen)"}, run_evol},
   {"elast", "Élasticité-prix", "Les achats réagissent-ils au prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},
    {"Variation du prix en % (ex : 10)", "Variation des achats en % (ex : -15)"}, run_elast},
+  {"prod", "Coûts, recette, profit", "À partir d'un tableau : Cm, Rm, profit.", 4, {"q", "CT", "prix", "CI/unité"},
+   {"0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "50", ""},
+   {"Quantités produites", "Coûts totaux (un par quantité)", "Prix de vente d'une unité", "Facultatif : consommations interm."}, run_prod},
   {"cmarg", "Coût marginal", "Coût total, moyen et marginal de q unités.", 3, {"C(q)", "q", "prix"}, {"q^2+10q+400", "20", ""},
    {"Coût total. q : alpha puis q (ou x,n,t)", "Nombre d'unités fabriquées", "Facultatif : prix de vente d'une unité"}, run_cmarg},
   {"benef", "Bénéfice maximal", "B = R - C : quand gagne-t-on le plus ?", 4, {"C(q)", "R(q)", "q min", "q max"}, {"q^2+10q+400", "60q", "0", "50"},

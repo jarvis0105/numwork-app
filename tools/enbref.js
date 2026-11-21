@@ -70,7 +70,7 @@ const B = {
   'Épreuves du bac : la méthode': "au bac de SES (4 h), tu choisis entre l'épreuve composée et la dissertation. Les deux notent la même chose : définir, expliquer un mécanisme, utiliser des données.",
   'Phrases de lecture': "en SES, une donnée se lit toujours avec une phrase complète : source, date, lieu, unité, puis ce que dit le chiffre.",
   'Les formules de calcul': "les calculs qui tombent à l'épreuve. Il suffit de diviser et de multiplier, et d'écrire la formule.",
-  'Coûts, recette et bénéfice': "une entreprise gagne de l'argent quand ce qu'elle vend (la recette) dépasse ce qu'elle dépense (les coûts).",
+  'Coûts, recettes et profit': "le producteur compare ce que coûte et ce que rapporte une unité de plus ; il produit tant qu'elle rapporte au moins ce qu'elle coûte.",
   'Comptabilité nationale': "les égalités qui servent en croissance, en commerce international et en politique économique.",
   'Raisonner en sciences sociales': "comment économistes, sociologues et politistes construisent leurs connaissances.",
   'Marché concurrentiel': "comment se forment les prix sur un marché concurrentiel.",

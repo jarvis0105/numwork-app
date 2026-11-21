@@ -278,6 +278,13 @@ int main(int argc, char **argv) {
   { const char *want[] = {"plus grand que l'autre côté", NULL}; HAS("pythag", "", "13", "5", 0, 0, 0); }
   { const char *want[] = {"= 2200 / 1.1 = 2000", "= 2200 / 110 × 100 = 2000", "fait perdre 200", NULL}; HAS("reel", "2200", "1.1", "110", 0, 0, 0); }
   { const char *want[] = {"Donne le coefficient", NULL}; HAS("reel", "2200", "", "", 0, 0, 0); }
+  /* SES : coûts, recette, profit (tableau) */
+  { const char *want[] = {"! Profit maximal = 50 pour q = 4 ou 5", "Coût moyen minimal pour q = 4", "q = 3 : CT = 115 (CF 40, CV 75) ; CM = 38.33 ; Cm = 25 ; RT = 150 ; profit = 35",
+                          "de 5 à 6 : Cm = 70 > Rm = 50 : on y perd", "Passer de 3 à 4 unités", NULL}; HAS("prod", "0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "50", "", 0, 0); }
+  { const char *want[] = {"! Profit maximal = -200 pour q = 20", "reste négatif", "Valeur ajoutée = chiffre d'affaires - consommations intermédiaires", "= 800 - 12 × 20 = 560", NULL};
+    HAS("prod", "0 10 20 30", "500 800 1000 1500", "40", "12", 0, 0); }
+  { const char *want[] = {"autant de coûts totaux", NULL}; HAS("prod", "0 1 2", "10 20", "5", "", 0, 0); }
+  { const char *want[] = {"ordre croissant", NULL}; HAS("prod", "0 2 1", "10 20 30", "5", "", 0, 0); }
   /* NSI : adresse IP */
   { const char *want[] = {"! Réseau : 192.168.1.0/24", "254 machines possibles : de 192.168.1.1 à 192.168.1.254", "11111111.11111111.11111111.00000000",
                           "Adresse réseau = 192.168.1.0", "La partie machine mise à 1 : 192.168.1.255", NULL}; HAS("ip", "192.168.1.37", "/24", "", 0, 0, 0); }

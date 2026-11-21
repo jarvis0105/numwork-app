@@ -976,7 +976,7 @@ static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, 
 /* ---------- Tableau de valeurs : les champs « liste » se remplissent case par case ---------- */
 /* Champs liste : (calculateur, 1re colonne, 2e colonne ou -1). Le contenu reste une chaîne "5 8 11" pour le calcul. */
 static int list_field(const Solver *sv, int f, int *pair) {
-  static const struct { const char *id; signed char a, b; } L[] = {{"suite_auto", 0, -1}, {"stats", 0, 1}, {"va", 0, 1}, {"liste", 0, -1}};
+  static const struct { const char *id; signed char a, b; } L[] = {{"suite_auto", 0, -1}, {"stats", 0, 1}, {"va", 0, 1}, {"liste", 0, -1}, {"prod", 0, 1}};
   for (unsigned i = 0; i < sizeof L / sizeof L[0]; i++)
     if (!strcmp(sv->id, L[i].id) && (L[i].a == f || L[i].b == f)) { *pair = L[i].b; return L[i].a; }
   return -1;
