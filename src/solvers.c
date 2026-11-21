@@ -949,6 +949,83 @@ static void run_bases(const double *v, const char *const *s, Out *o) {
 }
 
 /* Complément à 2 : décimal -> binaire (champ 1) ou binaire -> décimal (champ 2), sur n bits. */
+/* ---------- NSI : adresse IPv4 et masque ---------- */
+/* "192.168.1.37" -> 32 bits ; 0 si l'écriture n'est pas 4 nombres de 0 à 255 séparés par des points. */
+static int ip_parse(const char *s, unsigned long *out) {
+  unsigned long v = 0;
+  for (int k = 0; k < 4; k++) {
+    if (*s < '0' || *s > '9') return 0;
+    unsigned long b = 0;
+    int nd = 0;
+    while (*s >= '0' && *s <= '9') { b = b * 10 + (unsigned long)(*s++ - '0'); if (++nd > 3) return 0; }
+    if (b > 255) return 0;
+    v = v << 8 | b;
+    if (k < 3) { if (*s != '.') return 0; s++; }
+  }
+  while (*s == ' ') s++;
+  if (*s) return 0;
+  *out = v;
+  return 1;
+}
+static const char *ip_str(unsigned long v) {
+  char *b = tmpbuf();
+  fmt(b, 64, "%d.%d.%d.%d", (int)(v >> 24 & 255), (int)(v >> 16 & 255), (int)(v >> 8 & 255), (int)(v & 255));
+  return b;
+}
+static const char *ip_bin(unsigned long v) { /* 11000000.10101000.00000001.00100101 */
+  char *b = tmpbuf();
+  int n = 0;
+  for (int i = 31; i >= 0; i--) { b[n++] = (char)('0' + (v >> i & 1)); if (i && i % 8 == 0) b[n++] = '.'; }
+  b[n] = 0;
+  return b;
+}
+static void run_ip(const double *v, const char *const *s, Out *o) {
+  (void)v;
+  unsigned long ip, other = 0, mask;
+  int n = -1;
+  NEED(ip_parse(s[0], &ip), "Adresse IP : 4 nombres de 0 à 255 séparés par des points (ex : 192.168.1.37).");
+  const char *m = s[1];
+  while (*m == ' ' || *m == '/') m++;
+  if (strchr(m, '.')) { /* masque écrit 255.255.255.0 : les 1 doivent être à gauche */
+    NEED(ip_parse(m, &mask), "Masque : /24, 24 ou 255.255.255.0.");
+    n = 0;
+    while (n < 32 && (mask >> (31 - n) & 1)) n++;
+    NEED(mask == (n ? (0xFFFFFFFFUL << (32 - n)) & 0xFFFFFFFFUL : 0), "Ce masque n'est pas valable : ses bits à 1 doivent être tous à gauche (ex : 255.255.255.0).");
+  } else {
+    char *end;
+    long k = strtol(m, &end, 10);
+    NEED(end != m && !*end && k >= 0 && k <= 32, "Masque : /24, 24 ou 255.255.255.0 (de 0 à 32 bits).");
+    n = (int)k;
+    mask = n ? (0xFFFFFFFFUL << (32 - n)) & 0xFFFFFFFFUL : 0;
+  }
+  int has_other = s[2][0] != 0;
+  NEED(!has_other || ip_parse(s[2], &other), "Autre IP : 4 nombres de 0 à 255 séparés par des points (ou laisse vide).");
+  unsigned long net = ip & mask, bc = net | (~mask & 0xFFFFFFFFUL);
+  double hosts = n >= 31 ? 0 : pow(2, 32 - n) - 2;
+  /* les réponses d'abord */
+  char ans[300];
+  size_t L = fmt(ans, sizeof ans, "! Réseau : %s/%d\n", ip_str(net), n);
+  if (n <= 30) L += fmt(ans + L, sizeof ans - L, "%s machines possibles : de %s à %s\n", N(hosts), ip_str(net + 1), ip_str(bc - 1));
+  if (has_other) L += fmt(ans + L, sizeof ans - L, (other & mask) == net ? "%s est sur le même réseau : communication directe.\n"
+                                                                         : "%s est sur un autre réseau : il faut passer par un routeur.\n", ip_str(other));
+  outf(o, "= Le masque\n/%d = %s\nEn binaire : %s\n", n, ip_str(mask), ip_bin(mask));
+  outf(o, "En clair : les %d premiers bits donnent le réseau, les %d derniers la machine.\n", n, 32 - n);
+  outf(o, "= Adresse réseau\nOn fait un ET bit à bit entre l'adresse et le masque :\n");
+  outf(o, "   %s\nET %s\n = %s\n", ip_bin(ip), ip_bin(mask), ip_bin(net));
+  outf(o, "! Adresse réseau = %s\n", ip_str(net));
+  outf(o, "= Adresse de diffusion\nLa partie machine mise à 1 : %s\n", ip_str(bc));
+  outf(o, "En clair : un message envoyé à cette adresse arrive à toutes les machines du réseau.\n");
+  outf(o, "= Nombre de machines\n");
+  if (n <= 30) outf(o, "! 2^(32 - %d) - 2 = %s\nOn enlève l'adresse du réseau et celle de diffusion.\n", n, N(hosts));
+  else outf(o, "Masque /%d : cas particulier (lien entre deux routeurs, ou une seule machine).\n", n);
+  if (has_other) {
+    outf(o, "= Même réseau ?\n%s ET masque = %s\n", ip_str(other), ip_str(other & mask));
+    outf(o, (other & mask) == net ? "Même adresse réseau que %s : les deux machines communiquent directement.\n"
+                                  : "Adresse réseau différente de %s : il faut passer par un routeur.\n", ip_str(net));
+  }
+  answers(o, "%s", ans);
+}
+
 static void run_comp2(const double *v, const char *const *s, Out *o) {
   NEED(is_int(v[2]) && v[2] >= 2 && v[2] <= 32, "Nombre de bits n : entier de 2 à 32.");
   int w = (int)v[2];
@@ -3328,6 +3405,8 @@ const Solver solvers[] = {
    {"Ex : 1011 ou FF", "2 = binaire, 16 = hexadécimal"}, run_todec},
   {"comp2", "Complément à 2", "Remplis le décimal OU le binaire.", 3, {"décimal", "binaire", "n bits"}, {"-42", "", "8"},
    {"Un entier (ex : -42)", "Ex : 11010110 (sinon vide)", "Nombre de bits (8, 16...)"}, run_comp2},
+  {"ip", "Adresse IP et masque", "Réseau, diffusion et nombre de machines.", 3, {"adresse IP", "masque", "autre IP"}, {"192.168.1.37", "/24", ""},
+   {"Ex : 192.168.1.37", "/24, 24 ou 255.255.255.0", "Facultatif : est-elle sur le même réseau ?"}, run_ip},
   {"evol", "Taux d'évolution", "Hausse/baisse en %, coefficient, indice.", 3, {"départ", "arrivée", "périodes"}, {"200", "250", "5"},
    {"Valeur au début", "Valeur à la fin", "Nombre d'années (taux moyen)"}, run_evol},
   {"elast", "Élasticité-prix", "Les achats réagissent-ils au prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},

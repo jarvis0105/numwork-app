@@ -278,6 +278,14 @@ int main(int argc, char **argv) {
   { const char *want[] = {"plus grand que l'autre côté", NULL}; HAS("pythag", "", "13", "5", 0, 0, 0); }
   { const char *want[] = {"= 2200 / 1.1 = 2000", "= 2200 / 110 × 100 = 2000", "fait perdre 200", NULL}; HAS("reel", "2200", "1.1", "110", 0, 0, 0); }
   { const char *want[] = {"Donne le coefficient", NULL}; HAS("reel", "2200", "", "", 0, 0, 0); }
+  /* NSI : adresse IP */
+  { const char *want[] = {"! Réseau : 192.168.1.0/24", "254 machines possibles : de 192.168.1.1 à 192.168.1.254", "11111111.11111111.11111111.00000000",
+                          "Adresse réseau = 192.168.1.0", "La partie machine mise à 1 : 192.168.1.255", NULL}; HAS("ip", "192.168.1.37", "/24", "", 0, 0, 0); }
+  { const char *want[] = {"! Réseau : 10.0.0.0/8", "16777214 machines", "10.200.3.4 est sur le même réseau", NULL}; HAS("ip", "10.1.2.3", "255.0.0.0", "10.200.3.4", 0, 0, 0); }
+  { const char *want[] = {"! Réseau : 172.16.4.0/22", "1022 machines", "172.16.8.1 est sur un autre réseau", NULL}; HAS("ip", "172.16.5.9", "22", "172.16.8.1", 0, 0, 0); }
+  { const char *want[] = {"bits à 1 doivent être tous à gauche", NULL}; HAS("ip", "192.168.1.37", "255.0.255.0", "", 0, 0, 0); }
+  { const char *want[] = {"4 nombres de 0 à 255", NULL}; HAS("ip", "192.168.1.300", "/24", "", 0, 0, 0); }
+  { const char *want[] = {"de 0 à 32 bits", NULL}; HAS("ip", "192.168.1.3", "/33", "", 0, 0, 0); }
   /* Sens de variation */
   { const char *want[] = {"f croissante sur [-10 ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; 10]", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur [-3 ; 0[, décroissante sur ]0 ; 10]", NULL}; HAS("deriv", "1/x", "-3", "10", 0, 0, 0); }

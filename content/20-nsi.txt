@@ -327,8 +327,67 @@ def fib(n):
     if n < 2: return n
     if n not in memo: memo[n] = fib(n-1) + fib(n-2)
     return memo[n]
-= Recherche textuelle
-Naïf : comparer le motif à chaque position. Boyer-Moore : comparer de droite à gauche et sauter grâce à une table de décalages (souvent sous-linéaire).
+#### Recherche textuelle
+En bref : trouver un motif dans un texte, sans tout comparer, grâce à l'algorithme de Boyer-Moore.
+
+= Le problème
+* Recherche textuelle : trouver toutes les positions où un motif (de longueur m) apparaît dans un texte (de longueur n).
+Ex : le motif "GA" apparaît aux positions 2 et 6 dans "CAGATAGA" (on compte à partir de 0).
+= Algorithme naïf
+On place le motif à chaque position i du texte et on compare lettre à lettre, de gauche à droite. En cas d'échec, on décale d'une case.
+def naif(t, p):
+    n, m = len(t), len(p)
+    pos = []
+    for i in range(n - m + 1):
+        j = 0
+        while j < m and t[i+j] == p[j]:
+            j += 1
+        if j == m:
+            pos.append(i)
+    return pos
+! Coût dans le pire des cas : de l'ordre de n × m comparaisons.
+= Boyer-Moore (version Horspool)
+Deux idées :
+- on compare le motif au texte de DROITE à GAUCHE ;
+- en cas d'échec, on regarde la lettre du texte alignée avec la DERNIÈRE lettre du motif, et on décale d'autant de cases que l'indique une table.
+= La table de décalages
+* Décalage d'une lettre : distance entre sa dernière apparition dans le motif (sans compter la dernière lettre) et la fin du motif. Une lettre absente du motif fait décaler de m.
+Ex : motif "ACGA" (m = 4) : A → 3 ; C → 2 ; G → 1 ; autre lettre → 4.
+def table(p):
+    m = len(p)
+    d = {}
+    for i in range(m - 1):
+        d[p[i]] = m - 1 - i
+    return d
+= L'algorithme
+def boyer_moore(t, p):
+    n, m = len(t), len(p)
+    d = table(p)
+    pos = []
+    i = 0
+    while i <= n - m:
+        j = m - 1
+        while j >= 0 and t[i+j] == p[j]:
+            j -= 1
+        if j < 0:
+            pos.append(i)
+        i += d.get(t[i+m-1], m)
+    return pos
+= Exemple déroulé
+Texte "CGTACGATACGA" (n = 12), motif "ACGA" (m = 4). Table : A → 3 ; C → 2 ; G → 1 ; autre → 4.
+- i = 0, fenêtre "CGTA" : A = A, puis T ≠ G : échec. Lettre sous la fin du motif : A, on décale de 3.
+- i = 3, fenêtre "ACGA" : les 4 lettres sont égales : trouvé en 3. Lettre de fin : A, décalage 3.
+- i = 6, fenêtre "ATAC" : C ≠ A tout de suite. Lettre de fin : C, décalage 2.
+- i = 8, fenêtre "ACGA" : trouvé en 8. Décalage 3 : i = 11 > n - m = 8, fin.
+! Résultat : positions 3 et 8, en testant 4 positions au lieu de 9 pour l'algorithme naïf.
+En clair : plus le motif est long et l'alphabet varié, plus les sauts sont grands.
+= Coût
+! Souvent bien moins que n comparaisons (sous-linéaire) : on ne lit pas tout le texte.
+Pire cas : de l'ordre de n × m, comme le naïf. Le prétraitement (la table) coûte de l'ordre de m.
+= Pour le bac
+- Savoir construire la table de décalages d'un motif.
+- Savoir dérouler l'algorithme à la main : à chaque étape, la position i, la comparaison de droite à gauche, le décalage.
+- Savoir expliquer pourquoi c'est plus rapide que le naïf (les sauts).
 #### Réseaux et routage
 En bref : comment un paquet trouve son chemin sur Internet.
 
@@ -339,6 +398,14 @@ Coût = nombre de sauts (max 15). Les routeurs échangent leurs tables avec leur
 = OSPF
 Coût = lié au débit : coût = 10^8 / débit (bit/s). Chaque routeur connaît toute la topologie et calcule les plus courts chemins (Dijkstra).
 ! RIP minimise les sauts, OSPF minimise le coût (débit).
+= Adresse IP et masque
+* Adresse IPv4 : 4 octets écrits en décimal, ex : 192.168.1.37.
+* Masque : indique la partie réseau de l'adresse ; /24 = 255.255.255.0 (24 bits à 1).
+! Adresse réseau = adresse IP ET masque (bit à bit).
+- Adresse de diffusion : la partie machine mise à 1 (ex : 192.168.1.255).
+- Nombre de machines : 2^(32 - n) - 2 (on enlève l'adresse du réseau et celle de diffusion).
+- Deux machines sont sur le même réseau si elles ont la même adresse réseau ; sinon, il faut passer par un routeur.
+Calculateur : {{ip}}.
 #### Sécurité
 En bref : chiffrer pour que seul le destinataire puisse lire.
 
@@ -376,3 +443,4 @@ Impératif, fonctionnel (fonctions pures, pas d'effets de bord), objet.
 #### !bases Décimal → binaire/hexa
 #### !todec Base b → décimal
 #### !comp2 Complément à 2
+#### !ip Adresse IP et masque

@@ -32,6 +32,11 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **NSI** :
+  - nouvelle fiche « Recherche textuelle » (Terminale) : algorithme naïf, Boyer-Moore (version Horspool), table de
+    décalages, exemple déroulé pas à pas et code Python (vérifié contre l'algorithme naïf) ;
+  - nouveau calculateur « Adresse IP et masque » : masque en binaire, ET bit à bit, adresse réseau, diffusion, nombre
+    de machines, et si une autre IP est sur le même réseau. Section « Adresse IP et masque » dans la fiche Réseaux.
 - **Matières** : le bouton Σ de la barre latérale ouvre maintenant Mathématiques, Sciences, NSI et SES. L'ancienne
   rubrique « Révisions » est retirée (5 boutons au lieu de 6, touches 1 à 5). « Enseignement scientifique » s'appelle
   « Sciences ».

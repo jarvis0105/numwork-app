@@ -71,6 +71,7 @@
 ### !bases Décimal → binaire/hexa
 ### !todec Base b → décimal
 ### !comp2 Complément à 2
+### !ip Adresse IP et masque
 ## Mode d'emploi
 ### Bien choisir le solveur : équations, inéquations et signes
 - `!equa` : résout gauche = droite. Entre les deux membres séparément ; le solveur ramène tout à gauche. Les polynômes de degré 1 ou 2 sont résolus exactement.
