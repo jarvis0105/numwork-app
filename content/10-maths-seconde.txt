@@ -1,7 +1,6 @@
 # Matières
 ## Mathématiques
 ### Seconde
-#### !flash Formules : cartes flash
 #### Ensembles de nombres
 En bref : on range les nombres en familles, des entiers jusqu'aux réels.
 

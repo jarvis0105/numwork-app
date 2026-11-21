@@ -88,8 +88,6 @@ N'utiliser que ces trois rayons.
   Quand elle commence par **un seul résultat court** (« a ≈ 6.245 », « PIB = 1660 »), il passe en grand : un creux,
   un filet cyan, le nom en Geist 15, la valeur en Geist 22 (chiffres seulement), le calcul exact en petit à droite.
   Plusieurs résultats sur la ligne (« ; », « ou », « et ») : on garde l'affichage en lignes.
-- **Cartes flash** : le chapitre en Geist 11 gris, une seule carte en relief, la notion en Geist 15 (13 si elle est
-  longue), un filet, puis la définition en police NumWorks. Avant la réponse : ampoule cyan et consigne en gris.
 - **Champs** : des creux (fond `ICE`) où l'on écrit. Le champ actif est entouré de bleu et a un curseur.
 - **En-tête et barre du bas** : posés sur le fond et séparés par un pli d'un pixel.
 - **Archimède** : il aide sans décorer. Il apparaît sur l'accueil, dans la recherche, dans « Comment faire ? »

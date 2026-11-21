@@ -22,11 +22,6 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - Odds ratio (fluidité).
 - **« Pour la copie »** ajouté aux calculateurs Taux d'évolution, Élasticité-prix, Taux de chômage et Volume, pouvoir d'achat.
   Les phrases à recopier écrivent les nombres à la française (7,59 et non 7.59).
-- **Cartes flash** (SES Première et Terminale) : une notion s'affiche, tu dis la définition, OK pour vérifier.
-  Les cartes sont tirées des définitions des fiches (lignes « * Notion : définition ») par tools/gen.js :
-  elles restent à jour quand on modifie un cours. 69 cartes en Première, 63 en Terminale.
-- **Cartes flash de formules** (Maths Seconde, Première spé, Terminale spé) : le titre d'une section, tu
-  redonnes la formule à retenir (Seconde 16, Première 62, Terminale 43 cartes). Même écran que les définitions.
 - **Recherche par notion** : la recherche trouve aussi les sections des fiches (« discriminant »), les définitions
   (« externalité ») et les auteurs de SES (« Schumpeter ») : 682 notions. Archimède donne la définition, et la fiche
   s'ouvre directement sur la bonne section.

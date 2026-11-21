@@ -1,7 +1,6 @@
 # Matières
 ## Mathématiques
 ### Première spé
-#### !flash Formules : cartes flash
 #### Ch. 1 Second degré
 ##### L'essentiel
 En bref : un trinôme s'écrit de 3 façons ; le nombre Δ dit s'il a 2, 1 ou 0 racine.

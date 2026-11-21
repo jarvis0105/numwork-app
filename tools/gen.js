@@ -124,39 +124,6 @@ const bestPath = (id, where) => {
   n.children.forEach(c => link(c, path.concat(c.title)));
 })(tree, []);
 
-// Cartes flash : une rubrique « !flash » reçoit les définitions (lignes « * Notion : définition ») des fiches
-// de son menu, groupées par chapitre (« = Chapitre »). Elle reste à jour quand on modifie les fiches.
-(function flash(n) {
-  for (const c of n.children) {
-    if (c.solver === 'flash' && !c.body.length) {
-      const formulas = /formules/i.test(c.title); // « Formules » : titre de section -> formule à retenir (« ! »)
-      const GENERIC = /^(Définitions?|Exemples?|Exemple corrigé|Méthodes?|Propriétés?|Remarques?|Vocabulaire|À retenir|Principe|Rappel|Application|Pièges?)$/;
-      const seen = new Set();
-      const collect = (f, chap) => {
-        let cards = [];
-        if (!formulas) cards = f.body.filter(l => l.startsWith('* ') && l.indexOf(' : ') > 2).map(l => l.slice(2));
-        else {
-          let sec = null;
-          for (const l of f.body) {
-            if (l.startsWith('= ')) sec = l.slice(2).trim().replace(/ : /g, ' - ');
-            else if (l.startsWith('! ') && sec && !GENERIC.test(sec.normalize('NFC'))) {
-              const card = sec + ' : ' + l.slice(2);
-              if (!seen.has(card)) { seen.add(card); cards.push(card); }
-              sec = null; // une carte par section : la première formule
-            }
-          }
-        }
-        if (cards.length) c.body.push('= ' + chap, ...cards);
-        f.children.forEach(g => collect(g, chap));
-      };
-      n.children.filter(f => f !== c && !f.solver).forEach(f => collect(f, f.title));
-      if (!c.body.length) throw new Error(`cartes flash vides : « ${c.title} »`);
-      console.log(`cartes flash : ${n.title} > ${c.title} : ${c.body.filter(l => !l.startsWith('= ')).length} cartes`);
-    }
-    flash(c);
-  }
-})(tree);
-
 // Parcours en largeur : les enfants de chaque nœud sont contigus.
 const flat = [tree];
 for (let i = 0; i < flat.length; i++) {

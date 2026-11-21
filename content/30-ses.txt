@@ -169,7 +169,6 @@ En clair : tout ce qui est disponible (produit ici ou importé) est utilisé (co
 Solde négatif : déficit, financé par l'emprunt, qui augmente la dette publique.
 Calculateurs : {{pib}} ; {{salaire}}.
 ### Première
-#### !flash Cartes flash : définitions
 #### Raisonner en sciences sociales
 En bref : comment économistes, sociologues et politistes construisent leurs connaissances.
 
@@ -383,7 +382,6 @@ En bref : comment les entreprises sont-elles organisées et gouvernées ?
 = Pour la copie
 Ex : les entreprises de l'économie sociale et solidaire (coopératives, mutuelles) ont une gouvernance démocratique : une personne, une voix.
 ### Terminale
-#### !flash Cartes flash : définitions
 #### Croissance économique
 En bref : quelles sont les sources de la croissance et ses limites écologiques ?
 
