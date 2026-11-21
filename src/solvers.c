@@ -240,6 +240,31 @@ static const char *VIRG(const char *x) {
   b[i] = 0;
   return b;
 }
+/* « Pour la copie » : la rédaction attendue, en phrases, avec virgules décimales. Elle s'écrit dans un tampon W
+   (COPIE_BEGIN ... COPIE_END) puis se place en tête de la sortie ; answers(), appelé ensuite, passe au-dessus :
+   on obtient Les réponses, Pour la copie, puis le détail. */
+#define CP(x) VIRG(N(x))
+#define CPP(x) VIRG(NP(x))
+static const char *VS(const char *t) { /* une expression entière, virgules décimales (tampon tournant) */
+  static char b[4][220];
+  static int k;
+  char *r = b[k++ % 4];
+  size_t i = 0;
+  for (; t[i] && i < sizeof b[0] - 1; i++) r[i] = t[i] == '.' ? ',' : t[i];
+  r[i] = 0;
+  return r;
+}
+static void copie_flush(Out *o, Out *w) {
+  size_t n = w->len;
+  if (!n || n + 1 >= o->cap) return;
+  if (o->len + n + 1 > o->cap) o->len = o->cap - 1 - n; /* trop long : on sacrifie la fin du détail */
+  o->buf[o->len] = 0;
+  memmove(o->buf + n, o->buf, o->len + 1);
+  memcpy(o->buf, w->buf, n);
+  o->len += n;
+}
+#define COPIE_BEGIN { char cb_[1600]; Out w_ = {cb_, sizeof cb_, 0}; cb_[0] = 0; Out *W = &w_; outf(W, "= Pour la copie\n");
+#define COPIE_END copie_flush(o, W); }
 /* Valeur arrondie à 4 chiffres significatifs, pour les réponses (6366.2 -> 6366 ; 0.012345 -> 0.01235). */
 static const char *G(double x) {
   char *b = tmpbuf();
@@ -404,7 +429,49 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
   } else if (D == 0) outf(o, "! f(x) = 0 pour x = %s\n", N(alpha));
   else outf(o, "! f(x) = 0 n'a pas de solution réelle.\n");
   outf(o, "Sommet S(%s ; %s) : %s de f.\n", N(alpha), N(beta), a > 0 ? "minimum" : "maximum");
-  outf(o, "f %s sur ]-∞ ; %s], puis %s sur [%s ; +∞[\nLe détail de chaque étape suit.\n", a > 0 ? "décroissante" : "croissante", N(alpha), a > 0 ? "croissante" : "décroissante", N(alpha));
+  outf(o, "f %s sur ]-∞ ; %s], puis %s sur [%s ; +∞[\n", a > 0 ? "décroissante" : "croissante", N(alpha), a > 0 ? "croissante" : "décroissante", N(alpha));
+  { /* la rédaction attendue, dans l'ordre d'une copie */
+    char x1s[64], x2s[64];
+    double sr1 = (-b - sqrt(fabs(D))) / (2 * a), sr2 = (-b + sqrt(fabs(D))) / (2 * a);
+    if (sr1 > sr2) { double t = sr1; sr1 = sr2; sr2 = t; }
+    fmt(x1s, sizeof x1s, "%s", CP(sr1));
+    fmt(x2s, sizeof x2s, "%s", CP(sr2));
+    if (D > 0 && is_int(a) && is_int(b) && is_int(c) && fabs(a) <= 1e6 && fabs(b) <= 1e6 && fabs(c) <= 1e6) {
+      ll AA = (ll)a, BB = (ll)b, CC = (ll)c, DD = BB * BB - 4 * AA * CC, k, m;
+      sq_extract(DD, &k, &m);
+      ll den = 2 * AA, num = -BB;
+      if (den < 0) { den = -den; num = -num; } /* dénominateur positif : x1 = (num - k√m)/den < x2 = (num + k√m)/den */
+      if (m == 1) { fmt(x1s, sizeof x1s, "%s", FR(num - k, den)); fmt(x2s, sizeof x2s, "%s", FR(num + k, den)); }
+      else {
+        ll g = gcdll(gcdll(num < 0 ? -num : num, k), den); /* on simplifie (num ± k√m)/den */
+        if (g > 1) { num /= g; k /= g; den /= g; }
+        char rt[32];
+        if (k == 1) fmt(rt, sizeof rt, "√%lld", m); else fmt(rt, sizeof rt, "%lld√%lld", k, m);
+        if (den == 1) {
+          if (num) { fmt(x1s, sizeof x1s, "%lld - %s", num, rt); fmt(x2s, sizeof x2s, "%lld + %s", num, rt); }
+          else { fmt(x1s, sizeof x1s, "-%s", rt); fmt(x2s, sizeof x2s, "%s", rt); }
+        } else if (num) { fmt(x1s, sizeof x1s, "(%lld - %s)/%lld", num, rt, den); fmt(x2s, sizeof x2s, "(%lld + %s)/%lld", num, rt, den); }
+        else { fmt(x1s, sizeof x1s, "-%s/%lld", rt, den); fmt(x2s, sizeof x2s, "%s/%lld", rt, den); }
+      }
+    }
+    outf(o, "= Pour la copie\nf(x) = %s est un trinôme du second degré, avec a = %s, b = %s et c = %s.\n", VS(lin3(a, b, c, "x²", "x", "")), CP(a), CP(b), CP(c));
+    outf(o, "Δ = b² - 4ac = %s² - 4 × %s × %s = %s.\n", CPP(b), CPP(a), CPP(c), CP(D));
+    if (D > 0) {
+      outf(o, "Δ > 0, donc l'équation f(x) = 0 admet deux solutions réelles, (-b - √Δ) / (2a) et (-b + √Δ) / (2a).\nRangées dans l'ordre croissant : x1 = %s et x2 = %s.\n", x1s, x2s);
+      outf(o, "Donc S = { %s ; %s } et f(x) = %s(x - x1)(x - x2).\n", x1s, x2s, a == 1 ? "" : a == -1 ? "-" : CP(a));
+      outf(o, "Comme a %s 0, f(x) est du signe de a à l'extérieur des racines : f(x) %s 0 pour x ≤ %s ou x ≥ %s, et f(x) %s 0 entre les racines.\n",
+           a > 0 ? ">" : "<", a > 0 ? "≥" : "≤", x1s, x2s, a > 0 ? "≤" : "≥");
+    } else if (D == 0) {
+      outf(o, "Δ = 0, donc l'équation f(x) = 0 admet une unique solution : x0 = -b / (2a) = %s.\nDonc S = { %s } et f(x) = %s(x - x0)².\n", CP(alpha), CP(alpha), a == 1 ? "" : a == -1 ? "-" : CP(a));
+      outf(o, "f(x) est du signe de a pour tout x, et s'annule seulement en %s.\n", CP(alpha));
+    } else {
+      outf(o, "Δ < 0, donc l'équation f(x) = 0 n'a pas de solution réelle : S est vide.\nf(x) garde le signe de a, donc f(x) %s 0 pour tout réel x.\n", a > 0 ? ">" : "<");
+    }
+    outf(o, "Le sommet a pour abscisse α = -b / (2a) = %s et f(α) = %s.\n", CP(alpha), CP(beta));
+    outf(o, "Comme a %s 0, f est %s sur ]-∞ ; %s] et %s sur [%s ; +∞[ : elle admet un %s égal à %s, atteint en x = %s.\n",
+         a > 0 ? ">" : "<", a > 0 ? "décroissante" : "croissante", CP(alpha), a > 0 ? "croissante" : "décroissante", CP(alpha), a > 0 ? "minimum" : "maximum", CP(beta), CP(alpha));
+  }
+  outf(o, "Le détail de chaque étape suit.\n");
   outf(o, "= Discriminant\nLe discriminant permet de connaître le nombre de racines réelles.\nFormule : Δ = b² - 4ac\nRemplacement : Δ = (%s)² - 4 × (%s) × (%s)\nCalcul : Δ = %s\n", N(b), N(a), N(c), N(D));
   if (D > 0) {
     double sd = sqrt(D), xm = (-b-sd)/(2*a), xp = (-b+sd)/(2*a);
@@ -481,12 +548,30 @@ static void run_sys2(const double *v, const char *const *s, Out *o) {
     outf(o, "%s × %s + %s × %s = %s  (on attendait %s)\n", NP(a), NP(x), NP(b), NP(y), N(a * x + b * y), N(c));
     outf(o, "%s × %s + %s × %s = %s  (on attendait %s)\n", NP(d), NP(x), NP(e), NP(y), N(d * x + e * y), N(f));
     outf(o, "En clair : les deux droites se coupent au point (%s ; %s).\n", N(x), N(y));
+    COPIE_BEGIN
+    outf(W, "On note (L1) : %s = %s et (L2) : %s = %s.\n", VS(lin3(a, b, 0, "x", "y", NULL)), CP(c), VS(lin3(d, e, 0, "x", "y", NULL)), CP(f));
+    outf(W, "a × e - b × d = %s × %s - %s × %s = %s ≠ 0, donc le système admet une unique solution.\n", CPP(a), CPP(e), CPP(b), CPP(d), CP(det));
+    if (a != 0) {
+      outf(W, "On calcule a × (L2) - d × (L1) pour éliminer x : (%s) y = %s, donc y = %s.\n", CP(det), CP(a * f - c * d), CP(y));
+      outf(W, "On remplace dans (L1) : %s × x + %s × %s = %s, donc x = %s.\n", CPP(a), CPP(b), CPP(y), CP(c), CP(x));
+    } else {
+      outf(W, "(L1) donne directement %s y = %s, donc y = %s.\n", CP(b), CP(c), CP(y));
+      outf(W, "On remplace dans (L2) : %s × x + %s × %s = %s, donc x = %s.\n", CPP(d), CPP(e), CPP(y), CP(f), CP(x));
+    }
+    outf(W, "Vérification : (L1) donne %s et (L2) donne %s.\nLe système a pour unique solution le couple (%s ; %s).\n", CP(a * x + b * y), CP(d * x + e * y), CP(x), CP(y));
+    COPIE_END
     answers(o, "! x = %s ; y = %s\nS = {(%s ; %s)} : les deux équations sont vraies en même temps.\n", N(x), N(y), N(x), N(y));
   } else if (c * e - b * f == 0 && a * f - c * d == 0) {
     outf(o, "det = 0 et équations proportionnelles :\ninfinité de solutions (même droite).\n");
+    COPIE_BEGIN
+    outf(W, "a × e - b × d = 0 et les deux équations sont proportionnelles : elles décrivent la même droite.\nLe système admet donc une infinité de solutions (tous les points de cette droite).\n");
+    COPIE_END
     answers(o, "! Une infinité de solutions : les deux équations décrivent la même droite.\n");
   } else {
     outf(o, "det = 0 : droites parallèles distinctes,\naucune solution.\n");
+    COPIE_BEGIN
+    outf(W, "a × e - b × d = 0 : les vecteurs directeurs des deux droites sont colinéaires, donc les droites sont parallèles.\nLes équations ne sont pas proportionnelles : les droites sont distinctes. Le système n'a donc aucune solution.\n");
+    COPIE_END
     answers(o, "! Aucune solution : les deux droites sont parallèles et distinctes.\n");
   }
 }
@@ -508,6 +593,11 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
   outf(o, "Vecteur AB(%s ; %s)\n", N(dx), N(dy));
   if (dx == 0) {
     outf(o, "= Droite (AB)\nDroite verticale : x = %s\n", N(xa));
+    COPIE_BEGIN
+    outf(W, "xA = xB = %s, donc la droite (AB) est parallèle à l'axe des ordonnées : elle a pour équation x = %s.\n", CP(xa), CP(xa));
+    outf(W, "I milieu de [AB] : I((xA + xB)/2 ; (yA + yB)/2) = I(%s ; %s).\n", CP((xa + xb) / 2), CP((ya + yb) / 2));
+    outf(W, "AB = √((xB - xA)² + (yB - yA)²) = √%s = %s.\n", CP(dx * dx + dy * dy), VS(root_str(dx * dx + dy * dy)));
+    COPIE_END
     answers(o, "! (AB) : x = %s (droite verticale)\nMilieu I(%s ; %s) ; AB = %s\n", N(xa), N((xa + xb) / 2), N((ya + yb) / 2), root_str(dx * dx + dy * dy));
   } else {
     double m = dy / dx, p = ya - m * xa;
@@ -515,6 +605,14 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
     outf(o, "y = %s\n", lin3(m, p, 0, "x", "", NULL));
     outf(o, "Vérification avec B : %s × %s + %s = %s = yB.\n", NP(m), NP(xb), NP(p), N(m * xb + p));
     outf(o, "En clair : %s\n", m > 0 ? "m > 0, la droite monte." : m < 0 ? "m < 0, la droite descend." : "m = 0, la droite est horizontale.");
+    COPIE_BEGIN
+    outf(W, "xA ≠ xB, donc (AB) a une équation réduite de la forme y = mx + p.\n");
+    outf(W, "m = (yB - yA) / (xB - xA) = %s / %s = %s.\n", CP(dy), CPP(dx), CP(m));
+    outf(W, "A appartient à (AB), donc yA = m × xA + p, soit %s = %s × %s + p, d'où p = %s.\n", CP(ya), CPP(m), CPP(xa), CP(p));
+    outf(W, "Donc (AB) : y = %s.\n", VS(lin3(m, p, 0, "x", "", NULL)));
+    outf(W, "I milieu de [AB] : I((xA + xB)/2 ; (yA + yB)/2) = I(%s ; %s).\n", CP((xa + xb) / 2), CP((ya + yb) / 2));
+    outf(W, "AB = √((xB - xA)² + (yB - yA)²) = √%s = %s.\n", CP(dx * dx + dy * dy), VS(root_str(dx * dx + dy * dy)));
+    COPIE_END
     answers(o, "! (AB) : y = %s\nMilieu I(%s ; %s) ; AB = %s%s%s\n", lin3(m, p, 0, "x", "", NULL), N((xa + xb) / 2), N((ya + yb) / 2),
             root_str(dx * dx + dy * dy), is_int(sqrt(dx * dx + dy * dy)) ? "" : " ≈ ", is_int(sqrt(dx * dx + dy * dy)) ? "" : G(sqrt(dx * dx + dy * dy)));
   }
@@ -780,6 +878,12 @@ static void run_pgcd(const double *v, const char *const *s, Out *o) {
   outf(o, "\n%lld = ", y);
   factor_str(o, y);
   outf(o, "\n");
+  COPIE_BEGIN
+  outf(W, "On applique l'algorithme d'Euclide (divisions euclidiennes successives) : le PGCD est le dernier reste non nul.\n");
+  outf(W, "Donc PGCD(%lld ; %lld) = %lld.\n", a, b, d);
+  if (a && b) outf(W, "PPCM(%lld ; %lld) = |a × b| / PGCD = %lld.\n", a, b, (x / d) * y);
+  outf(W, d == 1 ? "Le PGCD vaut 1, donc %lld et %lld sont premiers entre eux.\n" : "Le PGCD vaut %lld ≠ 1, donc les deux nombres ne sont pas premiers entre eux.\n", d == 1 ? a : d, b);
+  COPIE_END
   if (a && b) answers(o, "! PGCD(%lld ; %lld) = %lld ; PPCM = %lld\n%s\n", a, b, d, (x / d) * y,
                       d == 1 ? "a et b sont premiers entre eux." : "a et b ne sont pas premiers entre eux.");
   else answers(o, "! PGCD(%lld ; %lld) = %lld\n", a, b, d);
@@ -870,6 +974,11 @@ static void run_frac(const double *v, const char *const *s, Out *o) {
     outf(o, "= Simplification\n");
     frac_show(o, s[0], a, b);
     if (b != 1) outf(o, "Irréductible : PGCD(%lld ; %lld) = 1\n", a < 0 ? -a : a, b);
+    COPIE_BEGIN
+    { ll g0 = gcdll(a < 0 ? -a : a, b);
+      if (g0 > 1) outf(W, "On divise le numérateur et le dénominateur par leur PGCD, %lld : %s = %s.\n", g0, s[0], FR(a, b));
+      else outf(W, "Le numérateur et le dénominateur n'ont pas de diviseur commun autre que 1 : %s est irréductible.\n", FR(a, b)); }
+    COPIE_END
     answers(o, "! %s = %s\n", s[0], FR(a, b));
     return;
   }
@@ -898,6 +1007,14 @@ static void run_frac(const double *v, const char *const *s, Out *o) {
   if (g > 1) outf(o, "On simplifie par %lld.\n", g);
   outf(o, "= Résultat\n");
   frac_show(o, "", p, q);
+  COPIE_BEGIN
+  if (op == '+' || op == '-') {
+    ll Lc = b / gcdll(b, op == '/' ? c : d) * (op == '/' ? c : d);
+    outf(W, "On met les fractions au même dénominateur, %lld, puis on %s les numérateurs :\n", Lc, op == '+' ? "ajoute" : "soustrait");
+    outf(W, "%s %s %s = %s.\n", FR(a, b), op == '+' ? "+" : "-", FR(c, d), FR(p, q));
+  } else if (op == '*') outf(W, "On multiplie les numérateurs entre eux et les dénominateurs entre eux, puis on simplifie :\n%s × %s = %s.\n", FR(a, b), FR(c, d), FR(p, q));
+  else outf(W, "Diviser par une fraction revient à multiplier par son inverse :\n%s ÷ %s = %s × %s = %s.\n", FR(a, b), FR(d, c), FR(a, b), FR(c, d), FR(p, q));
+  COPIE_END
   answers(o, "! %s %s %s = %s%s%s\n", FR(a, b), op == '*' ? "×" : op == '/' ? "÷" : op == '+' ? "+" : "-", FR(op == '/' ? d : c, op == '/' ? c : d),
           FR(p, q), q != 1 ? " ≈ " : "", q != 1 ? G((double)p / (double)q) : "");
 }
@@ -1532,6 +1649,13 @@ static void pr(Out *o, int i) {
   pr(o, e.a);
   outf(o, ")");
 }
+static void prv(Out *o, int i) { /* une expression, écrite avec des virgules décimales */
+  char t[220];
+  Out w = {t, sizeof t, 0};
+  t[0] = 0;
+  pr(&w, i);
+  outf(o, "%s", VS(t));
+}
 static void prl(Out *o, const char *before, int i, const char *after) {
   outf(o, "%s", before);
   pr(o, i);
@@ -1930,6 +2054,10 @@ static void run_dev(const double *v, const char *const *s, Out *o) {
   outf(o, "Méthode : on enlève les parenthèses (distributivité, identités remarquables), puis on regroupe les termes de même degré.\n");
   outf(o, "Vérification en x = 1 : l'expression de départ et le résultat valent tous les deux %s.\n", N(ev(f, 1)));
   if (dg == 2) outf(o, "Pour le factoriser : le calculateur Second degré, avec a = %s, b = %s, c = %s.\n", N(c[2]), N(c[1]), N(c[0]));
+  COPIE_BEGIN
+  outf(W, "A = "); prv(W, f);
+  outf(W, "\nOn développe (distributivité, identités remarquables) puis on réduit en regroupant les termes de même degré :\nA = %s.\n", VS(pstr(c)));
+  COPIE_END
   answers(o, "! A = %s\n", pstr(c));
 }
 
@@ -1948,6 +2076,12 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
   if (dg >= 0 && dg <= 2) {
     outf(o, "= Tout du même côté\n%s = 0\n", pstr(c));
     if (dg == 0) {
+      COPIE_BEGIN
+      prv(W, L); outf(W, " = "); prv(W, R);
+      outf(W, "\n⇔ %s = 0 (on passe tout dans le membre de gauche : les termes en x s'annulent).\n", VS(pstr(c)));
+      outf(W, fabs(c[0]) < 1e-12 ? "Cette égalité est toujours vraie, donc tout réel x est solution : S = R.\n"
+                                 : "Cette égalité est toujours fausse, donc l'équation n'a pas de solution : S est vide.\n");
+      COPIE_END
       if (fabs(c[0]) < 1e-12) { outf(o, "0 = 0 : tout réel x est solution.\n"); answers(o, "! S = R : tout réel x est solution.\n"); }
       else { outf(o, "%s = 0 est impossible : aucune solution.\n", N(c[0])); answers(o, "! Aucune solution : S est vide.\n"); }
       return;
@@ -1959,6 +2093,14 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
       outf(o, "On divise les deux membres par %s :\nx = %s / %s\n", N(c[1]), N(-c[0]), N(c[1]));
       outf(o, "! x = %s\nS = { %s }\n", N(-c[0] / c[1]), N(-c[0] / c[1]));
       outf(o, "= Vérification\nEn x = %s : gauche = %s et droite = %s.\n", N(-c[0] / c[1]), N(ev(L, -c[0] / c[1])), N(ev(R, -c[0] / c[1])));
+      COPIE_BEGIN
+      double x0 = -c[0] / c[1];
+      prv(W, L); outf(W, " = "); prv(W, R);
+      outf(W, "\n⇔ %s = 0\n", VS(pstr(c)));
+      outf(W, "⇔ %s = %s\n", VS(lin3(c[1], 0, 0, "x", "", "")), CP(-c[0]));
+      outf(W, "⇔ x = %s / %s\n⇔ x = %s\n", CP(-c[0]), CPP(c[1]), CP(x0));
+      outf(W, "L'équation admet une unique solution : S = { %s }.\n", CP(x0));
+      COPIE_END
       answers(o, "! x = %s\nS = { %s }\n", N(-c[0] / c[1]), N(-c[0] / c[1]));
       return;
     }
@@ -1995,6 +2137,11 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
     x0 = x1;
     f0 = f1;
   }
+  COPIE_BEGIN
+  outf(W, "On ne sait pas résoudre cette équation de façon exacte au lycée (degré %d ou fonction non polynôme).\n", dg > 2 ? dg : 0);
+  outf(W, found ? "À la calculatrice, on obtient des valeurs approchées des solutions : %s.\n" : "À la calculatrice, on ne trouve aucune solution entre -100 et 100.\n", VS(sols));
+  outf(W, "On écrit dans la copie : \"à l'aide de la calculatrice, on conjecture que...\", sans prétendre à une valeur exacte.\n");
+  COPIE_END
   if (!found) { outf(o, "Aucune solution trouvée entre -100 et 100.\n"); answers(o, "! Aucune solution trouvée entre -100 et 100.\n"); }
   else {
     outf(o, "! %d solution%s trouvée%s (valeurs approchées).\n", found, found > 1 ? "s" : "", found > 1 ? "s" : "");
@@ -2128,11 +2275,21 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
       outf(o, "h(x)=0 pour tout x : les deux courbes sont confondues.\n");
       outf(o, "= Tableau de signes de h(x)\nx       ]-∞ ; +∞[\nh(x)    0\n");
       relative_conclusion(o, 0, 1);
+      COPIE_BEGIN
+      outf(W, "Pour comparer Cf et Cg, on étudie le signe de f(x) - g(x) = %s.\n", VS(pstr(c)));
+      if (fabs(c[0]) < 1e-12) outf(W, "f(x) - g(x) = 0 pour tout x, donc les courbes sont confondues.\n");
+      else outf(W, "f(x) - g(x) = %s %s 0 pour tout x, donc Cf est %s de Cg.\n", CP(c[0]), c[0] > 0 ? ">" : "<", c[0] > 0 ? "au-dessus" : "en dessous");
+      COPIE_END
       answers(o, "! Cf et Cg sont confondues : f(x) = g(x) pour tout x.\n");
     } else {
       outf(o, "h(x) est une constante non nulle : aucune intersection.\n");
       sign_table_no_roots(o, "h(x)", c[0] > 0 ? 1 : -1);
       relative_conclusion(o, c[0] > 0 ? 1 : -1, 0);
+      COPIE_BEGIN
+      outf(W, "Pour comparer Cf et Cg, on étudie le signe de f(x) - g(x) = %s.\n", VS(pstr(c)));
+      if (fabs(c[0]) < 1e-12) outf(W, "f(x) - g(x) = 0 pour tout x, donc les courbes sont confondues.\n");
+      else outf(W, "f(x) - g(x) = %s %s 0 pour tout x, donc Cf est %s de Cg.\n", CP(c[0]), c[0] > 0 ? ">" : "<", c[0] > 0 ? "au-dessus" : "en dessous");
+      COPIE_END
       answers(o, "! Cf est toujours %s de Cg (aucune intersection).\n", c[0] > 0 ? "au-dessus" : "en dessous");
     }
     return;
@@ -2144,6 +2301,11 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
     sign_table_linear(o, "h(x)", c[1], r);
     outf(o, "= Comparaison\nPour x < %s : h(x) est %s.\nPour x > %s : h(x) est %s.\n", N(r), c[1] > 0 ? "négatif" : "positif", N(r), c[1] > 0 ? "positif" : "négatif");
     outf(o, "Donc Cf est %s avant l'intersection, puis %s après.\n", c[1] > 0 ? "en dessous de Cg" : "au-dessus de Cg", c[1] > 0 ? "au-dessus de Cg" : "en dessous de Cg");
+    COPIE_BEGIN
+    outf(W, "Pour comparer Cf et Cg, on étudie le signe de f(x) - g(x) = %s.\n", VS(pstr(c)));
+    outf(W, "%s %s 0 ⇔ x %s %s.\n", VS(pstr(c)), ">", c[1] > 0 ? ">" : "<", CP(r));
+    outf(W, "Donc Cf est au-dessus de Cg pour x %s %s, en dessous pour x %s %s, et les courbes se coupent en x = %s.\n", c[1] > 0 ? ">" : "<", CP(r), c[1] > 0 ? "<" : ">", CP(r), CP(r));
+    COPIE_END
     answers(o, "! Cf est %s de Cg sur ]-∞ ; %s[, %s sur ]%s ; +∞[\nLes courbes se coupent en x = %s.\n", c[1] > 0 ? "en dessous" : "au-dessus", N(r),
             c[1] > 0 ? "au-dessus" : "en dessous", N(r), N(r));
     return;
@@ -2186,10 +2348,22 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
     if (a > 0) {
       outf(o, "Sur ]-∞ ; %s[ et ]%s ; +∞[, h(x)>0 : Cf est au-dessus de Cg.\n", N(r1), N(r2));
       outf(o, "Sur ]%s ; %s[, h(x)<0 : Cf est en dessous de Cg.\nAux abscisses %s et %s, les courbes se coupent.\n", N(r1), N(r2), N(r1), N(r2));
+      COPIE_BEGIN
+      outf(W, "Pour comparer Cf et Cg, on étudie le signe de h(x) = f(x) - g(x) = %s.\n", VS(pstr(c)));
+      outf(W, "C'est un trinôme : Δ = %s > 0, il a deux racines x1 = %s et x2 = %s.\n", CP(D), CP(r1), CP(r2));
+      outf(W, "Il est du signe de a = %s à l'extérieur des racines. Donc Cf est %s de Cg pour x < %s ou x > %s,\n", CP(a), a > 0 ? "au-dessus" : "en dessous", CP(r1), CP(r2));
+      outf(W, "%s pour %s < x < %s ; les courbes se coupent en x = %s et x = %s.\n", a > 0 ? "en dessous" : "au-dessus", CP(r1), CP(r2), CP(r1), CP(r2));
+      COPIE_END
       answers(o, "! Cf au-dessus de Cg sur ]-∞ ; %s[ et ]%s ; +∞[\n! Cf en dessous de Cg sur ]%s ; %s[\nIntersections en x = %s et x = %s.\n", N(r1), N(r2), N(r1), N(r2), N(r1), N(r2));
     } else {
       outf(o, "Sur ]-∞ ; %s[ et ]%s ; +∞[, h(x)<0 : Cf est en dessous de Cg.\n", N(r1), N(r2));
       outf(o, "Sur ]%s ; %s[, h(x)>0 : Cf est au-dessus de Cg.\nAux abscisses %s et %s, les courbes se coupent.\n", N(r1), N(r2), N(r1), N(r2));
+      COPIE_BEGIN
+      outf(W, "Pour comparer Cf et Cg, on étudie le signe de h(x) = f(x) - g(x) = %s.\n", VS(pstr(c)));
+      outf(W, "C'est un trinôme : Δ = %s > 0, il a deux racines x1 = %s et x2 = %s.\n", CP(D), CP(r1), CP(r2));
+      outf(W, "Il est du signe de a = %s à l'extérieur des racines. Donc Cf est %s de Cg pour x < %s ou x > %s,\n", CP(a), a > 0 ? "au-dessus" : "en dessous", CP(r1), CP(r2));
+      outf(W, "%s pour %s < x < %s ; les courbes se coupent en x = %s et x = %s.\n", a > 0 ? "en dessous" : "au-dessus", CP(r1), CP(r2), CP(r1), CP(r2));
+      COPIE_END
       answers(o, "! Cf en dessous de Cg sur ]-∞ ; %s[ et ]%s ; +∞[\n! Cf au-dessus de Cg sur ]%s ; %s[\nIntersections en x = %s et x = %s.\n", N(r1), N(r2), N(r1), N(r2), N(r1), N(r2));
     }
   } else if (D == 0) {
@@ -2200,12 +2374,20 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
     outf(o, "Avant et après x = %s, h(x) est %s.\n", N(r), a > 0 ? "positif" : "négatif");
     outf(o, "Les courbes se touchent en x = %s sans se traverser.\n", N(r));
     relative_conclusion(o, a > 0 ? 1 : -1, 0);
+    COPIE_BEGIN
+    outf(W, "On étudie le signe de h(x) = f(x) - g(x) = %s. C'est un trinôme de discriminant Δ = 0 : il a une racine double x0 = %s.\n", VS(pstr(c)), CP(r));
+    outf(W, "Il est du signe de a = %s et ne s'annule qu'en x0 : Cf est %s de Cg, et les courbes se touchent en x = %s.\n", CP(a), a > 0 ? "au-dessus" : "en dessous", CP(r));
+    COPIE_END
     answers(o, "! Cf est %s de Cg partout\nElles se touchent en x = %s, sans se traverser.\n", a > 0 ? "au-dessus" : "en dessous", N(r));
   } else {
     outf(o, "Δ < 0 : aucune intersection réelle.\n");
     sign_table_no_roots(o, "h(x)", a > 0 ? 1 : -1);
     outf(o, "Le trinôme garde toujours le signe de a : %s.\n", a > 0 ? "positif" : "négatif");
     relative_conclusion(o, a > 0 ? 1 : -1, 0);
+    COPIE_BEGIN
+    outf(W, "On étudie le signe de h(x) = f(x) - g(x) = %s. C'est un trinôme de discriminant Δ = %s < 0 : il ne s'annule jamais.\n", VS(pstr(c)), CP(D));
+    outf(W, "Il garde le signe de a = %s : Cf est toujours %s de Cg, sans point d'intersection.\n", CP(a), a > 0 ? "au-dessus" : "en dessous");
+    COPIE_END
     answers(o, "! Cf est toujours %s de Cg (aucune intersection).\n", a > 0 ? "au-dessus" : "en dessous");
   }
 }
@@ -2670,6 +2852,10 @@ static void run_regle3(const double *v, const char *const *s, Out *o) {
   outf(o, "%s × %s = %s\n", N(c), N(b / a), N(x));
   outf(o, "En clair : si %s donne %s, alors %s donne %s.\n", N(a), N(b), N(c), N(x));
   outf(o, "Vérification : %s / %s = %s / %s ? oui, les deux font %s.\n", N(b), N(a), N(x), N(c), N(b / a));
+  COPIE_BEGIN
+  outf(W, "Les deux grandeurs sont proportionnelles, donc d'après l'égalité des produits en croix :\n? = %s × %s / %s = %s / %s = %s.\n", CP(b), CP(c), CP(a), CP(b * c), CP(a), CP(x));
+  outf(W, "Si %s correspond à %s, alors %s correspond à %s.\n", CP(a), CP(b), CP(c), CP(x));
+  COPIE_END
   answers(o, "! ? = %s\nSi %s donne %s, alors %s donne %s.\n", N(x), N(a), N(b), N(c), N(x));
 }
 
@@ -2686,18 +2872,34 @@ static void run_pourc(const double *v, const char *const *s, Out *o) {
     outf(o, "Hausse : × (1 + %s/100) = × %s\n%s → %s\n", N(t), N(1 + t / 100), N(tot), N(tot * (1 + t / 100)));
     outf(o, "Baisse : × (1 - %s/100) = × %s\n%s → %s\n", N(t), N(1 - t / 100), N(tot), N(tot * (1 - t / 100)));
     if (isfinite(part) && fabs(part - p) > 1e-9) outf(o, "(la partie que tu as donnée, %s, ne correspond pas : on garde le calcul)\n", N(part));
+    COPIE_BEGIN
+    outf(W, "Prendre %s %% de %s revient à multiplier par %s / 100 : ", CP(t), CP(tot), CP(t));
+    outf(W, "%s × %s / 100 = %s.\n", CP(tot), CP(t), CP(p));
+    outf(W, "Augmenter de %s %% revient à multiplier par 1 + %s / 100 = %s : ", CP(t), CP(t), CP(1 + t / 100));
+    outf(W, "%s × %s = %s.\n", CP(tot), CP(1 + t / 100), CP(tot * (1 + t / 100)));
+    outf(W, "Diminuer de %s %% revient à multiplier par 1 - %s / 100 = %s : ", CP(t), CP(t), CP(1 - t / 100));
+    outf(W, "%s × %s = %s.\n", CP(tot), CP(1 - t / 100), CP(tot * (1 - t / 100)));
+    COPIE_END
     answers(o, "! %s %% de %s = %s\nAvec +%s %% : %s ; avec -%s %% : %s\n", N(t), N(tot), N(p), N(t), N(tot * (1 + t / 100)), N(t), N(tot * (1 - t / 100)));
   } else if (isfinite(tot) && isfinite(part)) {
     NEED(tot != 0, "Le total ne peut pas valoir 0.");
     double tt = part / tot * 100;
     outf(o, "= Quel pourcentage ?\n! t = partie / total × 100\n  = %s / %s × 100 %s %s %%\n", N(part), N(tot), EQ(tt), M(tt));
     outf(o, "En clair : %s représente %s %% de %s.\n", N(part), M(tt), N(tot));
+    COPIE_BEGIN
+    outf(W, "La proportion est partie / total = %s / %s %s %s, soit %s %%.\n", CP(part), CP(tot), EQ(tt / 100), VIRG(G(tt / 100)), VIRG(M(tt)));
+    outf(W, "Donc %s représente %s%s %% de %s.\n", CP(part), EQ(tt)[0] == '=' ? "" : "environ ", VIRG(M(tt)), CP(tot));
+    COPIE_END
     answers(o, "! %s représente %s %s %% de %s\n", N(part), EQ(tt), M(tt), N(tot));
   } else {
     NEED(t != 0, "Le pourcentage ne peut pas valoir 0 ici.");
     double tt = part * 100 / t;
     outf(o, "= Retrouver le total\n! total = partie × 100 / t\n  = %s × 100 / %s = %s\n", N(part), N(t), N(tt));
     outf(o, "En clair : si %s %% font %s, le total est %s.\n", N(t), N(part), N(tt));
+    COPIE_BEGIN
+    outf(W, "On note T le total : %s %% de T vaut %s, donc T × %s / 100 = %s.\n", CP(t), CP(part), CP(t), CP(part));
+    outf(W, "D'où T = %s × 100 / %s = %s.\n", CP(part), CP(t), CP(tt));
+    COPIE_END
     answers(o, "! Total = %s\n%s %% de %s font bien %s.\n", N(tt), N(t), N(tt), N(tt * t / 100));
   }
 }
@@ -2714,6 +2916,11 @@ static void run_pythag(const double *v, const char *const *s, Out *o) {
     double l = a * a + b * b, r = c * c;
     outf(o, "= Vérifier si le triangle est rectangle\na² + b² = %s + %s = %s\nc² = %s\n", N(a * a), N(b * b), N(l), N(r));
     NEED(c >= a && c >= b, "c doit être le plus grand côté (l'hypoténuse) : échange les cases.");
+    COPIE_BEGIN
+    outf(W, "Le plus grand côté mesure %s. D'une part, c² = %s² = %s.\nD'autre part, a² + b² = %s² + %s² = %s.\n", CP(c), CP(c), CP(r), CP(a), CP(b), CP(l));
+    if (fabs(l - r) < 1e-9 * fmax(1, r)) outf(W, "On constate que c² = a² + b², donc d'après la réciproque du théorème de Pythagore, le triangle est rectangle ; l'angle droit est en face du côté de longueur %s.\n", CP(c));
+    else outf(W, "On constate que c² ≠ a² + b², donc d'après la contraposée du théorème de Pythagore, le triangle n'est pas rectangle.\n");
+    COPIE_END
     if (fabs(l - r) < 1e-9 * fmax(1, r)) { outf(o, "! Égalité : le triangle EST rectangle (réciproque de Pythagore).\n"); answers(o, "! Le triangle est rectangle (a² + b² = c²).\nL'angle droit est en face du côté c.\n"); }
     else { outf(o, "! Pas égal : le triangle N'EST PAS rectangle.\n"); answers(o, "! Le triangle n'est pas rectangle : a² + b² = %s, mais c² = %s.\n", N(l), N(r)); }
     return;
@@ -2725,6 +2932,10 @@ static void run_pythag(const double *v, const char *const *s, Out *o) {
     if (is_int(sqrt(s2))) outf(o, "\n");
     else outf(o, " ≈ %s\n", N(round(sqrt(s2) * 1000) / 1000));
     outf(o, "En clair : le plus grand côté mesure %s %s.\n", is_int(sqrt(s2)) ? "exactement" : "environ", N(is_int(sqrt(s2)) ? sqrt(s2) : round(sqrt(s2) * 100) / 100));
+    COPIE_BEGIN
+    outf(W, "Le triangle est rectangle, donc d'après le théorème de Pythagore :\nc² = a² + b² = %s² + %s² = %s + %s = %s.\n", CP(a), CP(b), CP(a * a), CP(b * b), CP(s2));
+    outf(W, "c est une longueur, donc c > 0 et c = √%s = %s%s%s.\n", CP(s2), VS(root_str(s2)), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : CP(round(sqrt(s2) * 100) / 100));
+    COPIE_END
     answers(o, "! c = %s%s%s\n", root_str(s2), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : G(sqrt(s2)));
     return;
   }
@@ -2735,6 +2946,10 @@ static void run_pythag(const double *v, const char *const *s, Out *o) {
   if (is_int(sqrt(s2))) outf(o, "côté = %s\n", root_str(s2));
   else outf(o, "côté = %s ≈ %s\n", root_str(s2), N(round(sqrt(s2) * 1000) / 1000));
   outf(o, "En clair : le côté manquant mesure %s %s.\n", is_int(sqrt(s2)) ? "exactement" : "environ", N(is_int(sqrt(s2)) ? sqrt(s2) : round(sqrt(s2) * 100) / 100));
+  COPIE_BEGIN
+  outf(W, "Le triangle est rectangle, d'hypoténuse %s, donc d'après le théorème de Pythagore :\n%s² = %s² + côté², d'où côté² = %s - %s = %s.\n", CP(c), CP(c), CP(k), CP(c * c), CP(k * k), CP(s2));
+  outf(W, "Une longueur est positive, donc côté = √%s = %s%s%s.\n", CP(s2), VS(root_str(s2)), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : CP(round(sqrt(s2) * 100) / 100));
+  COPIE_END
   answers(o, "! Côté manquant = %s%s%s\n", root_str(s2), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : G(sqrt(s2)));
 }
 
@@ -2785,6 +3000,13 @@ static void run_stats(const double *v, const char *const *s, Out *o) {
 #undef RANK0
     outf(o, "= Les réponses\n! Moyenne = %s ; médiane = %s\n", N(round(mean * 1e4) / 1e4), N(md));
     outf(o, "Q1 = %s ; Q3 = %s ; écart-type σ ≈ %s\n", N(k1), N(k3), N(round(sqrt(sq / N_) * 1e4) / 1e4));
+    outf(o, "= Pour la copie\nL'effectif total est N = %s.\n", CP(N_));
+    outf(o, "La moyenne est x̄ = %s / %s %s %s.\n", CP(sum), CP(N_), EQ(mean), VIRG(M(mean)));
+    if (is_int(N_) && (ll)N_ % 2 == 1) outf(o, "N est impair, donc la médiane est la valeur de rang (N + 1) / 2 = %s : Me = %s.\n", CP((N_ + 1) / 2), CP(md));
+    else outf(o, "N est pair, donc la médiane est la moyenne des valeurs de rangs %s et %s : Me = %s.\n", CP(N_ / 2), CP(N_ / 2 + 1), CP(md));
+    outf(o, "N / 4 = %s, donc Q1 est la valeur de rang %s : Q1 = %s.\n", CP(N_ / 4), CP(ceil(N_ / 4 - 1e-9)), CP(k1));
+    outf(o, "3N / 4 = %s, donc Q3 est la valeur de rang %s : Q3 = %s.\n", CP(3 * N_ / 4), CP(ceil(3 * N_ / 4 - 1e-9)), CP(k3));
+    outf(o, "L'écart interquartile vaut Q3 - Q1 = %s.\n", CP(k3 - k1));
   }
   outf(o, "= Valeurs rangées\n");
   for (int i = 0; i < n; i++) outf(o, nw ? "%s (×%s)%s" : "%s%s%s", N(x[i]), nw ? N(w[i]) : (i + 1 < n ? " ; " : ""), nw && i + 1 < n ? " ; " : "");
@@ -3530,6 +3752,13 @@ static void run_droite_cart(const double *v, const char *const *s, Out *o) {
     outf(o, "= Deux points\n(0 ; %s) et (1 ; %s)\n", N(-c / b), N((-c - a) / b));
   } else outf(o, "b = 0 : droite verticale x = %s.\n", N(-c / a));
   outf(o, "En clair : le vecteur normal est perpendiculaire à la droite, le directeur va dans son sens.\n");
+  COPIE_BEGIN
+  outf(W, "La droite d'équation %s = 0 a pour vecteur directeur u(-b ; a) = u(%s ; %s) et pour vecteur normal n(a ; b) = n(%s ; %s).\n",
+       VS(lin3(a, b, c, "x", "y", "")), CP(-b), CP(a), CP(a), CP(b));
+  if (b != 0) outf(W, "b ≠ 0, donc on isole y : %s = %s, d'où y = %s.\nSon coefficient directeur est m = -a / b = %s.\n",
+                   VS(lin3(b, 0, 0, "y", "", NULL)), VS(lin3(-a, -c, 0, "x", "", NULL)), VS(lin3(-a / b, -c / b, 0, "x", "", NULL)), CP(-a / b));
+  else outf(W, "b = 0, donc la droite est parallèle à l'axe des ordonnées : x = %s.\n", CP(-c / a));
+  COPIE_END
   if (b != 0) answers(o, "! y = %s\nDirecteur u(%s ; %s) ; normal n(%s ; %s) ; pente %s\n", lin3(-a / b, -c / b, 0, "x", "", NULL), N(-b), N(a), N(a), N(b), N(-a / b));
   else answers(o, "! Droite verticale x = %s\nDirecteur u(%s ; %s) ; normal n(%s ; %s)\n", N(-c / a), N(-b), N(a), N(a), N(b));
 }
