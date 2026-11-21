@@ -1,72 +1,78 @@
 # Calculatrice
-## Algèbre
-### !trinome Second degré ax²+bx+c
-### !suite_auto Suite : je trouve le type
-### !suite Suite avancée (avec n)
+## Seconde
 ### !equa Équation pas à pas
 ### !dev Développer, réduire
 ### !sys2 Système 2×2
-## Analyse
-### !etude Étude de fonction
-### !deriv Dérivée pas à pas
-### !tangente Tangente en un point
 ### !relative Position de deux courbes
-### !trigo1 Trigonométrie
-## Géométrie
-### !scal Produit scalaire
-### !droite_cart Droite ax + by + c = 0
 ### !droite Droite par 2 points
-### !cercle Équation de cercle
-### !alkashi Al-Kashi
+### !droite_cart Droite ax + by + c = 0
 ### !pythag Pythagore
-### !vect Vecteurs de l'espace
-## Probabilités et stats
-### !probacond Arbre de probabilités
-### !va Variable aléatoire
-### !binom Loi binomiale
 ### !stats Moyenne, médiane, quartiles
-## Python
-### !liste Python : listes
-### !algo_suite Seuil : Python et tableur
-### !python_for Python : suite avec for
-## Automatismes
 ### !regle3 Proportionnalité
 ### !pourc Pourcentages simples
-### !frac Fractions exactes
 ### !evol Pourcentages, évolutions
+### !frac Fractions exactes
 ### !pgcd PGCD, PPCM, Bézout
-## Autres matières
-### SES et économie
-#### !evol Taux d'évolution
-#### !points Points ou pourcentage ?
-#### !part Part, proportion
-#### !reel Volume, pouvoir d'achat
-#### !chomage Taux de chômage
-#### !interdec Inégalités : D9/D1
-#### !mobil Table de mobilité : lire
-#### !odds Odds ratio (fluidité)
-#### !elast Élasticité-prix
-#### !equil Équilibre de marché
-#### !pib PIB par la demande
-#### !salaire Salaire et coût du travail
-#### !cmarg Coût marginal
-#### !benef Bénéfice maximal
-#### !rentab Seuil de rentabilité
-#### !interet Intérêts simples/composés
-### Sciences
-#### !demivie Radioactivité
-#### !datation Datation
-#### !cristal Maille cristalline
-#### !wien Loi de Wien
-#### !son Niveau sonore
-#### !numson Fichier son
-#### !erato Rayon de la Terre
-#### !rend Rendement
-### NSI
-#### !bases Décimal → binaire/hexa
-#### !todec Base b → décimal
-#### !comp2 Complément à 2
-
+## Première spé
+### Algèbre et suites
+#### !trinome Second degré ax²+bx+c
+#### !suite_auto Suite : je trouve le type
+#### !suite Suite avancée (avec n)
+### Analyse
+#### !deriv Dérivée pas à pas
+#### !tangente Tangente en un point
+#### !etude Étude de fonction
+#### !relative Position de deux courbes
+#### !trigo1 Trigonométrie
+### Géométrie
+#### !scal Produit scalaire
+#### !alkashi Al-Kashi
+#### !cercle Équation de cercle
+#### !droite_cart Droite ax + by + c = 0
+### Probabilités
+#### !probacond Arbre de probabilités
+#### !va Variable aléatoire
+### Python
+#### !liste Python : listes
+#### !python_for Python : suite avec for
+#### !algo_suite Seuil : Python et tableur
+## Terminale spé
+### !suite Suite avancée (avec n)
+### !algo_suite Seuil : Python et tableur
+### !etude Étude de fonction
+### !deriv Dérivée pas à pas
+### !binom Loi binomiale
+### !vect Vecteurs de l'espace
+## SES et économie
+### !evol Taux d'évolution
+### !points Points ou pourcentage ?
+### !part Part, proportion
+### !reel Volume, pouvoir d'achat
+### !chomage Taux de chômage
+### !interdec Inégalités : D9/D1
+### !mobil Table de mobilité : lire
+### !odds Odds ratio (fluidité)
+### !elast Élasticité-prix
+### !equil Équilibre de marché
+### !pib PIB par la demande
+### !salaire Salaire et coût du travail
+### !cmarg Coût marginal
+### !benef Bénéfice maximal
+### !rentab Seuil de rentabilité
+### !interet Intérêts simples/composés
+## Sciences
+### !demivie Radioactivité
+### !datation Datation
+### !cristal Maille cristalline
+### !wien Loi de Wien
+### !son Niveau sonore
+### !numson Fichier son
+### !erato Rayon de la Terre
+### !rend Rendement
+## NSI
+### !bases Décimal → binaire/hexa
+### !todec Base b → décimal
+### !comp2 Complément à 2
 ## Mode d'emploi
 ### Bien choisir le solveur : équations, inéquations et signes
 - `!equa` : résout gauche = droite. Entre les deux membres séparément ; le solveur ramène tout à gauche. Les polynômes de degré 1 ou 2 sont résolus exactement.

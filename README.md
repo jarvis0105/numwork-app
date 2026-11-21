@@ -35,6 +35,10 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - sélection : anneau bleu de 1 px ;
   - Geist en 15 (en-têtes), 13 (titres de carte, EXE) et 11 (touches, libellés) ;
   - grand résultat en Geist 22 dans « Les réponses ».
+- **Calculatrice rangée par niveau** : Seconde (13 calculateurs), Première spé (par thème : algèbre et suites,
+  analyse, géométrie, probabilités, Python), Terminale spé (6), puis SES et économie, Sciences, NSI au premier niveau.
+  Un calculateur utile à deux niveaux est dans les deux. Même rangement dans Mathématiques > Calculateurs.
+  Les liens des fiches (« Calculatrice > ... ») mènent à l'emplacement du même niveau ou de la même matière.
 - **Paramètres** : plus de réglage « Couleur », l'accent suit le thème.
 - **Aperçu Linux** : utilise les vraies polices NumWorks si `../tools/epsilon-fonts/` les contient.
 

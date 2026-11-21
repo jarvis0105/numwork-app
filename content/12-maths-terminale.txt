@@ -311,39 +311,47 @@ En bref : les pièges classiques et les bons réflexes le jour J.
 Compléter un algorithme : seuil (while), somme (for), simulation (random), liste des termes.
 
 ## Calculateurs
-### Algèbre
-#### !trinome Second degré ax²+bx+c
-#### !suite_auto Suite : je trouve le type
-#### !suite Suite avancée (avec n)
+### Seconde
 #### !equa Équation pas à pas
 #### !dev Développer, réduire
 #### !sys2 Système 2×2
-### Analyse
-#### !etude Étude de fonction
-#### !deriv Dérivée pas à pas
-#### !tangente Tangente en un point
 #### !relative Position de deux courbes
-#### !trigo1 Trigonométrie
-### Géométrie
-#### !scal Produit scalaire
-#### !droite_cart Droite ax + by + c = 0
 #### !droite Droite par 2 points
-#### !cercle Équation de cercle
-#### !alkashi Al-Kashi
+#### !droite_cart Droite ax + by + c = 0
 #### !pythag Pythagore
-#### !vect Vecteurs de l'espace
-### Probabilités et stats
-#### !probacond Arbre de probabilités
-#### !va Variable aléatoire
-#### !binom Loi binomiale
 #### !stats Moyenne, médiane, quartiles
-### Python
-#### !liste Python : listes
-#### !algo_suite Seuil : Python et tableur
-#### !python_for Python : suite avec for
-### Automatismes
 #### !regle3 Proportionnalité
 #### !pourc Pourcentages simples
-#### !frac Fractions exactes
 #### !evol Pourcentages, évolutions
+#### !frac Fractions exactes
 #### !pgcd PGCD, PPCM, Bézout
+### Première spé
+#### Algèbre et suites
+##### !trinome Second degré ax²+bx+c
+##### !suite_auto Suite : je trouve le type
+##### !suite Suite avancée (avec n)
+#### Analyse
+##### !deriv Dérivée pas à pas
+##### !tangente Tangente en un point
+##### !etude Étude de fonction
+##### !relative Position de deux courbes
+##### !trigo1 Trigonométrie
+#### Géométrie
+##### !scal Produit scalaire
+##### !alkashi Al-Kashi
+##### !cercle Équation de cercle
+##### !droite_cart Droite ax + by + c = 0
+#### Probabilités
+##### !probacond Arbre de probabilités
+##### !va Variable aléatoire
+#### Python
+##### !liste Python : listes
+##### !python_for Python : suite avec for
+##### !algo_suite Seuil : Python et tableur
+### Terminale spé
+#### !suite Suite avancée (avec n)
+#### !algo_suite Seuil : Python et tableur
+#### !etude Étude de fonction
+#### !deriv Dérivée pas à pas
+#### !binom Loi binomiale
+#### !vect Vecteurs de l'espace
