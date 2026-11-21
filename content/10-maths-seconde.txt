@@ -1,7 +1,8 @@
-# Mathématiques
-## Seconde
-### !flash Formules : cartes flash
-### Ensembles de nombres
+# Matières
+## Mathématiques
+### Seconde
+#### !flash Formules : cartes flash
+#### Ensembles de nombres
 En bref : on range les nombres en familles, des entiers jusqu'aux réels.
 
 = Les ensembles
@@ -24,7 +25,7 @@ En clair : chaque famille est rangée dans la suivante, comme des poupées russe
 |x - a| = distance entre x et a.
 ! |x - a| ≤ r  <=>  x dans [a - r ; a + r]
 En clair : |x - a| est la distance entre x et a. « Distance ≤ r » veut dire : x est à moins de r de a, de chaque côté.
-### Calcul littéral
+#### Calcul littéral
 En bref : les règles pour développer, factoriser et simplifier sans erreur.
 
 = Puissances (a, b ≠ 0)
@@ -52,7 +53,7 @@ En clair : on les utilise dans les deux sens. De gauche à droite on développe,
 = Fractions
 a/b + c/d = (ad + bc)/(bd)
 (a/b) / (c/d) = (a/b) × (d/c)
-### Équations, inéquations
+#### Équations, inéquations
 En bref : trouver les valeurs de x qui marchent, et ne pas oublier d'inverser le sens quand on multiplie par un négatif.
 
 = 1er degré
@@ -83,7 +84,7 @@ Résoudre (x - 2)(3 - x) ≥ 0.
    3 - x : positif avant 3, négatif après.
 3) Produit ≥ 0 entre les racines.
 ! Solution : [2 ; 3]
-### Fonctions : généralités
+#### Fonctions : généralités
 En bref : une fonction transforme un nombre x en un nombre f(x) ; on lit images, antécédents et variations.
 
 = Vocabulaire
@@ -103,7 +104,7 @@ En clair : croissante, la courbe monte quand on va vers la droite ; décroissant
 - Paire : f(-x) = f(x), courbe symétrique par rapport à l'axe (Oy). Ex : x²
 - Impaire : f(-x) = -f(x), symétrique par rapport à O. Ex : x³, 1/x
 ! Df doit être symétrique par rapport à 0.
-### Fonctions de référence
+#### Fonctions de référence
 En bref : les courbes à connaître par cœur : affine, carré, inverse, racine, cube.
 
 = Affine f(x) = mx + p
@@ -123,7 +124,7 @@ Croissante sur R, impaire.
 ! Sur [0 ; 1] : x³ ≤ x² ≤ x ≤ √x
 ! Sur [1 ; +∞[ : √x ≤ x ≤ x² ≤ x³
 En clair : entre 0 et 1, élever au carré fait rapetisser (0,5² = 0,25). Après 1, ça fait grandir (2² = 4).
-### Vecteurs
+#### Vecteurs
 En bref : un vecteur, c'est un déplacement ; on les additionne avec Chasles.
 
 = Définition
@@ -144,7 +145,7 @@ u et v colinéaires <=> il existe k avec v = ku.
 En clair : colinéaires = même direction (parallèles). On vérifie avec un seul calcul : xy' - x'y.
 - (AB) // (CD) <=> AB et CD colinéaires
 - A, B, C alignés <=> AB et AC colinéaires
-### Géométrie repérée
+#### Géométrie repérée
 En bref : tout calculer avec les coordonnées : milieu, distance, équation de droite.
 
 = Repère orthonormé
@@ -161,7 +162,7 @@ Résoudre par substitution ou combinaison.
 - det ≠ 0 : solution unique (droites sécantes).
 - det = 0 : aucune ou infinité de solutions.
 Calculateur : {{sys2}}.
-### Statistiques
+#### Statistiques
 En bref : résumer une série de valeurs : moyenne, médiane, quartiles, écart-type.
 
 = Moyenne
@@ -177,7 +178,7 @@ V = moyenne des carrés des écarts = (Σ ni (xi - x̄)²)/N
 σ = √V. Mesure la dispersion autour de x̄.
 ! La médiane est peu sensible aux valeurs extrêmes, la moyenne l'est beaucoup.
 En clair : une seule note très haute fait monter la moyenne, mais presque pas la médiane.
-### Probabilités
+#### Probabilités
 En bref : mesurer les chances qu'un événement arrive, entre 0 et 1.
 
 = Vocabulaire
@@ -194,7 +195,7 @@ En clair : on enlève P(A ∩ B) parce que les issues communes à A et B sont co
 P(A) = (nb d'issues favorables)/(nb d'issues)
 = Fluctuation
 Plus l'échantillon est grand, plus la fréquence observée est proche de la probabilité (loi des grands nombres).
-### Pourcentages et évolutions
+#### Pourcentages et évolutions
 En bref : une hausse de t % revient à multiplier par 1 + t/100.
 
 = Proportion
@@ -215,7 +216,7 @@ CM total = 0,7 × 0,9 = 0,63.
 Prix final = 80 × 0,63 = 50,40 €.
 ! Baisse totale : 37 %, pas 40 %.
 En clair : deux pourcentages ne s'additionnent pas ; on multiplie les coefficients (0,9 × 0,7 = 0,63).
-### Arithmétique (2nde)
+#### Arithmétique (2nde)
 En bref : multiples, diviseurs et nombres premiers.
 
 = Multiples et diviseurs
@@ -231,7 +232,7 @@ En clair : un nombre premier a exactement deux diviseurs, 1 et lui-même. 1 n'en
 = Fractions irréductibles
 Diviser numérateur et dénominateur par leur PGCD.
 Calculateur : {{pgcd}}.
-### Algorithmique (Python)
+#### Algorithmique (Python)
 En bref : les bases de Python pour les exercices du bac : if, for, while, fonctions.
 
 = Bases

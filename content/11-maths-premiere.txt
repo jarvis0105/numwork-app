@@ -1,8 +1,9 @@
-# Mathématiques
-## Première spé
-### !flash Formules : cartes flash
-### Ch. 1 Second degré
-#### L'essentiel
+# Matières
+## Mathématiques
+### Première spé
+#### !flash Formules : cartes flash
+#### Ch. 1 Second degré
+##### L'essentiel
 En bref : un trinôme s'écrit de 3 façons ; le nombre Δ dit s'il a 2, 1 ou 0 racine.
 
 = Trois formes d'un trinôme
@@ -22,7 +23,7 @@ En clair : c'est la même fonction, écrite de 3 manières selon ce qu'on veut l
 ! Signe de a à l'extérieur des racines, signe contraire entre elles.
 En clair : si a > 0, la courbe est un « U » : sous l'axe seulement entre les racines.
 Calculateur : {{trinome}}.
-#### Second degré
+##### Second degré
 En bref : pour résoudre ax² + bx + c = 0, on calcule un seul nombre, Δ (« delta »). Son signe dit combien il y a de solutions : 2, 1 ou 0.
 
 = Forme développée
@@ -54,7 +55,7 @@ En clair : si a > 0, la parabole est un « sourire » : elle est sous l'axe seul
 Ex : x² - 5x + 6 ≤ 0 a pour racines 2 et 3 ; solution [2 ; 3]. Calculatrice : !trinome avec a=1, b=-5, c=6. Le solveur affiche les quatre sens (<, ≤, >, ≥) : lire celui demandé.
 Lecture : avant 2, les deux facteurs sont négatifs donc le produit est positif ; entre 2 et 3, les signes sont opposés donc le produit est négatif ; après 3, le produit est positif.
 Les crochets sont fermés pour ≤ ou ≥, ouverts pour < ou >.
-#### Étude complète du second degré
+##### Étude complète du second degré
 Le calculateur `!trinome` regroupe l'étude du polynôme ax²+bx+c : domaine, dérivée, variations, discriminant, racines, factorisation, forme canonique, sommet, extremum, tableau de signes et inéquations. Si a=0, il traite aussi les fonctions affines et constantes.
 Calculateur : {{trinome}}.
 
@@ -83,8 +84,8 @@ Résoudre 2x² - 4x - 6 = 0.
 x1 = (4 - 8)/4 = -1 ; x2 = (4 + 8)/4 = 3.
 Factorisation : 2(x + 1)(x - 3).
 ! Vérification : 2×9 - 12 - 6 = 0 pour x = 3.
-### Ch. 2 Suites
-#### L'essentiel
+#### Ch. 2 Suites
+##### L'essentiel
 En bref : une suite est une liste de nombres u(0), u(1), u(2)... qui suit une règle.
 
 = Deux façons de la donner
@@ -104,7 +105,7 @@ u(n) = u(p) × q^(n-p) si on connaît u(p).
 ! 1 + q + q² + ... + q^n = (1 - q^(n+1))/(1 - q), si q ≠ 1
 En clair : pas besoin de savoir d'avance le type. Le calculateur « Suite : je trouve le type » regarde les premiers termes et le trouve pour toi.
 Calculateur : {{suite_auto}}.
-#### Suites : généralités
+##### Suites : généralités
 En bref : une suite est une liste de nombres u(0), u(1), u(2)... qui suit une règle.
 
 Calculateur : {{suite_auto}}.
@@ -139,7 +140,7 @@ Récurrence : tracer y = f(x) et y = x, puis l'escalier/escargot.
 u = 2
 for i in range(n):
     u = 0.5*u + 3
-#### Suites arithmétiques
+##### Suites arithmétiques
 En bref : on ajoute toujours le même nombre r pour passer au terme suivant.
 
 ! u(n+1) = u(n) + r
@@ -154,7 +155,7 @@ Nombre de termes de u(p) à u(n) : n - p + 1.
 = Exemple
 u(0) = 5, r = 3 : u(10) = 35, S = 11 × (5 + 35)/2 = 220.
 Calculateur : {{suite_auto}}.
-#### Suites géométriques
+##### Suites géométriques
 En bref : on multiplie toujours par le même nombre q pour passer au terme suivant.
 
 ! u(n+1) = q × u(n)
@@ -176,8 +177,8 @@ u(10) = 20 000 × 1,03^10 ≈ 26 878.
 Au bout de combien d'années dépasse-t-on 30 000 ?
 1,03^n > 1,5 <=> n > ln 1,5/ln 1,03 ≈ 13,7.
 ! Réponse : n = 14 ans.
-### Ch. 3 Dérivation
-#### L'essentiel
+#### Ch. 3 Dérivation
+##### L'essentiel
 En bref : la dérivée donne la pente de la courbe en chaque point.
 
 = Nombre dérivé
@@ -196,7 +197,7 @@ En clair : c'est la pente de la courbe au point d'abscisse a.
 ! (u/v)' = (u'v - uv')/v² et (1/v)' = -v'/v²
 - (g(ax + b))' = a × g'(ax + b)
 Calculateurs : {{deriv}} ; {{tangente}}.
-#### Dérivation
+##### Dérivation
 En bref : la dérivée f' dit si la courbe monte ou descend. f' positive : ça monte. f' négative : ça descend.
 
 = Nombre dérivé
@@ -231,7 +232,7 @@ f' > 0 si x < -1 ou x > 1 ; f' < 0 entre -1 et 1.
 f croît, puis décroît sur [-1 ; 1], puis croît.
 Maximum local f(-1) = 3 ; minimum local f(1) = -1.
 Tangente en 0 : f'(0) = -3, f(0) = 1, donc y = -3x + 1.
-### Ch. 4 Variations
+#### Ch. 4 Variations
 En bref : le signe de la dérivée dit si la fonction monte ou descend.
 
 = Dérivée et variations
@@ -242,8 +243,8 @@ En clair : en haut d'une bosse ou au fond d'un creux, la tangente est horizontal
 = Méthode
 1) Calculer f'(x). 2) Étudier son signe (tableau). 3) En déduire les variations. 4) Calculer les valeurs aux extremums.
 Calculateur : {{etude}}.
-### Ch. 5 Exponentielle
-#### L'essentiel
+#### Ch. 5 Exponentielle
+##### L'essentiel
 En bref : e^x est toujours positive, toujours croissante, et sa dérivée est elle-même.
 
 = Définition
@@ -257,7 +258,7 @@ L'unique fonction dérivable sur R telle que exp' = exp et exp(0) = 1. On note e
 = Dérivée
 ! (e^u)' = u' e^u, donc (e^(kx))' = k e^(kx)
 Ex : (e^(3x))' = 3e^(3x).
-#### Fonction exponentielle
+##### Fonction exponentielle
 En bref : e^x est une fonction qui grandit de plus en plus vite. Elle est toujours positive et sa dérivée est elle-même.
 
 = Définition
@@ -284,8 +285,8 @@ On compare les exposants : 2x - 1 = x, donc x = 1.
 Dériver f(x) = x e^x :
 f'(x) = 1×e^x + x e^x = (1 + x) e^x.
 e^x > 0, donc f' a le signe de 1 + x : f décroît sur ]-∞ ; -1], croît après.
-### Ch. 6 Trigonométrie
-#### L'essentiel
+#### Ch. 6 Trigonométrie
+##### L'essentiel
 En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
 
 = Radians
@@ -301,7 +302,7 @@ En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
 = Dérivées
 ! (cos x)' = -sin x et (sin x)' = cos x
 Calculateur : {{trigo1}}.
-#### Trigonométrie
+##### Trigonométrie
 En bref : on fait tourner un point sur un cercle de rayon 1. Le cosinus est son abscisse (x), le sinus son ordonnée (y).
 
 = Cercle trigonométrique
@@ -322,8 +323,8 @@ x° = x × π/180 rad.
 = Équations
 - cos x = cos a <=> x = a + 2kπ ou x = -a + 2kπ
 - sin x = sin a <=> x = a + 2kπ ou x = π - a + 2kπ
-### Ch. 7 Produit scalaire
-#### L'essentiel
+#### Ch. 7 Produit scalaire
+##### L'essentiel
 En bref : un nombre calculé avec deux vecteurs ; il vaut 0 quand ils forment un angle droit.
 
 = Quatre façons de le calculer
@@ -336,7 +337,7 @@ En bref : un nombre calculé avec deux vecteurs ; il vaut 0 quand ils forment un
 = Al-Kashi (Pythagore pour tous les triangles)
 ! a² = b² + c² - 2bc × cos(Â)
 Calculateurs : {{scal}} ; {{alkashi}}.
-#### Produit scalaire
+##### Produit scalaire
 En bref : le produit scalaire est un nombre calculé avec deux vecteurs. S'il vaut 0, les deux vecteurs forment un angle droit.
 
 = Définitions
@@ -353,8 +354,8 @@ En bref : le produit scalaire est un nombre calculé avec deux vecteurs. S'il va
 = Médiane
 MA·MB = MI² - AB²/4 (I milieu de [AB]).
 Ensemble des M tels que MA·MB = 0 : cercle de diamètre [AB].
-### Ch. 8 Géométrie repérée
-#### L'essentiel
+#### Ch. 8 Géométrie repérée
+##### L'essentiel
 En bref : décrire droites et cercles par des équations, pour tout calculer avec des nombres.
 
 = Droite
@@ -366,7 +367,7 @@ En bref : décrire droites et cercles par des équations, pour tout calculer ave
 = Cercle de diamètre [AB]
 ! M est sur le cercle ⇔ MA·MB = 0
 Calculateurs : {{droite_cart}} ; {{cercle}}.
-#### Géométrie repérée (1re)
+##### Géométrie repérée (1re)
 En bref : écrire un cercle ou une droite avec une équation en x et y, pour tout calculer avec des nombres.
 
 = Vecteur normal
@@ -379,8 +380,8 @@ Ex : x² - 4x + y² + 2y = 4 <=> (x - 2)² + (y + 1)² = 9 : centre (2 ; -1), r 
 H projeté de A sur d : H dans d et AH normal à d.
 = Parabole
 y = ax² + bx + c : sommet d'abscisse -b/(2a).
-### Ch. 9 Probabilités conditionnelles
-#### L'essentiel
+#### Ch. 9 Probabilités conditionnelles
+##### L'essentiel
 En bref : la probabilité de B quand on sait déjà que A est arrivé ; un arbre aide à tout calculer.
 
 = Probabilité conditionnelle
@@ -393,7 +394,7 @@ En clair : on additionne tous les chemins de l'arbre qui mènent à B.
 = Indépendance
 ! A et B indépendants ⇔ P(A ∩ B) = P(A) × P(B) ⇔ P_A(B) = P(B)
 Calculateur : {{probacond}}.
-#### Probabilités conditionnelles
+##### Probabilités conditionnelles
 En bref : la probabilité de B quand on sait déjà que A est arrivé ; on s'aide d'un arbre.
 
 = Définition
@@ -416,8 +417,8 @@ Ne pas confondre P_A(B) et P_B(A) ! Formule de Bayes : P_B(A) = P(A) P_A(B)/P(B)
 P(T) = 0,01×0,95 + 0,99×0,02 = 0,0293.
 P_T(M) = 0,0095/0,0293 ≈ 0,32.
 ! Seulement 32 % : la maladie est rare.
-### Ch. 10 Variables aléatoires
-#### L'essentiel
+#### Ch. 10 Variables aléatoires
+##### L'essentiel
 En bref : X associe un nombre (souvent un gain) à chaque issue ; on calcule sa moyenne et son écart.
 
 = Loi de X
@@ -430,7 +431,7 @@ En clair : la moyenne de X si on répète l'expérience un très grand nombre de
 = Linéarité
 ! E(aX + b) = aE(X) + b et V(aX + b) = a² V(X)
 Calculateur : {{va}}.
-#### Variables aléatoires
+##### Variables aléatoires
 En bref : on donne un gain à chaque résultat d'un jeu, puis on calcule le gain moyen si on jouait très souvent : l'espérance.
 
 = Loi
@@ -445,8 +446,8 @@ V(X) = Σ P(X = xi)(xi - E)² = E(X²) - E(X)²
 = Transformation affine
 E(aX + b) = aE(X) + b ; V(aX + b) = a²V(X)
 
-### Python et automatismes
-#### L'essentiel
+#### Python et automatismes
+##### L'essentiel
 En bref : toute l'année, on manipule des listes en Python et on garde des réflexes de calcul.
 
 = Listes en Python
@@ -458,7 +459,7 @@ En bref : toute l'année, on manipule des listes en Python et on garde des réfl
 - Fractions, puissances, pourcentages, développer, factoriser.
 - Lire une courbe : images, antécédents, signe.
 Calculateurs : {{liste}} ; {{regle3}} ; {{pourc}}.
-#### Algorithmes de 1re
+##### Algorithmes de 1re
 En bref : seuils, sommes et listes en Python.
 
 = Boucle while : principe

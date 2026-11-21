@@ -619,14 +619,13 @@ static int event_digit(eadk_event_t e) {
 
 /* ---------- Barre latérale : les rubriques ---------- */
 
-static const struct { const char *label, *desc, *node; unsigned char icon; } sections[7] = {
+static const struct { const char *label, *desc, *node; unsigned char icon; } sections[5] = {
   {"Accueil", "Vue générale et accès rapide", NULL, ICON_HOUSE},
   {"Recherche", "Archimède explique les notions", "Recherche", ICON_SEARCH},
   {"Calculatrice", "Calculs expliqués pas à pas", "Calculatrice", ICON_CALCULATOR},
-  {"Mathématiques", "Équations, fonctions, signes", "Mathématiques", ICON_SIGMA},
-  {"Révisions", "Sciences, NSI, SES : les cours", "Révisions", ICON_BOOK_OPEN},
+  {"Matières", "Maths, sciences, NSI, SES : les cours", "Matières", ICON_SIGMA},
   {"Paramètres", "Personnalisation et préférences", "Paramètres", ICON_SETTINGS}};
-#define NSEC 6
+#define NSEC 5
 #define SEC_SETTINGS (NSEC - 1) /* Paramètres : dernière rubrique */
 static int sec_node[NSEC], games_node = -1, rail_sel;
 static int root_child(const char *title) {
@@ -1821,7 +1820,7 @@ static void dashboard(void) {
 
 /* Aperçu d'une rubrique quand la barre latérale a la main. */
 static void preview(int s) {
-  static const char *const keys[] = {"OK", "Entrer", "1-6", "Accès"};
+  static const char *const keys[] = {"OK", "Entrer", "1-5", "Accès"};
   unsigned char pg[MENU_CACHE];
   memset(pg, 0, sizeof pg);
   if (s == 0) dashboard_page(-1);

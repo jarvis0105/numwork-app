@@ -35,6 +35,9 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - sélection : anneau bleu de 1 px ;
   - Geist en 15 (en-têtes), 13 (titres de carte, EXE) et 11 (touches, libellés) ;
   - grand résultat en Geist 22 dans « Les réponses ».
+- **Matières** : le bouton Σ de la barre latérale ouvre maintenant Mathématiques, Sciences, NSI et SES. L'ancienne
+  rubrique « Révisions » est retirée (5 boutons au lieu de 6, touches 1 à 5). « Enseignement scientifique » s'appelle
+  « Sciences ».
 - **Sens de variation** :
   - « Dérivée pas à pas » donne maintenant le signe de f'(x), les variations de f et les extremums locaux, sur [-10 ; 10]
     ou sur l'intervalle choisi (champs « de » et « à »). Les valeurs interdites (dénominateur nul, tan) et les bords du

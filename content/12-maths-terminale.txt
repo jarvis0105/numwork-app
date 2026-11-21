@@ -1,7 +1,8 @@
-# Mathématiques
-## Terminale spé
-### !flash Formules : cartes flash
-### Raisonnement par récurrence
+# Matières
+## Mathématiques
+### Terminale spé
+#### !flash Formules : cartes flash
+#### Raisonnement par récurrence
 En bref : prouver une propriété pour tous les n, comme une file de dominos qui tombent.
 
 = Principe
@@ -22,7 +23,7 @@ Initialisation : 2^0 = 1 ≥ 1. Vrai.
 Hérédité : on suppose 2^n ≥ n + 1.
 Alors 2^(n+1) = 2 × 2^n ≥ 2(n + 1) = 2n + 2 ≥ n + 2.
 Conclusion : vrai pour tout n ≥ 0.
-### Limites de suites
+#### Limites de suites
 En bref : vers quoi tendent les termes quand n devient très grand.
 
 = Définitions
@@ -48,7 +49,7 @@ Si u(n+1) = f(u(n)), u converge vers l et f continue, alors l = f(l).
 lim u(n) avec u(n) = (2n² + 1)/(n² + 3n).
 On factorise par n² : (2 + 1/n²)/(1 + 3/n).
 1/n² → 0 et 3/n → 0, donc u(n) → 2/1 = 2.
-### Limites de fonctions
+#### Limites de fonctions
 En bref : le comportement de f aux bornes, et les asymptotes.
 
 = Asymptotes
@@ -69,7 +70,7 @@ Limite du terme de plus haut degré (ou quotient des termes dominants).
 Si u → b et f → c en b, alors f(u(x)) → c.
 = Nombre dérivé limite
 lim (x→0) (e^x - 1)/x = 1 ; lim (x→0) ln(1+x)/x = 1 ; lim (x→0) sin(x)/x = 1
-### Continuité, TVI
+#### Continuité, TVI
 En bref : une courbe tracée sans lever le crayon passe par toutes les valeurs intermédiaires.
 
 = Continuité
@@ -88,7 +89,7 @@ def dicho(f, a, b, e):
         if f(a)*f(m) <= 0: b = m
         else: a = m
     return a, b
-### Dérivation, convexité
+#### Dérivation, convexité
 En bref : dériver une fonction « dans » une autre, comme e^(2x). Puis voir si la courbe a la forme d'un creux (convexe) ou d'une bosse (concave).
 
 = Composée
@@ -106,7 +107,7 @@ f'' = (f')'.
 = Inégalités de convexité
 - e^x ≥ x + 1 (e convexe)
 - ln x ≤ x - 1 (ln concave)
-### Logarithme népérien
+#### Logarithme népérien
 En bref : ln fait l'inverse de exp : ln(e^x) = x. On s'en sert pour faire « descendre » un exposant, par exemple pour trouver n dans 1,03^n > 2.
 
 = Définition
@@ -132,7 +133,7 @@ Résoudre ln(2x - 1) ≤ 0.
 Domaine : 2x - 1 > 0, donc x > 1/2.
 ln(2x - 1) ≤ ln 1 <=> 2x - 1 ≤ 1 <=> x ≤ 1.
 ! Solution : ]1/2 ; 1]
-### Fonctions trigonométriques
+#### Fonctions trigonométriques
 En bref : étudier cos et sin comme des fonctions : dérivées, périodicité.
 
 = Dérivées
@@ -146,7 +147,7 @@ En bref : étudier cos et sin comme des fonctions : dérivées, périodicité.
 lim (x→0) sin(x)/x = 1
 = Variations sur [0 ; π]
 cos décroît de 1 à -1. sin croît de 0 à 1 sur [0 ; π/2] puis décroît vers 0.
-### Primitives
+#### Primitives
 En bref : une primitive, c'est faire la dérivée à l'envers : on cherche F telle que F' = f.
 
 = Définition
@@ -165,7 +166,7 @@ F primitive de f sur I : F' = f. Deux primitives diffèrent d'une constante.
 - u' e^u → e^u
 - u'/√u → 2√u
 - u'/u² → -1/u
-### Équations différentielles
+#### Équations différentielles
 En bref : trouver une fonction à partir d'une relation entre elle et sa dérivée.
 
 = y' = ay
@@ -181,7 +182,7 @@ y(x0) = y0 fixe C : solution unique.
 = Exemples
 - Refroidissement : T' = -k(T - Ta)
 - Croissance de population : P' = kP
-### Intégration
+#### Intégration
 En bref : calculer une aire sous une courbe avec une primitive.
 
 = Définition
@@ -208,7 +209,7 @@ Aire sous f(x) = x² entre 0 et 3 :
 F(x) = x³/3 est une primitive.
 ∫ de 0 à 3 x² dx = 27/3 - 0 = 9 unités d'aire.
 Valeur moyenne sur [0 ; 3] : 9/3 = 3.
-### Dénombrement
+#### Dénombrement
 En bref : compter le nombre de possibilités sans les écrire toutes.
 
 = Principes
@@ -227,7 +228,7 @@ Nombre de parties à k éléments (ordre sans importance).
 - Σ C(n, k) = 2^n
 = Choisir la formule
 Ordre important ? Oui : arrangements. Non : combinaisons. Répétitions ? Oui : n^k.
-### Géométrie dans l'espace
+#### Géométrie dans l'espace
 En bref : droites et plans en 3D avec des coordonnées.
 
 = Vecteurs
@@ -253,7 +254,7 @@ u·v = xx' + yy' + zz' ; ||u|| = √(x² + y² + z²)
 Projeté orthogonal H de A sur P : H = intersection de P avec la droite passant par A dirigée par n.
 Distance de A à P = AH = |axA + byA + czA + d|/√(a² + b² + c²).
 Calculateur : {{vect}}.
-### Loi binomiale
+#### Loi binomiale
 En bref : compter les succès quand on répète la même expérience plusieurs fois.
 
 = Épreuve de Bernoulli
@@ -276,7 +277,7 @@ X ~ B(10 ; 0,25).
 P(X = 3) = C(10,3) × 0,25³ × 0,75^7 ≈ 0,250.
 P(X ≥ 1) = 1 - 0,75^10 ≈ 0,944.
 E(X) = 10 × 0,25 = 2,5 bonnes réponses en moyenne.
-### Sommes de variables aléatoires
+#### Sommes de variables aléatoires
 En bref : plus on répète une expérience, plus la moyenne obtenue se rapproche de la moyenne théorique (l'espérance).
 
 = Linéarité
@@ -293,7 +294,7 @@ X1, ..., Xn indépendantes de même loi (E = μ, V = σ²).
 P(|M - μ| ≥ δ) ≤ σ²/(nδ²)
 = Loi faible des grands nombres
 Pour tout δ > 0 : lim P(|M - μ| ≥ δ) = 0 quand n → +∞.
-### Méthodologie bac
+#### Méthodologie bac
 En bref : les pièges classiques et les bons réflexes le jour J.
 
 = Pièges fréquents
@@ -310,48 +311,48 @@ En bref : les pièges classiques et les bons réflexes le jour J.
 = Python au bac
 Compléter un algorithme : seuil (while), somme (for), simulation (random), liste des termes.
 
-## Calculateurs
-### Seconde
-#### !equa Équation pas à pas
-#### !dev Développer, réduire
-#### !sys2 Système 2×2
-#### !relative Position de deux courbes
-#### !droite Droite par 2 points
-#### !droite_cart Droite ax + by + c = 0
-#### !pythag Pythagore
-#### !stats Moyenne, médiane, quartiles
-#### !regle3 Proportionnalité
-#### !pourc Pourcentages simples
-#### !evol Pourcentages, évolutions
-#### !frac Fractions exactes
-#### !pgcd PGCD, PPCM, Bézout
-### Première spé
-#### Algèbre et suites
-##### !trinome Second degré ax²+bx+c
-##### !suite_auto Suite : je trouve le type
-##### !suite Suite avancée (avec n)
-#### Analyse
-##### !deriv Dérivée pas à pas
-##### !tangente Tangente en un point
-##### !etude Étude de fonction
+### Calculateurs
+#### Seconde
+##### !equa Équation pas à pas
+##### !dev Développer, réduire
+##### !sys2 Système 2×2
 ##### !relative Position de deux courbes
-##### !trigo1 Trigonométrie
-#### Géométrie
-##### !scal Produit scalaire
-##### !alkashi Al-Kashi
-##### !cercle Équation de cercle
+##### !droite Droite par 2 points
 ##### !droite_cart Droite ax + by + c = 0
-#### Probabilités
-##### !probacond Arbre de probabilités
-##### !va Variable aléatoire
-#### Python
-##### !liste Python : listes
-##### !python_for Python : suite avec for
+##### !pythag Pythagore
+##### !stats Moyenne, médiane, quartiles
+##### !regle3 Proportionnalité
+##### !pourc Pourcentages simples
+##### !evol Pourcentages, évolutions
+##### !frac Fractions exactes
+##### !pgcd PGCD, PPCM, Bézout
+#### Première spé
+##### Algèbre et suites
+###### !trinome Second degré ax²+bx+c
+###### !suite_auto Suite : je trouve le type
+###### !suite Suite avancée (avec n)
+##### Analyse
+###### !deriv Dérivée pas à pas
+###### !tangente Tangente en un point
+###### !etude Étude de fonction
+###### !relative Position de deux courbes
+###### !trigo1 Trigonométrie
+##### Géométrie
+###### !scal Produit scalaire
+###### !alkashi Al-Kashi
+###### !cercle Équation de cercle
+###### !droite_cart Droite ax + by + c = 0
+##### Probabilités
+###### !probacond Arbre de probabilités
+###### !va Variable aléatoire
+##### Python
+###### !liste Python : listes
+###### !python_for Python : suite avec for
+###### !algo_suite Seuil : Python et tableur
+#### Terminale spé
+##### !suite Suite avancée (avec n)
 ##### !algo_suite Seuil : Python et tableur
-### Terminale spé
-#### !suite Suite avancée (avec n)
-#### !algo_suite Seuil : Python et tableur
-#### !etude Étude de fonction
-#### !deriv Dérivée pas à pas
-#### !binom Loi binomiale
-#### !vect Vecteurs de l'espace
+##### !etude Étude de fonction
+##### !deriv Dérivée pas à pas
+##### !binom Loi binomiale
+##### !vect Vecteurs de l'espace

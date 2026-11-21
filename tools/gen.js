@@ -102,7 +102,7 @@ const calcPaths = {}, calcTitle = {};
   }
 })(tree, []);
 // Un calculateur rangé à plusieurs endroits (Seconde et Première, ou maths et SES) : le lien choisit celui qui partage
-// le plus de mots avec le chemin de la fiche (« Révisions > SES > ... » -> « Calculatrice > SES et économie > ... »).
+// le plus de mots avec le chemin de la fiche (« Matières > SES > ... » -> « Calculatrice > SES et économie > ... »).
 const words = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 2);
 const bestPath = (id, where) => {
   const W = new Set(where.flatMap(words));
