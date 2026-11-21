@@ -32,6 +32,8 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **Jeux** : Snow Rider 3D rejoint Snake, Puissance 4, Crossy Road et Rider (prebuilt/snowrider.nwa, version
+  NumPlay déjà compilée). NumR occupe environ 1,26 Mo sur les 1,9 Mo des applis externes. Moto X3M (1,87 Mo) ne tient pas.
 - **« Pour la copie » dans les 57 calculateurs** : juste après « Les réponses », la rédaction attendue en phrases
   (« Δ > 0, donc l'équation admet deux solutions… », « Or …, donc … », théorèmes cités, unités), avec les vrais nombres
   du calcul et des virgules décimales. Le détail des calculs suit plus bas.

@@ -77,6 +77,9 @@ GAME(rider)
 #ifdef RN_BSS_undertale
 GAME(undertale)
 #endif
+#ifdef RN_BSS_snowrider
+GAME(snowrider)
+#endif
 #define ENTRY(id, n) {id, rn_##n##_main, rn_##n##_data, rn_##n##_data_end, RN_BSS_##n}
 static int game_run(const char *id) {
   static const struct { const char *id; int (*run)(void); char *data, *data_end; unsigned bss; } g[] = {
@@ -106,6 +109,9 @@ static int game_run(const char *id) {
 #endif
 #ifdef RN_BSS_rider
     ENTRY("g_rider", rider),
+#endif
+#ifdef RN_BSS_snowrider
+    ENTRY("g_snowrider", snowrider),
 #endif
 #ifdef RN_BSS_undertale
     ENTRY("g_undertale", undertale),
