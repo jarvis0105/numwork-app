@@ -284,6 +284,17 @@ int main(int argc, char **argv) {
   { const char *want[] = {"plus grand que l'autre côté", NULL}; HAS("pythag", "", "13", "5", 0, 0, 0); }
   { const char *want[] = {"= 2200 / 1.1 = 2000", "= 2200 / 110 × 100 = 2000", "fait perdre 200", NULL}; HAS("reel", "2200", "1.1", "110", 0, 0, 0); }
   { const char *want[] = {"Donne le coefficient", NULL}; HAS("reel", "2200", "", "", 0, 0, 0); }
+  /* Sens de variation */
+  { const char *want[] = {"f croissante sur [-10 ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; 10]", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
+  { const char *want[] = {"f décroissante sur [-3 ; 0[, décroissante sur ]0 ; 10]", NULL}; HAS("deriv", "1/x", "-3", "10", 0, 0, 0); }
+  { const char *want[] = {"f croissante sur ]0 ; 10]", NULL}; HAS("deriv", "ln(x)", "", "", 0, 0, 0); }
+  { const char *want[] = {"f croissante sur [0 ; 10]", NULL}; HAS("deriv", "√x", "-3", "10", 0, 0, 0); }
+  { const char *want[] = {"Maximum local en x = -1 : f(x) = -2", "Minimum local en x = 1 : f(x) = 2", NULL}; HAS("deriv", "x+1/x", "", "", 0, 0, 0); }
+  { const char *want[] = {"borne de droite", NULL}; HAS("deriv", "x^2", "5", "1", 0, 0, 0); }
+  { const char *want[] = {"f décroissante sur ]-∞ ; 2.5], puis croissante sur [2.5 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
+  { const char *want[] = {"Suite croissante (r > 0)", NULL}; HAS("suite_auto", "5 8 11 14", "0", "10", 0, 0, 0); }
+  { const char *want[] = {"Suite décroissante (q < 1 et u(0) > 0)", NULL}; HAS("suite_auto", "80 40 20 10", "0", "", 0, 0, 0); }
+  { const char *want[] = {"Ni croissante ni décroissante", NULL}; HAS("suite_auto", "1 -2 4 -8", "0", "", 0, 0, 0); }
   /* SES : phrases de lecture (EC2) */
   { const char *want[] = {"! Écart = +2 points", "= +25 %", "augmenté de 2 points de pourcentage, soit une hausse de 25 %", NULL}; HAS("points", "8", "10", 0, 0, 0, 0); }
   { const char *want[] = {"! Écart = -1 points", "= -12.5 %", NULL}; HAS("points", "8", "7", 0, 0, 0, 0); }

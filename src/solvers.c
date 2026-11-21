@@ -403,7 +403,8 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     outf(o, "Forme factorisée : f(x) = %s%s%s\n", AP(a), xminus(r1), xminus(r2));
   } else if (D == 0) outf(o, "! f(x) = 0 pour x = %s\n", N(alpha));
   else outf(o, "! f(x) = 0 n'a pas de solution réelle.\n");
-  outf(o, "Sommet S(%s ; %s) : %s de f.\nLe détail de chaque étape suit.\n", N(alpha), N(beta), a > 0 ? "minimum" : "maximum");
+  outf(o, "Sommet S(%s ; %s) : %s de f.\n", N(alpha), N(beta), a > 0 ? "minimum" : "maximum");
+  outf(o, "f %s sur ]-∞ ; %s], puis %s sur [%s ; +∞[\nLe détail de chaque étape suit.\n", a > 0 ? "décroissante" : "croissante", N(alpha), a > 0 ? "croissante" : "décroissante", N(alpha));
   outf(o, "= Discriminant\nLe discriminant permet de connaître le nombre de racines réelles.\nFormule : Δ = b² - 4ac\nRemplacement : Δ = (%s)² - 4 × (%s) × (%s)\nCalcul : Δ = %s\n", N(b), N(a), N(c), N(D));
   if (D > 0) {
     double sd = sqrt(D), xm = (-b-sd)/(2*a), xp = (-b+sd)/(2*a);
@@ -1663,14 +1664,88 @@ static void factor_out(Out *o, int f) {
   outf(o, "\n");
 }
 
+static int roots_on(int f, double a, double b, double *r, int max);
+/* Sens de variation de f sur [a ; b] : on coupe aux zéros de f', aux valeurs interdites (dénominateur nul,
+   puissance négative de 0) et aux bords du domaine (ln, racine), puis on lit le signe de f' au milieu de chaque morceau.
+   s : 1 croissante, -1 décroissante, 2 constante, 0 f non définie. lo / hi : borne exclue (« ]0 » ou « 0[ »). */
+typedef struct { double x0, x1; int s, lo, hi; } VarSeg;
+static int var_def(int f, int df, double x) { return isfinite(ev(f, x)) && isfinite(ev(df, x)); }
+static void var_poles(int e, double a, double b, double *pts, char *hole, int *np) {
+  if (e < 0 || cst(e) || *np >= 24) return;
+  E x = ex[e];
+  int den = x.op == '/' ? x.b : x.op == '^' && cst(x.b) && ev(x.b, 0) < 0 ? x.a : x.op == 'T' ? mk('C', x.a, -1) : -1; /* tan u : interdit où cos u = 0 */
+  if (den >= 0 && !cst(den)) {
+    double z[6];
+    int n = roots_on(den, a, b, z, 6);
+    for (int i = 0; i < n && *np < 24; i++) { pts[*np] = z[i]; hole[(*np)++] = 2; } /* 2 : valeur interdite, toujours exclue */
+  }
+  var_poles(x.a, a, b, pts, hole, np);
+  var_poles(x.b, a, b, pts, hole, np);
+}
+static int var_segments(int f, int df, double a, double b, VarSeg *sg, int max) {
+  double pts[24], z[8];
+  char hole[24] = {0};
+  int np = 0;
+  pts[np++] = a;
+  pts[np++] = b;
+  int nz = roots_on(df, a, b, z, 8);
+  for (int i = 0; i < nz && np < 24; i++) pts[np++] = z[i];
+  var_poles(f, a, b, pts, hole, &np);
+  const int steps = 2000; /* bords du domaine : là où f (ou f') cesse d'être définie */
+  int d0 = var_def(f, df, a);
+  double x0 = a;
+  for (int k = 1; k <= steps && np < 24; k++) {
+    double x1 = a + (b - a) * k / steps;
+    int d1 = var_def(f, df, x1);
+    if (d1 != d0) {
+      double lo = x0, hi = x1;
+      for (int it = 0; it < 60; it++) { double m = (lo + hi) / 2; if (var_def(f, df, m) == d0) lo = m; else hi = m; }
+      double x = (lo + hi) / 2;
+      if (fabs(x - round(x)) < 1e-6) x = round(x);
+      pts[np] = x;
+      hole[np++] = 1; /* 1 : bord du domaine, vérifié plus bas */
+    }
+    d0 = d1;
+    x0 = x1;
+  }
+  for (int i = 1; i < np; i++)
+    for (int j = i; j > 0 && pts[j] < pts[j - 1]; j--) { double t = pts[j]; pts[j] = pts[j - 1]; pts[j - 1] = t; char h = hole[j]; hole[j] = hole[j - 1]; hole[j - 1] = h; }
+  int m = 0; /* points confondus : un seul, « interdit » si l'un l'est */
+  for (int i = 0; i < np; i++) {
+    if (m && pts[i] - pts[m - 1] < 1e-9) { if (hole[i] > hole[m - 1]) hole[m - 1] = hole[i]; continue; }
+    pts[m] = pts[i];
+    hole[m++] = hole[i];
+  }
+  for (int i = 0; i < m; i++) hole[i] = hole[i] == 2 || !isfinite(ev(f, pts[i])); /* exclue si interdite ou si f n'y existe pas (ln en 0) ; √x en 0 : incluse */
+  int n = 0;
+  for (int i = 0; i + 1 < m; i++) {
+    double mid = (pts[i] + pts[i + 1]) / 2, v = ev(df, mid);
+    int sgn = !var_def(f, df, mid) ? 0 : v > 1e-12 ? 1 : v < -1e-12 ? -1 : 2;
+    if (n && sg[n - 1].s == sgn && !hole[i]) { sg[n - 1].x1 = pts[i + 1]; sg[n - 1].hi = hole[i + 1]; continue; } /* f' s'annule sans changer de signe */
+    if (n < max) sg[n++] = (VarSeg){pts[i], pts[i + 1], sgn, hole[i], hole[i + 1]};
+  }
+  return n;
+}
+static const char *var_word(int s) { return s == 1 ? "croissante" : s == -1 ? "décroissante" : s == 2 ? "constante" : "non définie"; }
+/* « [-2 ; 0] », « ]0 ; 10] » : intervalle d'un morceau, bornes interdites exclues */
+static const char *var_int(const VarSeg *g) {
+  char *b = tmpbuf();
+  fmt(b, 64, "%s%s ; %s%s", g->lo ? "]" : "[", M(g->x0), M(g->x1), g->hi ? "[" : "]");
+  return b;
+}
+
 static void run_deriv(const double *v, const char *const *s, Out *o) {
-  (void)v;
   cas_reset();
   int f = cas_parse(s[0]);
   CAS_NEED(f);
+  double va = isfinite(v[1]) ? v[1] : -10, vb = isfinite(v[2]) ? v[2] : 10;
+  NEED(vb > va, "Intervalle : la borne de droite (à) doit être plus grande que celle de gauche (de).");
+  VarSeg sg[12];
+  int nsg = 0, df0 = -1;
   if (!cst(f)) { /* le résultat d'abord, puis chaque règle */
-    int df0 = d(f);
+    df0 = d(f);
     double pc[PD];
+    if (!perr) nsg = var_segments(f, df0, va, vb, sg, 12);
     if (!perr) {
       outf(o, "= Les réponses\n! f'(x) = ");
       pr(o, df0);
@@ -1682,6 +1757,10 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
         pr(&w, df0);
         if (strcmp(t, pstr(pc))) outf(o, "Développé : f'(x) = %s\n", pstr(pc));
       }
+      int said = 0; /* le sens de variation, en une phrase (sans les morceaux où f n'existe pas) */
+      for (int i = 0; i < nsg; i++)
+        if (sg[i].s) outf(o, "%s%s sur %s", said++ ? ", " : "f ", var_word(sg[i].s), var_int(&sg[i]));
+      if (said) outf(o, "\n");
     }
   }
   prl(o, "= Fonction\nf(x) = ", f, "\n");
@@ -1744,6 +1823,20 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
     }
   } else factor_out(o, df);
   if (perr) outf(o, "! Expression trop longue : résultat incomplet.\n");
+  if (nsg && df0 >= 0) { /* signe de f', puis variations de f */
+    outf(o, "= Sens de variation sur [%s ; %s]\nOn étudie le signe de f'(x) :\n", N(va), N(vb));
+    for (int i = 0; i < nsg; i++) {
+      if (!sg[i].s) outf(o, "- sur %s : f n'est pas définie\n", var_int(&sg[i]));
+      else if (sg[i].s == 2) outf(o, "- sur %s : f'(x) = 0 donc f constante\n", var_int(&sg[i]));
+      else outf(o, "- sur %s : f'(x) %s 0 donc f %s %s\n", var_int(&sg[i]), sg[i].s > 0 ? ">" : "<", var_word(sg[i].s), sg[i].s > 0 ? "↗" : "↘");
+      if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo) { /* f' change de signe en un point où f existe : extremum local */
+        double x = sg[i].x0;
+        outf(o, "! %s local en x %s %s : f(x) %s %s\n", sg[i - 1].s > 0 ? "Maximum" : "Minimum", EQ(x), M(x), EQ(ev(f, x)), M(ev(f, x)));
+      }
+    }
+    outf(o, "En clair : f'(x) > 0, la courbe monte ; f'(x) < 0, elle descend.\n");
+    if (!isfinite(v[1]) && !isfinite(v[2])) outf(o, "(Étude sur [-10 ; 10] : change les bornes avec les champs de et à.)\n");
+  }
 }
 
 static void run_dev(const double *v, const char *const *s, Out *o) {
@@ -2934,12 +3027,18 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
     if (arith && !(geo && r == 0)) {
       outf(o, "= Les réponses\n! On ajoute toujours %s (suite arithmétique)\nu(n) = %s\n", N(r), p ? lin3(t[0] - p * r, r, 0, "", "n", NULL) : lin3(t[0], r, 0, "", "n", NULL));
       if (is_int(want) && want >= p) outf(o, "u(%s) = %s\n", N(want), N(t[0] + (want - p) * r));
+      outf(o, "%s\n", r > 0 ? "Suite croissante (r > 0)" : r < 0 ? "Suite décroissante (r < 0)" : "Suite constante (r = 0)");
     } else if (geo) {
       outf(o, "= Les réponses\n! On multiplie toujours par %s (suite géométrique)\n", N(q));
       if (p) outf(o, "u(n) = %s × %s^(n - %d)\n", N(t[0]), N(q), p); else outf(o, "u(n) = %s × %s^n\n", N(t[0]), N(q));
       if (is_int(want) && want >= p) outf(o, "u(%s) = %s\n", N(want), N(t[0] * pow(q, want - p)));
+      if (q == 1 || t[0] == 0) outf(o, "Suite constante\n");
+      else if (q < 0) outf(o, "Ni croissante ni décroissante : le signe change à chaque terme (q < 0)\n");
+      else if (q > 0 && q != 1) outf(o, "Suite %s (q %s 1 et u(%d) %s 0)\n", (q > 1) == (t[0] > 0) ? "croissante" : "décroissante", q > 1 ? ">" : "<", p, t[0] > 0 ? ">" : "<");
     } else if (aff) {
       outf(o, "= Les réponses\n! u(n+1) = %s\n", affine(aa, bb, "u(n)", " × "));
+      if (aa > 0) outf(o, "Suite %s : u(n+1) - u(n) garde le signe de u(%d) - u(%d)\n", t[1] > t[0] ? "croissante" : "décroissante", p + 1, p);
+      else if (aa < 0) outf(o, "Ni croissante ni décroissante (a < 0 : les termes alternent autour de la limite)\n");
       if (aa != 1 && fabs(aa) < 1) outf(o, "La suite se rapproche de %s.\n", N(bb / (1 - aa)));
     }
   }
@@ -3276,8 +3375,8 @@ const Solver solvers[] = {
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté", "Jusqu'à quel rang ? (0 à 500)"}, run_python_for_suite},
   {"suite", "Suites : solveur unique", "u(n+1) = a u(n) + c2 n² + c1 n + d", 6, {"u0", "a", "c2", "c1", "d", "n"}, {"42", "0.95", "0", "0", "6", "4"},
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Devant n² (0 si rien)", "Devant n (0 si rien)", "Le nombre ajouté", "Rang à calculer (0 à 500)"}, run_suite},
-  {"deriv", "Dérivée pas à pas", "Dérive f(x) en disant chaque règle.", 1, {"f(x)"}, {"x^2*e^x"},
-   {"x : touche x,n,t ; e^x ln √ : leurs touches"}, run_deriv},
+  {"deriv", "Dérivée pas à pas", "Dérivée, règles et sens de variation.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
+   {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle (vide : -10)", "Fin de l'intervalle (vide : 10)"}, run_deriv},
   {"equa", "Équation pas à pas", "Résout gauche = droite (inconnue x).", 2, {"gauche", "droite"}, {"x^2+2x", "3"},
    {"x : touche x,n,t ; puissance : touche ^", "Vide = 0"}, run_equa},
   {"dev", "Développer, réduire", "Enlève les parenthèses et regroupe.", 1, {"A"}, {"(x+1)^2-3(x-2)"},

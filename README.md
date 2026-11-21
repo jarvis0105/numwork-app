@@ -35,6 +35,12 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - sélection : anneau bleu de 1 px ;
   - Geist en 15 (en-têtes), 13 (titres de carte, EXE) et 11 (touches, libellés) ;
   - grand résultat en Geist 22 dans « Les réponses ».
+- **Sens de variation** :
+  - « Dérivée pas à pas » donne maintenant le signe de f'(x), les variations de f et les extremums locaux, sur [-10 ; 10]
+    ou sur l'intervalle choisi (champs « de » et « à »). Les valeurs interdites (dénominateur nul, tan) et les bords du
+    domaine (ln, racine) coupent l'étude : « décroissante sur [-3 ; 0[, décroissante sur ]0 ; 10] » pour 1/x.
+  - « Second degré » : les variations de f dans les réponses.
+  - « Suite : je trouve le type » : croissante, décroissante, constante ou alternée, dans les réponses.
 - **Calculatrice rangée par niveau** : Seconde (13 calculateurs), Première spé (par thème : algèbre et suites,
   analyse, géométrie, probabilités, Python), Terminale spé (6), puis SES et économie, Sciences, NSI au premier niveau.
   Un calculateur utile à deux niveaux est dans les deux. Même rangement dans Mathématiques > Calculateurs.
