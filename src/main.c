@@ -681,10 +681,20 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
   }
 }
 
-static eadk_event_t next_event(void) {
-  int32_t t = 100000;
-  return eadk_event_get(&t);
+#define EVENT_NONE ((eadk_event_t)216) /* Ion::Events::None : délai écoulé sans touche */
+#define EVENT_HOME ((eadk_event_t)6)   /* Ion::Events::Home, quand Epsilon la retient pour NumR */
+static void *quit_jmp[5]; /* Home : retour direct dans main, qui quitte proprement (setjmp de GCC, sans libc) */
+/* Attend une touche ; Home (retenue par Epsilon) fait quitter NumR. timeout < 0 : sans limite. */
+static eadk_event_t wait_event(int32_t timeout) {
+  for (;;) {
+    int32_t t = timeout >= 0 && timeout < 100 ? timeout : 100;
+    eadk_event_t e = eadk_event_get(&t);
+    if (e == EVENT_HOME || rn_home_pressed()) __builtin_longjmp(quit_jmp, 1);
+    if (e != EVENT_NONE) return e;
+    if (timeout >= 0 && (timeout -= 100) <= 0) return EVENT_NONE;
+  }
 }
+static eadk_event_t next_event(void) { return wait_event(-1); }
 
 static int event_digit(eadk_event_t e) {
   static const eadk_event_t d[10] = {eadk_event_zero, eadk_event_one, eadk_event_two, eadk_event_three, eadk_event_four,
@@ -1875,7 +1885,6 @@ static void enter(int s) {
   else if (sec_node[s] >= 0) menu(sec_node[s], s + 1);
 }
 
-#define EVENT_NONE ((eadk_event_t)216) /* Ion::Events::None : délai écoulé sans touche */
 /* Barre latérale : la rubrique suit la touche tout de suite, l'aperçu (gros à dessiner) attend que l'élève
    s'arrête 150 ms dessus. Descendre de 4 rubriques d'un coup ne dessine donc qu'un aperçu, pas 4. */
 static void home(void) {
@@ -1885,8 +1894,7 @@ static void home(void) {
     full = 0;
     eadk_event_t e;
     if (pending) {
-      int32_t t = 150;
-      e = eadk_event_get(&t);
+      e = wait_event(150);
       if (e == EVENT_NONE) { preview(rail_sel); pending = 0; continue; }
     } else e = next_event();
     int d = event_digit(e), old = rail_sel;
@@ -1933,6 +1941,8 @@ void _exit(int code) { (void)code; for (;;) eadk_timing_msleep(1000); }
 int main(int argc, char *argv[]) {
   (void)argc;
   (void)argv;
+  if (__builtin_setjmp(quit_jmp)) return rn_app_end(); /* Home */
+  rn_app_begin();
   settings_load();
   apply_theme();
   sections_init();

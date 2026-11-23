@@ -32,6 +32,11 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **Réglages enregistrés partout** : ryannote.py est écrit avec les fonctions de stockage de NumPlay (np_epsilon_*.h),
+  qui trouvent le système de fichiers sur toutes les versions récentes ; avant, « Sauvegarde impossible (mémoire pleine) »
+  pouvait s'afficher dans Paramètres alors que la mémoire était libre.
+- **Home sans risque** : Epsilon retient Home pendant que NumR tourne ; NumR quitte proprement (RAM vidée) au lieu
+  d'être coupé net, ce qui pouvait faire planter la calculatrice plus tard. Dans un jeu, Home ramène à NumR.
 - **Barre latérale** : une rubrique Jeux (manette), entre Matières et Paramètres ; touches 1 à 6.
 - **Animations** : la pastille de la barre latérale glisse d'une rubrique à l'autre, les cartes d'un menu arrivent
   en cascade, celles de l'accueil apparaissent l'une après l'autre, et une carte s'enfonce un instant quand on l'ouvre.
