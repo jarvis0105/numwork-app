@@ -32,8 +32,8 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
-- **Zombie Tsunami** et **Paper.io** rejoignent les Jeux (prebuilt/zombie.nwa et prebuilt/paperio.nwa, apps déjà
-  compilées fournies par l'utilisateur ; 29 Ko et 13 Ko). Subway Surfers (1,65 Mo) ne tient pas, même sans Moto X3M.
+- **Zombie Tsunami** rejoint les Jeux (prebuilt/zombie.nwa, app déjà compilée fournie par l'utilisateur, 29 Ko).
+  Splash et Paper.io ont été retirés (le code de Splash reste dans games/splash, hors de la compilation). Subway Surfers (1,65 Mo) ne tient pas, même sans Moto X3M.
 - **Home** : NumR quitte sur l'événement Home (ou On/Off) que renvoie Epsilon, comme le lanceur NumPlay, sans relire
   le clavier en parallèle.
 - **Splash**, un jeu original (games/splash) : une course de bouées sur un toboggan géant tiré au hasard à chaque
