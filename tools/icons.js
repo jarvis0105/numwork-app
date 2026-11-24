@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const [mods, out] = process.argv.slice(2);
 const { Resvg } = require(path.join(mods, '@resvg/resvg-js'));
 const ICONS = ['house', 'search', 'calculator', 'sigma', 'book-open', 'settings', 'gamepad-2', 'flask-conical', 'code',
-  'trending-up', 'file-text', 'graduation-cap', 'folder', 'lightbulb', 'history'];
+  'trending-up', 'file-text', 'graduation-cap', 'folder', 'lightbulb', 'history', 'star'];
 fs.mkdirSync(out, { recursive: true });
 const render = (svg, size, name) => {
   svg = svg.replace(/currentColor/g, '#000');

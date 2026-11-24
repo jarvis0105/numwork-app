@@ -32,6 +32,10 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **Favoris** : touche **+** sur une fiche, un calculateur ou un jeu (dans une liste ou une fois ouvert) pour
+  l'ajouter ou le retirer ; une étoile le signale. La carte « Favoris » de l'accueil (à la place de « Jeux », qui est
+  dans la barre latérale) les liste ; + ou ⌫ y retire. 16 au maximum, gardés dans numrfav.py (des commentaires
+  Python « #F rubrique|titre »), retrouvés par leur titre : ils survivent aux nouvelles versions. Icône Lucide « star ».
 - **SES, méthodologie de l'épreuve** (Matières → SES → Méthodes et calculs) : 6 fiches au lieu d'une : l'épreuve en
   un coup d'œil (choix du sujet, gestion des 4 h), partie 1, partie 2 (lire, calculer, montrer, pièges), partie 3
   (paragraphes AEI), dissertation (analyse, problématique, plans, introduction, transitions, conclusion), boîte à

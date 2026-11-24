@@ -665,14 +665,21 @@ static int keycap(const char *s, int x, int y, rgb under) {
   geist_text(F_UI, s, -1, x + 5, y - 2, w, INK, CARD);
   return w;
 }
-/* En-tête des écrans plein écran (fiche, calculateur) : retour, titre en Geist, position à droite. */
+/* En-tête des écrans plein écran (fiche, calculateur) : retour, titre en Geist, position à droite ;
+   bar_star : une étoile (la fiche est dans les favoris) avant la position. */
+#define GOLD 0xE0A21B
+static int bar_star;
+static int cur_node; /* (définis avec les favoris, plus bas) */
+static int fav_index(int idx);
+static void fav_toggle(int idx);
 static void top_bar(const char *title, const char *right) {
   fill(0, 0, 320, HEADER_H - 2, BG);
   fill(0, HEADER_H - 2, 320, 1, SH2);
   fill(0, HEADER_H - 1, 320, 1, HI);
   chevron(10, 8, -1, INK);
-  int rw = right ? width_chars(right) * SMALL_W + 10 : 0;
-  title_text(title, -1, 24, 4, 320 - 24 - rw - 14, TEXT, BG);
+  int rw = right ? width_chars(right) * SMALL_W + 10 : 0, sw = bar_star ? 22 : 0;
+  title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, TEXT, BG);
+  if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, BG);
   if (right) pill(right, 312 - rw, 5, INK, ICE, BG);
 }
 
@@ -918,7 +925,9 @@ static eadk_event_t reader(const char *title, const char *body) {
     char pos[16];
     pages(n, top, &cur);
     fmt(pos, sizeof pos, "%d/%d", cur, total);
+    bar_star = cur_node >= 0 && fav_index(cur_node) >= 0;
     top_bar(title, total > 1 ? pos : NULL);
+    bar_star = 0;
     fill(0, HEADER_H, 320, TEXT_TOP - HEADER_H, BG);
     int shown = fit(top, n), y = TEXT_TOP;
     /* « En bref » du début : on remonte au début de sa phrase si la page commence au milieu */
@@ -1013,6 +1022,7 @@ static eadk_event_t reader(const char *title, const char *body) {
         int h = 0;
         while (top > 0 && h + lh(top - 1) <= TEXT_H - LINE_H) h += lh(--top);
       } else if (e == eadk_event_back || e == eadk_event_ok || e == eadk_event_exe) return e;
+      else if (e == eadk_event_plus && cur_node >= 0) { fav_toggle(cur_node); break; } /* (puis on redessine) */
       else continue;
       if (top > maxtop) top = maxtop;
       if (top < 0) top = 0;
@@ -1318,6 +1328,79 @@ static void open_node(int idx);
 static int parent_of(int idx);
 static void home(void);
 static int last_node = -1; /* dernière fiche lue : carte « Reprendre » de l'accueil */
+static int cur_node = -1;  /* la fiche ou le calculateur ouvert (touche + : favori) */
+
+/* ---------- Favoris : touche + sur une fiche ou un calculateur ; carte « Favoris » de l'accueil ----------
+   Gardés dans numrfav.py, en commentaires Python (« #F rubrique|titre » par ligne) : retrouvés par leur titre et
+   celui de leur rubrique, ils survivent aux nouvelles versions de NumR. */
+#define FAV_MAX 16
+#define FAV_FILE "numrfav.py"
+static short fav[FAV_MAX];
+static int nfav;
+static void fav_key(int idx, char *out, int cap) {
+  int p = parent_of(idx);
+  fmt(out, (size_t)cap, "%s|%s", p >= 0 ? nodes[p].title : "", nodes[idx].title);
+}
+static void fav_load(void) {
+  char buf[1400], k[128];
+  nfav = 0;
+  int n = save_read(FAV_FILE, buf, sizeof buf);
+  if (n <= 0) return;
+  char *p = buf;
+  while (p < buf + n && !*p) p++; /* (l'octet d'état du script, nul) */
+  for (; (p = strstr(p, "#F ")) && nfav < FAV_MAX;) {
+    p += 3;
+    char *e = strchr(p, '\n'), *bar = strchr(p, '|');
+    if (!e || !bar || bar > e) break;
+    *e = 0;
+    for (int i = 0; i < node_count; i++) {
+      if (strcmp(nodes[i].title, bar + 1)) continue; /* le titre d'abord, la rubrique ensuite */
+      fav_key(i, k, sizeof k);
+      if (!strcmp(k, p)) { fav[nfav++] = (short)i; break; }
+    }
+    p = e + 1;
+  }
+}
+static int fav_save(void) {
+  static const char head[] = "# NumR : tes favoris (garde ce fichier)\n";
+  char buf[1400], k[128];
+  int n = 0;
+  buf[n++] = 0; /* (l'octet d'état des scripts Python) */
+  memcpy(buf + n, head, sizeof head - 1);
+  n += (int)sizeof head - 1;
+  for (int i = 0; i < nfav; i++) {
+    fav_key(fav[i], k, sizeof k);
+    int l = (int)strlen(k);
+    if (n + l + 5 >= (int)sizeof buf) break;
+    memcpy(buf + n, "#F ", 3), n += 3;
+    memcpy(buf + n, k, (size_t)l), n += l;
+    buf[n++] = '\n';
+  }
+  buf[n++] = 0;
+  return save_write(FAV_FILE, buf, n);
+}
+static int fav_index(int idx) {
+  for (int i = 0; i < nfav; i++) if (fav[i] == idx) return i;
+  return -1;
+}
+/* Une fiche, un calculateur ou un jeu (pas un dossier). */
+static int fav_ok(int idx) { return idx > 0 && !nodes[idx].count; }
+/* Ajoute ou retire, enregistre, et le dit en bas de l'écran. */
+static void fav_toggle(int idx) {
+  const char *msg;
+  int i = fav_index(idx);
+  if (i >= 0) {
+    memmove(fav + i, fav + i + 1, sizeof fav[0] * (size_t)(nfav - i - 1));
+    nfav--;
+    msg = "Retiré des favoris";
+  } else if (nfav >= FAV_MAX) msg = "16 favoris au maximum";
+  else fav[nfav++] = (short)idx, msg = "Ajouté aux favoris";
+  if (!fav_save()) msg = "Favoris non enregistrés (mémoire)";
+  int w = width_chars(msg) * SMALL_W + 24, x = (320 - w) / 2, y = 196;
+  soft(x, y, w, 24, R_PILL, 0, TEXT, BG);
+  text(msg, -1, 40, x + 12, y + 4, 0, BG, TEXT);
+  eadk_timing_msleep(700);
+}
 
 /* Nombre de pages d'une fiche (découpage complet du texte : on ne le fait qu'une fois par menu). */
 static int fiche_pages(const Node *c) {
@@ -1365,6 +1448,7 @@ static int node_icon(int k) {
 /* Une carte de liste : icône dans un carré glace, titre en Geist, sous-titre, chevron. */
 static int card_dx; /* animation : les cartes arrivent de 8 px à droite */
 /* act : 0 normale, 1 choisie, 2 enfoncée (OK vient d'être appuyé) */
+static int card_star; /* la carte suivante est un favori : une étoile à droite */
 static void list_card(int i, int icon_id, const char *title, const char *sub, int act, int chev) {
   int x = CX + 8 + card_dx, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
   rgb in = act ? ICE : CARD;
@@ -1376,6 +1460,8 @@ static void list_card(int i, int icon_id, const char *title, const char *sub, in
   geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
   text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 20, MUTED, in);
   if (chev) chevron(x + w - 16, y + (h - 9) / 2, 1, act ? INK : mix(MUTED, in, 45));
+  else if (card_star) icon(ICON_STAR, x + w - 24, y + (h - 18) / 2, GOLD, in);
+  card_star = 0;
 }
 static void menu_card(int idx, int k, int i, int act, unsigned char *pg) {
   const Node *c = &nodes[nodes[idx].first + k];
@@ -1386,6 +1472,7 @@ static void menu_card(int idx, int k, int i, int act, unsigned char *pg) {
   }
   char sub[48];
   subtitle(c, np, sub, sizeof sub);
+  card_star = fav_index(nodes[idx].first + k) >= 0;
   list_card(i, node_icon(nodes[idx].first + k), c->title, sub, act, c->count != 0);
 }
 /* Section de la barre latérale qui contient la rubrique idx (0 = Accueil sinon). */
@@ -1422,7 +1509,7 @@ static void menu(int idx, int num) {
   int sel = 0, top = 0, n = m->count, full = 1, psel = 0, ptop = -1;
   unsigned char pg[MENU_CACHE];
   memset(pg, 0, sizeof pg);
-  static const char *const keys[] = {"OK", "Ouvrir", "Retour", "Revenir"};
+  static const char *const keys[] = {"OK", "Ouvrir", "+", "Favori", "Retour", "Revenir"};
   static const char *const level_names[] = {"", "Seconde", "Première", "Terminale"};
   if (S.level) /* niveau choisi dans Paramètres : on ouvre directement le menu de ce niveau */
     for (int k = 0; k < n; k++)
@@ -1434,7 +1521,7 @@ static void menu(int idx, int num) {
       if (ptop < 0) cascade = 1; /* première fois : les cartes arrivent en cascade */
       if (full) rail(section_of(idx), 0);
       menu_page(idx, sel, top, num, pg);
-      footer_at(CX, keys, 2, NULL);
+      footer_at(CX, keys, 3, NULL);
     } else if (psel != sel) { /* même page : on ne redessine que l'ancienne et la nouvelle carte */
       menu_card(idx, psel, psel - top, 0, pg);
       menu_card(idx, sel, sel - top, 1, pg);
@@ -1449,6 +1536,7 @@ static void menu(int idx, int num) {
     else if (e == eadk_event_up) sel = (sel + n - 1) % n;
     else if (e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe) { press_card(idx, sel, sel - top, pg); open_node(m->first + sel); full = 1; }
     else if (d >= 1 && d <= n) { sel = d - 1; open_node(m->first + sel); full = 1; }
+    else if (e == eadk_event_plus && fav_ok(m->first + sel)) { fav_toggle(m->first + sel); full = 1; }
     else if (e == eadk_event_back || e == eadk_event_left) return;
   }
 }
@@ -1719,6 +1807,7 @@ static const char *fiche_title(int idx) {
 
 static void open_node(int idx) {
   const Node *c = &nodes[idx];
+  int was = cur_node;
   if (S.open && c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) { /* Paramètres : cours ou méthode direct */
     last_node = idx;
     reader(c->title, node_body(&nodes[c->first + S.open - 1]));
@@ -1729,10 +1818,17 @@ static void open_node(int idx) {
   else if (is_game(c->solver)) { if (!game_run(c->solver)) reader(c->title, GAME_MISSING); }
   else if (c->solver) {
     const Solver *sv = solver_find(c->solver);
+    cur_node = idx;
     if (sv) solver_screen(sv);
     else reader(c->title, "! Calculateur introuvable.");
+    cur_node = was;
   } else if (c->count) menu(idx, 0);
-  else { last_node = idx; reader(fiche_title(idx), node_body(c)); }
+  else {
+    last_node = idx;
+    cur_node = idx;
+    reader(fiche_title(idx), node_body(c));
+    cur_node = was;
+  }
 }
 
 /* ---------- Paramètres ---------- */
@@ -1833,12 +1929,44 @@ static void settings_screen(void) {
   }
 }
 
+/* ---------- Favoris ---------- */
+static void fav_screen(void) {
+  static const char *const keys[] = {"OK", "Ouvrir", "+", "Retirer"};
+  int sel = 0, top = 0;
+  for (;;) {
+    if (sel >= nfav) sel = nfav - 1;
+    if (sel < 0) sel = 0;
+    if (sel < top) top = sel;
+    if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
+    char pos[16];
+    fmt(pos, sizeof pos, "%d/%d", sel + 1, nfav);
+    rail(0, 0);
+    content_header("Favoris", 0, nfav ? "Tes fiches et calculateurs" : "Aucun favori pour l'instant", nfav > MENU_ROWS ? pos : NULL);
+    fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
+    if (!nfav) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Ajoute tes favoris", "Appuie sur + sur une fiche ou un calculateur.");
+    for (int i = 0; i < MENU_ROWS && top + i < nfav; i++) {
+      int idx = fav[top + i], p = parent_of(idx);
+      list_card(i, node_icon(idx), nodes[idx].title, p > 0 ? nodes[p].title : "", top + i == sel, 0);
+    }
+    footer_at(CX, keys, nfav ? 2 : 0, NULL);
+    eadk_event_t e = next_event();
+    int d = event_digit(e);
+    if (e == eadk_event_down && nfav) sel = (sel + 1) % nfav;
+    else if (e == eadk_event_up && nfav) sel = (sel + nfav - 1) % nfav;
+    else if ((e == eadk_event_ok || e == eadk_event_right || e == eadk_event_exe) && nfav) open_node(fav[sel]);
+    else if (d >= 1 && d <= nfav) { sel = d - 1; open_node(fav[sel]); }
+    else if ((e == eadk_event_plus || e == eadk_event_backspace) && nfav) fav_toggle(fav[sel]);
+    else if (e == eadk_event_back || e == eadk_event_left) return;
+  }
+}
+
 /* ---------- Accueil : Archimède + 4 cartes d'accès rapide ---------- */
 
 static void dash_card(int i, int act) {
-  static const unsigned char icons_[4] = {ICON_HISTORY, ICON_SEARCH, ICON_CALCULATOR, ICON_GAMEPAD_2};
-  static const char *const titles[4] = {"Reprendre", "Recherche", "Calculatrice", "Jeux"};
-  static const char *const subs[4] = {"Les maths", "Une notion", "Pas à pas", "Une pause"};
+  static const unsigned char icons_[4] = {ICON_HISTORY, ICON_SEARCH, ICON_CALCULATOR, ICON_STAR};
+  static const char *const titles[4] = {"Reprendre", "Recherche", "Calculatrice", "Favoris"};
+  static const char *const subs[4] = {"Les maths", "Une notion", "Pas à pas", "Touche + : ajouter"};
+  char nb[24];
   int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
   rgb in = act ? ICE : CARD;
   fill(x, y, w, h, BG);
@@ -1848,6 +1976,7 @@ static void dash_card(int i, int act) {
   geist_text(F_CARD, titles[i], -1, x + 9, y + 36, w - 18, TEXT, in);
   const char *sub = subs[i];
   if (i == 0 && last_node >= 0) sub = nodes[last_node].title; /* la dernière fiche lue */
+  if (i == 3 && nfav) { fmt(nb, sizeof nb, nfav > 1 ? "%d favoris" : "%d favori", nfav); sub = nb; }
   text(sub, -1, (w - 18) / SMALL_W, x + 9, y + 53, 0, MUTED, in);
 }
 static void dashboard_page(int sel) {
@@ -1877,7 +2006,7 @@ static void dashboard(void) {
       if (sel == 0) { if (last_node >= 0) open_node(last_node); else if (sec_node[3] >= 0) menu(sec_node[3], 4); }
       else if (sel == 1) search_screen();
       else if (sel == 2 && sec_node[2] >= 0) menu(sec_node[2], 3);
-      else if (sel == 3 && sec_node[SEC_GAMES] >= 0) menu(sec_node[SEC_GAMES], SEC_GAMES + 1);
+      else if (sel == 3) fav_screen();
       full = 1;
     }
   }
@@ -1963,6 +2092,7 @@ int main(int argc, char *argv[]) {
   if (__builtin_setjmp(quit_jmp)) return rn_app_end(); /* Home */
   rn_app_begin();
   settings_load();
+  fav_load();
   apply_theme();
   sections_init();
   wrap_head_fits = head_fits;
