@@ -1,5 +1,7 @@
 # Jeux
 ## !g_splash Splash
+## !g_zombie Zombie Tsunami
+## !g_paperio Paper.io
 ## !g_snake Snake
 ## !g_connectfour Puissance 4
 ## !g_crossyroad Crossy Road

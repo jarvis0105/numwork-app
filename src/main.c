@@ -95,6 +95,12 @@ GAME(motox3m)
 #ifdef RN_BSS_splash
 GAME(splash)
 #endif
+#ifdef RN_BSS_zombie
+GAME(zombie)
+#endif
+#ifdef RN_BSS_paperio
+GAME(paperio)
+#endif
 #define ENTRY(id, n) {id, rn_##n##_main, rn_##n##_data, rn_##n##_data_end, RN_BSS_##n}
 static int game_run(const char *id) {
   static const struct { const char *id; int (*run)(void); char *data, *data_end; unsigned bss; } g[] = {
@@ -133,6 +139,12 @@ static int game_run(const char *id) {
 #endif
 #ifdef RN_BSS_splash
     ENTRY("g_splash", splash),
+#endif
+#ifdef RN_BSS_zombie
+    ENTRY("g_zombie", zombie),
+#endif
+#ifdef RN_BSS_paperio
+    ENTRY("g_paperio", paperio),
 #endif
 #ifdef RN_BSS_undertale
     ENTRY("g_undertale", undertale),
@@ -689,13 +701,14 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
 
 #define EVENT_NONE ((eadk_event_t)216) /* Ion::Events::None : délai écoulé sans touche */
 #define EVENT_HOME ((eadk_event_t)6)   /* Ion::Events::Home, quand Epsilon la retient pour NumR */
+#define EVENT_ONOFF ((eadk_event_t)8)  /* Ion::Events::OnOff : on quitte proprement avant que la calculatrice s'éteigne */
 static void *quit_jmp[5]; /* Home : retour direct dans main, qui quitte proprement (setjmp de GCC, sans libc) */
 /* Attend une touche ; Home (retenue par Epsilon) fait quitter NumR. timeout < 0 : sans limite. */
 static eadk_event_t wait_event(int32_t timeout) {
   for (;;) {
     int32_t t = timeout >= 0 && timeout < 100 ? timeout : 100;
     eadk_event_t e = eadk_event_get(&t);
-    if (e == EVENT_HOME || rn_home_pressed()) __builtin_longjmp(quit_jmp, 1);
+    if (e == EVENT_HOME || e == EVENT_ONOFF) __builtin_longjmp(quit_jmp, 1); /* comme le lanceur NumPlay */
     if (e != EVENT_NONE) return e;
     if (timeout >= 0 && (timeout -= 100) <= 0) return EVENT_NONE;
   }

@@ -26,7 +26,6 @@ int save_write(const char *name, const char *data, int len) {
   return 1;
 }
 void rn_app_begin(void) {}
-int rn_home_pressed(void) { return 0; }
 int rn_app_end(void) { return 0; }
 #else
 /* Calculatrice : le stockage d'Epsilon et la touche Home, avec les fonctions éprouvées de NumPlay
@@ -57,7 +56,6 @@ void rn_app_begin(void) {
   __asm__ volatile("svc 10" ::: "r0", "r1", "r2", "r3", "r12", "memory");
   rn_held = true;
 }
-int rn_home_pressed(void) { return rn_held && (eadk_keyboard_scan() & ((uint64_t)1 << eadk_key_home)); }
 __attribute__((noinline)) int rn_app_end(void) {
   for (int i = 0; i < 200 && eadk_keyboard_scan(); i++) eadk_timing_msleep(10); /* touches lâchées d'abord */
   bool unlock = rn_held;
