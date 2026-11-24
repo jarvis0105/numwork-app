@@ -98,8 +98,8 @@ GAME(splash)
 #ifdef RN_BSS_zombie
 GAME(zombie)
 #endif
-#ifdef RN_BSS_numvisuals
-GAME(numvisuals)
+#ifdef RN_BSS_jetpack
+GAME(jetpack)
 #endif
 #ifdef RN_BSS_paperio
 GAME(paperio)
@@ -146,8 +146,8 @@ static int game_run(const char *id) {
 #ifdef RN_BSS_zombie
     ENTRY("g_zombie", zombie),
 #endif
-#ifdef RN_BSS_numvisuals
-    ENTRY("g_numvisuals", numvisuals),
+#ifdef RN_BSS_jetpack
+    ENTRY("g_jetpack", jetpack),
 #endif
 #ifdef RN_BSS_paperio
     ENTRY("g_paperio", paperio),
@@ -1971,18 +1971,14 @@ static void fav_screen(void) {
 static void dash_card(int i, int act) {
   static const unsigned char icons_[4] = {ICON_SEARCH, ICON_STAR, ICON_CALCULATOR, ICON_GAMEPAD_2};
   static const char *const titles[4] = {"Recherche", "Favoris", "Solveur", "Jeux"};
-  static const char *const subs[4] = {"Une notion", "Touche +", "Pas à pas", "Une pause"};
-  char nb[24];
+
   int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
   rgb in = act ? ICE : CARD;
   fill(x, y, w, h, BG);
   soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
   rbox(x + 9, y + 9, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
   icon(icons_[i], x + 13, y + 13, act ? ON : INK, act ? BLUE : ICE);
-  geist_text(F_CARD, titles[i], -1, x + 9, y + 36, w - 18, TEXT, in);
-  const char *sub = subs[i];
-  if (i == 1 && nfav) { fmt(nb, sizeof nb, nfav > 1 ? "%d favoris" : "%d favori", nfav); sub = nb; }
-  text(sub, -1, (w - 18) / SMALL_W, x + 9, y + 53, 0, MUTED, in);
+  geist_text(F_CARD, titles[i], -1, x + 9, y + 42, w - 18, TEXT, in);
 }
 static void dashboard_page(int sel) {
   fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
