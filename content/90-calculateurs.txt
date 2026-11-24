@@ -1,4 +1,4 @@
-# Calculatrice
+# Solveur
 ## Seconde
 ### !equa Équation pas à pas
 ### !dev Développer, réduire

@@ -51,7 +51,7 @@ En clair : si a > 0, la parabole est un « sourire » : elle est sous l'axe seul
 1) Tout ramener dans un membre : f(x) > 0, f(x) ≤ 0...
 2) Factoriser si possible ou calculer les racines avec Δ.
 3) Faire le tableau de signes et lire les intervalles demandés.
-Ex : x² - 5x + 6 ≤ 0 a pour racines 2 et 3 ; solution [2 ; 3]. Calculatrice : !trinome avec a=1, b=-5, c=6. Le solveur affiche les quatre sens (<, ≤, >, ≥) : lire celui demandé.
+Ex : x² - 5x + 6 ≤ 0 a pour racines 2 et 3 ; solution [2 ; 3]. Solveur : !trinome avec a=1, b=-5, c=6. Le solveur affiche les quatre sens (<, ≤, >, ≥) : lire celui demandé.
 Lecture : avant 2, les deux facteurs sont négatifs donc le produit est positif ; entre 2 et 3, les signes sont opposés donc le produit est négatif ; après 3, le produit est positif.
 Les crochets sont fermés pour ≤ ou ≥, ouverts pour < ou >.
 ##### Étude complète du second degré

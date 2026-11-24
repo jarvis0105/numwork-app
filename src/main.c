@@ -98,6 +98,9 @@ GAME(splash)
 #ifdef RN_BSS_zombie
 GAME(zombie)
 #endif
+#ifdef RN_BSS_numvisuals
+GAME(numvisuals)
+#endif
 #ifdef RN_BSS_paperio
 GAME(paperio)
 #endif
@@ -142,6 +145,9 @@ static int game_run(const char *id) {
 #endif
 #ifdef RN_BSS_zombie
     ENTRY("g_zombie", zombie),
+#endif
+#ifdef RN_BSS_numvisuals
+    ENTRY("g_numvisuals", numvisuals),
 #endif
 #ifdef RN_BSS_paperio
     ENTRY("g_paperio", paperio),
@@ -734,7 +740,7 @@ static int event_digit(eadk_event_t e) {
 static const struct { const char *label, *desc, *node; unsigned char icon; } sections[6] = {
   {"Accueil", "Vue générale et accès rapide", NULL, ICON_HOUSE},
   {"Recherche", "Archimède explique les notions", "Recherche", ICON_SEARCH},
-  {"Calculatrice", "Calculs expliqués pas à pas", "Calculatrice", ICON_CALCULATOR},
+  {"Solveur", "Calculs expliqués pas à pas", "Solveur", ICON_CALCULATOR},
   {"Matières", "Maths, sciences, NSI, SES : les cours", "Matières", ICON_SIGMA},
   {"Jeux", "Une pause entre deux révisions", "Jeux", ICON_GAMEPAD_2},
   {"Paramètres", "Personnalisation et préférences", "Paramètres", ICON_SETTINGS}};
@@ -1963,9 +1969,9 @@ static void fav_screen(void) {
 /* ---------- Accueil : Archimède + 4 cartes d'accès rapide ---------- */
 
 static void dash_card(int i, int act) {
-  static const unsigned char icons_[4] = {ICON_HISTORY, ICON_SEARCH, ICON_CALCULATOR, ICON_STAR};
-  static const char *const titles[4] = {"Reprendre", "Recherche", "Calculatrice", "Favoris"};
-  static const char *const subs[4] = {"Les maths", "Une notion", "Pas à pas", "Touche + : ajouter"};
+  static const unsigned char icons_[4] = {ICON_SEARCH, ICON_STAR, ICON_CALCULATOR, ICON_GAMEPAD_2};
+  static const char *const titles[4] = {"Recherche", "Favoris", "Solveur", "Jeux"};
+  static const char *const subs[4] = {"Une notion", "Touche +", "Pas à pas", "Une pause"};
   char nb[24];
   int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
   rgb in = act ? ICE : CARD;
@@ -1975,13 +1981,12 @@ static void dash_card(int i, int act) {
   icon(icons_[i], x + 13, y + 13, act ? ON : INK, act ? BLUE : ICE);
   geist_text(F_CARD, titles[i], -1, x + 9, y + 36, w - 18, TEXT, in);
   const char *sub = subs[i];
-  if (i == 0 && last_node >= 0) sub = nodes[last_node].title; /* la dernière fiche lue */
-  if (i == 3 && nfav) { fmt(nb, sizeof nb, nfav > 1 ? "%d favoris" : "%d favori", nfav); sub = nb; }
+  if (i == 1 && nfav) { fmt(nb, sizeof nb, nfav > 1 ? "%d favoris" : "%d favori", nfav); sub = nb; }
   text(sub, -1, (w - 18) / SMALL_W, x + 9, y + 53, 0, MUTED, in);
 }
 static void dashboard_page(int sel) {
   fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
-  guide_say(GUIDE_ENCOURAGE, CX + 6, 6, last_node >= 0 ? "Content de te revoir !" : "Bonjour !", last_node >= 0 ? "On reprend là où tu t'es arrêté ?" : "Que veux-tu réviser aujourd'hui ?");
+  guide_say(GUIDE_ENCOURAGE, CX + 6, 6, last_node >= 0 ? "Content de te revoir !" : "Bonjour !", last_node >= 0 ? "On s'y remet ?" : "Que veux-tu réviser aujourd'hui ?");
   for (int i = 0; i < 4; i++) {
     dash_card(i, i == sel);
     if (sel >= 0) eadk_timing_msleep(25); /* (pas dans l'aperçu) : les cartes apparaissent l'une après l'autre */
@@ -2003,10 +2008,10 @@ static void dashboard(void) {
     else if (e == eadk_event_ok || e == eadk_event_exe) {
       dash_card(sel, 2);
       eadk_timing_msleep(70);
-      if (sel == 0) { if (last_node >= 0) open_node(last_node); else if (sec_node[3] >= 0) menu(sec_node[3], 4); }
-      else if (sel == 1) search_screen();
+      if (sel == 0) search_screen();
+      else if (sel == 1) fav_screen();
       else if (sel == 2 && sec_node[2] >= 0) menu(sec_node[2], 3);
-      else if (sel == 3) fav_screen();
+      else if (sel == 3 && sec_node[SEC_GAMES] >= 0) menu(sec_node[SEC_GAMES], SEC_GAMES + 1);
       full = 1;
     }
   }

@@ -32,6 +32,11 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **Accueil** : Recherche, Favoris, Solveur, Jeux (la carte « Reprendre » est retirée). « Calculatrice » devient
+  « Solveur » partout (barre latérale, menu, liens des fiches).
+- **Chrono, minuteur (NumVisuals)** dans les Jeux (prebuilt/numvisuals.nwa, app NumPlay fournie par l'utilisateur,
+  21 Ko) : fonds animés avec horloge, chronomètre, minuteur, compteur ou texte ; en anglais (NumPlay ne traduit ses
+  jeux que dans son propre lanceur).
 - **Favoris** : touche **+** sur une fiche, un calculateur ou un jeu (dans une liste ou une fois ouvert) pour
   l'ajouter ou le retirer ; une étoile le signale. La carte « Favoris » de l'accueil (à la place de « Jeux », qui est
   dans la barre latérale) les liste ; + ou ⌫ y retire. 16 au maximum, gardés dans numrfav.py (des commentaires

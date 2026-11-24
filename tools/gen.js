@@ -91,18 +91,18 @@ for (const f of fs.existsSync(coursDir) ? fs.readdirSync(coursDir).filter(f => f
       n.children[1].children[0].title === 'Cours') n.children = [n.children[0], ...n.children[1].children];
 })(tree);
 
-// Liens vers les calculateurs : {{id}} -> « Calculatrice > Première spé > Algèbre et suites > Second degré », `!id` -> « Second degré ».
+// Liens vers les calculateurs : {{id}} -> « Solveur > Première spé > Algèbre et suites > Second degré », `!id` -> « Second degré ».
 // Le chemin suit les menus actuels ; un calculateur inconnu arrête la génération.
 const calcPaths = {}, calcTitle = {};
 (function walk(n, path) {
   for (const c of n.children) {
     const p = path.concat(c.title);
-    if (c.solver && p[0] === 'Calculatrice') { (calcPaths[c.solver] = calcPaths[c.solver] || []).push(p); calcTitle[c.solver] = calcTitle[c.solver] || c.title; }
+    if (c.solver && p[0] === 'Solveur') { (calcPaths[c.solver] = calcPaths[c.solver] || []).push(p); calcTitle[c.solver] = calcTitle[c.solver] || c.title; }
     walk(c, p);
   }
 })(tree, []);
 // Un calculateur rangé à plusieurs endroits (Seconde et Première, ou maths et SES) : le lien choisit celui qui partage
-// le plus de mots avec le chemin de la fiche (« Matières > SES > ... » -> « Calculatrice > SES et économie > ... »).
+// le plus de mots avec le chemin de la fiche (« Matières > SES > ... » -> « Solveur > SES et économie > ... »).
 const words = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 2);
 const bestPath = (id, where) => {
   const W = new Set(where.flatMap(words));
