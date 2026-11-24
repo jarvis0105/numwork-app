@@ -1,40 +1,161 @@
 # Matières
 ## SES
 ### Méthodes et calculs
-#### Épreuves du bac : la méthode
-En bref : au bac de SES (4 h), tu choisis entre l'épreuve composée et la dissertation. Les deux notent la même chose : définir, expliquer un mécanisme, utiliser des données.
+#### Méthodologie de l'épreuve
+##### L'épreuve en un coup d'œil
+En bref : 4 heures, sur 20. Au début, tu choisis UN sujet : l'épreuve composée OU la dissertation. Les deux notent les mêmes choses : définir, expliquer un mécanisme, utiliser des données.
 
 = Épreuve composée (EC)
-- Partie 1, mobilisation des connaissances (4 points) : une question de cours, sans document.
-- Partie 2, étude d'un document (6 points) : lire, calculer, comparer des chiffres.
-- Partie 3, raisonnement sur un dossier (10 points) : une argumentation organisée, avec les documents et ton cours.
-= Partie 1 : la réponse qui rapporte
-! Définir les mots du sujet → expliquer le mécanisme étape par étape (avec « donc », « ce qui entraîne ») → illustrer par un exemple.
-En clair : un mécanisme, c'est une chaîne de causes. Chaque maillon doit être écrit.
-Ex : « Montrez que le progrès technique favorise la croissance » : définir progrès technique et croissance, puis : innovation → gains de productivité → baisse des coûts et des prix → hausse de la demande → hausse de la production.
-= Partie 2 : lire un document
-- 1 : présenter le document (nature, source, date, champ, unité).
-- 2 : lire une donnée avec une phrase complète (voir la fiche « Phrases de lecture »).
-- 3 : calculer si on te le demande (taux, CM, points, part...), en écrivant la formule.
-- 4 : comparer et dégager la tendance, sans inventer ce que le document ne dit pas.
-= Partie 3 : le raisonnement
-Introduction courte (définitions, annonce), 2 ou 3 parties, une conclusion qui répond.
-! Chaque paragraphe : Affirmation, Explication (le mécanisme), Illustration (chiffre lu dans un document, avec sa source). C'est le AEI.
-Utilise TOUS les documents du dossier, en les citant (doc. 1, doc. 2...).
+- Partie 1, mobilisation des connaissances : 4 points, sans document.
+- Partie 2, étude d'un document : 6 points, en général deux questions (lire ou calculer, puis montrer avec les données).
+- Partie 3, raisonnement sur un dossier : 10 points, une argumentation organisée avec 2 ou 3 documents.
 = Dissertation
-- Introduction : accroche, définition des termes du sujet, problématique (une vraie question), annonce du plan.
-- Développement : 2 ou 3 parties, 2 ou 3 sous-parties chacune, paragraphes AEI.
-- Conclusion : réponse claire à la problématique, puis ouverture.
-= Les verbes du sujet
-- Montrez que : on ne discute pas, on démontre.
-- Expliquez : on donne les causes, le mécanisme.
-- Dans quelle mesure / Peut-on dire que : il faut un oui... mais, avec des limites.
-- Comparez : ressemblances ET différences, chiffres à l'appui.
-= Les erreurs qui coûtent cher
-- Paraphraser le document au lieu d'utiliser les chiffres.
-- Oublier de définir les notions du sujet.
-- Réciter le cours sans répondre à la question posée.
-- Écrire « +2 % » au lieu de « +2 points » (voir {{points}}).
+Un sujet en forme de question et un dossier de documents. Introduction, 2 ou 3 parties, conclusion.
+= Lequel choisir ?
+- L'EC si tu connais bien ton cours mais as du mal à construire un long plan : les questions sont guidées.
+- La dissertation si le sujet tombe sur un chapitre que tu maîtrises et que tu vois déjà ton plan.
+! Choisis en 10 minutes maximum : lis les deux sujets en entier, puis décide.
+= Gérer les 4 heures
+- EC : partie 1 en 35 min, partie 2 en 50 min, partie 3 en 2 h, relecture 15 min.
+- Dissertation : brouillon (analyse, plan, chiffres) 1 h, rédaction 2 h 30, relecture 15 min.
+! Ne rédige jamais toute la copie au brouillon : seulement l'introduction et le plan détaillé.
+= Ce que le correcteur cherche
+- Les notions du sujet définies avec précision.
+- Des mécanismes complets (une chaîne de causes, sans maillon manquant).
+- Des chiffres des documents, bien lus, avec leur source.
+- Une réponse à la question posée, pas une récitation.
+##### Partie 1 : mobilisation des connaissances
+En bref : 4 points, sans document. Une question de cours précise, à traiter en une vingtaine de lignes : définir, expliquer le mécanisme, donner un exemple.
+
+= Lire la consigne
+- « Montrez que » : on démontre, sans discuter.
+- « Expliquez » : on donne les causes et le mécanisme.
+- « Présentez » ou « Distinguez » : on décrit deux éléments et ce qui les sépare.
+- « À l'aide d'un exemple » : l'exemple est obligatoire.
+= La méthode en 3 temps
+- 1. Définir les notions de la question (une phrase chacune).
+- 2. Expliquer le mécanisme étape par étape, avec des connecteurs (donc, ce qui entraîne, par conséquent).
+- 3. Illustrer par un exemple précis (un pays, une période, un auteur, un chiffre connu).
+! S'il y a « deux » ou « des » dans la consigne, fais deux paragraphes séparés.
+= Phrases types
+« La croissance économique désigne l'augmentation durable de la production de biens et services, mesurée par le PIB en volume. »
+« Ce phénomène s'explique par un mécanisme en plusieurs étapes. Tout d'abord, ... Cela entraîne ... Par conséquent, ... »
+« Par exemple, ... »
+« Ainsi, ... (une phrase qui répond à la question). »
+= Exemple de plan
+Question : « Montrez que les gains de productivité sont une source de croissance. »
+- Définir : productivité (production par travailleur ou par heure), croissance.
+- Mécanisme : gains de productivité → baisse des coûts unitaires → baisse des prix ou hausse des salaires et des profits → hausse de la demande et de l'investissement → hausse de la production.
+- Exemple : les Trente Glorieuses en France (productivité et croissance fortes).
+= Erreurs à éviter
+- Écrire une définition fausse ou floue : c'est souvent la moitié des points.
+- Sauter un maillon du mécanisme (« le progrès technique augmente la croissance » ne suffit pas).
+- Faire une introduction et une conclusion longues : inutile en partie 1.
+##### Partie 2 : étude d'un document
+En bref : 6 points. On teste ta lecture des chiffres : présenter le document, lire une donnée, calculer, comparer, puis montrer quelque chose avec les données.
+
+= Avant de répondre
+- Nature : tableau, graphique, texte.
+- Source et date : « INSEE, 2023 ».
+- Champ : qui, où (France entière, salariés du privé...).
+- Unité : %, euros, milliers, indice base 100, points.
+! Lis la note sous le document : c'est souvent là que se cache le piège.
+= Question 1 : lire et calculer
+« Selon l'INSEE, en 2022, en France, ... (donnée avec son unité). »
+Pour un calcul : écris la formule, puis le calcul, puis une phrase de lecture du résultat.
+« Entre 2010 et 2020, le PIB a augmenté de 12 % : (VA - VD) / VD × 100 = (112 - 100) / 100 × 100. »
+Formules et exemples : fiches « Phrases de lecture » et « Les formules de calcul ».
+= Question 2 : montrer avec les données
+- Dégage d'abord la tendance générale (hausse, baisse, stabilité).
+- Donne au moins deux chiffres précis qui la prouvent.
+- Compare (entre années, entre groupes) avec des calculs simples.
+- Signale une exception ou une nuance si le document en montre une.
+« Le document montre que ... En effet, entre ... et ..., ... est passé de ... à ..., soit une hausse de ... %. »
+« En revanche, pour ..., la tendance est inverse : ... »
+= Les pièges
+- Une baisse de 10 % puis une hausse de 10 % ne ramènent pas au départ (× 0,9 × 1,1 = 0,99).
+- Un taux passe de 8 % à 10 % : + 2 points, soit + 25 %.
+- Indice 130 : + 30 % depuis l'année de base, pas + 130 %.
+- Un taux de croissance qui baisse mais reste positif : la production augmente encore, mais moins vite.
+- Ne pas expliquer les causes quand on te demande seulement de lire ou de comparer.
+Calculateurs : {{evol}} ; {{points}} ; {{part}} ; {{reel}}.
+##### Partie 3 : raisonnement sur un dossier
+En bref : 10 points. Une argumentation organisée, qui utilise TOUS les documents et ton cours, comme une petite dissertation sans plan apparent.
+
+= La structure
+- Introduction courte : définitions des notions, puis annonce des deux ou trois idées.
+- Deux ou trois paragraphes, chacun pour une idée (une partie du mécanisme).
+- Conclusion de 2 ou 3 lignes qui répond à la question.
+= Un paragraphe AEI
+! Affirmation (l'idée) → Explication (le mécanisme du cours) → Illustration (un chiffre lu dans un document, avec sa référence).
+« Premièrement, ... (affirmation). En effet, ... (explication : donc, ce qui entraîne...). Le document 2 le montre : selon l'INSEE, en 2021, ... (chiffre). »
+= Utiliser les documents
+- Cite chaque document au moins une fois : « (doc. 1) ».
+- Ne recopie pas : extrais un chiffre ou une idée et explique ce qu'il prouve.
+- Ajoute des connaissances personnelles : le dossier ne suffit pas pour avoir tous les points.
+= Phrases types
+« Dans un premier temps, ... »
+« Le document 1 montre que ... : en effet, ... »
+« Ce mécanisme s'explique par ... »
+« De plus, ... ; enfin, ... »
+« Ainsi, (réponse à la question). »
+##### La dissertation
+En bref : une question, un dossier de documents, 4 heures. Tu construis une démonstration : introduction, 2 ou 3 parties, conclusion. Le plan fait la moitié de la note.
+
+= 1. Analyser le sujet (au brouillon)
+- Souligne et définis chaque mot important du sujet.
+- Repère les limites : quand, où, quels acteurs.
+- Repère le type de question : « Comment » (mécanismes), « Dans quelle mesure » ou « Peut-on dire que » (oui, mais...).
+- Liste tes notions de cours et un chiffre utile par document.
+= 2. La problématique
+! Une vraie question, qui reformule le sujet et montre son enjeu.
+« Le progrès technique est-il seulement source de croissance, ou peut-il aussi détruire des emplois ? »
+= 3. Choisir un plan
+- Plan analytique (sujets « Comment », « Quels effets ») : I. causes ou premier mécanisme, II. second mécanisme.
+- Plan « oui, mais » (sujets « Dans quelle mesure ») : I. ce qui confirme, II. les limites.
+- Chaque partie : 2 ou 3 sous-parties, chaque sous-partie : un paragraphe AEI.
+! Écris un titre pour chaque partie au brouillon, mais pas sur la copie : seulement des alinéas et des sauts de ligne.
+= 4. L'introduction
+- Accroche : un fait, un chiffre du dossier, une actualité.
+- Définitions des termes du sujet.
+- Problématique.
+- Annonce du plan : « Dans une première partie, nous verrons que ..., puis nous montrerons que ... »
+= 5. Les transitions
+« Si ..., il faut cependant nuancer cette idée : ... »
+« Après avoir montré que ..., nous verrons que ... »
+= 6. La conclusion
+- Bilan : la réponse à la problématique, en reprenant les idées des parties.
+- Ouverture : une question proche, liée au sujet.
+« Ainsi, ... . On peut alors se demander si ... »
+= Erreurs à éviter
+- Un plan qui récite le cours au lieu de répondre à la question.
+- Une partie sans aucun chiffre des documents.
+- Oublier de définir un terme du sujet dans l'introduction.
+- Une conclusion qui ajoute une idée nouvelle au lieu de répondre.
+##### Boîte à phrases
+En bref : les connecteurs et les phrases toutes faites, pour écrire vite et clair. À adapter au sujet.
+
+= Pour expliquer un mécanisme
+- donc, par conséquent, ce qui entraîne, ce qui conduit à, il en résulte que
+- en effet, car, puisque, du fait de
+= Pour opposer et nuancer
+- cependant, toutefois, néanmoins, en revanche, à l'inverse
+- « Si ..., il faut toutefois nuancer : ... »
+= Pour illustrer
+- par exemple, ainsi, comme le montre le document 2, c'est le cas de
+- « Selon l'INSEE, en 2022, en France, ... »
+= Pour citer un auteur
+« Selon Schumpeter, l'innovation provoque une destruction créatrice. »
+« Comme l'a montré Bourdieu, ... »
+= Pour lire un chiffre
+- « ... représente ...% de ... » (une part)
+- « ... a augmenté de ...% entre ... et ... » (un taux)
+- « ... a été multiplié par ... » (un coefficient)
+- « ... a gagné ... points » (un taux qui change)
+= Pour conclure
+- « Ainsi, ... »
+- « En définitive, ... »
+- « On peut donc affirmer que ..., même si ... »
 #### Phrases de lecture
 En bref : en SES, une donnée se lit toujours avec une phrase complète : source, date, lieu, unité, puis ce que dit le chiffre.
 
