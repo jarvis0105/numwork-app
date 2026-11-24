@@ -1,4 +1,5 @@
 # Jeux
+## !g_splash Splash
 ## !g_snake Snake
 ## !g_connectfour Puissance 4
 ## !g_crossyroad Crossy Road

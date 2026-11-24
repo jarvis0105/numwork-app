@@ -32,6 +32,10 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   - grand résultat en Geist 22 dans « Les réponses ».
 - **Retirés** : les cartes flash, et les calculateurs Seuil de rentabilité et Intérêts simples/composés
   (gestion, hors du programme de SES).
+- **Splash**, un jeu original (games/splash) : une course de bouées sur un toboggan géant tiré au hasard à chaque
+  partie, contre 7 adversaires. Gauche/droite pour se pencher, OK pour le turbo (2 par course). Dans les spirales,
+  se pencher vers l'extérieur fait sauter hors du tube : on peut retomber sur l'étage du dessous (raccourci)… ou dans
+  l'eau. 25 Ko, 30 images/s.
 - **Réglages enregistrés partout** : ryannote.py est écrit avec les fonctions de stockage de NumPlay (np_epsilon_*.h),
   qui trouvent le système de fichiers sur toutes les versions récentes ; avant, « Sauvegarde impossible (mémoire pleine) »
   pouvait s'afficher dans Paramètres alors que la mémoire était libre.

@@ -43,7 +43,7 @@ link_game() { # nom : $raw.o existe déjà (compilé ici, ou .nwa déjà compil�
 }
 game() { # nom, options en plus, fichiers... (ignoré si absent de RN_SOURCE)
   local n=$1 extra=$2 raw=output/games-raw/$1; shift 2
-  case " ${RN_SOURCE:-snake connectfour} " in *" $n "*) ;; *) return 0 ;; esac
+  case " ${RN_SOURCE:-splash snake connectfour} " in *" $n "*) ;; *) return 0 ;; esac
   # shellcheck disable=SC2086
   $GCC $CFLAGS $extra $LDFLAGS "$@" -o $raw.o
   link_game $n
@@ -78,6 +78,8 @@ U=$NP/games/uno/src
 game uno "-std=gnu11 -DEPSILON_XL=1 -I$L" $U/main.c $U/game.c $U/bot.c $U/draw.c $U/save.c $U/plat_eadk.c $L/gfx.c $L/font_data.c $L/xfont.c
 game snake "-std=c11" $NP/games/snake/src/main.c
 game connectfour "-std=c11" $NP/games/connectfour/src/main.c
+# Splash : jeu original de NumR (games/splash), à -O2 pour la 3D
+game splash "-std=gnu11 -O2" games/splash/splash.c games/splash/plat_eadk.c
 # Jeux déjà compilés (NumPlay 1.24) : ceux de prebuilt/ qui sont présents sont ajoutés (voir README)
 for n in ${RN_PREBUILT:-crossyroad motox3m}; do
   case " ${RN_UNLOCK-crossyroad} " in *" $n "*) unlocked $n ;; *) prebuilt $n ;; esac
