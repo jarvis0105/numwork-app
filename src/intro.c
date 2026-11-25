@@ -1,4 +1,4 @@
-/* Intro de NumR : une chrysalide en ASCII 3D se fend, et c'est « NumR » qui en sort (environ 3 s ; une touche passe).
+/* Intro de NumR : une chrysalide en ASCII 3D se fend, un papillon en sort et s'envole (environ 4 s ; une touche passe).
  * Idée et rendu inspirés de « Butterfly » d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT) :
  * la scène est faite de points 3D, projetés sur une grille de caractères (64 x 30 cases de 5 x 8 pixels), chaque
  * case gardant le point le plus proche ; la lumière choisit le caractère (de « . » à « @ ») et la couleur.
@@ -15,11 +15,11 @@
 #define CH 8
 #define T_CRACK 900
 #define T_OPEN 1300
-#define T_LOGO 2100
-#define T_END 2900
+#define T_FLY 3200
+#define T_END 4000
 
 /* caractères 5 x 7 : 0 espace, puis de plus en plus « remplis », puis les traits de la fissure */
-enum { G_SP, G_DOT, G_COLON, G_DASH, G_EQ, G_PLUS, G_STAR, G_X, G_O, G_PCT, G_HASH, G_AT, G_SL, G_BSL, G_BAR, G_BLOCK, G_N };
+enum { G_SP, G_DOT, G_COLON, G_DASH, G_EQ, G_PLUS, G_STAR, G_X, G_O, G_PCT, G_HASH, G_AT, G_SL, G_BSL, G_BAR, G_N };
 #define RAMP_N 11 /* G_DOT .. G_AT */
 static const uint8_t GLY[G_N][7] = {
   {0, 0, 0, 0, 0, 0, 0},
@@ -37,16 +37,7 @@ static const uint8_t GLY[G_N][7] = {
   {1, 2, 2, 4, 8, 8, 16},
   {16, 8, 8, 4, 2, 2, 1},
   {4, 4, 4, 4, 4, 4, 4},
-  {31, 31, 31, 31, 31, 31, 31},
 };
-/* « NumR » en 5 x 7, chaque point devient 2 x 2 cases */
-static const uint8_t LOGO[4][7] = {
-  {17, 25, 25, 21, 19, 19, 17}, /* N */
-  {0, 0, 17, 17, 17, 19, 13},   /* u */
-  {0, 0, 26, 21, 21, 21, 21},   /* m */
-  {30, 17, 17, 30, 20, 18, 17}, /* R */
-};
-
 typedef struct {
   uint8_t ch[ROWS][COLS];
   uint16_t col[ROWS][COLS];
@@ -120,35 +111,51 @@ static void chrysalis(Grid *g, float t, float crack, float open) {
   }
 }
 
-/* le mot NumR, en gros pixels pleins : il pivote (90° -> 0) et grandit en sortant de la chrysalide ;
-   une ombre décalée lui donne du relief, un reflet le traverse */
-static void logo(Grid *g, float k, float shimmer) {
-  if (k <= 0) return;
-  float th = (1 - k) * 1.45f, c = cosf(th), sc = 0.55f + 0.45f * k;
-  const int LW = 10, GAP = 3, W = 4 * LW + 3 * GAP; /* en cases */
-  for (int pass = 0; pass < 2; pass++) /* l'ombre, puis les lettres */
-    for (int L = 0; L < 4; L++)
-      for (int py = 0; py < 7; py++)
-        for (int px = 0; px < 5; px++) {
-          if (!(LOGO[L][py] >> (4 - px) & 1)) continue;
-          for (int sy = 0; sy < 2; sy++)
-            for (int sx = 0; sx < 2; sx++) {
-              float cx = L * (LW + GAP) + px * 2 + sx - W / 2.0f + 0.5f, cy = py * 2 + sy - 7 + 0.5f;
-              int col = (int)(COLS / 2 + cx * c * sc) + pass * 0, row = (int)(ROWS / 2 + cy * sc);
-              if (pass == 0) col += 1, row += 1;
-              if ((unsigned)col >= COLS || (unsigned)row >= ROWS) continue;
-              if (pass == 0) {
-                g->ch[row][col] = G_HASH;
-                g->col[row][col] = rgb565(0.07f, 0.13f, 0.28f);
-                continue;
-              }
-              float lum = 0.62f + 0.38f * c - 0.30f * (cy + 7) / 14; /* plus clair en haut */
-              float w = powf(clampf(0.5f + 0.5f * sinf(shimmer - cx * 0.25f + cy * 0.1f), 0, 1), 6) * 0.45f;
-              g->ch[row][col] = G_BLOCK;
-              g->col[row][col] = rgb565(0.30f * lum + w, 0.56f * lum + w, 0.95f * lum + 0.05f + w);
-              g->z[row][col] = 30000;
-            }
+/* le bord d'une aile : rayon selon l'angle (0 = vers l'extérieur, + vers le haut) ; aile avant en haut, arrière en bas */
+static float wing_r(float a) {
+  if (a >= 0) return 0.25f + 0.95f * powf(sinf(clampf(a / 1.45f, 0, 1) * 3.14159f), 0.55f) * (1 - 0.18f * a); /* avant */
+  return 0.20f + 0.62f * powf(sinf(clampf(-a / 1.35f, 0, 1) * 3.14159f), 0.7f);                                /* arrière */
+}
+
+/* le papillon : sc sa taille (0..1), flap l'angle des ailes relevées (0 à plat, 1.4 presque fermées), y0 sa hauteur */
+static void butterfly(Grid *g, float sc, float flap, float y0, float t) {
+  if (sc <= 0) return;
+  float lx = -0.5f, ly = 0.6f, lz = 0.75f, ll = 1 / sqrtf(lx * lx + ly * ly + lz * lz);
+  lx *= ll, ly *= ll, lz *= ll;
+  float cf = cosf(flap), sf = sinf(flap), tilt = 0.12f * sinf(t * 0.003f);
+  const int NA = 52, NU = 18;
+  for (int side = -1; side <= 1; side += 2)
+    for (int j = 0; j < NA; j++) {
+      float a = -1.35f + 2.8f * (j + 0.5f) / NA, R = wing_r(a), ca = cosf(a), sa = sinf(a);
+      for (int i = 0; i < NU; i++) {
+        float u = (i + 0.5f) / NU, wx = 1.45f * u * R * ca, wy = 1.30f * u * R * sa;
+        /* l'aile pivote autour du corps : elle monte vers nous */
+        float X = side * (0.06f + wx * cf) * sc, Z = wx * sf * sc, Y = (wy + 0.05f) * sc + y0 + X * tilt;
+        float nx = -side * sf, nz = cf, lum = 0.25f + 0.75f * clampf(nx * lx + nz * lz, 0, 1);
+        float vein = fabsf(sinf(a * 7.0f)) < 0.12f && u > 0.25f; /* les nervures */
+        int border = u > 0.90f, spot = a > 0.55f && a < 1.15f && u > 0.72f && u < 0.86f && ((j / 2) & 1);
+        float r, gg, b;
+        if (border) r = 0.05f, gg = 0.05f, b = 0.12f;
+        else if (spot) r = 1, gg = 1, b = 1;
+        else { /* bleu nuit près du corps, bleu vif, puis cyan au bord */
+          float k = u * 1.1f;
+          r = 0.04f + 0.30f * k * k, gg = 0.10f + 0.62f * k, b = 0.55f + 0.45f * k;
+          if (vein) r *= 0.4f, gg *= 0.4f, b *= 0.5f;
         }
+        int ch = border ? G_DOT + (int)(lum * 3) : spot ? G_O : G_DOT + (int)(lum * (RAMP_N - 1) + 0.5f);
+        plot(g, X, Y, Z, ch, rgb565(r * (0.45f + 0.55f * lum), gg * (0.45f + 0.55f * lum), b * (0.45f + 0.55f * lum)));
+      }
+    }
+  for (int i = 0; i < 16; i++) { /* le corps, orange */
+    float u = i / 15.0f, y = (0.40f - 1.05f * u) * sc + y0;
+    for (int k = -1; k <= 1; k++) plot(g, k * 0.035f * sc, y, 0.3f, i < 3 ? G_O : G_HASH, rgb565(0.95f, 0.55f - 0.2f * u, 0.12f));
+  }
+  for (int side = -1; side <= 1; side += 2) /* les antennes */
+    for (int i = 0; i < 9; i++) {
+      float u = (i + 1) / 9.0f;
+      plot(g, side * (0.03f + 0.30f * powf(u, 1.3f)) * sc, (0.42f + 0.50f * u) * sc + y0, 0.4f, i == 8 ? G_O : side < 0 ? G_BSL : G_SL,
+           rgb565(1, 0.80f, 0.35f));
+    }
 }
 
 static void push(const Grid *g, uint16_t *rowbuf) {
@@ -158,11 +165,6 @@ static void push(const Grid *g, uint16_t *rowbuf) {
       int ch = g->ch[r][c];
       if (!ch) continue;
       uint16_t col = g->col[r][c];
-      if (ch == G_BLOCK) { /* plein : toute la case, pour des lettres sans rayures */
-        for (int y = 0; y < CH; y++)
-          for (int x = 0; x < CW; x++) rowbuf[y * 320 + c * CW + x] = col;
-        continue;
-      }
       for (int y = 0; y < 7; y++) {
         uint8_t b = GLY[ch][y];
         if (!b) continue;
@@ -194,15 +196,12 @@ int intro_frame(void *scratch, float t) {
       if (f > 0) plot(g, x, y, 5, pt[i].ch, rgb565(0.95f * f, 0.80f * f, 0.35f * f));
     }
   }
-  logo(g, ss(T_OPEN + 150, T_LOGO, t), t * 0.006f);
-  if (t > T_LOGO) /* quelques étincelles autour */
-    for (int i = 0; i < 10; i++) {
-      uint32_t h = (uint32_t)(i * 2654435761u + (uint32_t)(t / 90) * 40503u);
-      int c = (int)(h % COLS), r = (int)((h >> 8) % ROWS);
-      if (r > 6 && r < 23 && c > 6 && c < 57) continue;
-      g->ch[r][c] = (h >> 16) & 1 ? G_STAR : G_PLUS;
-      g->col[r][c] = (h >> 17) & 1 ? 0xFFFF : rgb565(1, 0.85f, 0.4f);
-    }
+  if (t >= T_OPEN) { /* le papillon sort replié, s'ouvre, bat des ailes, puis s'envole */
+    float grow = ss(T_OPEN, T_OPEN + 700, t), unfold = ss(T_OPEN + 350, T_OPEN + 1000, t);
+    float beat = 0.15f + 0.95f * fabsf(sinf((t - T_OPEN) * 0.0075f));
+    float flap = 1.35f * (1 - unfold) + beat * unfold, fly = ss(T_FLY, T_END, t);
+    butterfly(g, 0.35f + 0.65f * grow, flap, -0.12f + 0.08f * sinf(t * 0.004f) + fly * fly * 2.6f, t);
+  }
   push(g, rowbuf);
   return t < T_END;
 }

@@ -2097,7 +2097,7 @@ int main(int argc, char *argv[]) {
   rn_app_begin();
   settings_load();
   fav_load();
-  if (!S.spare) intro_play(); /* la chrysalide qui s'ouvre sur NumR (Paramètres : Intro) */
+  if (!S.spare) intro_play(); /* la chrysalide, puis le papillon (Paramètres : Intro) */
   apply_theme();
   sections_init();
   wrap_head_fits = head_fits;

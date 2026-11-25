@@ -34,11 +34,11 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   (gestion, hors du programme de SES).
 - **Accueil** : Recherche, Favoris, Solveur, Jeux (la carte « Reprendre » est retirée). « Calculatrice » devient
   « Solveur » partout (barre latérale, menu, liens des fiches).
-- **Intro au lancement** (src/intro.c) : une chrysalide en ASCII 3D se balance, se fend et s'ouvre ; « NumR » en sort
-  en pivotant, en gros pixels bleus avec une ombre (2,9 s, une touche la passe, Paramètres → Intro : Oui/Non, gardé
-  dans ryannote.py). Inspirée de « Butterfly » d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT) : points
-  3D projetés sur une grille de 64 x 30 caractères 5 x 8, la lumière choisit le caractère. Tout sur la pile (15 Ko) ;
-  30 images/s dans l'émulateur du N0120.
+- **Intro au lancement** (src/intro.c) : une chrysalide en ASCII 3D se balance, se fend et s'ouvre ; un papillon bleu
+  en sort replié, ouvre ses ailes, bat des ailes et s'envole (4 s, une touche la passe, Paramètres → Intro : Oui/Non,
+  gardé dans ryannote.py). Inspirée de « Butterfly » d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT) :
+  points 3D projetés sur une grille de 64 x 30 caractères 5 x 8, la lumière choisit le caractère. Tout sur la pile
+  (15 Ko) ; 30 images/s dans l'émulateur du N0120.
 - **Moto X3M plus facile à prendre en main** (MX_EASY) : il démarre directement sur le premier niveau pas encore fini
   (avant, PLAY ouvrait la carte sur le niveau 50, puisque tout est débloqué) ; après une chute, on repart tout seul
   au point de reprise au bout d'une seconde. La carte reste accessible par Retour (pause), puis Carte.
