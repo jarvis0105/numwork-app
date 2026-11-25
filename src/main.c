@@ -463,7 +463,7 @@ static void flat_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg
   int t = corners & 1, b = corners >> 1 & 1, bw = 1, sd = 0, glow = 0;
   rgb bc = LINE, sc = 0, gc = 0;
   switch (style) {
-    case ST_BRUTAL: bw = h < 22 ? 1 : 2; bc = 0x111111; if (mode != 1) { sd = h < 22 ? 2 : 3; sc = mode == 2 ? BLUE : 0x111111; } break;
+    case ST_BRUTAL: bw = h < 30 ? 1 : 2; bc = 0x111111; if (mode != 1) { sd = h < 30 ? 2 : 3; sc = mode == 2 ? BLUE : 0x111111; } break;
     case ST_TERM: bc = mode == 2 ? TEXT : LINE; break;
     case ST_NEON: bc = mode == 2 ? BLUE : mode == 0 ? mix(BLUE, face, 55) : LINE;
       if (mode != 1) { glow = 1; gc = mix(BLUE, bg, mode == 2 ? 40 : 18); } break;
@@ -781,7 +781,7 @@ static void rail_item(int i, int sel, int focus) {
     fg = focus ? BLUE : TEXT;
     soft(6, y + 1, 31, 26, R_CTRL, focus ? 2 : 1, bg, RAIL);
   }
-  icon(sections[i].icon, 13, y + 5 + (sel ? 1 : 0), fg, bg);
+  icon(sections[i].icon, 13, y + 5 + (sel && style != ST_BRUTAL ? 1 : 0), fg, bg); /* (Néo-brutal : l'ombre prend la place) */
 }
 /* Animation : la pastille glisse de la rubrique from à to (3 étapes de 12 ms ; pas quand on fait le tour) */
 static void rail_slide(int from, int to) {
@@ -1475,7 +1475,7 @@ static void list_card(int i, int icon_id, const char *title, const char *sub, in
   rbox(x + 7, iy, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
   icon(icon_id, x + 11, iy + 4, act ? ON : INK, act ? BLUE : ICE);
   geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
-  text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 20, MUTED, in);
+  text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 19, MUTED, in);
   if (chev) chevron(x + w - 16, y + (h - 9) / 2, 1, act ? INK : mix(MUTED, in, 45));
   else if (card_star) icon(ICON_STAR, x + w - 24, y + (h - 18) / 2, GOLD, in);
   card_star = 0;
@@ -1899,13 +1899,13 @@ static void settings_row(int i, int r, int act) {
   rgb in = act ? ICE : CARD;
   fill(x, y, w, SET_RH, BG);
   soft(x, y, w, h, R_CTRL, act ? 2 : 0, in, BG);
-  geist_text(F_CARD, set_labels[i], -1, x + 10, y + 2, 130, TEXT, in);
+  geist_text(F_CARD, set_labels[i], -1, x + 10, y + 1, 130, TEXT, in);
   if (i < SET_NV) {
     const char *v = set_value(i, *val[i]);
     int vx = x + w - 16 - width_chars(v) * SMALL_W;
-    text(v, -1, 13, vx, y + 4, 0, act ? INK : MUTED, in);
-    if (act) { chevron(vx - 9, y + 7, -1, INK); chevron(x + w - 11, y + 7, 1, INK); }
-  } else chevron(x + w - 14, y + 7, 1, act ? INK : mix(MUTED, CARD, 45));
+    text(v, -1, 13, vx, y + 3, 0, act ? INK : MUTED, in);
+    if (act) { chevron(vx - 9, y + 6, -1, INK); chevron(x + w - 11, y + 6, 1, INK); }
+  } else chevron(x + w - 14, y + 6, 1, act ? INK : mix(MUTED, CARD, 45));
 }
 static void settings_page(int sel, int focus) {
   int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0;
