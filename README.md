@@ -34,6 +34,9 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   (gestion, hors du programme de SES).
 - **Accueil** : Recherche, Favoris, Solveur, Jeux (la carte « Reprendre » est retirée). « Calculatrice » devient
   « Solveur » partout (barre latérale, menu, liens des fiches).
+- **Moto X3M plus facile à prendre en main** (MX_EASY) : il démarre directement sur le premier niveau pas encore fini
+  (avant, PLAY ouvrait la carte sur le niveau 50, puisque tout est débloqué) ; après une chute, on repart tout seul
+  au point de reprise au bout d'une seconde. La carte reste accessible par Retour (pause), puis Carte.
 - **Jetpack Joyride** dans les Jeux (prebuilt/jetpack.nwa, app fournie par l'utilisateur, 163 Ko) ; NumVisuals retiré.
 - Accueil : les 4 boutons sans description (icône et titre).
 - **Favoris** : touche **+** sur une fiche, un calculateur ou un jeu (dans une liste ou une fois ouvert) pour
@@ -64,7 +67,7 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   Moto X3M est allégé de moitié (prebuilt/motox3m.nwa, 997 Ko au lieu de 1,87 Mo, ses 50 niveaux, ses 6 motos) :
   niveaux compressés (deflate) décompressés au chargement dans la fin de son arène, images en 16 couleurs, grands fonds
   en demi-résolution ; son arène passe de 70 000 à 66 500 octets (assez pour les 50 niveaux, mesuré sur ARM).
-  Recette dans ../ext/NumPlay/games/motox3m : `python3 tools/lite.py` puis `make EXTRA="-DMX_ARENA=66500 -DMX_UNLOCK"`
+  Recette dans ../ext/NumPlay/games/motox3m : `python3 tools/lite.py` puis `make EXTRA="-DMX_ARENA=66500 -DMX_UNLOCK -DMX_EASY"`
   (MX_UNLOCK : les 50 niveaux ouverts et les 6 motos à soi dès le départ, les étoiles gagnées restent).
   NumR installé : 1,44 Mo sur 2,03 Mo ; RAM : 130 889 octets sur 133 652.
 - **« Pour la copie » dans les 57 calculateurs** : juste après « Les réponses », la rédaction attendue en phrases
