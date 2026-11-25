@@ -7,6 +7,7 @@
 #include <math.h>
 #include "content.h"
 #include "solvers.h"
+#include <stdlib.h>
 #include "intro.h"
 #include "wrap.h"
 #include "save.h"
@@ -1864,7 +1865,7 @@ static const char about_text[] =
   "- Icônes : Lucide (lucide.dev, licence ISC). Archimède, le guide, est dessiné dans le même style.\n"
   "- Titres : police Geist de Vercel (SIL Open Font License).\n"
   "- Snake, Puissance 4, Crossy Road et Moto X3M viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Dans NumR, tous les personnages, motos et couleurs sont débloqués.\n"
-  "- Intro : inspirée de Butterfly, d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT).\n"
+  "- Intro : Butterfly, d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT), porté en C.\n"
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
@@ -2097,7 +2098,14 @@ int main(int argc, char *argv[]) {
   rn_app_begin();
   settings_load();
   fav_load();
-  if (!S.spare) intro_play(); /* la chrysalide, puis le papillon (Paramètres : Intro) */
+  if (!S.spare) { /* « Butterfly » (Paramètres : Intro), dans la zone des jeux, libre au lancement */
+#ifdef RN_ARENA
+    if (sizeof rn_arena >= intro_scratch_size()) intro_play(rn_arena);
+#else
+    void *m = malloc(intro_scratch_size());
+    if (m) intro_play(m), free(m);
+#endif
+  }
   apply_theme();
   sections_init();
   wrap_head_fits = head_fits;
