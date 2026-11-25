@@ -34,6 +34,12 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   (gestion, hors du programme de SES).
 - **Accueil** : Recherche, Favoris, Solveur, Jeux (la carte « Reprendre » est retirée). « Calculatrice » devient
   « Solveur » partout (barre latérale, menu, liens des fiches).
+- **Thèmes : 4 thèmes x 4 palettes** (Paramètres → Thème, puis Palette). Sombre (par défaut) : Nuit, Graphite, Forêt,
+  Prune ; Néo-brutal : Jaune, Rose, Menthe, Ciel ; Terminal : Vert, Ambre, Cyan, Papier ; Néon : Rose, Cyan, Lime,
+  Crépuscule. Clair, NumWorks, Menthe, Lavande, Sable, Contraste et Suisse sont retirés ; un ancien ryannote.py garde
+  Néo-brutal, Terminal et Néon, le reste passe en Sombre (le thème s'enregistre maintenant en lettre, a à d).
+- **Accueil** : cartes avec une pastille d'icône centrée, teintée de l'accent, le titre centré dessous ; la carte
+  Favoris montre le nombre de favoris.
 - **Intro au lancement** (src/intro.c) : « Butterfly » d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT,
   texte de la licence en bas du fichier) porté de Python en C, même scénario et mêmes temps, mais c'est « NumR » qui se
   tape au début (au lieu de « metamorphose() ») : curseur, NumR tapé puis brouillé, chrysalide qui scintille, tourne,

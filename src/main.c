@@ -37,7 +37,7 @@ static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
 static rgb BG, CARD, LINE, TEXT, MUTED, RED, ICE, CYAN, BLUE, HOME, RAIL, RAIL_HI, RAIL_ICON, HI, SH, SH2, INK, ON; /* ON : texte posé sur le bleu */
 static rgb BTN; /* fond du bouton principal (EXE) */
 /* Style : forme des cartes et des touches. Doux = relief (DESIGN.md) ; les autres dessinent des aplats (flat_c). */
-enum { ST_SOFT, ST_BRUTAL, ST_TERM, ST_SWISS, ST_NEON };
+enum { ST_SOFT, ST_BRUTAL, ST_TERM, ST_NEON };
 static int style, square, native_titles;
 static int dark_ui;
 #define WHITE 0xFFFFFF
@@ -186,21 +186,17 @@ static int game_run(const char *id) {
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
 static struct { int dark, accent, level, open, spare; } S = {0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 oui, 1 non) */
-static const rgb accents[] = {0x426994, 0x3BA3BF, 0x6874C4, 0x4E9E80, 0xC98A4E, 0x8A6DC2, /* Bleu ardoise, Cyan, Indigo, Vert, Orange, Violet (tons doux) */
-                              0x3D5AFE, 0x47FF7A, 0xE3000F, 0xFF3EA5}; /* styles : Néo-brutal, Terminal, Suisse, Néon */
-/* Couleur choisie automatiquement avec chaque thème : Clair, Sombre, NumWorks, Menthe, Lavande, Sable, Contraste, puis les styles */
-static const unsigned char theme_accent[11] = {0, 0, 0, 3, 5, 4, 0, 6, 7, 8, 9};
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
-static const int save_max[5] = {11, 10, 4, 3, 2};
+static const int save_max[5] = {4, 4, 4, 3, 2};
 static int settings_save(void) {
   char d[sizeof save_head + 8];
   int n = sizeof save_head - 1, v[5] = {S.dark, S.accent, S.level, S.open, S.spare};
   memcpy(d, save_head, n);
-  for (int i = 0; i < 5; i++) d[n++] = (char)('0' + v[i]);
+  for (int i = 0; i < 5; i++) d[n++] = (char)((i ? '0' : 'a') + v[i]); /* le thème en lettre (a-d) : les anciens étaient en chiffres */
   d[n++] = '"';
   d[n++] = '\n';
   d[n++] = 0;
@@ -211,60 +207,75 @@ static void settings_load(void) {
   int n = save_read(SAVE_NAME, d, sizeof d), h = sizeof save_head - 1;
   if (n < h + 5 || memcmp(d + 1, save_head + 1, h - 1)) return; /* absent ou inconnu : réglages d'origine */
   int *v[5] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare};
-  for (int i = 0; i < 5; i++) {
+  for (int i = 1; i < 5; i++) {
     int x = d[h + i] - '0';
     if (x >= 0 && x < save_max[i]) *v[i] = x;
   }
+  char t = d[h];
+  if (t >= 'a' && t < 'a' + 4) S.dark = t - 'a';
+  else { /* ancien fichier (11 thèmes en chiffres) : Néo-brutal, Terminal et Néon restent, le reste devient Sombre */
+    S.dark = t == '7' ? 1 : t == '8' ? 2 : t == ':' ? 3 : 0;
+    S.accent = 0;
+  }
 }
 
-/* Thèmes : fond, carte (relief), bord discret, texte, gris, rouge, creux (sélection enfoncée).
-   Ordre = celui enregistré dans ryannote.py (0 Clair, 1 Sombre, 2 NumWorks gardent leur numéro). */
-static const rgb themes[][7] = {
-  {0xEFF3F7, 0xEFF3F7, 0xD6DFEF, 0x29384A, 0x636D73, 0xC0504B, 0xDEE3EF}, /* Clair : Glacier (fond = cartes), creux, anthracite */
-  {0x111C29, 0x1B2A3A, 0x293D52, 0xE6EDF4, 0x8FA1B4, 0xF08A84, 0x14212F}, /* Sombre : Night, Surface, Relief */
-  {0xEFF3F7, 0xEFF3F7, 0xD6DFEF, 0x29384A, 0x636D73, 0xC0504B, 0xDEE3EF}, /* NumWorks (gris) */
-  {0xF1F6F3, 0xF7FAF8, 0xDCE7E1, 0x1D3D33, 0x5D766C, 0xC0504B, 0xE3ECE7}, /* Menthe */
-  {0xF4F3F8, 0xF9F8FC, 0xE2E0EC, 0x2B2547, 0x6B6687, 0xC0504B, 0xE8E6F1}, /* Lavande */
-  {0xF6F3EE, 0xFAF8F4, 0xE7E1D7, 0x3A3024, 0x786C5C, 0xB8503B, 0xECE6DC}, /* Sable */
-  {0xFFFFFF, 0xFFFFFF, 0x000000, 0x000000, 0x333333, 0xB00020, 0xE6E6E6}, /* Contraste */
-  /* Styles : ils changent aussi la forme des cartes et des touches (voir flat_c) */
-  {0xFFF3D6, 0xFFFFFF, 0x111111, 0x111111, 0x4A4A4A, 0xE5383B, 0xFFE066}, /* Néo-brutal : crème, encre noire, jaune */
-  {0x07110A, 0x0B1A10, 0x1F6F3A, 0x47FF7A, 0x2BA352, 0xFF5C5C, 0x10301B}, /* Terminal : phosphore vert */
-  {0xFFFFFF, 0xFFFFFF, 0x111111, 0x111111, 0x5C5C5C, 0xE3000F, 0xF2F2F2}, /* Suisse : blanc, noir, un rouge */
-  {0x120A26, 0x1C1036, 0x3A2466, 0xF4ECFF, 0xA594CC, 0xFF6B6B, 0x24164A}, /* Néon : nuit violette, rose et cyan */
+/* Thèmes : Sombre (par défaut), Néo-brutal, Terminal, Néon ; chacun a 4 palettes (Paramètres : Thème, Palette).
+   Une palette : fond, carte (relief), bord discret, texte, gris, rouge, creux (sélection), accent, second accent. */
+#define NTHEMES 4
+#define NPAL 4
+static const char *const theme_names[NTHEMES] = {"Sombre", "Néo-brutal", "Terminal", "Néon"};
+static const char *const pal_names[NTHEMES][NPAL] = {{"Nuit", "Graphite", "Forêt", "Prune"},
+                                                     {"Jaune", "Rose", "Menthe", "Ciel"},
+                                                     {"Vert", "Ambre", "Cyan", "Papier"},
+                                                     {"Rose", "Cyan", "Lime", "Crépuscule"}};
+static const rgb palettes[NTHEMES][NPAL][9] = {
+  { /* Sombre : relief doux, de nuit */
+    {0x111C29, 0x1B2A3A, 0x293D52, 0xE6EDF4, 0x8FA1B4, 0xF08A84, 0x14212F, 0x426994, 0x76C9DC},
+    {0x141619, 0x1E2125, 0x30343B, 0xECEEF1, 0x9AA1AA, 0xF08A84, 0x181B1F, 0x3BA3BF, 0x76C9DC},
+    {0x0E1B16, 0x172A22, 0x254333, 0xE3F2EA, 0x8CB3A0, 0xF08A84, 0x12211B, 0x4E9E80, 0x8DDCB8},
+    {0x18131F, 0x231B2E, 0x392B4A, 0xEFE9F7, 0xA899C2, 0xF08A84, 0x1D1726, 0x8A6DC2, 0xC4A8F0}},
+  { /* Néo-brutal : aplats, encre noire, ombres pleines */
+    {0xFFF3D6, 0xFFFFFF, 0x111111, 0x111111, 0x4A4A4A, 0xE5383B, 0xFFE066, 0x3D5AFE, 0xFF5FA2},
+    {0xFFE6F0, 0xFFFFFF, 0x111111, 0x111111, 0x4A4A4A, 0xD62839, 0xFFA8CB, 0x7B2FF7, 0x00B8A9},
+    {0xE4F7EC, 0xFFFFFF, 0x111111, 0x111111, 0x4A4A4A, 0xE5383B, 0x8EE3B5, 0xFF5A1F, 0x3D5AFE},
+    {0xE3F0FF, 0xFFFFFF, 0x111111, 0x111111, 0x4A4A4A, 0xE5383B, 0x9DCBFF, 0xE5383B, 0xFFC300}},
+  { /* Terminal : une couleur de phosphore sur noir */
+    {0x07110A, 0x0B1A10, 0x1F6F3A, 0x47FF7A, 0x2BA352, 0xFF5C5C, 0x10301B, 0x47FF7A, 0x2BA352},
+    {0x110C03, 0x1A1306, 0x6B4A0C, 0xFFB000, 0xB07A08, 0xFF5C5C, 0x2A1D06, 0xFFB000, 0xB07A08},
+    {0x030F12, 0x07191E, 0x0F5866, 0x3FE6FF, 0x1E9AAD, 0xFF5C5C, 0x0A2A31, 0x3FE6FF, 0x1E9AAD},
+    {0x0B0B0B, 0x151515, 0x4A4A4A, 0xF0F0F0, 0x9A9A9A, 0xFF5C5C, 0x232323, 0xF0F0F0, 0x9A9A9A}},
+  { /* Néon : nuit profonde, une couleur vive, une lueur */
+    {0x120A26, 0x1C1036, 0x3A2466, 0xF4ECFF, 0xA594CC, 0xFF6B6B, 0x24164A, 0xFF3EA5, 0x2DE2E6},
+    {0x06111E, 0x0B1B2D, 0x173F5C, 0xE8F8FF, 0x8FB4CC, 0xFF6B6B, 0x0F2940, 0x2DE2E6, 0xFF3EA5},
+    {0x0D1108, 0x151B0D, 0x33451A, 0xF2FFE6, 0xA8C28A, 0xFF6B6B, 0x1D2711, 0xB6FF3B, 0x2DE2E6},
+    {0x1A0B1E, 0x26112C, 0x4A2052, 0xFFF0E8, 0xCFA0B8, 0xFF6B6B, 0x301739, 0xFF8A3D, 0xB66DFF}},
 };
-#define NTHEMES (int)(sizeof themes / sizeof themes[0])
 static void apply_theme(void) {
-  int t = S.dark < NTHEMES ? S.dark : 0;
-  mono = t == 2;
-  style = t >= 7 ? t - 6 : ST_SOFT;
-  square = style == ST_TERM || style == ST_SWISS;
+  int t = S.dark < NTHEMES ? S.dark : 0, p = S.accent < NPAL ? S.accent : 0;
+  mono = 0;
+  style = t == 1 ? ST_BRUTAL : t == 2 ? ST_TERM : t == 3 ? ST_NEON : ST_SOFT;
+  square = style == ST_TERM;
   native_titles = style == ST_TERM;
-  dark_ui = t == 1 || style == ST_TERM || style == ST_NEON;
-  const rgb *c = themes[t];
+  dark_ui = style != ST_BRUTAL;
+  const rgb *c = palettes[t][p];
   BG = c[0]; CARD = c[1]; LINE = c[2]; TEXT = c[3]; MUTED = c[4]; RED = c[5]; ICE = c[6];
-  S.accent = theme_accent[t]; /* plus de réglage « Couleur » : l'accent suit le thème */
-  rgb acc = accents[S.accent];
+  rgb acc = c[7], acc2 = c[8];
   if (dark_ui) { /* nuit : lumière = Relief, ombres plus profondes, couleurs éclaircies */
     HI = LINE; SH = mix(0x000000, BG, 45); SH2 = mix(0x000000, BG, 22);
-    BLUE = mix(acc, 0xFFFFFF, 82); INK = BLUE; CYAN = 0x76C9DC;
+    BLUE = mix(acc, 0xFFFFFF, 82); INK = BLUE; CYAN = acc2;
     RAIL = mix(0x000000, BG, 18);
   } else {
-    HI = 0xFFFFFF; SH = mix(TEXT, BG, t == 6 ? 70 : 23); SH2 = mix(TEXT, BG, t == 6 ? 35 : 11);
-    BLUE = acc; INK = mix(acc, TEXT, 68); CYAN = 0x8DC9DC;
+    HI = 0xFFFFFF; SH = mix(TEXT, BG, 23); SH2 = mix(TEXT, BG, 11);
+    BLUE = acc; INK = mix(acc, TEXT, 68); CYAN = acc2;
     RAIL = mix(TEXT, BG, 5);
-    if (t == 6) BLUE = INK = mix(acc, 0x000000, 60);
-    if (t == 0 || t == 2) { SH = 0xBDC7D6; SH2 = 0xCED7E7; } /* Glacier : ombres réglées sur la grille RGB565 */
   }
-  HOME = BLUE;
   ON = dark_ui ? BG : WHITE;
   RAIL_HI = ICE; RAIL_ICON = MUTED;
   BTN = INK;
   switch (style) { /* les styles : couleurs franches, plis et bordures pleins */
-    case ST_BRUTAL: HI = SH = SH2 = 0x111111; BLUE = acc; INK = 0x111111; CYAN = 0xFF5FA2; RAIL = 0xFFE066; BTN = acc; ON = WHITE; break;
+    case ST_BRUTAL: HI = SH = SH2 = 0x111111; BLUE = acc; INK = 0x111111; CYAN = acc2; RAIL = ICE; BTN = acc; ON = WHITE; break;
     case ST_TERM: HI = BG; SH = SH2 = LINE; BLUE = INK = acc; CYAN = MUTED; RAIL = BG; BTN = acc; ON = BG; break;
-    case ST_SWISS: HI = BG; SH = SH2 = 0x111111; BLUE = acc; INK = 0x111111; CYAN = acc; RAIL = 0xF2F2F2; BTN = acc; ON = WHITE; break;
-    case ST_NEON: HI = mix(acc, BG, 30); SH = SH2 = mix(0x000000, BG, 40); BLUE = acc; INK = mix(acc, 0xFFFFFF, 60); CYAN = 0x2DE2E6;
+    case ST_NEON: HI = mix(acc, BG, 30); SH = SH2 = mix(0x000000, BG, 40); BLUE = acc; INK = mix(acc, 0xFFFFFF, 60); CYAN = acc2;
       RAIL = mix(0x000000, BG, 25); BTN = acc; ON = WHITE; break;
   }
   HOME = BLUE;
@@ -454,7 +465,6 @@ static void flat_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg
   switch (style) {
     case ST_BRUTAL: bw = h < 22 ? 1 : 2; bc = 0x111111; if (mode != 1) { sd = h < 22 ? 2 : 3; sc = mode == 2 ? BLUE : 0x111111; } break;
     case ST_TERM: bc = mode == 2 ? TEXT : LINE; break;
-    case ST_SWISS: if (mode == 1) bw = 0; else if (mode == 2) { bw = 2; bc = BLUE; } else bc = 0x111111; break;
     case ST_NEON: bc = mode == 2 ? BLUE : mode == 0 ? mix(BLUE, face, 55) : LINE;
       if (mode != 1) { glow = 1; gc = mix(BLUE, bg, mode == 2 ? 40 : 18); } break;
   }
@@ -1869,24 +1879,29 @@ static const char about_text[] =
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Thème", "Niveau", "Chapitres", "Intro", "À propos", "Réinitialiser"};
-#define SET_NV 4 /* réglages à valeurs ; puis À propos et Réinitialiser. La couleur d'accent suit le thème. */
-static const char *const set_opts[SET_NV][11] = {{"Clair", "Sombre", "NumWorks", "Menthe", "Lavande", "Sable", "Contraste", "Néo-brutal", "Terminal", "Suisse", "Néon"},
-                                           {"Tous", "Seconde", "Première", "Terminale"}, {"Au choix", "Cours", "Méthode"},
-                                           {"Oui", "Non"}};
-#define SET_N 6
+static const char *const set_labels[] = {"Thème", "Palette", "Niveau", "Chapitres", "Intro", "À propos", "Réinitialiser"};
+#define SET_NV 5 /* réglages à valeurs ; puis À propos et Réinitialiser. La couleur d'accent suit le thème. */
+static const char *const set_opts[SET_NV][4] = {{0}, {0}, {"Tous", "Seconde", "Première", "Terminale"},
+                                                {"Au choix", "Cours", "Méthode"}, {"Oui", "Non"}};
+/* le texte d'une valeur : le thème et la palette viennent de leurs tables */
+static const char *set_value(int i, int v) {
+  if (i == 0) return theme_names[v];
+  if (i == 1) return pal_names[S.dark][v];
+  return set_opts[i][v];
+}
+#define SET_N 7
 #define SET_ROWS SET_N
 #define SET_Y0 32
-#define SET_RH 26
+#define SET_RH 24
 static void settings_row(int i, int r, int act) {
-  int *val[SET_NV] = {&S.dark, &S.level, &S.open, &S.spare};
+  int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
   rgb in = act ? ICE : CARD;
   fill(x, y, w, SET_RH, BG);
   soft(x, y, w, h, R_CTRL, act ? 2 : 0, in, BG);
   geist_text(F_CARD, set_labels[i], -1, x + 10, y + 2, 130, TEXT, in);
   if (i < SET_NV) {
-    const char *v = set_opts[i][*val[i]];
+    const char *v = set_value(i, *val[i]);
     int vx = x + w - 16 - width_chars(v) * SMALL_W;
     text(v, -1, 13, vx, y + 4, 0, act ? INK : MUTED, in);
     if (act) { chevron(vx - 9, y + 7, -1, INK); chevron(x + w - 11, y + 7, 1, INK); }
@@ -1903,15 +1918,15 @@ static void settings_page(int sel, int focus) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {11, 4, 3, 2};
-  static const char *const hints[] = {"La couleur suit le thème choisi.",
+  static const int nopt[SET_NV] = {NTHEMES, NPAL, 4, 3, 2};
+  static const char *const hints[] = {"Le style : formes et ambiance.", "Les couleurs du thème.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
                                       "L'animation NumR au lancement.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
   for (;;) {
-    int *val[SET_NV] = {&S.dark, &S.level, &S.open, &S.spare};
+    int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare};
     int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
     if (full || top != ptop) { rail(SEC_SETTINGS, 0); settings_page(sel, 1); footer_at(CX, keys, 2, NULL); }
     else if (psel != sel) { settings_row(psel, psel - top, 0); settings_row(sel, sel - top, 1);
@@ -1931,7 +1946,7 @@ static void settings_screen(void) {
     if (e == eadk_event_down) sel = (sel + 1) % SET_N;
     else if (e == eadk_event_up) sel = (sel + SET_N - 1) % SET_N;
     else if (e == eadk_event_back) return;
-    else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel == 0;
+    else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel <= 1;
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { reader("À propos", about_text); full = 1; }
     else if (dir > 0 && sel == SET_NV + 1) { S.dark = S.accent = S.level = S.open = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
@@ -1980,9 +1995,19 @@ static void dash_card(int i, int act) {
   rgb in = act ? ICE : CARD;
   fill(x, y, w, h, BG);
   soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
-  rbox(x + 9, y + 9, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
-  icon(icons_[i], x + 13, y + 13, act ? ON : INK, act ? BLUE : ICE);
-  geist_text(F_CARD, titles[i], -1, x + 9, y + 42, w - 18, TEXT, in);
+  /* une pastille d'icône centrée, teintée de l'accent ; le titre centré dessous */
+  rgb tile = act ? BLUE : mix(BLUE, in, 22);
+  int tx = x + (w - 32) / 2, ty = y + 9;
+  rbox(tx, ty, 32, 32, R_CTRL, tile, in, 3);
+  icon(icons_[i], tx + 7, ty + 7, act ? ON : BLUE, tile);
+  int tw = geist_width(F_CARD, titles[i], -1);
+  if (tw < 0) tw = width_chars(titles[i]) * SMALL_W; /* (police de la calculatrice, thème Terminal) */
+  geist_text(F_CARD, titles[i], -1, x + (w - tw) / 2, y + 46, w - 8, TEXT, in);
+  if (i == 1 && nfav) { /* le nombre de favoris, en pastille */
+    char nb[8];
+    fmt(nb, sizeof nb, "%d", nfav);
+    pill(nb, x + w - 8 - (width_chars(nb) * SMALL_W + 10), y + 6, INK, ICE, in);
+  }
 }
 static void dashboard_page(int sel) {
   fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
