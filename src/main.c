@@ -7,6 +7,7 @@
 #include <math.h>
 #include "content.h"
 #include "solvers.h"
+#include "intro.h"
 #include "wrap.h"
 #include "save.h"
 #include "assets.h"
@@ -183,7 +184,7 @@ static int game_run(const char *id) {
 #endif
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
-static struct { int dark, accent, level, open, spare; } S = {0, 0, 0, 0, 0}; /* spare : ancien réglage « animations », gardé pour la taille du fichier */
+static struct { int dark, accent, level, open, spare; } S = {0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 oui, 1 non) */
 static const rgb accents[] = {0x426994, 0x3BA3BF, 0x6874C4, 0x4E9E80, 0xC98A4E, 0x8A6DC2, /* Bleu ardoise, Cyan, Indigo, Vert, Orange, Violet (tons doux) */
                               0x3D5AFE, 0x47FF7A, 0xE3000F, 0xFF3EA5}; /* styles : Néo-brutal, Terminal, Suisse, Néon */
 /* Couleur choisie automatiquement avec chaque thème : Clair, Sombre, NumWorks, Menthe, Lavande, Sable, Contraste, puis les styles */
@@ -193,7 +194,7 @@ static const unsigned char theme_accent[11] = {0, 0, 0, 3, 5, 4, 0, 6, 7, 8, 9};
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
-static const int save_max[5] = {11, 10, 4, 3, 32};
+static const int save_max[5] = {11, 10, 4, 3, 2};
 static int settings_save(void) {
   char d[sizeof save_head + 8];
   int n = sizeof save_head - 1, v[5] = {S.dark, S.accent, S.level, S.open, S.spare};
@@ -213,7 +214,6 @@ static void settings_load(void) {
     int x = d[h + i] - '0';
     if (x >= 0 && x < save_max[i]) *v[i] = x;
   }
-  S.spare = 0;
 }
 
 /* Thèmes : fond, carte (relief), bord discret, texte, gris, rouge, creux (sélection enfoncée).
@@ -1863,20 +1863,22 @@ static const char about_text[] =
   "= Crédits\n"
   "- Icônes : Lucide (lucide.dev, licence ISC). Archimède, le guide, est dessiné dans le même style.\n"
   "- Titres : police Geist de Vercel (SIL Open Font License).\n"
-  "- Snake, Puissance 4, Crossy Road et Rider viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Dans NumR, tous les personnages, motos et couleurs sont débloqués.\n"
+  "- Snake, Puissance 4, Crossy Road et Moto X3M viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Dans NumR, tous les personnages, motos et couleurs sont débloqués.\n"
+  "- Intro : inspirée de Butterfly, d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT).\n"
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Thème", "Niveau", "Chapitres", "À propos", "Réinitialiser"};
-#define SET_NV 3 /* réglages à valeurs ; puis À propos et Réinitialiser. La couleur d'accent suit le thème. */
+static const char *const set_labels[] = {"Thème", "Niveau", "Chapitres", "Intro", "À propos", "Réinitialiser"};
+#define SET_NV 4 /* réglages à valeurs ; puis À propos et Réinitialiser. La couleur d'accent suit le thème. */
 static const char *const set_opts[SET_NV][11] = {{"Clair", "Sombre", "NumWorks", "Menthe", "Lavande", "Sable", "Contraste", "Néo-brutal", "Terminal", "Suisse", "Néon"},
-                                           {"Tous", "Seconde", "Première", "Terminale"}, {"Au choix", "Cours", "Méthode"}};
-#define SET_N 5
+                                           {"Tous", "Seconde", "Première", "Terminale"}, {"Au choix", "Cours", "Méthode"},
+                                           {"Oui", "Non"}};
+#define SET_N 6
 #define SET_ROWS SET_N
 #define SET_Y0 32
 #define SET_RH 26
 static void settings_row(int i, int r, int act) {
-  int *val[SET_NV] = {&S.dark, &S.level, &S.open};
+  int *val[SET_NV] = {&S.dark, &S.level, &S.open, &S.spare};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
   rgb in = act ? ICE : CARD;
   fill(x, y, w, SET_RH, BG);
@@ -1900,14 +1902,15 @@ static void settings_page(int sel, int focus) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {11, 4, 3};
+  static const int nopt[SET_NV] = {11, 4, 3, 2};
   static const char *const hints[] = {"La couleur suit le thème choisi.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
+                                      "L'animation NumR au lancement.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
   for (;;) {
-    int *val[SET_NV] = {&S.dark, &S.level, &S.open};
+    int *val[SET_NV] = {&S.dark, &S.level, &S.open, &S.spare};
     int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
     if (full || top != ptop) { rail(SEC_SETTINGS, 0); settings_page(sel, 1); footer_at(CX, keys, 2, NULL); }
     else if (psel != sel) { settings_row(psel, psel - top, 0); settings_row(sel, sel - top, 1);
@@ -1930,7 +1933,7 @@ static void settings_screen(void) {
     else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel == 0;
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { reader("À propos", about_text); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 1) { S.dark = S.accent = S.level = S.open = 0; apply_theme(); done = full = 1; saved = settings_save(); }
+    else if (dir > 0 && sel == SET_NV + 1) { S.dark = S.accent = S.level = S.open = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
 }
@@ -2094,6 +2097,7 @@ int main(int argc, char *argv[]) {
   rn_app_begin();
   settings_load();
   fav_load();
+  if (!S.spare) intro_play(); /* la chrysalide qui s'ouvre sur NumR (Paramètres : Intro) */
   apply_theme();
   sections_init();
   wrap_head_fits = head_fits;
