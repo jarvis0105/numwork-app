@@ -35,11 +35,12 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
 - **Accueil** : Recherche, Favoris, Solveur, Jeux (la carte « Reprendre » est retirée). « Calculatrice » devient
   « Solveur » partout (barre latérale, menu, liens des fiches).
 - **Intro au lancement** (src/intro.c) : « Butterfly » d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT,
-  texte de la licence en bas du fichier) porté de Python en C, même scénario et mêmes temps : curseur,
-  « metamorphose() » tapé puis brouillé, chrysalide qui scintille, tourne, frissonne et se fend, éclats au vent,
-  papillon qui se déplie, bat des ailes, vient vers nous et se défait en lettres « become » (10 s ; une touche passe ;
-  Paramètres → Intro : Oui/Non). Environ 5 800 points 3D par image sur une grille de 64 x 30 caractères 5 x 8 ; 45 Ko
-  pris dans la zone des jeux (libre au lancement) ; 30 images/s dans l'émulateur du N0120.
+  texte de la licence en bas du fichier) porté de Python en C, même scénario et mêmes temps, mais c'est « NumR » qui se
+  tape au début (au lieu de « metamorphose() ») : curseur, NumR tapé puis brouillé, chrysalide qui scintille, tourne,
+  frissonne et se fend, éclats au vent, papillon qui se déplie, bat des ailes, vient vers nous et se défait en lettres
+  (10 s ; une touche passe ; Paramètres → Intro : Oui/Non). Environ 5 300 points 3D par image sur une grille de
+  64 x 30 caractères 5 x 8 ; images envoyées après le retour de balayage de l'écran (pas de déchirure) ; 45 Ko pris
+  dans la zone des jeux (libre au lancement) ; 8,7 ms de calcul par image au rythme d'une N0110 (émulateur).
 - **Moto X3M plus facile à prendre en main** (MX_EASY) : il démarre directement sur le premier niveau pas encore fini
   (avant, PLAY ouvrait la carte sur le niveau 50, puisque tout est débloqué) ; après une chute, on repart tout seul
   au point de reprise au bout d'une seconde. La carte reste accessible par Retour (pause), puis Carte.

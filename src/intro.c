@@ -31,10 +31,11 @@ static const char RAMP[] = ".:;=+*xo%#&@";
 static const char GLITCH[] = "01<>{}[]#$%&*+=?!ABXZ";
 static const char MESSAGE[] = "become ";
 static const char LETTERS[] = "become";
-static const char TYPED[] = "metamorphose()";
+static const char TYPED[] = "NumR"; /* (l'original tape « metamorphose() ») */
+#define NTYPED 4
 
 /* ---------- les caractères (5 x 7) ---------- */
-static const char FCH[] = ".:;=+*x%#&@-/|\\_()<>{}[]$?!01ABXZabcehmoprst";
+static const char FCH[] = ".:;=+*x%#&@-/|\\_()<>{}[]$?!01ABXZabcehmoprstNRu";
 static const uint8_t FBM[][7] = {
   {0, 0, 0, 0, 0, 12, 12}, {0, 12, 12, 0, 12, 12, 0}, {0, 12, 12, 0, 12, 4, 8}, {0, 0, 31, 0, 31, 0, 0},
   {0, 4, 4, 31, 4, 4, 0}, {0, 21, 14, 31, 14, 21, 0}, {0, 0, 17, 10, 4, 10, 17}, {24, 25, 2, 4, 8, 19, 3},
@@ -47,6 +48,7 @@ static const uint8_t FBM[][7] = {
   {31, 1, 2, 4, 8, 16, 31}, {0, 0, 14, 1, 15, 17, 15}, {16, 16, 22, 25, 17, 17, 30}, {0, 0, 14, 16, 16, 17, 14},
   {0, 0, 14, 17, 31, 16, 14}, {16, 16, 22, 25, 17, 17, 17}, {0, 0, 26, 21, 21, 17, 17}, {0, 0, 14, 17, 17, 17, 14},
   {0, 0, 30, 17, 30, 16, 16}, {0, 0, 22, 25, 16, 16, 16}, {0, 0, 14, 16, 14, 1, 30}, {8, 8, 28, 8, 8, 9, 6},
+  {17, 25, 25, 21, 19, 19, 17}, {30, 17, 17, 30, 20, 18, 17}, {0, 0, 17, 17, 17, 19, 13},
 };
 static const uint8_t *glyph(char c) {
   const char *p = c ? strchr(FCH, c) : 0;
@@ -62,6 +64,7 @@ typedef struct {
   uint16_t cols[NCELL], halo[NCELL];
   uint16_t row[320 * CH];                            /* une rangée de cases, en pixels */
   float LN[3], HALF[3];
+  float pu06[32], pu15[32]; /* (tables : cu^0.6 et cu^1.5 des ailes) */
 } Mem;
 
 size_t intro_scratch_size(void) { return sizeof(Mem); }
@@ -130,7 +133,8 @@ static void point(Mem *M, const float *p, const float *nrm, const float *col, fl
   n[0] /= nl, n[1] /= nl, n[2] /= nl;
   if (n[2] < 0) n[0] = -n[0], n[1] = -n[1], n[2] = -n[2];
   float nd = n[2], diff = fmaxf(n[0] * M->LN[0] + n[1] * M->LN[1] + n[2] * M->LN[2], 0);
-  float sp = fmaxf(n[0] * M->HALF[0] + n[1] * M->HALF[1] + n[2] * M->HALF[2], 0), spec = powf(sp, 22);
+  float sp = fmaxf(n[0] * M->HALF[0] + n[1] * M->HALF[1] + n[2] * M->HALF[2], 0);
+  float s2_ = sp * sp, s4 = s2_ * s2_, s16 = s4 * s4 * s4 * s4, spec = s16 * s4 * s2_; /* sp^22, sans powf */
   float lum = (0.25f + 0.95f * diff + 0.3f * (1 - nd) * (1 - nd)) * (0.25f + 0.75f * ao) + 0.6f * glow;
   float dof = 0.55f + 0.45f * clampf((depth + 0.8f) / 1.6f, 0, 1);
   float s2 = (1 - nd) * (1 - nd), sheen = 0.45f * spec * clampf(ao, 0, 1), df = dof * fade;
@@ -147,8 +151,8 @@ static void point(Mem *M, const float *p, const float *nrm, const float *col, fl
 /* ---------- la chrysalide ---------- */
 static const float SHR[][2] = {{-0.62f, 0.01f}, {-0.5f, 0.11f}, {-0.25f, 0.22f}, {0.05f, 0.30f},
                                {0.25f, 0.28f},  {0.42f, 0.17f}, {0.54f, 0.06f},  {0.62f, 0.015f}};
-#define SU 46
-#define SV 56
+#define SU 40
+#define SV 48
 static void shell(Mem *M, float t) {
   if (!(t > 1.0f && t < HATCH + 3.0f)) return;
   float s = ss(1.05f, 2.5f, t);
@@ -156,10 +160,10 @@ static void shell(Mem *M, float t) {
   Rot R = rot(-0.9f + 0.95f * ss(1.0f, HATCH + 0.2f, t), 0.08f, shiver);
   float g = ss(CRACK - 0.3f, HATCH + 0.1f, t), wid = 0.02f + 0.13f * g;
   static const float WIND[3] = {0.9f, 0.5f, 0.35f};
-  float sa_[SV], ca_[SV];
+  float sa_[SV], ca_[SV], rc_[SV], gold_[SV];
   for (int j = 0; j < SV; j++) {
     float a = -PI + 2 * PI * j / (SV - 1);
-    sa_[j] = sinf(a), ca_[j] = cosf(a);
+    sa_[j] = sinf(a), ca_[j] = cosf(a), rc_[j] = 1 + 0.07f * cosf(a * 6), gold_[j] = cosf(a * 12) > 0.1f;
   }
   for (int i = 0; i < SU; i++) {
     float y = -0.62f + 1.24f * i / (SU - 1), k01 = (float)i / (SU - 1);
@@ -169,7 +173,7 @@ static void shell(Mem *M, float t) {
     float yr = y < 0.08f ? 0.05f * sinf(y * 34) : 0;
     for (int j = 0; j < SV; j++) {
       float a = -PI + 2 * PI * j / (SV - 1), sa = sa_[j], ca = ca_[j];
-      float ridge = (1 + 0.07f * cosf(a * 6)) * (1 + yr);
+      float ridge = rc_[j] * (1 + yr);
       float r = r0 * ridge, P[3] = {r * sa, y, r * ca};
       uint32_t id = (uint32_t)(i * SV + j), pid = hash(id * 3 + 1) % 10000;
       float seam = fabsf(a + zig) / PI, delay = HATCH + 0.85f * seam + 0.25f * (0.62f - y) / 1.24f;
@@ -185,9 +189,9 @@ static void shell(Mem *M, float t) {
       pos[2] += WIND[2] * tau * tau + hgauss(id * 7 + 3) * 0.6f * jit;
       float n[3] = {sa, -dr * 0.6f, ca};
       apply(&R, n);
-      float q = seam / wid, glow = g > 0 ? expf(-q * q) * g : 0;
+      float q = seam / wid, glow = g > 0 && q < 3 ? expf(-q * q) * g : 0;
       float col[3] = {base[0], base[1], base[2]};
-      if (fabsf(y - 0.27f) < 0.02f && cosf(a * 12) > 0.1f) col[0] = 1.0f, col[1] = 0.75f, col[2] = 0.2f; /* l'anneau doré */
+      if (fabsf(y - 0.27f) < 0.02f && gold_[j]) col[0] = 1.0f, col[1] = 0.75f, col[2] = 0.2f; /* l'anneau doré */
       col[0] = col[0] * (1 - glow) + 0.85f * glow, col[1] = col[1] * (1 - glow) + 0.97f * glow, col[2] = col[2] * (1 - glow) + glow;
       point(M, pos, n, col, 0.9f + glow, fade, brk > 0, pid, glow);
     }
@@ -254,7 +258,7 @@ static void butterfly(Mem *M, float t) {
     float f = flap_angle(t - 0.025f * wi), ftip = flap_angle(t - 0.025f * wi - 0.09f), lift = wi ? -0.018f : 0.018f;
     float cang[WU], sang[WU];
     for (int i = 0; i < WU; i++) {
-      float cu = (float)i / (WU - 1), a = f + (ftip - f) * powf(cu, 1.5f);
+      float a = f + (ftip - f) * M->pu15[i];
       cang[i] = cosf(a), sang[i] = sinf(a);
     }
     for (int j = 0; j < WV; j++) {
@@ -269,14 +273,14 @@ static void butterfly(Mem *M, float t) {
         int k = s < 2 ? (int)s : 2;
         float fr = s - k, col[3];
         for (int c = 0; c < 3; c++) col[c] = STOPS[k][c] * (1 - fr) + STOPS[k + 1][c] * fr;
-        float ao = 0.45f + 0.55f * powf(cu, 0.6f);
+        float ao = 0.45f + 0.55f * M->pu06[i];
         float edge = ss(0.80f, 0.88f, cu + ev);
         /* (les nervures, plus larges que dans l'original : sinon elles tombent entre deux cases) */
         float vein = (gap * rad < 0.0035f * veins * 3 && cu > 0.22f) ? 0.72f : 0, dark = fmaxf(edge, vein);
         col[0] = col[0] * (1 - dark) + 0.05f * dark, col[1] = col[1] * (1 - dark) + 0.10f * dark, col[2] = col[2] * (1 - dark) + 0.36f * dark;
         ao *= 1 - 0.5f * dark;
         if (fabsf(cu - 0.91f) < 0.045f && phase < 0.20f) col[0] = 1, col[1] = 0.97f, col[2] = 0.88f, ao = 1.25f; /* les points blancs */
-        float x = lat * size, wob = crumple * 0.10f * sinf(sv + cu * 9) * cu;
+        float x = lat * size, wob = crumple > 0.001f ? crumple * 0.10f * sinf(sv + cu * 9) * cu : 0;
         float bow = 0.10f * sinf(cu * PI) * grow + 0.012f * cv * cu + wob;
         for (int sd = -1; sd <= 1; sd += 2) {
           float p[3] = {sd * (0.045f + x * cang[i] - bow * sang[i]), 0.08f - 0.06f * wi + fwd * size,
@@ -380,21 +384,22 @@ int intro_frame(void *mem, float tms) {
   if (t < 0.3f) {
     if (blink) txt[n++] = '_';
   } else if (t < 1.0f) {
-    int k = (int)((t - 0.3f) / 0.6f * 14) + 1;
-    if (k > 14) k = 14;
+    int k = (int)((t - 0.3f) / 0.6f * NTYPED) + 1;
+    if (k > NTYPED) k = NTYPED;
     for (int i = 0; i < k; i++) txt[n++] = TYPED[i];
     txt[n++] = '_';
   } else if (t < 1.4f) {
     tf = 1 - (t - 1.0f) / 0.4f;
-    for (int i = 0; i < 14; i++) {
+    for (int i = 0; i < NTYPED; i++) {
       uint32_t h = hash((uint32_t)i * 131 + frame * 7);
       char c = h01(h) < 0.6f ? GLITCH[h % (sizeof GLITCH - 1)] : TYPED[i];
       txt[n++] = h01(h + 3) < tf ? c : ' ';
     }
   } else if (t > 9.4f && blink) txt[n++] = '_';
-  int tx = t < 0.3f || t > 9.4f ? 157 : 160 - 7 * 6; /* comme l'original : le texte part du même endroit */
+  int tx = t < 0.3f || t > 9.4f ? 157 : 160 - NTYPED * 3; /* centré, comme l'original */
   uint16_t tcol = t >= 1.0f && t < 1.4f ? rgb565(0.5f * tf, 0.8f * tf, tf) : rgb565(220 / 255.0f, 230 / 255.0f, 1);
-  /* les rangées */
+  /* les rangées, envoyées juste après le retour du balayage de l'écran : l'image ne se déchire pas */
+  eadk_display_wait_for_vblank();
   for (int r = 0; r < ROWS; r++) {
     for (int c = 0; c < COLS; c++) {
       uint16_t h = M->halo[r * COLS + c];
@@ -423,6 +428,10 @@ void intro_init(void *mem) {
   for (int k = 0; k < 3; k++) M->LN[k] = l[k] / ll;
   float h[3] = {M->LN[0], M->LN[1], M->LN[2] + 1}, hl = sqrtf(h[0] * h[0] + h[1] * h[1] + h[2] * h[2]);
   for (int k = 0; k < 3; k++) M->HALF[k] = h[k] / hl;
+  for (int i = 0; i < WU; i++) {
+    float cu = (float)i / (WU - 1);
+    M->pu06[i] = powf(cu, 0.6f), M->pu15[i] = powf(cu, 1.5f);
+  }
 }
 
 void intro_play(void *mem) {

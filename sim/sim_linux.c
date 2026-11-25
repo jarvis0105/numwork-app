@@ -163,4 +163,4 @@ uint64_t eadk_timing_millis(void) { return fake_ms; }
 uint32_t eadk_random(void) { return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
 bool eadk_usb_is_plugged(void) { return true; }
 eadk_keyboard_state_t eadk_keyboard_scan(void) { return 0; }
-bool eadk_display_wait_for_vblank(void) { return true; }
+bool eadk_display_wait_for_vblank(void) { fake_ms += 33; return true; } /* (une image de l'intro) */

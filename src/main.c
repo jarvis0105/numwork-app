@@ -2098,7 +2098,11 @@ int main(int argc, char *argv[]) {
   rn_app_begin();
   settings_load();
   fav_load();
-  if (!S.spare) { /* « Butterfly » (Paramètres : Intro), dans la zone des jeux, libre au lancement */
+  int intro = !S.spare;
+#ifdef REVIA_SIM
+  if (getenv("REVIA_KEYS") && !getenv("REVIA_INTRO")) intro = 0; /* aperçu piloté par un script : pas d'intro */
+#endif
+  if (intro) { /* « Butterfly » (Paramètres : Intro), dans la zone des jeux, libre au lancement */
 #ifdef RN_ARENA
     if (sizeof rn_arena >= intro_scratch_size()) intro_play(rn_arena);
 #else
