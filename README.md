@@ -37,6 +37,8 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
 - **Moto X3M plus facile à prendre en main** (MX_EASY) : il démarre directement sur le premier niveau pas encore fini
   (avant, PLAY ouvrait la carte sur le niveau 50, puisque tout est débloqué) ; après une chute, on repart tout seul
   au point de reprise au bout d'une seconde. La carte reste accessible par Retour (pause), puis Carte.
+  La TNT : un mur de TNT se passe en freinant (bas) pour la laisser exploser, puis en repartant (panneau STOP) ;
+  un message « TNT  FREINE ET ATTENDS » s'affiche quand elle approche, et son souffle projette moins la moto.
 - **Jetpack Joyride** dans les Jeux (prebuilt/jetpack.nwa, app fournie par l'utilisateur, 163 Ko) ; NumVisuals retiré.
 - Accueil : les 4 boutons sans description (icône et titre).
 - **Favoris** : touche **+** sur une fiche, un calculateur ou un jeu (dans une liste ou une fois ouvert) pour
