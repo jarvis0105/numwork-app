@@ -752,7 +752,7 @@ static const struct { const char *label, *desc, *node; unsigned char icon; } sec
   {"Accueil", "Vue générale et accès rapide", NULL, ICON_HOUSE},
   {"Recherche", "Archimède explique les notions", "Recherche", ICON_SEARCH},
   {"Solveur", "Calculs expliqués pas à pas", "Solveur", ICON_CALCULATOR},
-  {"Matières", "Maths, sciences, NSI, SES : les cours", "Matières", ICON_SIGMA},
+  {"Matières", "Les cours, matière par matière", "Matières", ICON_SIGMA},
   {"Jeux", "Une pause entre deux révisions", "Jeux", ICON_GAMEPAD_2},
   {"Paramètres", "Personnalisation et préférences", "Paramètres", ICON_SETTINGS}};
 #define NSEC 6
@@ -812,8 +812,8 @@ static void content_header(const char *title, int num, const char *desc, const c
   if (right) pill(right, 312 - rw, 7, INK, ICE, BG);
   if (desc) {
     char b[64];
-    if (num) fmt(b, sizeof b, "%d%d · %s", num / 10, num % 10, desc);
-    else fmt(b, sizeof b, "%s", desc);
+    fmt(b, sizeof b, "%s", desc); /* (num : la rubrique, déjà montrée par la barre de gauche) */
+    (void)num;
     text(b, -1, (320 - CX - 24) / SMALL_W, CX + 12, 26, 0, MUTED, BG);
   }
 }
@@ -1427,14 +1427,14 @@ static int fiche_pages(const Node *c) {
 
 static int is_game(const char *id);
 static void subtitle(const Node *c, int npages, char *out, int cap) {
-  if (is_game(c->solver)) { fmt(out, cap, "Jeu"); return; }
+  if (is_game(c->solver)) { out[0] = 0; return; }
   if (c->solver) {
     const Solver *sv = strcmp(c->solver, "search") && strcmp(c->solver, "settings") ? solver_find(c->solver) : NULL;
     fmt(out, cap, "%s", sv ? sv->intro : "");
     return;
   }
   if (!c->count) {
-    fmt(out, cap, npages > 1 ? "%s · %d pages" : "%s · 1 page", strcmp(c->title, "Cours") ? "Fiche" : "Cours", npages);
+    fmt(out, cap, npages > 1 ? "%d pages" : "1 page", npages);
     return;
   }
   int leaves = 0, calcs = 0;
@@ -1474,8 +1474,10 @@ static void list_card(int i, int icon_id, const char *title, const char *sub, in
   int iy = y + (h - 26) / 2;
   rbox(x + 7, iy, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
   icon(icon_id, x + 11, iy + 4, act ? ON : INK, act ? BLUE : ICE);
-  geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
-  text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 19, MUTED, in);
+  if (sub && sub[0]) {
+    geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
+    text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 19, MUTED, in);
+  } else geist_text(F_CARD, title, -1, x + 41, y + (h - 16) / 2 - 1, w - 41 - 22, TEXT, in);
   if (chev) chevron(x + w - 16, y + (h - 9) / 2, 1, act ? INK : mix(MUTED, in, 45));
   else if (card_star) icon(ICON_STAR, x + w - 24, y + (h - 18) / 2, GOLD, in);
   card_star = 0;
@@ -1820,7 +1822,19 @@ static void search_screen(void) {
     if (rows && sel >= top + rows) top = sel - rows + 1;
     search_draw_box(q, 1);
     fill(CX, 40, 320 - CX, 240 - 40 - FOOTER_H, BG);
-    if (!q[0]) guide_say(GUIDE_EXPLIQUE, CX + 6, 42, "Salut !", "Tape un mot, je trouve la fiche qui l'explique.");
+    if (!q[0]) { /* rien de tapé : quelques idées, pour montrer ce que la recherche comprend */
+      guide_say(GUIDE_EXPLIQUE, CX + 6, 42, "Salut !", "Tape un mot, je trouve la fiche qui l'explique.");
+      static const char *const ideas[] = {"dérivée", "suites", "sin x = 1/2", "produit scalaire", "binomiale", "Δ"};
+      text("Par exemple", -1, 20, CX + 12, 108, 0, MUTED, BG);
+      int px = CX + 12, py = 124;
+      for (int i = 0; i < 6; i++) {
+        int w = width_chars(ideas[i]) * SMALL_W + 10;
+        if (px + w > 312) { px = CX + 12; py += 22; }
+        pill(ideas[i], px, py, TEXT, CARD, BG);
+        px += w + 6;
+      }
+      text("Fautes et mots mélangés : ça passe.", -1, 44, CX + 12, py + 28, 0, MUTED, BG);
+    }
     else if (!nres) guide_say(GUIDE_ERREUR, CX + 6, 42, "Hmm...", "Rien trouvé. Essaie un mot plus court.");
     else { /* Archimède explique la notion choisie avec la phrase « En bref » de la fiche */
       char msg[160];
