@@ -9,8 +9,8 @@ from PIL import Image, ImageEnhance, ImageFilter
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-COLS, ROWS = 56, 28            # la zone de contenu, à droite de la barre : 280 x 224 px
-W2, H2 = 140, 112              # le lavis : un point de couleur pour 2 x 2 pixels
+COLS, ROWS = 64, 30            # tout l'écran : 320 x 240 px
+W2, H2 = 160, 120              # le lavis : un point de couleur pour 2 x 2 pixels
 CHARS = " .:;=+*xo%#@-/|\\"  # 0 : rien ; 1-11 : de plus en plus dense ; 12-15 : traits (contours)
 PAINTINGS = [('nuit-etoilee.jpg', 0.5), ('ange-dechu.jpg', 0.42)]  # (fichier, centre horizontal du cadrage)
 
@@ -18,7 +18,7 @@ PAINTINGS = [('nuit-etoilee.jpg', 0.5), ('ange-dechu.jpg', 0.42)]  # (fichier, c
 def convert(name, cx):
     im = Image.open(os.path.join(ROOT, 'art', name)).convert('RGB')
     w, h = im.size
-    cw = min(w, int(h * 280 / 224))  # cadrage comme la zone de contenu
+    cw = min(w, int(h * 4 / 3))  # cadrage comme l'écran
     x0 = max(0, min(w - cw, int(cx * w - cw / 2)))
     im = im.crop((x0, 0, x0 + cw, h))
     im = ImageEnhance.Color(im).enhance(1.25)
@@ -68,10 +68,10 @@ open(os.path.join(ROOT, 'src', 'art.h'), 'w').write('''/* Fonds de l'accueil en 
 #ifndef ART_H
 #define ART_H
 #define ART_N 2
-#define ART_COLS 56   /* cases de 5 x 8 px, à partir de x = 44 (à droite de la barre) */
-#define ART_ROWS 28
-#define ART_W2 140    /* le lavis : 2 x 2 px par point, 4 bits par point */
-#define ART_H2 112
+#define ART_COLS 64   /* cases de 5 x 8 px, tout l'écran */
+#define ART_ROWS 30
+#define ART_W2 160    /* le lavis : 2 x 2 px par point, 4 bits par point */
+#define ART_H2 120
 extern const char art_chars[16];                 /* 0 : rien ; puis de plus en plus dense ; puis 4 traits */
 extern const unsigned int art_pal[ART_N][16];    /* 0xRRGGBB */
 extern const unsigned char art_cells[ART_N][ART_ROWS * ART_COLS]; /* caractère << 4 | couleur */
