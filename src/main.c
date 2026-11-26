@@ -9,6 +9,7 @@
 #include "solvers.h"
 #include <stdlib.h>
 #include "intro.h"
+#include "art.h"
 #include "wrap.h"
 #include "save.h"
 #include "assets.h"
@@ -187,18 +188,18 @@ static int game_run(const char *id) {
 #endif
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
-static struct { int dark, accent, level, open, spare; } S = {0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 oui, 1 non) */
+static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 oui, 1 non) ; art : le fond de l'accueil (0 Nuit étoilée, 1 Ange déchu, 2 aucun) */
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
-static const int save_max[5] = {4, 4, 4, 3, 2};
+static const int save_max[6] = {4, 4, 4, 3, 2, 3};
 static int settings_save(void) {
   char d[sizeof save_head + 8];
-  int n = sizeof save_head - 1, v[5] = {S.dark, S.accent, S.level, S.open, S.spare};
+  int n = sizeof save_head - 1, v[6] = {S.dark, S.accent, S.level, S.open, S.spare, S.art};
   memcpy(d, save_head, n);
-  for (int i = 0; i < 5; i++) d[n++] = (char)((i ? '0' : 'a') + v[i]); /* le thème en lettre (a-d) : les anciens étaient en chiffres */
+  for (int i = 0; i < 6; i++) d[n++] = (char)((i ? '0' : 'a') + v[i]); /* le thème en lettre (a-d) : les anciens étaient en chiffres */
   d[n++] = '"';
   d[n++] = '\n';
   d[n++] = 0;
@@ -208,8 +209,8 @@ static void settings_load(void) {
   char d[96];
   int n = save_read(SAVE_NAME, d, sizeof d), h = sizeof save_head - 1;
   if (n < h + 5 || memcmp(d + 1, save_head + 1, h - 1)) return; /* absent ou inconnu : réglages d'origine */
-  int *v[5] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare};
-  for (int i = 1; i < 5; i++) {
+  int *v[6] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare, &S.art};
+  for (int i = 1; i < (n >= h + 6 && d[h + 5] != '"' ? 6 : 5); i++) { /* (le 6e, le fond, est arrivé plus tard) */
     int x = d[h + i] - '0';
     if (x >= 0 && x < save_max[i]) *v[i] = x;
   }
@@ -295,8 +296,50 @@ static void apply_theme(void) {
 #define R_CTRL 5  /* champs, boutons, éléments de liste */
 #define R_PILL 4  /* petites étiquettes (touches, pages, En clair) */
 
+/* ---------- Fond de l'accueil : un tableau en ASCII (tools/art.py), avec les caractères de l'intro ----------
+   Chaque case de 5 x 8 px : un lavis de la couleur du tableau, très fondu dans le fond du thème, et un caractère plus
+   lumineux. Pendant que l'accueil se dessine (art_on), les aplats de fond deviennent le tableau. */
+static int art_on, art_vivid; /* art_vivid : en grand, au lancement (sinon discret, derrière les cartes) */
+#define ART_X0 44 /* le tableau commence à droite de la barre */
+static rgb art_glyph_c(int i) { return mix(mix(art_pal[S.art][i], 0xFFFFFF, art_vivid ? 78 : 85), BG, art_vivid ? 100 : 55); }
+static rgb art_wash_c(int i) { return mix(art_pal[S.art][i], BG, art_vivid ? 62 : 20); }
+static int art_wash_i(int x, int y) { /* le point du lavis sous (x, y) */
+  int u = (x - ART_X0) / 2, v = y / 2;
+  if (u < 0 || u >= ART_W2 || v < 0 || v >= ART_H2) return -1;
+  unsigned b = art_wash[S.art][(v * ART_W2 + u) / 2];
+  return (int)(u & 1 ? b & 15 : b >> 4);
+}
+static int art_glyph_i(int x, int y) { /* la couleur du caractère qui couvre (x, y), ou -1 */
+  int c = (x - ART_X0) / 5, r = y / 8;
+  if (x < ART_X0 || c >= ART_COLS || r < 0 || r >= ART_ROWS || y % 8 == 7) return -1;
+  unsigned v = art_cells[S.art][r * ART_COLS + c], ch = v >> 4;
+  if (!ch) return -1;
+  static const uint8_t *gp[16]; /* les 16 caractères, cherchés une fois */
+  if (!gp[1]) for (int i = 1; i < 16; i++) gp[i] = intro_glyph(art_chars[i]);
+  const uint8_t *bm = gp[ch];
+  return bm && bm[y % 8] >> (4 - (x - ART_X0) % 5) & 1 ? (int)(v & 15) : -1;
+}
+static rgb art_rgb(int x, int y) { /* la couleur du tableau en un pixel */
+  int g = art_glyph_i(x, y), w = art_wash_i(x, y);
+  return g >= 0 ? art_glyph_c(g) : w >= 0 ? art_wash_c(w) : BG;
+}
+static void art_fill(int x0, int y0, int w, int h) {
+  eadk_color_t glyph_c[16], wash_c[16], bg = C(BG), row[320];
+  for (int i = 0; i < 16; i++) glyph_c[i] = C(art_glyph_c(i)), wash_c[i] = C(art_wash_c(i));
+  if (x0 < 0) w += x0, x0 = 0;
+  if (x0 + w > 320) w = 320 - x0;
+  for (int y = y0 < 0 ? 0 : y0; y < y0 + h && y < 240; y++) {
+    for (int x = x0; x < x0 + w; x++) {
+      int g = art_glyph_i(x, y), k = g >= 0 ? -1 : art_wash_i(x, y);
+      row[x - x0] = g >= 0 ? glyph_c[g] : k >= 0 ? wash_c[k] : bg;
+    }
+    if (w > 0) eadk_display_push_rect((eadk_rect_t){x0, y, w, 1}, row);
+  }
+}
 static void fill(int x, int y, int w, int h, rgb c) {
-  if (w > 0 && h > 0) eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
+  if (w <= 0 || h <= 0) return;
+  if (art_on && c == BG) { art_fill(x, y, w, h); return; }
+  eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
 }
 /* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas. */
 static void rbox(int x, int y, int w, int h, int r, rgb c, rgb bg, int corners) {
@@ -552,7 +595,8 @@ static void guide(int pose, int x0, int y0, rgb bg) {
     for (int x = 0; x < GUIDE_W; x++) {
       unsigned v = guide_bits[y * GUIDE_W + x];
       if (p && x >= p->x && y >= p->y && x < p->x + p->w && y < p->y + p->h) v = guide_bits[p->off + (y - p->y) * p->w + (x - p->x)];
-      row[x] = C(mix(guide_palette[v >> 4], bg, (int)(v & 15) * 100 / 15));
+      rgb under = art_on && bg == BG ? art_rgb(x0 + x, y0 + y) : bg; /* (sur le tableau de l'accueil) */
+      row[x] = C(mix(guide_palette[v >> 4], under, (int)(v & 15) * 100 / 15));
     }
     eadk_display_push_rect((eadk_rect_t){x0, y0 + y, GUIDE_W, 1}, row);
   }
@@ -2035,12 +2079,13 @@ static const char about_text[] =
   "- Titres : police Geist de Vercel (SIL Open Font License).\n"
   "- Snake, Puissance 4, Crossy Road et Moto X3M viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Dans NumR, tous les personnages, motos et couleurs sont débloqués.\n"
   "- Intro : Butterfly, d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT), porté en C.\n"
+  "- Fonds de l'accueil : La Nuit étoilée (Vincent van Gogh, 1889) et L'Ange déchu (Alexandre Cabanel, 1847), domaine public, images de Wikimedia Commons, mises en ASCII.\n"
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Thème", "Palette", "Niveau", "Chapitres", "Intro", "Mémoire", "À propos", "Réinitialiser"};
-#define SET_NV 5 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. La couleur d'accent suit le thème. */
-static const char *const set_opts[SET_NV][4] = {{0}, {0}, {"Tous", "Seconde", "Première", "Terminale"},
+static const char *const set_labels[] = {"Thème", "Palette", "Fond", "Niveau", "Chapitres", "Intro", "Mémoire", "À propos", "Réinitialiser"};
+#define SET_NV 6 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. La couleur d'accent suit le thème. */
+static const char *const set_opts[SET_NV][4] = {{0}, {0}, {"Nuit étoilée", "Ange déchu", "Aucun"}, {"Tous", "Seconde", "Première", "Terminale"},
                                                 {"Au choix", "Cours", "Méthode"}, {"Oui", "Non"}};
 /* le texte d'une valeur : le thème et la palette viennent de leurs tables */
 static const char *set_value(int i, int v) {
@@ -2048,12 +2093,12 @@ static const char *set_value(int i, int v) {
   if (i == 1) return pal_names[S.dark][v];
   return set_opts[i][v];
 }
-#define SET_N 8
-#define SET_ROWS SET_N
+#define SET_N 9
+#define SET_ROWS 8 /* (la liste défile pour les suivants) */
 #define SET_Y0 32
 #define SET_RH 22
 static void settings_row(int i, int r, int act) {
-  int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare};
+  int *val[SET_NV] = {&S.dark, &S.accent, &S.art, &S.level, &S.open, &S.spare};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
   rgb in = act ? ICE : CARD;
   fill(x, y, w, SET_RH, BG);
@@ -2166,15 +2211,15 @@ static void memory_screen(void) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {NTHEMES, NPAL, 4, 3, 2};
-  static const char *const hints[] = {"Le style : formes et ambiance.", "Les couleurs du thème.",
+  static const int nopt[SET_NV] = {NTHEMES, NPAL, ART_N + 1, 4, 3, 2};
+  static const char *const hints[] = {"Le style : formes et ambiance.", "Les couleurs du thème.", "Un tableau, en ASCII, derrière l'accueil.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
                                       "L'animation NumR au lancement.", "Voir et libérer la place.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
   for (;;) {
-    int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare};
+    int *val[SET_NV] = {&S.dark, &S.accent, &S.art, &S.level, &S.open, &S.spare};
     int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
     if (full || top != ptop) { rail(SEC_SETTINGS, 0); settings_page(sel, 1); footer_at(CX, keys, 2, NULL); }
     else if (psel != sel) { settings_row(psel, psel - top, 0); settings_row(sel, sel - top, 1);
@@ -2198,7 +2243,7 @@ static void settings_screen(void) {
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { memory_screen(); saved = settings_save(); full = 1; }
     else if (dir > 0 && sel == SET_NV + 1) { reader("À propos", about_text); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 2) { S.dark = S.accent = S.level = S.open = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
+    else if (dir > 0 && sel == SET_NV + 2) { S.dark = S.accent = S.level = S.open = S.spare = S.art = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
 }
@@ -2242,6 +2287,8 @@ static void dash_card(int i, int act) {
 
   int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
   rgb in = act ? ICE : CARD;
+  int was = art_on;
+  art_on = S.art < ART_N; /* (redessinée seule quand la sélection change : le tableau reste autour) */
   fill(x, y, w, h, BG);
   soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
   /* une pastille d'icône centrée, teintée de l'accent ; le titre centré dessous */
@@ -2257,14 +2304,17 @@ static void dash_card(int i, int act) {
     fmt(nb, sizeof nb, "%d", nfav);
     pill(nb, x + w - 8 - (width_chars(nb) * SMALL_W + 10), y + 6, INK, ICE, in);
   }
+  art_on = was;
 }
 static void dashboard_page(int sel) {
+  art_on = S.art < ART_N;
   fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
   guide_say(GUIDE_ENCOURAGE, CX + 6, 6, last_node >= 0 ? "Content de te revoir !" : "Bonjour !", last_node >= 0 ? "On s'y remet ?" : "Que veux-tu réviser aujourd'hui ?");
   for (int i = 0; i < 4; i++) {
     dash_card(i, i == sel);
     if (sel >= 0) eadk_timing_msleep(25); /* (pas dans l'aperçu) : les cartes apparaissent l'une après l'autre */
   }
+  art_on = 0;
 }
 static void dashboard(void) {
   static const char *const keys[] = {"OK", "Ouvrir", "1-4", "Accès", "Retour", "Revenir"};
@@ -2294,11 +2344,27 @@ static void dashboard(void) {
 }
 
 /* Aperçu d'une rubrique quand la barre latérale a la main. */
+/* L'accueil, barre de gauche sur « Accueil » : le tableau en grand, avec sa légende comme dans un musée. */
+static void art_cover(void) {
+  static const char *const titles[ART_N] = {"La Nuit étoilée", "L'Ange déchu"};
+  static const char *const who[ART_N] = {"Vincent van Gogh, 1889", "Alexandre Cabanel, 1847"};
+  art_on = art_vivid = 1;
+  fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
+  art_on = art_vivid = 0;
+  int tw = geist_width(F_CARD, titles[S.art], -1), ww = width_chars(who[S.art]) * SMALL_W;
+  if (tw < 0) tw = width_chars(titles[S.art]) * LARGE_W; /* (police de la calculatrice, thème Terminal) */
+  int w = (tw > ww ? tw : ww) + 26, x = 312 - w, y = 240 - FOOTER_H - 46;
+  soft(x, y, w, 38, R_CARD, 0, CARD, BG);
+  fill(x + 8, y + 7, 2, 24, CYAN);
+  geist_text(F_CARD, titles[S.art], -1, x + 16, y + 3, w - 22, TEXT, CARD);
+  text(who[S.art], -1, 26, x + 16, y + 20, 0, MUTED, CARD);
+}
 static void preview(int s) {
   static const char *const keys[] = {"OK", "Entrer", "1-6", "Accès"};
   unsigned char pg[MENU_CACHE];
   memset(pg, 0, sizeof pg);
-  if (s == 0) dashboard_page(-1);
+  if (s == 0 && S.art < ART_N) art_cover();
+  else if (s == 0) dashboard_page(-1);
   else if (s == 1) {
     search_draw_box("", 0);
     fill(CX, 40, 320 - CX, 240 - 40 - FOOTER_H, BG);

@@ -54,6 +54,7 @@ static const uint8_t *glyph(char c) {
   const char *p = c ? strchr(FCH, c) : 0;
   return p ? FBM[p - FCH] : 0;
 }
+const uint8_t *intro_glyph(char c) { return glyph(c); } /* (les fonds de l'accueil utilisent les mêmes caractères) */
 
 /* ---------- la mémoire prêtée ---------- */
 typedef struct {
