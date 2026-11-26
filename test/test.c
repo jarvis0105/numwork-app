@@ -64,6 +64,30 @@ int main(int argc, char **argv) {
   { const char *want[] = {"tan(a) est non définie", "tan(a) n'est pas définie", NULL}; HAS("trigo1", "1.57079632679", "3", 0, 0, 0, 0); }
   { const char *want[] = {"x = π/6 + 2kπ ou x = 5π/6 + 2kπ, k entier", NULL}; HAS("trigo1", "0.5235987756", "2", 0, 0, 0, 0); }
   { const char *want[] = {"Choisis 1 pour cos, 2 pour sin ou 3 pour tan", NULL}; HAS("trigo1", "1", "4", 0, 0, 0, 0); }
+  /* trigonométrie : équations, inéquations, cos² + sin², conversions, fonctions */
+  { const char *want[] = {"x = π/3 + 2kπ ou x = -π/3 + 2kπ, k entier", NULL}; HAS("trigeq", "1", "1", "1/2", "1", 0, 0); }
+  { const char *want[] = {"S = {-π/3 ; π/3}", NULL}; HAS("trigeq", "1", "1", "1/2", "2", 0, 0); }
+  { const char *want[] = {"S = {π/6 ; 5π/6}", NULL}; HAS("trigeq", "2", "1", "1/2", "3", 0, 0); }
+  { const char *want[] = {"S = {-3π/4 ; -π/4}", NULL}; HAS("trigeq", "2", "1", "-√(2)/2", "2", 0, 0); }
+  { const char *want[] = {"S = [-π/3 ; π/3]", NULL}; HAS("trigeq", "1", "5", "1/2", "2", 0, 0); }
+  { const char *want[] = {"S = ]-π ; -π/3[ ∪ ]π/3 ; π]", NULL}; HAS("trigeq", "1", "2", "1/2", "2", 0, 0); }
+  { const char *want[] = {"S = [0 ; π/6[ ∪ ]5π/6 ; 2π[", NULL}; HAS("trigeq", "2", "2", "1/2", "3", 0, 0); }
+  { const char *want[] = {"S = {0}", NULL}; HAS("trigeq", "1", "5", "1", "2", 0, 0); }
+  { const char *want[] = {"x = π/4 + kπ, k entier", NULL}; HAS("trigeq", "3", "1", "1", "1", 0, 0); }
+  { const char *want[] = {"S = [π/4 ; π/2[", NULL}; HAS("trigeq", "3", "5", "1", "1", 0, 0); }
+  { const char *want[] = {"n'a pas de solution", "Aucune solution", NULL}; HAS("trigeq", "1", "1", "2", "1", 0, 0); }
+  { const char *want[] = {"α = arccos(2/5) ≈ 1.159", NULL}; HAS("trigeq", "1", "1", "0.4", "1", 0, 0); }
+  { const char *want[] = {"! sin(a) = 4/5 ; tan(a) = -4/3", NULL}; HAS("trigpyth", "1", "-3/5", "2", 0, 0, 0); }
+  { const char *want[] = {"! cos(a) = -2√6/5", NULL}; HAS("trigpyth", "2", "1/5", "2", 0, 0, 0); }
+  { const char *want[] = {"! cos(a) = √2/2 ; tan(a) = -1", NULL}; HAS("trigpyth", "2", "-√(2)/2", "3", 0, 0, 0); }
+  { const char *want[] = {"Impossible", NULL}; HAS("trigpyth", "1", "-3/5", "1", 0, 0, 0); }
+  { const char *want[] = {"37π/6 = π/6 + 3 × 2π", "Mesure principale : π/6", NULL}; HAS("trigconv", "37π/6", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"150° = 150 × π/180 = 5π/6 rad", "mesure principale 5π/6", NULL}; HAS("trigconv", "150", "2", 0, 0, 0, 0); }
+  { const char *want[] = {"-15π/4 = π/4 + 2 × 2π", "-15π/4 = π/4 - 2 × 2π", NULL}; const char *r_ = run("trigconv", "-15π/4", "1", 0, 0, 0, 0); if (!strstr(r_, "π/4 - 2 × 2π")) { printf("ECHEC trigconv -15π/4\n%s\n", r_); fails++; } (void)want; }
+  { const char *want[] = {"T = 2π / |b| = 2π / 2 = π", "! maximum 4 ; minimum -2", "! f'(x) = -6sin(2x)", "paire", NULL}; HAS("trigfn", "1", "3", "2", "0", "1", 0); }
+  { const char *want[] = {"impaire", "! f'(x) = cos(x)", NULL}; HAS("trigfn", "2", "1", "1", "0", "0", 0); }
+  { const char *want[] = {"x π/2 ; x 3π/2", NULL}; HAS("trigfn", "1", "1", "1", "0", "0", 0); }
+  { const char *want[] = {"cos(π - a) = -cos a = -1/2 ; sin(π - a) = sin a = √3/2", NULL}; HAS("trigo1", "π/3", "1", 0, 0, 0, 0); }
 
   { const char *want[] = {"x = 1 ou x = 2", "f(x) = (x - 1)(x - 2)", "= Tableau de signes", "Sommet S(1.5 ; -0.25)", "= x² - 3x + 2", NULL}; HAS("trinome", "1", "-3", "2", 0, 0, 0); }
   { const char *want[] = {"Df = R", "f'(x) = 2ax + b", "minimum", "Variations", "décroît sur", NULL}; HAS("trinome", "1", "-4", "3", 0, 0, 0); }

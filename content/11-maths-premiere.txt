@@ -307,7 +307,7 @@ En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
 - cos(π/2 - x) = sin(x) et sin(π/2 - x) = cos(x)
 = Dérivées
 ! (cos x)' = -sin x et (sin x)' = cos x
-Calculateur : {{trigo1}}.
+Calculateurs : {{trigeq}}, {{trigo1}}, {{trigpyth}}, {{trigconv}}.
 ##### Trigonométrie
 En bref : on fait tourner un point sur un cercle de rayon 1. Le cosinus est son abscisse (x), le sinus son ordonnée (y).
 

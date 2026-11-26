@@ -146,6 +146,7 @@ En bref : étudier cos et sin comme des fonctions : dérivées, périodicité.
 lim (x→0) sin(x)/x = 1
 = Variations sur [0 ; π]
 cos décroît de 1 à -1. sin croît de 0 à 1 sur [0 ; π/2] puis décroît vers 0.
+Calculateurs : {{trigfn}}, {{trigeq}}.
 #### Primitives
 En bref : une primitive, c'est faire la dérivée à l'envers : on cherche F telle que F' = f.
 
@@ -336,7 +337,9 @@ Compléter un algorithme : seuil (while), somme (for), simulation (random), list
 ###### !tangente Tangente en un point
 ###### !etude Étude de fonction
 ###### !relative Position de deux courbes
-###### !trigo1 Trigonométrie
+###### !trigo1 Angle : cos, sin, tan
+###### !trigeq Équation, inéquation trigo
+###### !trigfn Fonction a·cos(bx + c) + d
 ##### Géométrie
 ###### !scal Produit scalaire
 ###### !alkashi Al-Kashi
