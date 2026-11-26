@@ -1572,6 +1572,58 @@ static void simplify(const char *s, char *out, int cap) {
   out[n] = 0;
 }
 
+/* a (la lettres) et b (lb lettres) diffèrent d'au plus une faute : une lettre en trop, en moins, changée, ou deux lettres inversées */
+static int near1(const char *a, int la, const char *b, int lb) {
+  if (la - lb > 1 || lb - la > 1) return 0;
+  int i = 0;
+  while (i < la && i < lb && a[i] == b[i]) i++;
+  if (i == la && i == lb) return 1;
+  if (la == lb) {
+    if (!strncmp(a + i + 1, b + i + 1, (size_t)(la - i - 1))) return 1;                       /* une lettre changée */
+    return i + 1 < la && a[i] == b[i + 1] && a[i + 1] == b[i] && !strncmp(a + i + 2, b + i + 2, (size_t)(la - i - 2)); /* inversées */
+  }
+  if (la > lb) return !strncmp(a + i + 1, b + i, (size_t)(lb - i));
+  return !strncmp(a + i, b + i + 1, (size_t)(la - i));
+}
+
+/* Le titre t (simplifié) contient-il la recherche q ?
+   3 : q tel quel ; 2 : tous les mots de q, dans n'importe quel ordre ; 1 : tous les mots, avec au plus une faute par mot (4 lettres et plus). */
+static int qmatch(const char *t, const char *q) {
+  if (strstr(t, q)) return 3;
+  int all = 1, fuzzy = 0;
+  for (const char *w = q; *w;) {
+    while (*w == ' ') w++;
+    if (!*w) break;
+    int n = 0;
+    while (w[n] && w[n] != ' ') n++;
+    char word[24];
+    int m = n < 23 ? n : 23;
+    memcpy(word, w, (size_t)m); word[m] = 0;
+    if (!strstr(t, word)) {
+      static const char *const suf[] = {"ation", "ees", "ee", "es", "e", "s"};
+      int ok = 0;
+      for (int k = 0; k < 6 && !ok; k++) { /* sans sa fin : dérivée, dérivation, dérivés se retrouvent */
+        int ls = (int)strlen(suf[k]);
+        if (m - ls >= 4 && !strcmp(word + m - ls, suf[k])) { char st[24]; memcpy(st, word, (size_t)(m - ls)); st[m - ls] = 0; ok = strstr(t, st) != NULL; }
+      }
+      if (ok) { w += n; continue; }
+      if (m >= 4) /* comparé au début de chaque mot du titre, à une lettre près */
+        for (const char *u = t; *u && !ok; ) {
+          while (*u && !(*u >= 'a' && *u <= 'z') && !(*u >= '0' && *u <= '9')) u++;
+          int k = 0;
+          while ((u[k] >= 'a' && u[k] <= 'z') || (u[k] >= '0' && u[k] <= '9')) k++;
+          for (int L = m - 1; L <= m + 1 && !ok; L++)
+            if (L > 0 && L <= k) ok = near1(word, m, u, L);
+          u += k;
+        }
+      if (!ok) { all = 0; break; }
+      fuzzy = 1;
+    }
+    w += n;
+  }
+  return all ? (fuzzy ? 1 : 2) : 0;
+}
+
 static int parent_of(int idx) {
   for (int i = 0; i < node_count; i++)
     if (idx >= nodes[i].first && idx < nodes[i].first + nodes[i].count) return i;
@@ -1715,13 +1767,38 @@ static void search_screen(void) {
       nres = 0;
       if (q[0]) {
         char t[64];
+        /* d'abord ce qui correspond exactement ou mot à mot, puis, s'il reste de la place, à une faute près */
+        for (int round = 0; round < 2; round++)
         for (int pass = 0; pass < 3; pass++) /* titres de fiches, puis notions dans les fiches, puis calculateurs */
           if (pass == 1) {
             for (int j = 0; j < notion_count && nres < MAX_RESULTS; j++) {
               simplify(notions[j].name, t, sizeof t);
-              if (!strstr(t, q)) continue;
+              int sc = qmatch(t, q);
+              if (!sc && strchr(q, ' ')) { /* « derivee produit » : produit dans la notion, dérivée dans le titre de la fiche */
+                int hit = 0;
+                for (const char *w = q; *w && !hit;) {
+                  while (*w == ' ') w++;
+                  char word[24]; int n = 0;
+                  while (w[n] && w[n] != ' ') n++;
+                  int m = n < 23 ? n : 23; memcpy(word, w, (size_t)m); word[m] = 0;
+                  hit = m && qmatch(t, word);
+                  w += n;
+                }
+                if (hit) {
+                  char t2[128];
+                  size_t L = strlen(t);
+                  if (L < sizeof t2 - 2) {
+                    memcpy(t2, t, L); t2[L] = ' ';
+                    int nd = notions[j].node, pa = parent_of(nd); /* « Cours », « Méthode »... : le vrai titre est celui du parent */
+                    simplify(nodes[pa > 0 ? pa : nd].title, t2 + L + 1, (int)(sizeof t2 - L - 1));
+                    sc = qmatch(t2, q);
+                    if (sc == 3) sc = 2;
+                  }
+                }
+              }
+              if (round ? sc != 1 : sc < 2) continue;
               int dup = 0; /* même nom qu'une fiche déjà trouvée : inutile de le répéter */
-              for (int r = 0; r < nres && !dup; r++) dup = res[r] >= 0 && !strcmp(nodes[res[r]].title, notions[j].name);
+              for (int r = 0; r < nres && !dup; r++) dup = res[r] >= 0 ? !strcmp(nodes[res[r]].title, notions[j].name) : res[r] == -1 - j;
               if (!dup) res[nres++] = (short)(-1 - j);
             }
           } else
@@ -1729,9 +1806,10 @@ static void search_screen(void) {
             const char *sv = nodes[i].solver;
             if ((sv != NULL) != (pass == 2) || (sv && (!strcmp(sv, "search") || !strcmp(sv, "settings")))) continue;
             int dup = 0;
-            for (int j = 0; sv && j < nres; j++) dup |= res[j] >= 0 && nodes[res[j]].solver && !strcmp(nodes[res[j]].solver, sv);
+            for (int j = 0; j < nres; j++) dup |= res[j] == i || (sv && res[j] >= 0 && nodes[res[j]].solver && !strcmp(nodes[res[j]].solver, sv));
             simplify(nodes[i].title, t, sizeof t);
-            if (!dup && strstr(t, q)) res[nres++] = (short)i;
+            int sc = qmatch(t, q);
+            if (!dup && (round ? sc == 1 : sc >= 2)) res[nres++] = (short)i;
           }
       }
       dirty = 0;
@@ -2018,14 +2096,16 @@ static void dashboard_page(int sel) {
   }
 }
 static void dashboard(void) {
-  static const char *const keys[] = {"OK", "Ouvrir", "Retour", "Revenir"};
+  static const char *const keys[] = {"OK", "Ouvrir", "1-4", "Accès", "Retour", "Revenir"};
   int sel = 0, full = 1, psel = 0;
   for (;;) {
-    if (full) { rail(0, 0); dashboard_page(sel); footer_at(CX, keys, 2, NULL); }
+    if (full) { rail(0, 0); dashboard_page(sel); footer_at(CX, keys, 3, NULL); }
     else if (psel != sel) { dash_card(psel, 0); dash_card(sel, 1); }
     full = 0;
     psel = sel;
     eadk_event_t e = next_event();
+    int d = event_digit(e);
+    if (d >= 1 && d <= 4) { dash_card(psel, 0); sel = d - 1; dash_card(sel, 1); e = eadk_event_ok; }
     if (e == eadk_event_right && sel % 2 == 0) sel++;
     else if (e == eadk_event_left && sel % 2 == 1) sel--;
     else if (e == eadk_event_down || e == eadk_event_up) sel ^= 2;

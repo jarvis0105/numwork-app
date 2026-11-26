@@ -197,7 +197,7 @@ En clair : c'est la pente de la courbe au point d'abscisse a.
 - (x^n)' = n x^(n-1)
 - (1/x)' = -1/x²
 - (√x)' = 1/(2√x), pour x > 0
-= Règles de calcul
+= Somme, produit, quotient
 - (u + v)' = u' + v' et (ku)' = k u'
 ! (uv)' = u'v + uv'
 ! (u/v)' = (u'v - uv')/v² et (1/v)' = -v'/v²
@@ -218,7 +218,7 @@ f'(a) = coefficient directeur de la tangente.
 - 1/x → -1/x² (x ≠ 0)
 - √x → 1/(2√x) (x > 0)
 - e^x → e^x
-= Opérations
+= Somme, produit, quotient
 - (u + v)' = u' + v'
 - (ku)' = ku'
 ! (uv)' = u'v + uv'
