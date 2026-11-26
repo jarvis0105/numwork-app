@@ -1,0 +1,19 @@
+diff --git a/games/connectfour/src/main.c b/games/connectfour/src/main.c
+index 8b5db3d..68db351 100644
+--- a/games/connectfour/src/main.c
++++ b/games/connectfour/src/main.c
+@@ -839,11 +839,12 @@ static int think(void) {
+       if (t[me] & poss & cm[root]) return root; /* a four: always seen, at once */
+     }
+   /* deeper paranoid searches only get gloomier with three players */
+-  int lv = V.level, maxd = lv == 0 ? 1 : lv == 1 ? 9 - np * 2 : np == 2 ? 42 - nh : 4, best = root;
++  /* (NumR : Normal et Fort un peu moins forts : Normal voit un coup de moins, Fort au plus 9 coups d'avance, un peu de hasard) */
++  int lv = V.level, maxd = lv == 0 ? 1 : lv == 1 ? 8 - np * 2 : np == 2 ? 9 : 3, best = root;
+ #ifdef __TICE__
+   if (maxd > 8) maxd = 8; /* the TI-84 CE's 4 KB stack holds 8 moves of the search */
+ #endif
+-  noise = lv == 0 ? 50 : lv == 1 ? 6 : 1;
++  noise = lv == 0 ? 50 : lv == 1 ? 12 : 4;
+   for (int d = lv == 2 ? 1 : maxd; d <= maxd; d++) { /* deeper while there is time */
+     int v = search(me, d, -INF, INF, t);
+     /* every move loses against perfect play: keep the last answer, the
