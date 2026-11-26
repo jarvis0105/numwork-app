@@ -1,0 +1,210 @@
+<title>NumR</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0b1220">
+<style>
+/* Layout: one column, phone first: the calculator body (screen, then keypad) centred, a short note under it */
+:root {
+  --page: #070b14; --body-top: #1a2536; --body-bot: #111a28; --bezel: #05080e;
+  --key: #233147; --key-top: #2c3d57; --key-text: #e8eefb; --key-sub: #8fa3c2;
+  --num: #dfe6f1; --num-top: #f2f5fa; --num-text: #142036;
+  --nav: #18243a; --ok: #3d6fb8; --exe: #3d6fb8; --accent: #76c9dc; --muted: #7d8ba3;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--page); color: var(--key-text); font: 14px/1.4 var(--sans); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 20px;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.calc { max-width: 420px; margin: 0 auto; border-radius: 28px; padding: 14px 14px 18px;
+  background: linear-gradient(180deg, var(--body-top), var(--body-bot)); box-shadow: 0 1px 0 #3a4b66 inset, 0 18px 40px #0008; }
+.screen { background: var(--bezel); border-radius: 14px; padding: 8px; box-shadow: 0 2px 0 #0006 inset; }
+canvas { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; border-radius: 4px; background: #000; }
+.brand { display: flex; justify-content: space-between; align-items: center; margin: 10px 4px 12px; color: var(--muted); font-size: 12px; }
+.brand b { color: var(--key-text); font-weight: 600; letter-spacing: .02em; }
+.brand button { font: inherit; color: var(--accent); background: none; border: 1px solid #2d3f5c; border-radius: 999px; padding: 4px 10px; }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 12px; }
+.side { display: grid; gap: 8px; }
+.pad { position: relative; width: 132px; height: 132px; border-radius: 50%; background: var(--nav); box-shadow: 0 1px 0 #314462 inset, 0 3px 0 #0007; }
+.pad button { position: absolute; background: none; border: 0; color: var(--key-sub); font-size: 18px; width: 44px; height: 44px; }
+.pad .u { left: 44px; top: 2px; } .pad .d { left: 44px; bottom: 2px; } .pad .l { left: 2px; top: 44px; } .pad .r { right: 2px; top: 44px; }
+.pad .ok { left: 38px; top: 38px; width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 13px; font-weight: 600;
+  box-shadow: 0 1px 0 #6c97d6 inset, 0 2px 0 #0008; }
+.grid { display: grid; gap: 8px 7px; }
+.g6 { grid-template-columns: repeat(6, 1fr); margin-bottom: 10px; }
+.g5 { grid-template-columns: repeat(5, 1fr); }
+.k { min-width: 0; height: 36px; border-radius: 9px; border: 0; font: 600 13px var(--sans); color: var(--key-text);
+  background: linear-gradient(180deg, var(--key-top), var(--key)); box-shadow: 0 2px 0 #0009; padding: 0; }
+.k small { display: block; font-weight: 500; font-size: 9px; color: var(--key-sub); line-height: 1; margin-top: 1px; }
+.g5 .k { height: 42px; font-size: 16px; color: var(--num-text); background: linear-gradient(180deg, var(--num-top), var(--num)); }
+.g5 .k.exe { background: var(--exe); color: #fff; font-size: 13px; }
+.k.wide { font-size: 12px; }
+.k:active, .pad button:active, .k.on { transform: translateY(2px); box-shadow: 0 0 0 #0000; filter: brightness(1.15); }
+.note { max-width: 420px; margin: 14px auto 0; color: var(--muted); font-size: 12.5px; text-align: center; text-wrap: balance; }
+.note kbd { font: 11px var(--mono); color: var(--key-text); border: 1px solid #2d3f5c; border-radius: 4px; padding: 0 4px; }
+#type { position: fixed; left: -100px; top: 0; width: 10px; height: 10px; opacity: 0; }
+#msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--key-text); font-size: 14px; padding: 20px; }
+.wrap { position: relative; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .k:active { transform: none; } }
+</style>
+
+<div class="calc">
+  <div class="screen"><div class="wrap"><canvas id="lcd" width="320" height="240" aria-label="Écran de NumR"></canvas><div id="msg">Chargement de NumR…</div></div></div>
+  <div class="brand"><b>NumR</b><span>aperçu web</span><button id="abc" type="button" aria-label="Taper des lettres">ABC</button></div>
+
+  <div class="top">
+    <div class="side">
+      <button class="k" data-ev="12" data-key="12">shift</button>
+      <button class="k" data-ev="13" data-key="13">alpha</button>
+    </div>
+    <div class="pad">
+      <button class="u" data-ev="1" data-key="1" aria-label="Haut">▲</button>
+      <button class="l" data-ev="0" data-key="0" aria-label="Gauche">◀</button>
+      <button class="ok" data-ev="4" data-key="4">OK</button>
+      <button class="r" data-ev="3" data-key="3" aria-label="Droite">▶</button>
+      <button class="d" data-ev="2" data-key="2" aria-label="Bas">▼</button>
+    </div>
+    <div class="side">
+      <button class="k" data-ev="5" data-key="5">retour</button>
+      <button class="k" data-ev="17" data-key="17" aria-label="Effacer">⌫</button>
+    </div>
+  </div>
+
+  <div class="grid g6">
+    <button class="k" data-ev="14" data-key="14">x,n,t</button>
+    <button class="k" data-ev="15" data-key="15">var</button>
+    <button class="k wide" data-ev="16" data-key="16">toolbox</button>
+    <button class="k" data-ev="18" data-key="18">eˣ</button>
+    <button class="k" data-ev="19" data-key="19">ln</button>
+    <button class="k" data-ev="23" data-key="23">xʸ</button>
+    <button class="k" data-ev="24" data-key="24">sin</button>
+    <button class="k" data-ev="25" data-key="25">cos</button>
+    <button class="k" data-ev="26" data-key="26">tan</button>
+    <button class="k" data-ev="27" data-key="27">π</button>
+    <button class="k" data-ev="28" data-key="28">√</button>
+    <button class="k" data-ev="29" data-key="29">x²</button>
+  </div>
+
+  <div class="grid g5">
+    <button class="k" data-ev="30" data-key="30">7</button><button class="k" data-ev="31" data-key="31">8</button><button class="k" data-ev="32" data-key="32">9</button>
+    <button class="k" data-ev="33" data-key="33">(</button><button class="k" data-ev="34" data-key="34">)</button>
+    <button class="k" data-ev="36" data-key="36">4</button><button class="k" data-ev="37" data-key="37">5</button><button class="k" data-ev="38" data-key="38">6</button>
+    <button class="k" data-ev="39" data-key="39">×</button><button class="k" data-ev="40" data-key="40">÷</button>
+    <button class="k" data-ev="42" data-key="42">1</button><button class="k" data-ev="43" data-key="43">2</button><button class="k" data-ev="44" data-key="44">3</button>
+    <button class="k" data-ev="45" data-key="45">+</button><button class="k" data-ev="46" data-key="46">−</button>
+    <button class="k" data-ev="48" data-key="48">0</button><button class="k" data-ev="49" data-key="49">.</button><button class="k" data-ev="50" data-key="50">×10ˣ</button>
+    <button class="k" data-ev="51" data-key="51">ans</button><button class="k exe" data-ev="52" data-key="52">EXE</button>
+  </div>
+</div>
+<p class="note">Les jeux ne tournent que sur la calculatrice. Pour la Recherche, touche <kbd>ABC</kbd> : le clavier du téléphone s'ouvre. Sur ordinateur : flèches, <kbd>Entrée</kbd> = OK, <kbd>Échap</kbd> = retour, lettres et chiffres.</p>
+<input id="type" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Lettres pour NumR">
+
+<script>
+/* NumR en WebAssembly. Le programme C attend des touches et fait des pauses : Asyncify (wasm-opt) lui permet de
+   rendre la main au navigateur à chaque attente, puis de reprendre exactement là où il en était. */
+const WASM_GZ_B64 = "__WASM__";
+const lcd = document.getElementById('lcd'), ctx = lcd.getContext('2d'), img = ctx.createImageData(320, 240), msg = document.getElementById('msg');
+const queue = []; let held = [0, 0], wake = null;
+let ex, mem, fbAddr, asyncAddr, state = 0, pending = null;      // state : 0 normal, 1 on s'arrête, 2 on reprend
+
+function present() {
+  const fb = new Uint16Array(mem.buffer, fbAddr, 320 * 240), d = img.data;
+  for (let i = 0, j = 0; i < fb.length; i++, j += 4) {
+    const c = fb[i];
+    d[j] = (c >> 11) * 255 / 31; d[j + 1] = (c >> 5 & 63) * 255 / 63; d[j + 2] = (c & 31) * 255 / 31; d[j + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function cstr(p) { const b = new Uint8Array(mem.buffer, p); let n = 0; while (b[n]) n++; return new TextDecoder().decode(b.subarray(0, n)); }
+function store(k, v) { try { if (v === undefined) return localStorage.getItem('numr:' + k); localStorage.setItem('numr:' + k, v); return true; } catch (e) { return v === undefined ? null : false; } }
+function push(ev) { queue.push(ev); if (wake) wake(); }
+
+const env = {
+  js_present: present,
+  js_now: () => performance.now(),
+  js_key: () => queue.length ? queue.shift() : -1,
+  js_flush: () => { queue.length = 0; },
+  js_held: () => held[0] >>> 0,
+  js_held_hi: () => held[1] >>> 0,
+  js_wait(ms, onKey) {
+    if (state === 2) { ex.asyncify_stop_rewind(); state = 0; return; }   // on revient : l'attente est finie
+    pending = new Promise(res => {
+      const done = () => { clearTimeout(t); wake = null; res(); };
+      const t = setTimeout(done, Math.min(ms, 2147483647));
+      if (onKey) { wake = done; if (queue.length) done(); }
+    });
+    ex.asyncify_start_unwind(asyncAddr); state = 1;
+  },
+  js_save_read(name, buf, cap) {
+    const v = store(cstr(name)); if (v == null) return -1;
+    const b = new Uint8Array(mem.buffer, buf, cap); let n = Math.min(v.length, cap);
+    for (let i = 0; i < n; i++) b[i] = v.charCodeAt(i) & 255;
+    return n;
+  },
+  js_save_write(name, data, len) {
+    const b = new Uint8Array(mem.buffer, data, len); let s = '';
+    for (let i = 0; i < len; i++) s += String.fromCharCode(b[i]);
+    return store(cstr(name), s) ? 1 : 0;
+  },
+};
+const wasi = {
+  environ_sizes_get(c, s) { const v = new Uint32Array(mem.buffer); v[c >> 2] = 0; v[s >> 2] = 0; return 0; },
+  environ_get() { return 0; },
+  proc_exit() { throw new Error('exit'); },
+};
+
+async function boot() {
+  if (!('DecompressionStream' in window)) { msg.textContent = 'Navigateur trop ancien pour cet aperçu.'; return; }
+  const gz = Uint8Array.from(atob(WASM_GZ_B64), c => c.charCodeAt(0));
+  const bytes = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const mod = await WebAssembly.compile(bytes);
+  const stubs = {};
+  for (const i of WebAssembly.Module.imports(mod)) if (i.module === 'wasi_snapshot_preview1' && !wasi[i.name]) stubs[i.name] = () => 0;
+  const inst = await WebAssembly.instantiate(mod, { env, wasi_snapshot_preview1: { ...stubs, ...wasi } });
+  ex = inst.exports; mem = ex.memory;
+  ex._initialize();
+  fbAddr = ex.numr_fb(); asyncAddr = ex.numr_async_buf();
+  msg.hidden = true;
+  ex.numr_run();
+  while (state === 1) {
+    ex.asyncify_stop_unwind();
+    await pending;
+    state = 2;
+    ex.asyncify_start_rewind(asyncAddr);
+    ex.numr_run();
+  }
+  present();
+  msg.hidden = false; msg.textContent = 'NumR s’est fermé. Recharge la page pour le relancer.';
+}
+boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de lancer NumR ici : ' + e.message; });
+
+/* les touches à l'écran : appui = événement, tenue = bit du clavier (l'intro se passe en appuyant) */
+function setHeld(k, on) { const w = k >> 5, b = 1 << (k & 31); held[w] = on ? held[w] | b : held[w] & ~b; }
+for (const b of document.querySelectorAll('[data-ev]')) {
+  const ev = +b.dataset.ev, k = +b.dataset.key;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); setHeld(k, true); push(ev); if (navigator.vibrate) navigator.vibrate(8); });
+  /* (relâchée un peu plus tard : un appui bref doit rester visible au moins une image) */
+  for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, () => setTimeout(() => setHeld(k, false), 120));
+}
+/* lettres : le clavier du téléphone (bouton ABC) ou de l'ordinateur */
+const LETTER = 'abcdefghijklmnopqrstuvwxyz';
+const LOWER = [126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 144, 145, 146, 147, 148, 150, 151, 152, 153];
+const CHAR = { '0': 48, '1': 42, '2': 43, '3': 44, '4': 36, '5': 37, '6': 38, '7': 30, '8': 31, '9': 32, '.': 49, ',': 49, '+': 45, '-': 46,
+  '*': 39, '/': 40, '(': 33, ')': 34, '^': 23, ' ': 154, '=': 81, '<': 82, '>': 83 };
+function typeChar(c) {
+  c = c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const i = LETTER.indexOf(c);
+  if (i >= 0) push(LOWER[i]); else if (c in CHAR) push(CHAR[c]);
+}
+const type = document.getElementById('type');
+document.getElementById('abc').addEventListener('click', () => { type.value = ''; type.focus(); });
+type.addEventListener('input', e => { for (const c of type.value) typeChar(c); type.value = ''; });
+type.addEventListener('keydown', e => { if (e.key === 'Backspace') { push(17); e.preventDefault(); } if (e.key === 'Enter') { push(4); type.blur(); e.preventDefault(); } });
+document.addEventListener('keydown', e => {
+  if (e.target === type || e.metaKey || e.ctrlKey) return;
+  const nav = { ArrowLeft: 0, ArrowUp: 1, ArrowDown: 2, ArrowRight: 3, Enter: 4, Escape: 5, Backspace: 17, Delete: 71, Tab: 16 };
+  if (e.key in nav) { push(e.shiftKey && e.key === 'Enter' ? 52 : nav[e.key]); e.preventDefault(); }
+  else if (e.key.length === 1) { typeChar(e.key); e.preventDefault(); }
+});
+</script>

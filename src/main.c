@@ -732,7 +732,9 @@ static eadk_event_t wait_event(int32_t timeout) {
   for (;;) {
     int32_t t = timeout >= 0 && timeout < 100 ? timeout : 100;
     eadk_event_t e = eadk_event_get(&t);
+#ifndef REVIA_WEB /* (navigateur : pas de touche Home, et pas de setjmp en WebAssembly) */
     if (e == EVENT_HOME || e == EVENT_ONOFF) __builtin_longjmp(quit_jmp, 1); /* comme le lanceur NumPlay */
+#endif
     if (e != EVENT_NONE) return e;
     if (timeout >= 0 && (timeout -= 100) <= 0) return EVENT_NONE;
   }
@@ -2303,7 +2305,9 @@ void _exit(int code) { (void)code; for (;;) eadk_timing_msleep(1000); }
 int main(int argc, char *argv[]) {
   (void)argc;
   (void)argv;
+#ifndef REVIA_WEB
   if (__builtin_setjmp(quit_jmp)) return rn_app_end(); /* Home */
+#endif
   rn_app_begin();
   settings_load();
   fav_load();
@@ -2317,6 +2321,9 @@ int main(int argc, char *argv[]) {
 #else
     void *m = malloc(intro_scratch_size());
     if (m) intro_play(m), free(m);
+#ifdef REVIA_WEB
+    { void web_intro_done(void); web_intro_done(); }
+#endif
 #endif
   }
   apply_theme();

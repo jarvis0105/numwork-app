@@ -31,6 +31,20 @@ if [ "${1:-}" = apercu ] && [ -z "$EXE" ]; then # Linux : aperçu sans fenêtre,
   exit
 fi
 
+# Navigateur (aperçu sur téléphone) : WebAssembly + Asyncify, puis web/numr.html (page tout-en-un dans output/).
+# Paquets Linux : clang, wasi-libc, libclang-rt-18-dev-wasm32, binaryen.
+if [ "${1:-}" = web ]; then
+  python3 tools/simfont.py output/simfont.h
+  clang --target=wasm32-wasi --sysroot=/usr -std=c99 -O2 -Wall -mexec-model=reactor -DPLATFORM_DEVICE=1 -DREVIA_SIM -DREVIA_WEB -Dmain=numr_main \
+    -I$TOOLS/node_modules/nwlink/dist/eadk -Ioutput/src -Ioutput \
+    output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/intro.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_web.c \
+    -Wl,--allow-undefined -o output/numr-raw.wasm
+  wasm-opt --asyncify --pass-arg=asyncify-imports@env.js_wait -O2 output/numr-raw.wasm -o output/numr.wasm
+  python3 web/pack.py output/numr.wasm web/numr.html output/NumR-web.html
+  echo "OK : output/NumR-web.html ($(wc -c < output/numr.wasm) octets de WebAssembly)"
+  exit
+fi
+
 # Fenêtre Windows qui fait tourner la même interface. Sous Windows : ./build.sh apercu (w64devkit dans ../tools).
 # Depuis Linux : ./build.sh apercu-win (paquet mingw-w64). Polices NumWorks si python3 et ../tools/epsilon-fonts/ sont là.
 if [ "${1:-}" = apercu ] || [ "${1:-}" = apercu-win ]; then

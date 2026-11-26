@@ -7,8 +7,21 @@
 #include "save.h"
 #include <string.h>
 
+#if defined(REVIA_SIM) && defined(REVIA_WEB)
+/* Navigateur : les fichiers vont dans le stockage de la page (localStorage), par web/numr.js. */
+__attribute__((import_module("env"), import_name("js_save_read"))) int js_save_read(const char *name, char *buf, int cap);
+__attribute__((import_module("env"), import_name("js_save_write"))) int js_save_write(const char *name, const char *data, int len);
+int save_read(const char *name, char *buf, int cap) {
+  int n = js_save_read(name, buf, cap - 1);
+  if (n >= 0) buf[n] = 0;
+  return n;
+}
+int save_write(const char *name, const char *data, int len) { return js_save_write(name, data, len); }
+#define SAVE_DONE
+#endif
 #ifdef REVIA_SIM
 #include <stdio.h>
+#ifndef SAVE_DONE
 /* Aperçu PC : un vrai fichier à côté de l'exécutable. */
 int save_read(const char *name, char *buf, int cap) {
   FILE *f = fopen(name, "rb");
@@ -25,6 +38,7 @@ int save_write(const char *name, const char *data, int len) {
   fclose(f);
   return 1;
 }
+#endif
 /* Aperçu PC : une mémoire d'exemple (des scripts, des sauvegardes de jeux, dont ceux qui ne sont plus dans NumR). */
 static SaveEntry sim_files[12] = {{"ryannote.py", 19}, {"numrfav.py", 48}, {"rider_saves.py", 2730}, {"rider.sav", 2032},
                                   {"motox3m_saves.py", 412}, {"motox3m.sav", 296}, {"snowrider.sav", 1604},
