@@ -2088,6 +2088,20 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
     outf(o, "2nd degré : a = %s, b = %s, c = %s.\n", N(c[2]), N(c[1]), N(c[0]));
     double w[3] = {c[2], c[1], c[0]};
     run_secdeg(w, s, o);
+    { /* le second degré a écrit « Les réponses » après nos étapes : on les remonte en tête */
+      char *bf = o->buf, *ans = strstr(bf, "\n= Les réponses\n");
+      if (ans) {
+        ans++;
+        char *nx = strstr(ans + 1, "\n= ");
+        size_t len = nx ? (size_t)(nx + 1 - ans) : strlen(ans);
+        if (nx || ans[len - 1] == '\n') {
+          char *lo = bf, *mid = ans, *hi = ans + len;
+          for (char *x = lo, *y = mid - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+          for (char *x = mid, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+          for (char *x = lo, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+        }
+      }
+    }
     return;
   }
   outf(o, "= Résolution approchée\n");

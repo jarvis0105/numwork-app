@@ -797,10 +797,10 @@ static void rail_slide(int from, int to) {
 static void rail(int sel, int focus) {
   fill(0, 0, RAIL_W - 2, 40, RAIL);
   rail_edge(0, 240);
-  rgb face = dark_ui ? CARD : TEXT; /* logo : pastille Deep Navy en relief, N blanc, point cyan */
+  rgb face = dark_ui ? CARD : TEXT; /* logo : le N tracé d'un seul trait (une courbe), le point cyan à son bout */
   soft(7, 7, 30, 28, R_CARD, 0, face, RAIL);
-  title_text("N", 1, 16, 11, 20, dark_ui ? TEXT : WHITE, face);
-  rbox(28, 10, 4, 4, 2, CYAN, face, 3);
+  icon(ICON_NUMR, 12, 11, dark_ui ? TEXT : WHITE, face);
+  rbox(25, 13, 5, 5, 2, CYAN, face, 3);
   for (int i = 0; i < NSEC; i++) rail_item(i, i == sel, focus);
   fill(0, 40 + NSEC * 28, RAIL_W - 2, 240 - 40 - NSEC * 28, RAIL);
 }
@@ -1412,7 +1412,7 @@ static void fav_toggle(int idx) {
     msg = "Retiré des favoris";
   } else if (nfav >= FAV_MAX) msg = "16 favoris au maximum";
   else fav[nfav++] = (short)idx, msg = "Ajouté aux favoris";
-  if (!fav_save()) msg = "Favoris non enregistrés (mémoire)";
+  if (!fav_save()) msg = "Mémoire pleine : Paramètres > Mémoire";
   int w = width_chars(msg) * SMALL_W + 24, x = (320 - w) / 2, y = 196;
   soft(x, y, w, 24, R_PILL, 0, TEXT, BG);
   text(msg, -1, 40, x + 12, y + 4, 0, BG, TEXT);
@@ -1971,8 +1971,8 @@ static const char about_text[] =
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Thème", "Palette", "Niveau", "Chapitres", "Intro", "À propos", "Réinitialiser"};
-#define SET_NV 5 /* réglages à valeurs ; puis À propos et Réinitialiser. La couleur d'accent suit le thème. */
+static const char *const set_labels[] = {"Thème", "Palette", "Niveau", "Chapitres", "Intro", "Mémoire", "À propos", "Réinitialiser"};
+#define SET_NV 5 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. La couleur d'accent suit le thème. */
 static const char *const set_opts[SET_NV][4] = {{0}, {0}, {"Tous", "Seconde", "Première", "Terminale"},
                                                 {"Au choix", "Cours", "Méthode"}, {"Oui", "Non"}};
 /* le texte d'une valeur : le thème et la palette viennent de leurs tables */
@@ -1981,10 +1981,10 @@ static const char *set_value(int i, int v) {
   if (i == 1) return pal_names[S.dark][v];
   return set_opts[i][v];
 }
-#define SET_N 7
+#define SET_N 8
 #define SET_ROWS SET_N
 #define SET_Y0 32
-#define SET_RH 24
+#define SET_RH 22
 static void settings_row(int i, int r, int act) {
   int *val[SET_NV] = {&S.dark, &S.accent, &S.level, &S.open, &S.spare};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
@@ -2009,11 +2009,100 @@ static void settings_page(int sel, int focus) {
   for (int r = 0; r < SET_ROWS; r++) settings_row(top + r, r, focus && top + r == sel);
 }
 
+/* ---------- Mémoire : les fichiers de la calculatrice, pour faire de la place ----------
+   Les sauvegardes des jeux (.sav) ne se voient nulle part ailleurs sur la calculatrice : ici on peut les supprimer. */
+static const char *mem_kind(const char *n, int *ic) {
+  static const char *const gone[] = {"rider", "snowrider", "undertale", "utconfig", "utresume", "paperio", "splash", "numdash", "numvisuals"};
+  size_t L = strlen(n);
+  int old = 0;
+  for (unsigned k = 0; k < sizeof gone / sizeof gone[0]; k++) {
+    size_t g = strlen(gone[k]);
+    if (!strncmp(n, gone[k], g) && (n[g] == '.' || n[g] == '_')) old = 1;
+  }
+  *ic = ICON_FILE_TEXT;
+  if (!strcmp(n, SAVE_NAME)) { *ic = ICON_SETTINGS; return "Réglages de NumR"; }
+  if (!strcmp(n, FAV_FILE)) { *ic = ICON_STAR; return "Favoris de NumR"; }
+  if (old) { *ic = ICON_GAMEPAD_2; return "Jeu retiré"; }
+  if (L > 4 && !strcmp(n + L - 4, ".sav")) { *ic = ICON_GAMEPAD_2; return "Sauvegarde de jeu"; }
+  if (L > 9 && !strcmp(n + L - 9, "_saves.py")) { *ic = ICON_GAMEPAD_2; return "Sauvegarde (copie)"; }
+  if (L > 3 && !strcmp(n + L - 3, ".py")) return "Script Python";
+  return "Fichier";
+}
+static void kb_str(char *b, int cap, int bytes) { /* 1210 -> « 1,2 Ko » ; 296 -> « 296 o » */
+  if (bytes < 1000) fmt(b, (size_t)cap, "%d o", bytes);
+  else { int t = (bytes * 10 + 512) / 1024; fmt(b, (size_t)cap, "%d,%d Ko", t / 10, t % 10); }
+}
+static void memory_screen(void) {
+  static SaveEntry f[40];
+  static const char *const keys[] = {"Effacer", "Supprimer", "Retour", "Revenir"};
+  static const char *const ask[] = {"OK", "Oui, supprimer", "Retour", "Non"};
+  int sel = 0, top = 0, confirm = 0;
+  const char *msg = NULL;
+  for (;;) {
+    int used = 0, cap = 0, n = save_list(f, 40, &used, &cap);
+    for (int i = 0; i < n; i++) /* les plus gros d'abord */
+      for (int j = i + 1; j < n; j++) if (f[j].size > f[i].size) { SaveEntry t = f[i]; f[i] = f[j]; f[j] = t; }
+    if (sel >= n) sel = n ? n - 1 : 0;
+    if (sel < top) top = sel;
+    if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
+    char d[48], fr[16], tot[16], pos[12];
+    rail(SEC_SETTINGS, 0);
+    if (n < 0) {
+      content_header("Mémoire", 0, "Introuvable sur cette version", NULL);
+      fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
+      guide_say(GUIDE_ERREUR, CX + 6, 56, "Désolé", "Je ne trouve pas la mémoire de cette calculatrice.");
+      footer_at(CX, keys + 2, 1, NULL);
+      eadk_event_t e = next_event();
+      if (e == eadk_event_back || e == eadk_event_left) return;
+      continue;
+    }
+    kb_str(fr, sizeof fr, cap - used);
+    kb_str(tot, sizeof tot, cap);
+    fmt(d, sizeof d, "%s libres sur %s", fr, tot);
+    fmt(pos, sizeof pos, "%d/%d", sel + 1, n);
+    content_header("Mémoire", 0, d, n > MENU_ROWS ? pos : NULL);
+    { /* la jauge : rouge quand il reste moins d'un dixième */
+      int w = 320 - CX - 24, u = cap ? (int)((long)w * used / cap) : 0;
+      fill(CX + 12, 39, w, 3, LINE);
+      fill(CX + 12, 39, u, 3, cap - used < cap / 10 ? RED : BLUE);
+    }
+    fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
+    if (!n) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Tout est vide", "Aucun fichier dans la mémoire.");
+    for (int i = 0; i < MENU_ROWS && top + i < n; i++) {
+      int ic, k = top + i;
+      char sub[48], sz[16];
+      const char *kind = mem_kind(f[k].name, &ic);
+      kb_str(sz, sizeof sz, f[k].size);
+      fmt(sub, sizeof sub, "%s · %s", sz, kind);
+      list_card(i, ic, f[k].name, sub, k == sel, 0);
+    }
+    if (confirm || msg) { /* la question (ou le résultat) au-dessus des touches */
+      const char *t = msg ? msg : "Supprimer ce fichier ?";
+      int w = width_chars(t) * SMALL_W + 24, x = CX + (320 - CX - w) / 2, y = 240 - FOOTER_H - 26;
+      soft(x, y, w, 22, R_PILL, 0, msg ? TEXT : RED, BG);
+      text(t, -1, 40, x + 12, y + 3, 0, msg ? BG : ON, msg ? TEXT : RED);
+    }
+    footer_at(CX, confirm ? ask : keys, n || confirm ? 2 : 1, NULL);
+    msg = NULL;
+    eadk_event_t e = next_event();
+    if (confirm) {
+      if (e == eadk_event_ok || e == eadk_event_exe) msg = save_remove(f[sel].name) ? "Supprimé" : "Impossible de supprimer";
+      confirm = 0;
+      if (msg && !strcmp(f[sel].name, FAV_FILE)) nfav = 0;
+      continue;
+    }
+    if (e == eadk_event_down && n) sel = (sel + 1) % n;
+    else if (e == eadk_event_up && n) sel = (sel + n - 1) % n;
+    else if ((e == eadk_event_backspace || e == eadk_event_clear) && n) confirm = 1;
+    else if (e == eadk_event_back || e == eadk_event_left) return;
+  }
+}
+
 static void settings_screen(void) {
   static const int nopt[SET_NV] = {NTHEMES, NPAL, 4, 3, 2};
   static const char *const hints[] = {"Le style : formes et ambiance.", "Les couleurs du thème.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
-                                      "L'animation NumR au lancement.",
+                                      "L'animation NumR au lancement.", "Voir et libérer la place.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
@@ -2029,7 +2118,7 @@ static void settings_screen(void) {
     else settings_row(sel, sel - top, 1);
     int hy = SET_Y0 + SET_ROWS * SET_RH + 1;
     fill(CX, hy, 320 - CX, 240 - FOOTER_H - hy, BG);
-    text(!saved ? "Sauvegarde impossible (mémoire pleine)." : done ? "Paramètres d'origine remis." : hints[sel], -1, 38, CX + 10, hy, 0,
+    text(!saved ? "Mémoire pleine : voir Mémoire, ci-dessus." : done ? "Paramètres d'origine remis." : hints[sel], -1, 38, CX + 10, hy, 0,
          !saved ? RED : done ? 0x12A57A : MUTED, BG);
     done = full = 0;
     psel = sel;
@@ -2040,8 +2129,9 @@ static void settings_screen(void) {
     else if (e == eadk_event_back) return;
     else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel <= 1;
       apply_theme(); saved = settings_save(); full = th; }
-    else if (dir > 0 && sel == SET_NV) { reader("À propos", about_text); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 1) { S.dark = S.accent = S.level = S.open = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
+    else if (dir > 0 && sel == SET_NV) { memory_screen(); saved = settings_save(); full = 1; }
+    else if (dir > 0 && sel == SET_NV + 1) { reader("À propos", about_text); full = 1; }
+    else if (dir > 0 && sel == SET_NV + 2) { S.dark = S.accent = S.level = S.open = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
 }

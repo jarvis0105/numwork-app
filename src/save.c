@@ -25,6 +25,22 @@ int save_write(const char *name, const char *data, int len) {
   fclose(f);
   return 1;
 }
+/* Aperçu PC : une mémoire d'exemple (des scripts, des sauvegardes de jeux, dont ceux qui ne sont plus dans NumR). */
+static SaveEntry sim_files[12] = {{"ryannote.py", 19}, {"numrfav.py", 48}, {"rider_saves.py", 2730}, {"rider.sav", 2032},
+                                  {"motox3m_saves.py", 412}, {"motox3m.sav", 296}, {"snowrider.sav", 1604},
+                                  {"snowrider_saves.py", 2160}, {"devoir.py", 1210}, {"suites.py", 640}};
+static int sim_n = 10;
+int save_list(SaveEntry *e, int max, int *used, int *cap) {
+  int u = 2;
+  for (int i = 0; i < sim_n; i++) { u += sim_files[i].size; if (i < max) e[i] = sim_files[i]; }
+  *used = u, *cap = 32768;
+  return sim_n < max ? sim_n : max;
+}
+int save_remove(const char *name) {
+  for (int i = 0; i < sim_n; i++)
+    if (!strcmp(sim_files[i].name, name)) { memmove(sim_files + i, sim_files + i + 1, sizeof sim_files[0] * (size_t)(sim_n - i - 1)); sim_n--; return 1; }
+  return 1;
+}
 void rn_app_begin(void) {}
 int rn_app_end(void) { return 0; }
 #else
@@ -45,6 +61,23 @@ int save_read(const char *name, char *buf, int cap) {
   return n;
 }
 int save_write(const char *name, const char *data, int len) { return ef_write(name, data, (uint32_t)len); }
+int save_list(SaveEntry *e, int max, int *used, int *cap) {
+  ef_fs_t fs;
+  if (!ef_open(&fs)) return -1;
+  int end = ef_end(&fs), n = 0;
+  if (end < 0) return -1;
+  for (uint32_t p = 0; (int)p < end && n < max; p += ef_rd16(fs.buf + p)) {
+    uint16_t sz = ef_rd16(fs.buf + p);
+    int k = 0;
+    while (k < (int)sizeof e[n].name - 1 && 2 + k < sz && fs.buf[p + 2 + k]) { e[n].name[k] = (char)fs.buf[p + 2 + k]; k++; }
+    e[n].name[k] = 0;
+    e[n].size = sz;
+    n++;
+  }
+  *used = end + 2, *cap = (int)fs.size;
+  return n;
+}
+int save_remove(const char *name) { return ef_remove(name); }
 
 /* Home : sans précaution, Home quitte l'appli sur-le-champ et Epsilon reprend sa RAM telle quelle, ce qui peut
    faire planter la calculatrice plus tard (voir np_epsilon_app.h). Epsilon retient donc Home pendant que NumR tourne

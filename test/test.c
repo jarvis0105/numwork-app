@@ -135,6 +135,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"f'(x) = 2cos(2x)", NULL}; HAS("deriv", "sin(2x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"Saisie non comprise", NULL}; HAS("deriv", "3x+(", 0, 0, 0, 0, 0); }
   { const char *want[] = {"x^2 + 2x - 3 = 0", "x = -3 ou x = 1", NULL}; HAS("equa", "x^2+2x", "3", 0, 0, 0, 0); }
+  { const char *r_ = run("equa", "x^2+2x", "3", 0, 0, 0, 0); if (strncmp(r_, "= Les réponses\n", 16)) { printf("ECHEC equa : les réponses ne sont pas en tête\n%s\n", r_); fails++; } }
   { const char *want[] = {"x = 7/3", NULL}; HAS("equa", "3x-2", "5", 0, 0, 0, 0); }
   { const char *want[] = {"aucune solution", NULL}; HAS("equa", "2x+1", "2x", 0, 0, 0, 0); }
   { const char *want[] = {"x ≈ 0.5671432", "1 solution", NULL}; HAS("equa", "e^(-x)", "x", 0, 0, 0, 0); }
@@ -256,6 +257,15 @@ int main(int argc, char **argv) {
   { const char *want[] = {"while u >= seuil and n < n_max:", "if u < seuil:", "Premier rang :", "n = 0", NULL}; HAS("algo_suite", "1", "0.5", "0", "5", "<", 0); }
 
   /* Chaque calculateur tourne avec ses valeurs par défaut et des champs vides */
+  /* chaque calculateur, avec ses valeurs d'exemple : « Les réponses » sur la première page */
+  for (int i = 0; i < solver_count; i++) {
+    const Solver *sv = &solvers[i];
+    const char *d[6] = {0};
+    for (int k = 0; k < sv->nfields; k++) d[k] = sv->defaults[k];
+    const char *r_ = run(sv->id, d[0], d[1], d[2], d[3], d[4], d[5]);
+    const char *a_ = strstr(r_, "= Les réponses\n"); /* (au plus un court rappel des données avant) */
+    if (a_ && a_ - r_ > 220) { printf("ECHEC %s : les réponses arrivent trop loin (%d caractères)\n", sv->id, (int)(a_ - r_)); fails++; }
+  }
   /* Les valeurs saisies sont gardées dans 6 emplacements (main.c) : plus de limite de nombre de calculateurs.
      Chaque texte d'écran tient sur une ligne : intro et aides <= 44 caractères, titre <= 28. */
   for (int i = 0; i < solver_count; i++) {

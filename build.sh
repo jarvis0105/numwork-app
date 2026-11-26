@@ -14,7 +14,7 @@ mkdir -p output
 
 # Jeux de NumPlay inclus : Snake, Puissance 4 (compilés depuis leurs sources), Crossy Road et Rider (tous les skins débloqués)
 node tools/gen.js
-[ -f src/icon.png ] || { echo "src/icon.png manque : python3 tools/icon.py <Geist-Bold.ttf>"; exit 1; }
+[ -f src/icon.png ] || { echo "src/icon.png manque : python3 tools/icon.py src/icon.png"; exit 1; }
 
 if [ "${1:-}" = test ]; then
   $HOSTCC -std=c99 -O1 -Wall -Wextra -Werror -Ioutput/src output/src/test.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/content.c output/src/unpack.c -lm -o output/test$EXE

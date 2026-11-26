@@ -10,8 +10,8 @@ import sys, os, re, glob, unicodedata
 from PIL import Image, ImageFont, ImageDraw
 icons_dir, ttf = sys.argv[1], sys.argv[2]
 root = os.path.join(os.path.dirname(__file__), '..')
-ICONS = ['house', 'search', 'calculator', 'sigma', 'book-open', 'settings', 'gamepad-2', 'flask-conical', 'code',
-         'trending-up', 'file-text', 'graduation-cap', 'folder', 'lightbulb', 'history', 'star']
+ICONS = ['house', 'search', 'calculator', 'sigma', 'book-open', 'settings', 'gamepad-2', 'code',
+         'trending-up', 'file-text', 'graduation-cap', 'folder', 'lightbulb', 'history', 'star', 'numr']
 sys.path.insert(0, os.path.dirname(__file__))
 import archimede
 def a4(im): return [min(15, (v + 8) // 17) for v in im.split()[-1].tobytes()]
