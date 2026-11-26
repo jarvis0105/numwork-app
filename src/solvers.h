@@ -40,7 +40,7 @@ double parse_number(const char *s);
    sin (2) ou tan (3), comparé à K ; fenêtre [lo ; hi] x [ylo ; yhi], graduations xstep et ystep ; racines et morceaux solutions. */
 typedef struct {
   int on, f, p, rel, nr, np;
-  double A, a, b, B, K, lo, hi, ylo, yhi, xstep, ystep, r[16], plo[12], phi[12];
+  double A, a, b, B, K, lo, hi, ylo, yhi, xstep, ystep, r[48], plo[32], phi[32];
 } TrigGraph;
 extern TrigGraph trig_graph;
 const char *trig_pi(double x); /* π/6, -5π/6, ou un décimal */ /* "3", "-2.5", "1/3", "2e-3" -> double, NAN if invalid */

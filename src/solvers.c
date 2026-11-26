@@ -2830,7 +2830,11 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
     any = 1;
     al = f == 1 ? acos(fmax(-1, fmin(1, c))) : f == 2 ? asin(fmax(-1, fmin(1, c))) : atan(c);
     if (is_pi_frac(al)) outf(o, "%s(%s) = %s (valeur remarquable).\n", fn, pi_frac(al), kstr(c));
-    else { exact = 0; outf(o, "Pas une valeur remarquable : α = arc%s(%s) ≈ %s rad, à la calculatrice (mode radian).\n", fn, kstr(c), G(al)); }
+    else {
+      exact = 0;
+      outf(o, "Pas une valeur remarquable : α = arc%s(%s) ≈ %s rad.\n", fn, kstr(c), G(al));
+      outf(o, "Sur la NumWorks : shift puis %s donne a%s ; vérifier que l'unité d'angle est le radian.\n", fn, fn);
+    }
     double us[2] = {al, f == 1 ? -al : PI - al};
     int nu = f == 3 ? 1 : 2;
     if (f == 1 && nf + nu <= 8 && plain) outf(o, "Deux points du cercle ont l'abscisse %s : α et -α.\n", kstr(c));
@@ -2912,7 +2916,19 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
       for (int i = 0; i < nr && L < sizeof sol - 30; i++) L += fmt(sol + L, sizeof sol - L, "%s%s", i ? " ; " : "", trig_pi(r[i]));
       L += fmt(sol + L, sizeof sol - L, "}");
       if (!nr) { L = 0; L += fmt(sol, sizeof sol, "Aucune solution dans %s", I_s); }
-      else outf(o, "On garde les solutions qui sont dans %s.\n", I_s);
+      else { /* les valeurs de k, comme on les cherche sur une copie */
+        outf(o, "On garde les solutions qui sont dans %s :\n", I_s);
+        for (int j = 0; j < nf; j++) {
+          outf(o, "- x = %s :", plus_k(fam[j], kper(Pr)));
+          int any_k = 0;
+          for (int t = (int)floor((lo - fam[j]) / Pr) - 1; t <= (int)ceil((hi - fam[j]) / Pr) + 1; t++) {
+            double x = fam[j] + t * Pr;
+            int in = (x > lo + 1e-9 || (lc && fabs(x - lo) < 1e-9)) && (x < hi - 1e-9 || (hc && fabs(x - hi) < 1e-9));
+            if (in) outf(o, "%s k = %d donne %s", any_k++ ? " ;" : "", t, trig_pi(x));
+          }
+          outf(o, any_k ? ".\n" : " aucune valeur de k ne convient.\n");
+        }
+      }
     }
     outf(o, "! %s\n", sol);
   } else {
@@ -2974,8 +2990,8 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
     memset(g, 0, sizeof *g);
     g->on = 1, g->f = f, g->p = T.p, g->A = T.A, g->a = T.a, g->b = T.b, g->B = T.B, g->K = K, g->rel = rel;
     g->lo = lo, g->hi = hi;
-    for (int i = 0; i < nr && i < 16; i++) g->r[g->nr++] = r[i];
-    for (int i = 0; i < np && i < 12; i++) g->plo[g->np] = Pc[i].lo, g->phi[g->np++] = Pc[i].hi;
+    for (int i = 0; i < nr && i < 48; i++) g->r[g->nr++] = r[i];
+    for (int i = 0; i < np && i < 32; i++) g->plo[g->np] = Pc[i].lo, g->phi[g->np++] = Pc[i].hi;
     double y0 = fmin(K, 0), y1 = fmax(K, 0);
     for (int i = 0; i <= 200; i++) {
       double y = tx_eval(&T, lo + (hi - lo) * i / 200);
@@ -3134,7 +3150,7 @@ static void run_trigfn(const double *v, const char *const *s, Out *o) {
     double x = 0.37 * i, p = a * (f == 1 ? cos(b * x + c) : sin(b * x + c)) + d, m = a * (f == 1 ? cos(-b * x + c) : sin(-b * x + c)) + d;
     even &= fabs(p - m) < 1e-9; odd &= fabs(p + m) < 1e-9;
   }
-  outf(o, "= Parité\nOn compare f(-x) à f(x) et à -f(x).\n! f est %s\n", even ? "paire (courbe symétrique par rapport à l'axe des ordonnées)" : odd ? "impaire (courbe symétrique par rapport à l'origine)" : "ni paire ni impaire");
+  outf(o, "= Parité\nOn compare f(-x) à f(x) et à -f(x).\n! f %s\n", even ? "est paire (courbe symétrique par rapport à l'axe des ordonnées)" : odd ? "est impaire (courbe symétrique par rapport à l'origine)" : "n'est ni paire ni impaire");
   /* zéros sur [0 ; T[ */
   outf(o, "= Zéros sur [0 ; %s[\n", pi_frac(T));
   double kk = -d / a;
@@ -3157,15 +3173,20 @@ static void run_trigfn(const double *v, const char *const *s, Out *o) {
     if (!nz) L += fmt(zs, sizeof zs, "aucun");
   }
   outf(o, "! %s\n", zs);
-  outf(o, "= Valeur en 0\nf(0) = %s%s(%s)%s%s %s %s\n", a == 1 ? "" : a == -1 ? "-" : N(a), fn, pi_frac(c), fabs(d) > 1e-12 ? " + " : "", fabs(d) > 1e-12 ? N(d) : "", EQ(a * (f == 1 ? cos(c) : sin(c)) + d), G(a * (f == 1 ? cos(c) : sin(c)) + d));
+  outf(o, "= Valeur en 0\nf(0) = %s%s(%s)%s%s %s %s\n", a == 1 ? "" : a == -1 ? "-" : N(a), fn, pi_frac(c), fabs(d) > 1e-12 ? (d > 0 ? " + " : " - ") : "",
+       fabs(d) > 1e-12 ? N(fabs(d)) : "", EQ(a * (f == 1 ? cos(c) : sin(c)) + d), G(a * (f == 1 ? cos(c) : sin(c)) + d));
   COPIE_BEGIN
   {
     const char *dp = strchr(fx, ')') + 1; /* « + 1 » après la parenthèse, ou rien */
-    outf(W, "Pour tout réel x, f(x + %s) = %s%s(%s %s 2π)%s = f(x), car %s est 2π-périodique : f est %s-périodique.\n",
-         pi_frac(T), a == 1 ? "" : a == -1 ? "-" : VS(N(a)), fn, in, b > 0 ? "+" : "-", dp, fn, pi_frac(T));
+    char t[200]; /* (phrases à recopier : toutes les décimales avec une virgule) */
+    fmt(t, sizeof t, "Pour tout réel x, f(x + %s) = %s%s(%s %s 2π)%s = f(x), car %s est 2π-périodique : f est %s-périodique",
+        pi_frac(T), a == 1 ? "" : a == -1 ? "-" : N(a), fn, in, b > 0 ? "+" : "-", dp, fn, pi_frac(T));
+    outf(W, "%s.\n", VS(t));
+    fmt(t, sizeof t, "f est dérivable sur R et f'(x) = %s%s(%s)", k == 1 ? "" : k == -1 ? "-" : N(k), df, in);
+    outf(W, "%s.\n", VS(t));
+    fmt(t, sizeof t, "Comme -1 ≤ %s(%s) ≤ 1, on a %s ≤ f(x) ≤ %s", fn, in, N(d - A), N(d + A));
+    outf(W, "%s.\n", VS(t));
   }
-  outf(W, "f est dérivable sur R et f'(x) = %s%s(%s).\n", k == 1 ? "" : k == -1 ? "-" : VS(N(k)), df, in);
-  outf(W, "Comme -1 ≤ %s(%s) ≤ 1, on a %s ≤ f(x) ≤ %s.\n", fn, in, VS(N(d - A)), VS(N(d + A)));
   COPIE_END
   answers(o, "! Période %s ; max %s ; min %s\nf'(x) = %s%s(%s)\n", pi_frac(T), N(d + A), N(d - A), k == 1 ? "" : k == -1 ? "-" : N(k), df, in);
 }
