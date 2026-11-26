@@ -68,15 +68,6 @@ En bref : mesurer les chances qu'un événement arrive, entre 0 et 1.
 ### !salaire Salaire et coût du travail
 ### !cmarg Coût marginal
 ### !benef Bénéfice maximal
-## Sciences
-### !demivie Radioactivité
-### !datation Datation
-### !cristal Maille cristalline
-### !wien Loi de Wien
-### !son Niveau sonore
-### !numson Fichier son
-### !erato Rayon de la Terre
-### !rend Rendement
 ## NSI
 ### !bases Décimal → binaire/hexa
 ### !todec Base b → décimal

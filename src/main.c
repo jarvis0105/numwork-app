@@ -1455,7 +1455,7 @@ static int node_icon(int k) {
   if (!strncmp(c->title, "Ch. ", 4) || (c->count && !strcmp(nodes[c->first].title, "L'essentiel"))) return ICON_BOOK_OPEN;
   static const struct { const char *w; unsigned char icon; } by[] = {
     {"Seconde", ICON_GRADUATION_CAP}, {"Première", ICON_GRADUATION_CAP}, {"Terminale", ICON_GRADUATION_CAP},
-    {"Math", ICON_SIGMA}, {"cientifique", ICON_FLASK_CONICAL}, {"Sciences", ICON_FLASK_CONICAL}, {"NSI", ICON_CODE},
+    {"Math", ICON_SIGMA}, {"NSI", ICON_CODE},
     {"SES", ICON_TRENDING_UP}, {"conomie", ICON_TRENDING_UP}, {"Calcul", ICON_CALCULATOR},
     {"Bases", ICON_CALCULATOR}, {"Jeux", ICON_GAMEPAD_2}, {"emploi", ICON_LIGHTBULB}, {"Méthodes", ICON_LIGHTBULB}};
   for (unsigned i = 0; i < sizeof by / sizeof by[0]; i++) if (strstr(c->title, by[i].w)) return by[i].icon;
@@ -1946,7 +1946,7 @@ static const char about_text[] =
   "En bref : NumR t'aide à réviser le lycée sur ta NumWorks, sans Internet.\n"
   "= NumR\n"
   "* Créé par Ryan.\n"
-  "Des fiches, des cours et des calculateurs pour réviser le lycée : Maths, Enseignement scientifique, NSI et SES.\n"
+  "Des fiches, des cours et des calculateurs pour réviser le lycée : Maths, NSI et SES.\n"
   "= Comment c'est écrit\n"
   "- Des phrases courtes, avec des mots simples.\n"
   "- Chaque fiche commence par \"En bref\" : l'idée en une phrase.\n"

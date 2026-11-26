@@ -174,16 +174,6 @@ int main(int argc, char **argv) {
   { const char *want[] = {"inverse 2/3", "-8/9 ≈", NULL}; HAS("frac", "-4/3", "/", "3/2", 0, 0, 0); }
   { const char *want[] = {"Division par 0", NULL}; HAS("frac", "1", "/", "0", 0, 0, 0); }
   { const char *want[] = {"demande élastique", NULL}; HAS("elast", "10", "-15", 0, 0, 0, 0); }
-  { const char *want[] = {"= 3", "N = N0/2^n = 1000/2^3 = 125", "! Il reste 125 noyaux (12.5 %)", "12.5 %", NULL}; HAS("demivie", "1000", "8", "24", 0, 0, 0); }
-  { const char *want[] = {"= 2\n", "t = n × t1/2 = 2 × 5700 = 11400", NULL}; HAS("datation", "25", "5700", 0, 0, 0, 0); }
-  { const char *want[] = {"≈ 5800 K", "visible", NULL}; HAS("wien", "500", "", 0, 0, 0, 0); }
-  { const char *want[] = {"≈ 500 nm", NULL}; HAS("wien", "", "5800", 0, 0, 0, 0); }
-  { const char *want[] = {"≈ 83.01 dB", "85 dB", NULL}; HAS("son", "80", "2", 0, 0, 0, 0); }
-  { const char *want[] = {"= 0.2 = 20 %", "Er - Eu = 800", NULL}; HAS("rend", "1000", "200", 0, 0, 0, 0); }
-  { const char *want[] = {"= 84672000 bits", "= 10584000 octets", "10.58 Mo", NULL}; HAS("numson", "44100", "16", "2", "60", 0, 0); }
-  { const char *want[] = {"≈ 6366", "2πR ≈ 40000", NULL}; HAS("erato", "7.2", "800", 0, 0, 0, 0); }
-  { const char *want[] = {"= 4\n", "0.74", "≈ 8.965 g", NULL}; HAS("cristal", "2", "361", "63.5", 0, 0, 0); }
-  { const char *want[] = {"0.5236", "= 1\n", NULL}; HAS("cristal", "1", "300", "", 0, 0, 0); }
   { const char *want[] = {"!", NULL}; HAS("binom", "10", "2", "1", 0, 0, 0); } /* p > 1 refusé */
 
 
