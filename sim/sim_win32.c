@@ -86,6 +86,16 @@ void eadk_display_push_rect_uniform(eadk_rect_t r, eadk_color_t c) {
     for (int x = r.x; x < r.x + r.width; x++) put(x, y, v);
 }
 
+void eadk_display_pull_rect(eadk_rect_t r, eadk_color_t *px) { /* (relire l'écran : le texte posé sur du verre) */
+  init();
+  GdiFlush();
+  for (int y = 0; y < r.height; y++)
+    for (int x = 0; x < r.width; x++) {
+      int X = r.x + x, Y = r.y + y;
+      unsigned c = X >= 0 && X < W && Y >= 0 && Y < H ? fb[Y * W + X] : 0;
+      px[y * r.width + x] = (eadk_color_t)((c >> 19 & 31) << 11 | (c >> 10 & 63) << 5 | (c >> 3 & 31));
+    }
+}
 void eadk_display_push_rect(eadk_rect_t r, const eadk_color_t *px) {
   init();
   GdiFlush();

@@ -38,6 +38,14 @@ void eadk_display_push_rect_uniform(eadk_rect_t r, eadk_color_t c) {
     for (int x = r.x; x < r.x + r.width; x++)
       if (x >= 0 && x < W && y >= 0 && y < H) { memcpy(fb[y][x], p, 3); px_count++; }
 }
+void eadk_display_pull_rect(eadk_rect_t r, eadk_color_t *px) { /* (relire l'écran : le texte posé sur du verre) */
+  for (int y = 0; y < r.height; y++)
+    for (int x = 0; x < r.width; x++) {
+      int X = r.x + x, Y = r.y + y;
+      unsigned char *q = X >= 0 && X < W && Y >= 0 && Y < H ? fb[Y][X] : NULL;
+      px[y * r.width + x] = q ? (eadk_color_t)((q[0] >> 3) << 11 | (q[1] >> 2) << 5 | (q[2] >> 3)) : 0;
+    }
+}
 void eadk_display_push_rect(eadk_rect_t r, const eadk_color_t *px) {
   init();
   call_count++;

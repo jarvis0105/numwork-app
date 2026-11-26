@@ -194,12 +194,12 @@ static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0,
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
-static const int save_max[6] = {4, 4, 4, 3, 2, 3};
+static const int save_max[6] = {4, 4, 4, 3, 2, 3}; /* (fond : 0 oui ; 1 et 2, anciennes valeurs, deviennent 0 et 1) */
 static int settings_save(void) {
   char d[sizeof save_head + 8];
   int n = sizeof save_head - 1, v[6] = {S.dark, S.accent, S.level, S.open, S.spare, S.art};
   memcpy(d, save_head, n);
-  for (int i = 0; i < 6; i++) d[n++] = (char)((i ? '0' : 'a') + v[i]); /* le thème en lettre (a-d) : les anciens étaient en chiffres */
+  for (int i = 0; i < 6; i++) d[n++] = i == 5 ? (v[i] ? 'n' : 'o') : (char)((i ? '0' : 'a') + v[i]); /* fond : o (oui) ou n (non) */ /* le thème en lettre (a-d) : les anciens étaient en chiffres */
   d[n++] = '"';
   d[n++] = '\n';
   d[n++] = 0;
@@ -214,6 +214,8 @@ static void settings_load(void) {
     int x = d[h + i] - '0';
     if (x >= 0 && x < save_max[i]) *v[i] = x;
   }
+  if (n >= h + 6 && d[h + 5] != '"') S.art = d[h + 5] == 'n' || d[h + 5] == '2'; /* 'o'/'n' ; avant : 0 Nuit, 1 Ange, 2 aucun */
+  else S.art = 0;
   char t = d[h];
   if (t >= 'a' && t < 'a' + 4) S.dark = t - 'a';
   else { /* ancien fichier (11 thèmes en chiffres) : Néo-brutal, Terminal et Néon restent, le reste devient Sombre */
@@ -301,19 +303,27 @@ static void apply_theme(void) {
    lumineux. Pendant que l'accueil se dessine (art_on), les aplats de fond deviennent le tableau. */
 static int art_on, art_vivid; /* art_vivid : en grand, au lancement (sinon discret, derrière les cartes) */
 #define ART_X0 0 /* le tableau couvre tout l'écran */
-static rgb art_glyph_c(int i) { return mix(mix(art_pal[S.art][i], 0xFFFFFF, art_vivid ? 78 : 85), BG, art_vivid ? 100 : 55); }
-static rgb art_wash_c(int i) { return mix(art_pal[S.art][i], BG, art_vivid ? 62 : 20); }
+#define ART_I (S.dark < ART_N ? S.dark : 0) /* l'œuvre du thème */
+#define ART_ON (S.art == 0)                   /* Paramètres > Fond : Oui */
+static rgb art_col(int i) { /* une couleur de l'œuvre ; thème Terminal : sa lumière, en couleur phosphore */
+  rgb c = art_pal[ART_I][i];
+  if (style == ST_TERM) { int l = ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8; c = mix(TEXT, BG, l * 100 / 255); }
+  return c;
+}
+static int glass_home; /* les rubriques en verre : l'œuvre en fond, barre, en-têtes et cartes de verre, pas de touches en bas */
+static rgb art_glyph_c(int i) { int v = art_vivid || glass_home; return mix(mix(art_col(i), 0xFFFFFF, v ? 78 : 85), BG, v ? 100 : 55); }
+static rgb art_wash_c(int i) { int v = art_vivid || glass_home; return mix(art_col(i), BG, v ? 62 : 20); }
 static int art_wash_i(int x, int y) { /* le point du lavis sous (x, y) */
-  if (S.art >= ART_N) return -1;
+  if (!ART_ON) return -1;
   int u = (x - ART_X0) / 2, v = y / 2;
   if (u < 0 || u >= ART_W2 || v < 0 || v >= ART_H2) return -1;
-  unsigned b = art_wash[S.art][(v * ART_W2 + u) / 2];
+  unsigned b = art_wash[ART_I][(v * ART_W2 + u) / 2];
   return (int)(u & 1 ? b & 15 : b >> 4);
 }
 static int art_glyph_i(int x, int y) { /* la couleur du caractère qui couvre (x, y), ou -1 */
   int c = (x - ART_X0) / 5, r = y / 8;
-  if (S.art >= ART_N || x < ART_X0 || c >= ART_COLS || r < 0 || r >= ART_ROWS || y % 8 == 7) return -1;
-  unsigned v = art_cells[S.art][r * ART_COLS + c], ch = v >> 4;
+  if (!ART_ON || x < ART_X0 || c >= ART_COLS || r < 0 || r >= ART_ROWS || y % 8 == 7) return -1;
+  unsigned v = art_cells[ART_I][r * ART_COLS + c], ch = v >> 4;
   if (!ch) return -1;
   static const uint8_t *gp[16]; /* les 16 caractères, cherchés une fois */
   if (!gp[1]) for (int i = 1; i < 16; i++) gp[i] = intro_glyph(art_chars[i]);
@@ -339,7 +349,7 @@ static void art_fill(int x0, int y0, int w, int h) {
 }
 static void fill(int x, int y, int w, int h, rgb c) {
   if (w <= 0 || h <= 0) return;
-  if (art_on && c == BG) { art_fill(x, y, w, h); return; }
+  if ((art_on || glass_home) && c == BG) { art_fill(x, y, w, h); return; }
   eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
 }
 /* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas. */
@@ -823,7 +833,7 @@ static void sections_init(void) {
    Un élément (la barre, un bouton) se compose dans un tampon : le tableau flouté dessous, une teinte sombre, un reflet
    plus clair en haut, des bords lumineux ; puis icônes et texte, mélangés pixel par pixel ; puis il part à l'écran.
    Sur la calculatrice, le tampon est la zone des jeux (libre à l'accueil). */
-#define CV_MAX (128 * 104) /* le plus grand élément : un bouton (la barre : 44 x 240 = 10 560) */
+#define CV_MAX 28000 /* le plus grand élément : le cadre des idées de la recherche (260 x 100) */
 #if defined(REVIA_SIM) || defined(RN_NO_GAMES)
 static rgb cv_buf[CV_MAX];
 #define CV ((rgb *)cv_buf)
@@ -832,12 +842,12 @@ static rgb cv_buf[CV_MAX];
 _Static_assert(CV_MAX * 4 <= RN_ARENA, "le tampon du verre doit tenir dans rn_arena");
 #endif
 static int cvx, cvy, cvw, cvh;
-static rgb glass_under(int x, int y) { /* le tableau flouté : la moyenne des points du lavis autour */
+static rgb glass_under(int x, int y) { /* le tableau flouté : la moyenne de 4 points du lavis autour */
   int sr = 0, sg = 0, sb = 0, n = 0;
-  for (int dy = -3; dy <= 3; dy += 3)
-    for (int dx = -3; dx <= 3; dx += 3) {
+  for (int dy = -2; dy <= 2; dy += 4)
+    for (int dx = -2; dx <= 2; dx += 4) {
       int k = art_wash_i(x + dx, y + dy);
-      rgb c = k >= 0 ? art_pal[S.art][k] : BG;
+      rgb c = k >= 0 ? art_col(k) : BG;
       sr += c >> 16 & 255, sg += c >> 8 & 255, sb += c & 255, n++;
     }
   return (rgb)(sr / n) << 16 | (rgb)(sg / n) << 8 | (rgb)(sb / n);
@@ -903,18 +913,111 @@ static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /*
   }
   return x - x0;
 }
-static int glass_home; /* l'accueil : tableau en fond, barre et boutons en verre, ni logo ni touches en bas */
-#define GLASS_DARK 0x0A1020
+/* Les couleurs du verre, selon le thème : verre sombre (ou blanc en Néo-brutal) au repos, clair pour l'élément choisi. */
+static rgb glass_tint(void) { return style == ST_BRUTAL ? 0xFFFFFF : mix(BG, 0x000000, 70); }
+static int glass_k(void) { return style == ST_BRUTAL ? 70 : 54; }
+static rgb glass_fg(void) { return TEXT; }
+static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
+static rgb glass_sel_tint(void) { return style == ST_BRUTAL ? ICE : 0xFFFFFF; }
+static rgb glass_sel_fg(void) { return style == ST_BRUTAL || !dark_ui ? TEXT : mix(BG, 0x000000, 60); }
+static rgb glass_rim(int sel) { return sel ? BLUE : style == ST_BRUTAL ? 0x111111 : 0xFFFFFF; }
+#define GLASS_DARK (glass_tint())
+/* Du texte de la calculatrice sur le verre : on l'écrit en blanc sur noir à sa place, on relit l'écran pour en tirer la
+   transparence de chaque pixel, puis on le mélange au tampon (qui recouvre aussitôt l'écran). */
+static void cv_native(const char *s, int len, int maxc, int x, int y, int large, rgb fg) {
+  if (len < 0) len = (int)strlen(s);
+  int cw = large ? LARGE_W : SMALL_W, chh = large ? 18 : 14, n = width_n(s, len);
+  if (n > maxc) n = maxc;
+  if (n <= 0) return;
+  int w = n * cw, f = fade;
+  fade = 100;
+  text(s, len, maxc, x, y, large, 0xFFFFFF, 0x000000);
+  fade = f;
+  eadk_color_t row[320];
+  if (w > 320) w = 320;
+  for (int j = 0; j < chh; j++) {
+    eadk_display_pull_rect((eadk_rect_t){x, y + j, w, 1}, row);
+    for (int i = 0; i < w; i++) { int g = row[i] >> 5 & 63; if (g) cv_mix(x + i, y + j, fg, g * 100 / 63); }
+  }
+}
+/* Geist sur le verre, coupé avec ".." au-delà de maxw ; repli en police de la calculatrice */
+static int cv_label(const GeistFont *f, const char *s, int x, int y, int maxw, rgb fg) {
+  int w = geist_width(f, s, -1);
+  if (w < 0) {
+    int large = f == F_TITLE || f == F_CARD, cw = large ? LARGE_W : SMALL_W;
+    cv_native(s, -1, maxw / cw, x, y + (large ? 0 : 3), large, fg);
+    return width_chars(s) * cw;
+  }
+  if (w <= maxw) return cv_text(f, s, x, y, fg);
+  char b[96];
+  int n = (int)strlen(s);
+  if (n > 90) n = 90;
+  for (; n > 0; n--) {
+    while (n > 0 && (((unsigned char)s[n] & 0xC0) == 0x80 || is_comb(s + n))) n--;
+    memcpy(b, s, (size_t)n); strcpy(b + n, "..");
+    if (geist_width(f, b, -1) <= maxw) break;
+  }
+  return cv_text(f, b, x, y, fg);
+}
+static void cv_chevron(int x, int y, rgb c) {
+  for (int k = 0; k < 5; k++) { cv_mix(x + k, y + k, c, 100); cv_mix(x + k, y + 8 - k, c, 100); cv_mix(x + k + 1, y + k, c, 60); cv_mix(x + k + 1, y + 8 - k, c, 60); }
+}
+/* Une ligne de liste en verre : pastille d'icône, titre, sous-titre, chevron ou étoile ; act : 0 repos, 1 choisie, 2 appuyée */
+static void glass_row(int x, int y, int w, int h, int ic, const char *title, const char *sub, int act, int chev, int star) {
+  rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? mix(glass_sel_fg(), glass_sel_tint(), 70) : glass_muted();
+  cv_begin(x, y, w, h);
+  cv_glass(x, y, w, h, 12, act ? glass_sel_tint() : glass_tint(), act ? 64 + (act == 2) * 14 : glass_k(), glass_rim(act));
+  int iy = y + (h - 26) / 2;
+  cv_glass(x + 7, iy, 26, 26, 8, BLUE, act ? 90 : 55, act ? BLUE : 0xFFFFFF);
+  cv_icon(ic, x + 11, iy + 4, act ? ON : 0xFFFFFF);
+  if (sub && sub[0]) {
+    cv_label(F_CARD, title, x + 41, y + 2, w - 41 - 22, fg);
+    cv_native(sub, -1, (w - 41 - 22) / SMALL_W, x + 41, y + 19, 0, mu);
+  } else cv_label(F_CARD, title, x + 41, y + (h - 16) / 2 - 1, w - 41 - 22, fg);
+  if (chev) cv_chevron(x + w - 16, y + (h - 9) / 2, act ? fg : mu);
+  else if (star) cv_icon(ICON_STAR, x + w - 24, y + (h - 18) / 2, GOLD);
+  cv_end();
+}
+/* En-tête de verre : titre, description, et à droite la position (« 3/12 ») */
+static void glass_header(const char *title, const char *desc, const char *right) {
+  cv_begin(CX, 0, 320 - CX, 44);
+  cv_glass(CX + 6, 3, 320 - CX - 12, 38, 12, glass_tint(), glass_k(), glass_rim(0));
+  int rw = 0;
+  if (right) {
+    rw = width_chars(right) * SMALL_W + 10;
+    cv_glass(312 - rw - 4, 9, rw, 16, 8, glass_sel_tint(), 55, glass_rim(0));
+    cv_native(right, -1, 8, 312 - rw + 1, 10, 0, glass_sel_fg());
+  }
+  cv_label(F_TITLE, title, CX + 14, 4, 320 - CX - 30 - rw, glass_fg());
+  if (desc) cv_native(desc, -1, (320 - CX - 30) / SMALL_W, CX + 14, 24, 0, glass_muted());
+  cv_end();
+}
+/* La bulle d'explication, sans Archimède : un cadre de verre, un titre, le message */
+static void glass_say(int x, int y, const char *title, const char *msg) {
+  int w = 312 - x;
+  cv_begin(x, y, w + 2, 60);
+  cv_glass(x, y, w, 58, 14, glass_tint(), glass_k(), glass_rim(0));
+  int ty = y + 5;
+  if (title) { cv_label(F_CARD, title, x + 10, ty, w - 20, CYAN); ty += 19; }
+  Line l[5];
+  int cw = (w - 20) / SMALL_W, max = title ? 2 : 3, n = wrap_text(msg, cw, l, max + 1);
+  for (int i = 0; i < n && i < max; i++) {
+    int len = l[i].len;
+    while (len && l[i].p[len - 1] == '\n') len--;
+    cv_native(l[i].p, len, cw, x + 10, ty + i * 14, 0, glass_fg());
+  }
+  cv_end();
+}
 #define GLASS_Y0 8      /* la barre de verre : x 5..39, y 8..232 */
 #define GLASS_STEP 34
 static int glass_item_y(int i) { return GLASS_Y0 + (224 - NSEC * GLASS_STEP) / 2 + i * GLASS_STEP; }
 static void glass_rail(int sel, int focus) {
   cv_begin(0, 0, RAIL_W, 240);
-  cv_glass(5, GLASS_Y0, 34, 224, 16, GLASS_DARK, 52, 0xFFFFFF);
+  cv_glass(5, GLASS_Y0, 34, 224, 16, glass_tint(), glass_k(), glass_rim(0));
   for (int i = 0; i < NSEC; i++) {
     int y = glass_item_y(i);
-    if (i == sel) cv_glass(8, y, 28, 28, 14, 0xFFFFFF, focus ? 72 : 40, focus ? CYAN : 0xFFFFFF);
-    cv_icon(sections[i].icon, 13, y + 5, i == sel && focus ? GLASS_DARK : 0xF2F5FA);
+    if (i == sel) cv_glass(8, y, 28, 28, 14, glass_sel_tint(), focus ? 72 : 40, glass_rim(focus));
+    cv_icon(sections[i].icon, 13, y + 5, i == sel && focus ? glass_sel_fg() : glass_fg());
   }
   cv_end();
 }
@@ -953,6 +1056,7 @@ static void rail(int sel, int focus) {
 }
 /* En-tête de la zone de contenu : titre en Geist, puis « 03 · description » en petit. */
 static void content_header(const char *title, int num, const char *desc, const char *right) {
+  if (glass_home) { (void)num; glass_header(title, desc, right); return; }
   fill(CX, 0, 320 - CX, 44, BG);
   int rw = right ? width_chars(right) * SMALL_W + 10 : 0;
   title_text(title, -1, CX + 12, 6, 320 - CX - 24 - rw, TEXT, BG);
@@ -1678,6 +1782,7 @@ static int card_dx; /* animation : les cartes arrivent de 8 px à droite */
 static int card_star; /* la carte suivante est un favori : une étoile à droite */
 static void list_card(int i, int icon_id, const char *title, const char *sub, int act, int chev) {
   int x = CX + 8 + card_dx, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
+  if (glass_home) { glass_row(CX + 8, y, w, h, icon_id, title, sub, act, chev, card_star); card_star = 0; return; }
   rgb in = act ? ICE : CARD;
   fill(CX + 8, y, w + 8, h, BG);
   soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
@@ -1712,15 +1817,21 @@ static int section_of(int idx) {
   return 0;
 }
 static int cascade; /* le prochain menu_page fait arriver ses cartes l'une après l'autre */
-static void menu_page(int idx, int sel, int top, int num, unsigned char *pg) {
+static void menu_header(int idx, int sel, int num) {
   const Node *m = &nodes[idx];
-  int n = m->count, shown = n - top < MENU_ROWS ? n - top : MENU_ROWS;
+  int n = m->count;
   char pos[16], sub[48];
   fmt(pos, sizeof pos, "%d/%d", (sel < 0 ? 0 : sel) + 1, n);
   int s = section_of(idx);
   subtitle(m, 0, sub, sizeof sub);
   content_header(m->title, num, num ? sections[s].desc : sub, n > MENU_ROWS ? pos : NULL);
-  fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
+}
+static void menu_page(int idx, int sel, int top, int num, unsigned char *pg) {
+  const Node *m = &nodes[idx];
+  int n = m->count, shown = n - top < MENU_ROWS ? n - top : MENU_ROWS;
+  if (glass_home) cascade = 0;
+  menu_header(idx, sel, num);
+  fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
   for (int i = 0; i < shown; i++) {
     if (cascade) { card_dx = 8; menu_card(idx, top + i, i, top + i == sel, pg); eadk_timing_msleep(10); card_dx = 0; }
     menu_card(idx, top + i, i, top + i == sel, pg);
@@ -1750,11 +1861,12 @@ static void menu(int idx, int num) {
       if (ptop < 0) cascade = 1; /* première fois : les cartes arrivent en cascade */
       if (full) rail(section_of(idx), 0);
       menu_page(idx, sel, top, num, pg);
-      footer_at(CX, keys, 3, NULL);
+      if (!glass_home) footer_at(CX, keys, 3, NULL);
     } else if (psel != sel) { /* même page : on ne redessine que l'ancienne et la nouvelle carte */
       menu_card(idx, psel, psel - top, 0, pg);
       menu_card(idx, sel, sel - top, 1, pg);
-      if (n > MENU_ROWS) { char pos[16]; fmt(pos, sizeof pos, "%d/%d", sel + 1, n); pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); }
+      if (n > MENU_ROWS && glass_home) menu_header(idx, sel, num);
+      else if (n > MENU_ROWS) { char pos[16]; fmt(pos, sizeof pos, "%d/%d", sel + 1, n); pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); }
     }
     full = 0;
     psel = sel;
@@ -1884,6 +1996,7 @@ static void explain(int k, char *out, int cap) {
 
 /* Archimède et sa bulle (jusqu'à 3 lignes de 27 caractères). */
 static void guide_say(int pose, int x, int y, const char *title, const char *msg) {
+  if (glass_home) { (void)pose; fill(x, y, 320 - x, 60, BG); glass_say(x + 2, y, title, msg); return; }
   fill(x, y, 320 - x, 60, BG);
   guide(pose, x + 2, y + 2, BG);
   int bx = x + 52, bw = 312 - bx;
@@ -1958,6 +2071,18 @@ static int search_key_move(int selected, int direction) {
 }
 
 static void search_draw_box(const char *q, int focus) {
+  if (glass_home) {
+    cv_begin(CX, 0, 320 - CX, 40);
+    cv_glass(CX + 8, 6, 320 - CX - 16, 28, 12, focus ? glass_sel_tint() : glass_tint(), focus ? 60 : glass_k(), glass_rim(focus));
+    rgb fg = focus ? glass_sel_fg() : glass_fg();
+    cv_icon(ICON_SEARCH, CX + 16, 12, focus ? BLUE : glass_muted());
+    char shown[32];
+    fmt(shown, sizeof shown, focus ? "%s_" : "%s", q);
+    if (!*q && !focus) cv_native("Chercher une notion...", -1, 26, CX + 42, 12, 0, glass_muted());
+    else cv_native(shown, -1, 22, CX + 42, 11, 1, fg);
+    cv_end();
+    return;
+  }
   fill(CX, 0, 320 - CX, 40, BG);
   soft(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? 2 : 1, ICE, BG);
   icon(ICON_SEARCH, CX + 16, 12, focus ? INK : MUTED, ICE);
@@ -2031,10 +2156,25 @@ static void search_screen(void) {
     if (sel < top) top = sel;
     if (rows && sel >= top + rows) top = sel - rows + 1;
     search_draw_box(q, 1);
-    fill(CX, 40, 320 - CX, 240 - 40 - FOOTER_H, BG);
+    fill(CX, 40, 320 - CX, 240 - 40 - (glass_home ? 0 : FOOTER_H), BG);
     if (!q[0]) { /* rien de tapé : quelques idées, pour montrer ce que la recherche comprend */
       guide_say(GUIDE_EXPLIQUE, CX + 6, 42, "Salut !", "Tape un mot, je trouve la fiche qui l'explique.");
       static const char *const ideas[] = {"dérivée", "suites", "sin x = 1/2", "produit scalaire", "binomiale", "Δ"};
+      if (glass_home) {
+        int px = CX + 18, py = 128;
+        cv_begin(CX + 8, 104, 320 - CX - 16, 100);
+        cv_glass(CX + 8, 104, 320 - CX - 16, 100, 14, glass_tint(), glass_k(), glass_rim(0));
+        cv_native("Par exemple", -1, 20, CX + 18, 109, 0, glass_muted());
+        for (int i = 0; i < 6; i++) {
+          int w = width_chars(ideas[i]) * SMALL_W + 10;
+          if (px + w > 304) { px = CX + 18; py += 22; }
+          cv_glass(px, py, w, 17, 8, glass_sel_tint(), 30, glass_rim(0));
+          cv_native(ideas[i], -1, 20, px + 5, py + 1, 0, glass_fg());
+          px += w + 6;
+        }
+        cv_native("Fautes et mots mélangés : ça passe.", -1, 37, CX + 18, py + 26, 0, glass_muted());
+        cv_end();
+      } else {
       text("Par exemple", -1, 20, CX + 12, 108, 0, MUTED, BG);
       int px = CX + 12, py = 124;
       for (int i = 0; i < 6; i++) {
@@ -2044,6 +2184,7 @@ static void search_screen(void) {
         px += w + 6;
       }
       text("Fautes et mots mélangés : ça passe.", -1, 44, CX + 12, py + 28, 0, MUTED, BG);
+      }
     }
     else if (!nres) guide_say(GUIDE_ERREUR, CX + 6, 42, "Hmm...", "Rien trouvé. Essaie un mot plus court.");
     else { /* Archimède explique la notion choisie avec la phrase « En bref » de la fiche */
@@ -2064,6 +2205,11 @@ static void search_screen(void) {
         else if (p > 0) fmt(path, sizeof path, "%s", nodes[p].title);
         /* même carte que les menus, sous Archimède */
         int x = CX + 8, y = y0 + i * 38, w = 320 - CX - 16, h = 34;
+        if (glass_home) {
+          int ic = r >= 0 ? node_icon(k) : notions[-1 - r].kind == 1 ? ICON_LIGHTBULB : notions[-1 - r].kind == 2 ? ICON_GRADUATION_CAP : ICON_FILE_TEXT;
+          glass_row(x, y, w, h, ic, r >= 0 ? nodes[k].title : notions[-1 - r].name, path, act, 0, 0);
+          continue;
+        }
         rgb in = act ? ICE : CARD;
         soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
         int ic = r >= 0 ? node_icon(k) : notions[-1 - r].kind == 1 ? ICON_LIGHTBULB : notions[-1 - r].kind == 2 ? ICON_GRADUATION_CAP : ICON_FILE_TEXT;
@@ -2071,7 +2217,7 @@ static void search_screen(void) {
         geist_text(F_CARD, r >= 0 ? nodes[k].title : notions[-1 - r].name, -1, x + 34, y + 1, w - 42, TEXT, in);
         text(path, -1, (w - 42) / SMALL_W, x + 34, y + 18, 0, MUTED, in);
       }
-    footer_at(CX, keys, 2, NULL);
+    if (!glass_home) footer_at(CX, keys, 2, NULL);
     for (;;) { /* touches du clavier virtuel : on ne redessine que les deux touches concernées */
       eadk_event_t e = next_event();
       char ch = event_letter(e);
@@ -2124,7 +2270,15 @@ static const char *fiche_title(int idx) {
   return title_width(t, (int)strlen(t)) > 0 && title_width(t, (int)strlen(t)) <= 240 ? t : nodes[p].title;
 }
 
-static void open_node(int idx) {
+static void open_node_(int idx);
+static void open_node(int idx) { /* les listes restent en verre ; fiches, calculateurs, jeux et paramètres : fond normal */
+  const Node *c = &nodes[idx];
+  int g = glass_home;
+  if (!c->count || c->solver) glass_home = 0;
+  open_node_(idx);
+  glass_home = g;
+}
+static void open_node_(int idx) {
   const Node *c = &nodes[idx];
   int was = cur_node;
   if (S.open && c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) { /* Paramètres : cours ou méthode direct */
@@ -2183,7 +2337,7 @@ static const char about_text[] =
 
 static const char *const set_labels[] = {"Thème", "Palette", "Fond", "Niveau", "Chapitres", "Intro", "Mémoire", "À propos", "Réinitialiser"};
 #define SET_NV 6 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. La couleur d'accent suit le thème. */
-static const char *const set_opts[SET_NV][4] = {{0}, {0}, {"Nuit étoilée", "Ange déchu", "Aucun"}, {"Tous", "Seconde", "Première", "Terminale"},
+static const char *const set_opts[SET_NV][4] = {{0}, {0}, {"Oui", "Non"}, {"Tous", "Seconde", "Première", "Terminale"},
                                                 {"Au choix", "Cours", "Méthode"}, {"Oui", "Non"}};
 /* le texte d'une valeur : le thème et la palette viennent de leurs tables */
 static const char *set_value(int i, int v) {
@@ -2309,8 +2463,8 @@ static void memory_screen(void) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {NTHEMES, NPAL, ART_N + 1, 4, 3, 2};
-  static const char *const hints[] = {"Le style : formes et ambiance.", "Les couleurs du thème.", "Un tableau, en ASCII, derrière l'accueil.",
+  static const int nopt[SET_NV] = {NTHEMES, NPAL, 2, 4, 3, 2};
+  static const char *const hints[] = {"Le style : formes et ambiance.", "Les couleurs du thème.", "L'œuvre du thème, en ASCII, en fond.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
                                       "L'animation NumR au lancement.", "Voir et libérer la place.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
@@ -2359,13 +2513,13 @@ static void fav_screen(void) {
     fmt(pos, sizeof pos, "%d/%d", sel + 1, nfav);
     rail(0, 0);
     content_header("Favoris", 0, nfav ? "Tes fiches et calculateurs" : "Aucun favori pour l'instant", nfav > MENU_ROWS ? pos : NULL);
-    fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
+    fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
     if (!nfav) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Ajoute tes favoris", "Appuie sur + sur une fiche ou un calculateur.");
     for (int i = 0; i < MENU_ROWS && top + i < nfav; i++) {
       int idx = fav[top + i], p = parent_of(idx);
       list_card(i, node_icon(idx), nodes[idx].title, p > 0 ? nodes[p].title : "", top + i == sel, 0);
     }
-    footer_at(CX, keys, nfav ? 2 : 0, NULL);
+    if (!glass_home) footer_at(CX, keys, nfav ? 2 : 0, NULL);
     eadk_event_t e = next_event();
     int d = event_digit(e);
     if (e == eadk_event_down && nfav) sel = (sel + 1) % nfav;
@@ -2384,30 +2538,30 @@ static void dash_card(int i, int act) {
   static const char *const titles[4] = {"Recherche", "Favoris", "Solveur", "Jeux"};
   if (glass_home) { /* bouton de verre : sombre au repos, clair quand il est choisi ; icône en grand, titre dessous */
     int x = 50 + (i % 2) * 136, y = 12 + (i / 2) * 112, w = 128, h = 104;
-    rgb fg = act ? GLASS_DARK : 0xF2F5FA;
+    rgb fg = act ? glass_sel_fg() : glass_fg();
     cv_begin(x, y, w, h);
-    cv_glass(x, y, w, h, 18, act ? 0xFFFFFF : GLASS_DARK, act ? 64 : 50, act ? CYAN : 0xFFFFFF);
+    cv_glass(x, y, w, h, 18, act ? glass_sel_tint() : glass_tint(), act ? 64 + (act == 2) * 14 : glass_k(), glass_rim(act));
     { /* l'icône en double taille */
       int id = icons_[i], sz = icon_info[id].size, ix = x + (w - 2 * sz) / 2, iy = y + 20;
       const unsigned char *bb = icon_bits + icon_info[id].off;
       for (int j = 0; j < 2 * sz; j++)
         for (int q = 0; q < 2 * sz; q++) {
           int k = (j / 2) * sz + q / 2, al = (bb[k >> 1] >> (k & 1 ? 0 : 4)) & 15;
-          if (al) cv_mix(ix + q, iy + j, act ? INK : fg, al * 100 / 15);
+          if (al) cv_mix(ix + q, iy + j, act ? BLUE : fg, al * 100 / 15);
         }
     }
     int tw = geist_width(F_CARD, titles[i], -1);
     if (tw > 0) cv_text(F_CARD, titles[i], x + (w - tw) / 2, y + 66, fg);
-    if (i == 1 && nfav) { char nb[8]; fmt(nb, sizeof nb, "%d", nfav); cv_text(F_UI, nb, x + w - 20, y + 4, act ? INK : CYAN); }
+    else { int cw = width_chars(titles[i]) * LARGE_W; cv_native(titles[i], -1, 12, x + (w - cw) / 2, y + 66, 1, fg); }
+    if (i == 1 && nfav) { char nb[8]; fmt(nb, sizeof nb, "%d", nfav); cv_native(nb, -1, 3, x + w - 22, y + 6, 0, act ? BLUE : CYAN); }
     cv_end();
-    if (tw <= 0) { int cw = width_chars(titles[i]) * LARGE_W; text(titles[i], -1, 12, x + (w - cw) / 2, y + 66, 1, fg, act ? 0xFFFFFF : GLASS_DARK); }
     return;
   }
 
   int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
   rgb in = act ? ICE : CARD;
   int was = art_on;
-  art_on = S.art < ART_N; /* (redessinée seule quand la sélection change : le tableau reste autour) */
+  art_on = ART_ON; /* (redessinée seule quand la sélection change : le tableau reste autour) */
   fill(x, y, w, h, BG);
   soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
   /* une pastille d'icône centrée, teintée de l'accent ; le titre centré dessous */
@@ -2433,7 +2587,7 @@ static void dashboard_page(int sel) {
     for (int i = 0; i < 4; i++) dash_card(i, i == sel);
     return;
   }
-  art_on = S.art < ART_N;
+  art_on = ART_ON;
   fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
   guide_say(GUIDE_ENCOURAGE, CX + 6, 6, last_node >= 0 ? "Content de te revoir !" : "Bonjour !", last_node >= 0 ? "On s'y remet ?" : "Que veux-tu réviser aujourd'hui ?");
   for (int i = 0; i < 4; i++) {
@@ -2460,13 +2614,10 @@ static void dashboard(void) {
     else if (e == eadk_event_ok || e == eadk_event_exe) {
       dash_card(sel, 2);
       eadk_timing_msleep(70);
-      int g = glass_home;
-      glass_home = 0; /* (les rubriques gardent leur barre habituelle) */
       if (sel == 0) search_screen();
       else if (sel == 1) fav_screen();
       else if (sel == 2 && sec_node[2] >= 0) menu(sec_node[2], 3);
       else if (sel == 3 && sec_node[SEC_GAMES] >= 0) menu(sec_node[SEC_GAMES], SEC_GAMES + 1);
-      glass_home = g;
       full = 1;
     }
   }
@@ -2477,7 +2628,6 @@ static void preview(int s) {
   static const char *const keys[] = {"OK", "Entrer", "1-6", "Accès"};
   unsigned char pg[MENU_CACHE];
   memset(pg, 0, sizeof pg);
-  if (s == 0 && glass_home) { art_on = art_vivid = 1; fill(CX, 0, 320 - CX, 240, BG); art_on = art_vivid = 0; return; }
   if (s == 0) dashboard_page(-1);
   else if (s == 1) {
     search_draw_box("", 0);
@@ -2517,7 +2667,7 @@ static void home(void) {
       pending = 1;
     } else if (e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe || (d >= 1 && d <= NSEC)) {
       if (d >= 1) rail_sel = d - 1;
-      glass_home = rail_sel == 0; /* (le verre reste pour les boutons de l'accueil) */
+      glass_home = rail_sel != SEC_SETTINGS; /* (Paramètres : fond normal) */
       enter(rail_sel);
       glass_home = 1;
       full = 1;

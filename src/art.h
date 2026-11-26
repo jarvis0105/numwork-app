@@ -1,7 +1,7 @@
-/* Fonds de l'accueil en ASCII : La Nuit étoilée (Van Gogh, 1889), L'Ange déchu (Cabanel, 1847). tools/art.py */
+/* Fonds en ASCII, une œuvre du domaine public par thème (tools/art.py). */
 #ifndef ART_H
 #define ART_H
-#define ART_N 2
+#define ART_N 4       /* une par thème : Sombre, Néo-brutal, Terminal, Néon */
 #define ART_COLS 64   /* cases de 5 x 8 px, tout l'écran */
 #define ART_ROWS 30
 #define ART_W2 160    /* le lavis : 2 x 2 px par point, 4 bits par point */
