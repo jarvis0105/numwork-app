@@ -77,6 +77,18 @@ int main(int argc, char **argv) {
   { const char *want[] = {"S = [π/4 ; π/2[", NULL}; HAS("trigeq", "3", "5", "1", "1", 0, 0); }
   { const char *want[] = {"n'a pas de solution", "Aucune solution", NULL}; HAS("trigeq", "1", "1", "2", "1", 0, 0); }
   { const char *want[] = {"α = arccos(2/5) ≈ 1.159", NULL}; HAS("trigeq", "1", "1", "0.4", "1", 0, 0); }
+  /* expressions : sin(2x), carrés, A·f + B, décalages */
+  { const char *want[] = {"S = {π/12 ; 5π/12 ; 13π/12 ; 17π/12}", "2x = π/6 + 2kπ ⇔ x = π/12 + kπ", "@@G", NULL}; HAS("trigeq", "sin(2x)", "1", "1/2", "3", 0, 0); }
+  { const char *want[] = {"x = π/6 + kπ ou x = -π/6 + kπ, k entier", "sin(x) = 1/2 ou sin(x) = -1/2", NULL}; HAS("trigeq", "sin(x)^2", "1", "1/4", "1", 0, 0); }
+  { const char *want[] = {"x = π/4 + kπ/2, k entier", NULL}; HAS("trigeq", "cos(x)^2", "1", "1/2", "1", 0, 0); }
+  { const char *want[] = {"x = π/4 + kπ/2, k entier", NULL}; HAS("trigeq", "sin^2(x)", "1", "1/2", "1", 0, 0); }
+  { const char *want[] = {"S = {-2π/3 ; 2π/3}", "cos(x) = (0 - 1) / 2 = -1/2", NULL}; HAS("trigeq", "2cos(x)+1", "1", "0", "2", 0, 0); }
+  { const char *want[] = {"S = [π/12 ; 5π/12] ∪ [13π/12 ; 17π/12]", NULL}; HAS("trigeq", "sin(2x)", "5", "1/2", "3", 0, 0); }
+  { const char *want[] = {"x = π/4 + 2kπ, k entier", NULL}; HAS("trigeq", "cos(x-π/4)", "1", "1", "1", 0, 0); }
+  { const char *want[] = {"S = ]-π ; -5π/6[ ∪ ]-π/6 ; π]", "le sens de l'inégalité change", NULL}; HAS("trigeq", "-2sin(x)", "2", "1", "2", 0, 0); }
+  { const char *want[] = {"S = {0 ; π}", "en cyan y = 1.", NULL}; HAS("trigeq", "cos(x)^2", "1", "1", "2", 0, 0); }
+  { const char *want[] = {"Un carré n'est jamais négatif", NULL}; HAS("trigeq", "sin(x)^2", "1", "-1", "1", 0, 0); }
+  { const char *want[] = {"un seul sin, cos ou tan", NULL}; HAS("trigeq", "sin(x)+cos(x)", "1", "0", "1", 0, 0); }
   { const char *want[] = {"! sin(a) = 4/5 ; tan(a) = -4/3", NULL}; HAS("trigpyth", "1", "-3/5", "2", 0, 0, 0); }
   { const char *want[] = {"! cos(a) = -2√6/5", NULL}; HAS("trigpyth", "2", "1/5", "2", 0, 0, 0); }
   { const char *want[] = {"! cos(a) = √2/2 ; tan(a) = -1", NULL}; HAS("trigpyth", "2", "-√(2)/2", "3", 0, 0, 0); }

@@ -24,8 +24,10 @@ const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level")))
 /* Couleurs en 0xRRGGBB, converties en RGB565 à l'affichage. */
 typedef unsigned int rgb;
 static int mono; /* thème NumWorks : tout en gris et blanc */
+static int fade = 100; /* < 100 : tout est assombri vers le noir (fondu à la sortie de l'intro) */
 static eadk_color_t C(rgb c) {
   if (mono) c = (((c >> 16 & 0xFF) * 77 + (c >> 8 & 0xFF) * 150 + (c & 0xFF) * 29) >> 8) * 0x010101u;
+  if (fade < 100) { rgb r = 0; for (int s = 0; s < 24; s += 8) r |= (((c >> s) & 0xFF) * (unsigned)fade / 100) << s; c = r; }
   return (eadk_color_t)(((c >> 19) & 0x1F) << 11 | ((c >> 10) & 0x3F) << 5 | ((c >> 3) & 0x1F)); }
 static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
   rgb r = 0;
@@ -844,8 +846,10 @@ _Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= RN_ARENA, "le texte décompre
 static int g_n, g_fh; /* texte en cours de mise en page : nombre de lignes, premier titre */
 static int card_end(int i) { return i >= g_fh && lines[i].style != WRAP_HEAD && (i + 1 >= g_n || lines[i + 1].style == WRAP_HEAD); }
 #define HERO_H 38
+#define PLOT_H 124
 static int lh(int i) {
-  return lines[i].style == WRAP_HEAD ? HEAD_H : (lines[i].style == WRAP_HERO ? HERO_H : LINE_H) + (card_end(i) ? 4 : 0);
+  int st = lines[i].style;
+  return st == WRAP_HEAD ? HEAD_H : (st == WRAP_HERO ? HERO_H : st == WRAP_PLOT ? PLOT_H : LINE_H) + (card_end(i) ? 4 : 0);
 }
 /* Grand résultat : « a = √39 ≈ 6.245 » -> nom « a », signe « ≈ », valeur « 6.245 » (en chiffres Geist 22),
    et au besoin le calcul exact « a = √39 » en petit. Refusé si la valeur n'est pas faite de chiffres, ou s'il y a
@@ -874,6 +878,8 @@ static int layout(const char *text) { /* découpe le texte et note où commencen
   g_n = wrap_text(text, WRAP_W, lines, MAX_LINES);
   g_fh = g_n;
   for (int k = 0; k < g_n; k++) if (lines[k].style == WRAP_HEAD) { g_fh = k; break; }
+  for (int k = 0; k < g_n; k++) /* « @@G » : la place du graphique (seulement s'il y a un calcul à dessiner) */
+    if (lines[k].len >= 3 && !strncmp(lines[k].p, "@@G", 3)) lines[k].style = trig_graph.on ? WRAP_PLOT : WRAP_TEXT, lines[k].len = trig_graph.on ? lines[k].len : 0;
   /* « Les réponses » qui commence par un seul résultat court, sur une seule ligne : il passe en grand */
   for (int k = g_fh; k + 1 < g_n; k++) {
     if (lines[k].style != WRAP_HEAD || lines[k].len < 12 || strncmp(lines[k].p, "Les réponses", 12)) continue;
@@ -890,6 +896,8 @@ static int layout(const char *text) { /* découpe le texte et note où commencen
 static int fit(int top, int n) {
   int h = 0, k = 0;
   while (top + k < n && h + lh(top + k) <= TEXT_H) h += lh(top + k++);
+  /* un titre seul en bas de page, alors que son graphique passe à la page suivante : il part avec lui */
+  if (k > 1 && top + k < n && lines[top + k].style == WRAP_PLOT && lines[top + k - 1].style == WRAP_HEAD) k--;
   return k ? k : 1;
 }
 static int last_top(int n) {
@@ -934,6 +942,62 @@ static int jump_line(int j, int n) {
   }
   return 0;
 }
+/* Le graphique d'un calcul de trigonométrie : la courbe (bleu), la droite y = k (cyan, pointillés), les solutions
+   (bande claire pour une inéquation, points pour une équation). Les deux axes ont chacun leur échelle (repère non orthonormé),
+   choisie pour que la courbe remplisse le cadre. */
+static double plot_f(double x) {
+  const TrigGraph *g = &trig_graph;
+  double u = g->a * x + g->b, v = g->f == 1 ? cos(u) : g->f == 2 ? sin(u) : tan(u);
+  return g->A * (g->p == 2 ? v * v : v) + g->B;
+}
+static void plot_draw(int y, int h, rgb bg) {
+  const TrigGraph *g = &trig_graph;
+  soft(12, y + 2, 288, h - 4, R_CTRL, 1, ICE, bg);
+  int X0 = 44, X1 = 292, Y0 = y + 8, Y1 = y + h - 20;
+  double lo = g->lo, hi = g->hi, ylo = g->ylo, yhi = g->yhi;
+  #define SX(v) (X0 + (int)(((v) - lo) / (hi - lo) * (X1 - X0) + 0.5))
+  #define SY(v) (Y1 - (int)(((v) - ylo) / (yhi - ylo) * (Y1 - Y0) + 0.5))
+  rgb grid = mix(LINE, ICE, 55), band = mix(CYAN, ICE, 22);
+  for (int i = 0; i < g->np; i++) { /* les morceaux solutions */
+    int a = SX(g->plo[i]), b = SX(g->phi[i]);
+    if (b - a < 2) a--, b++;
+    fill(a, Y0, b - a + 1, Y1 - Y0 + 1, band);
+  }
+  int nt = 0; /* graduations en x (multiples de xstep), avec une étiquette sur deux si elles sont serrées */
+  for (double t = ceil(lo / g->xstep - 1e-9) * g->xstep; t <= hi + 1e-9; t += g->xstep) nt++;
+  int every = nt > 6 ? 2 : 1, i = 0;
+  for (double t = ceil(lo / g->xstep - 1e-9) * g->xstep; t <= hi + 1e-9; t += g->xstep, i++) {
+    int x = SX(t);
+    fill(x, Y0, 1, Y1 - Y0 + 1, fabs(t) < 1e-9 ? MUTED : grid);
+    if (i % every == 0) { const char *s = trig_pi(t); int w = width_chars(s) * SMALL_W; text(s, -1, 8, x - w / 2 < 16 ? 16 : x - w / 2 > 294 - w ? 294 - w : x - w / 2, Y1 + 2, 0, MUTED, ICE); }
+  }
+  for (double t = ceil(ylo / g->ystep - 1e-9) * g->ystep; t <= yhi + 1e-9; t += g->ystep) { /* graduations en y */
+    int yy = SY(t);
+    fill(X0, yy, X1 - X0 + 1, 1, fabs(t) < 1e-9 ? MUTED : grid);
+    const char *s = trig_pi(t);
+    int w = width_chars(s) * SMALL_W;
+    if (yy - 7 > y + 4 && yy + 7 < Y1 + 2) text(s, -1, 5, X0 - 4 - w, yy - 7, 0, MUTED, ICE);
+  }
+  if (g->K >= ylo && g->K <= yhi) { int yk = SY(g->K); for (int x = X0; x <= X1; x += 6) fill(x, yk, 3, 1, CYAN); }
+  int py = -1; /* la courbe, colonne par colonne ; on ne relie pas à travers les valeurs interdites de tan */
+  for (int x = X0; x <= X1; x++) {
+    double v = plot_f(lo + (hi - lo) * (x - X0) / (X1 - X0));
+    if (!isfinite(v) || v < ylo - (yhi - ylo) || v > yhi + (yhi - ylo)) { py = -1; continue; }
+    int yy = SY(v);
+    if (yy < Y0) yy = Y0 - 1;
+    if (yy > Y1) yy = Y1 + 1;
+    int a = py < 0 || abs(py - yy) > (Y1 - Y0) ? yy : py, top = a < yy ? a : yy, bot = a < yy ? yy : a;
+    if (top < Y0) top = Y0;
+    if (bot > Y1) bot = Y1;
+    if (bot >= top) fill(x, top, 2, bot - top + 1, BLUE);
+    py = yy;
+  }
+  if (g->K >= ylo && g->K <= yhi) /* les solutions de l'équation, sur la droite y = k */
+    for (int k = 0; k < g->nr; k++) { int x = SX(g->r[k]), yk = SY(g->K); rbox(x - 3, yk - 3, 7, 7, 3, INK, ICE, 3); }
+  #undef SX
+  #undef SY
+}
+
 static eadk_event_t reader(const char *title, const char *body) {
   const char *src = body ? body : "(fiche vide)";
   int n = layout(src);
@@ -979,6 +1043,7 @@ static eadk_event_t reader(const char *title, const char *body) {
         fill(0, y, 312, h, BG);
         soft_c(6, y0, 300, hh, R_CARD, 0, bg, BG, t | b << 1);
       }
+      if (st == WRAP_PLOT) { plot_draw(y, h - (card_end(k) ? 4 : 0), bg); y += h; continue; }
       if (st == WRAP_HERO) { /* grand résultat : creux, filet cyan, « a ≈ » puis la valeur en grand, calcul exact à droite */
         Hero hr;
         hero_parse(p, len, &hr);
@@ -2329,6 +2394,9 @@ int main(int argc, char *argv[]) {
   apply_theme();
   sections_init();
   wrap_head_fits = head_fits;
+  if (intro) /* l'accueil apparaît en fondu, depuis le noir où l'intro s'est éteinte */
+    for (fade = 8; fade < 100; fade += 12) { rail(rail_sel, 1); preview(rail_sel); eadk_timing_msleep(30); }
+  fade = 100;
   home();
   return 0;
 }

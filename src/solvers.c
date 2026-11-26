@@ -2614,149 +2614,407 @@ static void piece_str(char *b, size_t cap, const Piece *p, const char *const *lo
 }
 
 /* Équation et inéquation : cos x = k, sin x < k, tan x ≥ k... sur R, ]-π ; π] ou [0 ; 2π[ */
+/* ---- Équation et inéquation : A·f(ax + b)ⁿ + B (f = cos, sin ou tan ; n = 1 ou 2), comparé à k, sur R,
+   ]-π ; π] ou [0 ; 2π[ ; avec le détail (on isole, le carré, u = ax + b, l'angle de base, retour à x) et un graphique. */
+TrigGraph trig_graph;
+const char *trig_pi(double x) { return is_pi_frac(x) ? pi_frac(x) : G(x); }
+
+typedef struct { int f, p; double A, a, b, B; } TrigExpr;
+static double tx_g(const TrigExpr *t, double x) { double g = trig(t->f, t->a * x + t->b); return t->p == 2 ? g * g : g; }
+static double tx_eval(const TrigExpr *t, double x) { return t->A * tx_g(t, x) + t->B; }
+
+static int tx_walk(int i, int *trig_n, int *gi) { /* compte les sin/cos/tan ; faux s'il y en a un dans un autre */
+  if (i < 0) return 1;
+  char op = ex[i].op;
+  if (op == 'S' || op == 'C' || op == 'T') {
+    int before = *trig_n;
+    (*trig_n)++, *gi = i;
+    int n2 = 0, g2 = -1;
+    tx_walk(ex[i].a, &n2, &g2);
+    return n2 == 0 && before == 0;
+  }
+  if (op == 'n' || op == 'x' || op == 'p' || op == 'e') return 1;
+  return tx_walk(ex[i].a, trig_n, gi) && tx_walk(ex[i].b, trig_n, gi);
+}
+static int tx_square(int i, int gi) { /* g^2 quelque part dans l'arbre */
+  if (i < 0) return 0;
+  if (ex[i].op == '^' && ex[i].a == gi && ex[i].b >= 0 && ex[i].b >= 0 && ex[ex[i].b].op == 'n' && ex[ex[i].b].v == 2) return 1;
+  if (ex[i].op == 'S' || ex[i].op == 'C' || ex[i].op == 'T' || ex[i].op == 'n' || ex[i].op == 'x') return 0;
+  return tx_square(ex[i].a, gi) || tx_square(ex[i].b, gi);
+}
+/* « sin^2(2x) », « sin²(2x) » -> « (sin(2x))^2 » */
+static void tx_prep(const char *in, char *out, size_t cap) {
+  size_t n = 0;
+  while (*in && n + 8 < cap) {
+    const char *f = NULL;
+    if (!strncmp(in, "sin", 3) || !strncmp(in, "cos", 3) || !strncmp(in, "tan", 3)) f = in;
+    if (f && f[3] == '(') { /* « sin(ARG)^2 » : le calcul formel lirait sin(ARG²) */
+      const char *r = f + 4, *e = r;
+      int depth = 1;
+      while (*e && depth) { if (*e == '(') depth++; else if (*e == ')') depth--; if (depth) e++; }
+      int sq = *e == ')' ? (!strncmp(e + 1, "^2", 2) ? 2 : !strncmp(e + 1, "²", 2) ? 2 : 0) : 0;
+      if (sq && n + (size_t)(e - r) + 12 < cap) {
+        out[n++] = '(';
+        for (const char *c = f; c <= e; c++) out[n++] = *c;
+        out[n++] = ')', out[n++] = '^', out[n++] = '2';
+        in = e + 1 + sq;
+        continue;
+      }
+    }
+    if (f) {
+      const char *q = f + 3;
+      int sq = !strncmp(q, "^2", 2) ? 2 : !strncmp(q, "²", 2) ? 2 : 0;
+      if (sq && q[sq] == '(') {
+        const char *r = q + sq + 1;
+        int depth = 1;
+        const char *e = r;
+        while (*e && depth) { if (*e == '(') depth++; else if (*e == ')') depth--; if (depth) e++; }
+        if (*e == ')' && n + (size_t)(e - r) + 12 < cap) { /* « (sin( » + l'argument + « ))^2 » */
+          out[n++] = '(';
+          for (int k = 0; k < 3; k++) out[n++] = f[k];
+          out[n++] = '(';
+          for (const char *c = r; c < e; c++) out[n++] = *c;
+          out[n++] = ')', out[n++] = ')', out[n++] = '^', out[n++] = '2';
+          in = e + 1;
+          continue;
+        }
+      }
+    }
+    if (!strncmp(in, "²", 2)) { out[n++] = '^'; out[n++] = '2'; in += 2; continue; }
+    out[n++] = *in++;
+  }
+  out[n] = 0;
+}
+static int tx_parse(const char *s, TrigExpr *t) {
+  memset(t, 0, sizeof *t);
+  t->A = 1, t->a = 1, t->p = 1;
+  if (s[0] >= '1' && s[0] <= '3' && !s[1]) { t->f = s[0] - '0'; return 1; } /* l'ancien choix : 1 cos, 2 sin, 3 tan */
+  char buf[FIELD_LEN + 16];
+  tx_prep(s, buf, sizeof buf);
+  cas_reset();
+  int r = cas_parse(buf);
+  if (r < 0) return 0;
+  int n = 0, gi = -1;
+  if (!tx_walk(r, &n, &gi) || n != 1) return 0;
+  t->f = ex[gi].op == 'C' ? 1 : ex[gi].op == 'S' ? 2 : 3;
+  int arg = ex[gi].a;
+  double b = ev(arg, 0), a = ev(arg, 1) - b;
+  if (!isfinite(a) || fabs(a) < 1e-12 || fabs(ev(arg, 2.5) - (b + 2.5 * a)) > 1e-9 || fabs(ev(arg, -1.7) - (b - 1.7 * a)) > 1e-9) return 0;
+  t->a = a, t->b = b, t->p = tx_square(r, gi) ? 2 : 1;
+  /* f(x) = A·g + B : deux points pour A et B, les autres pour vérifier */
+  static const double xs[] = {0.31, 1.13, 2.27, -0.71, 0.57, -1.9};
+  double g1 = NAN, e1 = 0, g2 = NAN, e2 = 0;
+  for (int i = 0; i < 6; i++) {
+    double g = tx_g(t, xs[i]), e = ev(r, xs[i]);
+    if (!isfinite(g) || fabs(g) > 50 || !isfinite(e)) continue;
+    if (isnan(g1)) g1 = g, e1 = e;
+    else if (isnan(g2) && fabs(g - g1) > 0.05) g2 = g, e2 = e;
+  }
+  if (isnan(g2)) return 0;
+  t->A = (e1 - e2) / (g1 - g2), t->B = e1 - t->A * g1;
+  if (fabs(t->A) < 1e-9) return 0;
+  for (int i = 0; i < 6; i++) {
+    double g = tx_g(t, xs[i]), e = ev(r, xs[i]);
+    if (!isfinite(g) || fabs(g) > 50) continue;
+    if (fabs(e - (t->A * g + t->B)) > 1e-7 * (1 + fabs(e))) return 0;
+  }
+  if (fabs(t->A - round(t->A)) < 1e-9) t->A = round(t->A);
+  if (fabs(t->B - round(t->B)) < 1e-9) t->B = round(t->B);
+  return 1;
+}
+/* « 2x + π/3 », « x », « -3x » */
+static void tx_arg(char *b, size_t cap, double a, double c) {
+  size_t n;
+  if (a == 1) n = fmt(b, cap, "x");
+  else if (a == -1) n = fmt(b, cap, "-x");
+  else n = fmt(b, cap, "%sx", N(a));
+  if (fabs(c) > 1e-12) fmt(b + n, cap - n, " %s %s", c > 0 ? "+" : "-", trig_pi(fabs(c)));
+}
+/* « 3cos²(2x) + 1 » */
+static void tx_str(char *b, size_t cap, const TrigExpr *t, const char *arg) {
+  size_t n = fmt(b, cap, "%s%s%s(%s)", t->A == 1 ? "" : t->A == -1 ? "-" : N(t->A), FN[t->f], t->p == 2 ? "²" : "", arg);
+  if (fabs(t->B) > 1e-12) fmt(b + n, cap - n, " %s %s", t->B > 0 ? "+" : "-", N(fabs(t->B)));
+}
+/* « π/6 + 2kπ », ou « 2kπ » quand le premier terme est nul */
+static const char *plus_k(double a, const char *k) {
+  char *b = tmpbuf();
+  if (fabs(a) < 1e-12) fmt(b, 64, "%s", k);
+  else fmt(b, 64, "%s + %s", trig_pi(a), k);
+  return b;
+}
+/* « k × 2π/3 » écrit « 2kπ/3 » */
+static const char *kper(double P) {
+  char *b = tmpbuf();
+  const char *s = pi_frac(P), *pi = strstr(s, "π");
+  if (!pi) { fmt(b, 64, "k × %s", s); return b; }
+  size_t n = (size_t)(pi - s);
+  memcpy(b, s, n);
+  b[n] = 'k';
+  fmt(b + n + 1, 63 - n, "%s", pi);
+  return b;
+}
+
 static void run_trigeq(const double *v, const char *const *s, Out *o) {
-  NEED(is_int(v[0]) && v[0] >= 1 && v[0] <= 3, "Fonction : 1 = cos ; 2 = sin ; 3 = tan.");
+  TrigExpr T;
+  trig_graph.on = 0;
+  NEED(tx_parse(s[0], &T), "Écris une expression avec un seul sin, cos ou tan, comme sin(2x), cos(x - π/4)^2 ou 2sin(3x) + 1.");
   NEED(is_int(v[1]) && v[1] >= 1 && v[1] <= 5, "Signe : 1 pour =, 2 pour <, 3 pour ≤, 4 pour >, 5 pour ≥.");
-  double k = cval(s[2]);
-  NEED(isfinite(k) && fabs(k) < 1e6, "Écris le nombre k (ex : 1/2, √(3)/2, -√(2)/2, 0.4).");
+  double K = cval(s[2]);
+  NEED(isfinite(K) && fabs(K) < 1e6, "Écris le nombre k (ex : 1/2, √(3)/2, -√(2)/2, 0.4).");
   NEED(is_int(v[3]) && v[3] >= 1 && v[3] <= 3, "Intervalle : 1 = R ; 2 = ]-π ; π] ; 3 = [0 ; 2π[.");
-  int f = (int)v[0], rel = (int)v[1], iv = (int)v[3];
+  int f = T.f, rel = (int)v[1], iv = (int)v[3];
   static const char *const RS[] = {"", "=", "<", "≤", ">", "≥"};
-  const char *fn = FN[f], *ks = kstr(k);
-  double per = f == 3 ? PI : 2 * PI;
-  /* l'intervalle de travail : sur R on travaille sur une période, puis on ajoute les tours */
-  double lo = iv == 3 ? 0 : -PI, hi = iv == 3 ? 2 * PI : PI;
-  int lc = iv == 3, hc = iv != 3;
-  if (iv == 1 && f == 3) { lo = -PI / 2; hi = PI / 2; lc = hc = 0; }
-  const char *I_s = iv == 3 ? "[0 ; 2π[" : (iv == 1 && f == 3) ? "]-π/2 ; π/2[" : "]-π ; π]";
-  outf(o, "= Ce qu'on résout\n%s(x) %s %s, ", fn, RS[rel], ks);
-  if (iv == 1) outf(o, "x réel.\nOn cherche sur une période, %s, puis on ajoute %s.\n", I_s, f == 3 ? "kπ" : "2kπ");
+  char ksb[40];
+  fmt(ksb, sizeof ksb, "%s", kstr(K)); /* (kstr écrit dans un tampon tournant : on garde une copie) */
+  const char *fn = FN[f], *ks = ksb;
+  int simple = T.a == 1 && fabs(T.b) < 1e-12, plain = simple && T.A == 1 && fabs(T.B) < 1e-12 && T.p == 1;
+  char arg[48], ex_s[96], gu[24];
+  tx_arg(arg, sizeof arg, T.a, T.b);
+  tx_str(ex_s, sizeof ex_s, &T, arg);
+  fmt(gu, sizeof gu, "%s(%s)", fn, simple ? "x" : "u");
+  char gu2[28]; /* sin²(u) */
+  fmt(gu2, sizeof gu2, "%s²(%s)", fn, simple ? "x" : "u");
+  /* l'intervalle de travail ; sur R : une période en u (]-π ; π], ou ]-π/2 ; π/2[ pour tan), ramenée à x */
+  double lo, hi;
+  int lc, hc;
+  if (iv == 1) {
+    double ulo = f == 3 ? -PI / 2 : -PI, uhi = -ulo;
+    int ulc = 0, uhc = f != 3;
+    double x1 = (ulo - T.b) / T.a, x2 = (uhi - T.b) / T.a;
+    if (T.a > 0) lo = x1, hi = x2, lc = ulc, hc = uhc;
+    else lo = x2, hi = x1, lc = uhc, hc = ulc;
+  } else lo = iv == 3 ? 0 : -PI, hi = iv == 3 ? 2 * PI : PI, lc = iv == 3, hc = iv != 3;
+  char I_s[64];
+  fmt(I_s, sizeof I_s, "%s%s ; %s%s", lc ? "[" : "]", trig_pi(lo), trig_pi(hi), hc ? "]" : "[");
+  double P = (f == 3 ? PI : 2 * PI) / fabs(T.a); /* période de u, vue en x */
+
+  outf(o, "= Ce qu'on résout\n%s %s %s, ", ex_s, RS[rel], ks);
+  if (iv == 1) outf(o, "x réel.\nOn cherche sur une période, %s, puis on ajoute %s.\n", I_s, kper(P));
   else outf(o, "x dans %s.\n", I_s);
 
-  /* l'angle de base α */
-  double al = NAN;
-  int has = f == 3 || fabs(k) <= 1 + 1e-12;
-  if (f == 1 && has) al = acos(fmax(-1, fmin(1, k)));
-  if (f == 2 && has) al = asin(fmax(-1, fmin(1, k)));
-  if (f == 3) al = atan(k);
+  /* on isole f(u) (ou f²(u)) */
+  double K1 = (K - T.B) / T.A;
+  int rel1 = rel;
+  if (T.A < 0 && rel != 1) rel1 = rel == 2 ? 4 : rel == 3 ? 5 : rel == 4 ? 2 : 3;
+  char gs[32];
+  fmt(gs, sizeof gs, "%s%s(%s)", fn, T.p == 2 ? "²" : "", simple ? "x" : arg);
+  if (T.A != 1 || fabs(T.B) > 1e-12) {
+    outf(o, "= On isole %s\n", gs);
+    outf(o, "%s %s %s ⇔ %s %s (%s %s %s) / %s = %s\n", ex_s, RS[rel], ks, gs, RS[rel1], ks, T.B >= 0 ? "-" : "+", N(fabs(T.B)), N(T.A), kstr(K1));
+    if (T.A < 0 && rel != 1) outf(o, "On divise par %s < 0 : le sens de l'inégalité change.\n", N(T.A));
+  }
+  /* les valeurs de f(u) : une seule, ou ±√k' avec le carré */
+  double cs[2];
+  int nc = 0;
+  if (T.p == 2) {
+    outf(o, "= Le carré\n");
+    if (K1 < -1e-12) outf(o, "Un carré n'est jamais négatif : %s = %s est impossible.\n", gu2, kstr(K1));
+    else if (fabs(K1) < 1e-12) { cs[nc++] = 0; outf(o, "%s = 0 ⇔ %s = 0\n", gu2, gu); }
+    else {
+      cs[nc++] = sqrt(K1), cs[nc++] = -sqrt(K1);
+      outf(o, "%s = %s ⇔ %s = %s ou %s = %s\n", gu2, kstr(K1), gu, kstr(cs[0]), gu, kstr(cs[1]));
+    }
+  } else cs[nc++] = K1;
+  if (!simple) {
+    outf(o, "= On pose u = %s\n", arg);
+    outf(o, "On résout d'abord en u, puis on revient à x.\n");
+    if (iv != 1) outf(o, "Quand x parcourt %s, u parcourt de %s à %s.\n", I_s, trig_pi(T.a * lo + T.b), trig_pi(T.a * hi + T.b));
+  }
+  /* angles de base et familles de solutions en x : x = (base - b)/a + k·P */
+  double fam[8];
+  int nf = 0, any = 0, exact = 1;
   outf(o, "= L'angle de base\n");
-  if (!has) outf(o, "%s(x) est toujours entre -1 et 1 : %s(x) = %s n'a pas de solution.\n", fn, fn, ks);
-  else {
-    if (is_pi_frac(al)) outf(o, "%s(%s) = %s (valeur remarquable, cercle trigonométrique).\n", fn, pi_frac(al), ks);
-    else outf(o, "Pas une valeur remarquable : α = arc%s(%s) ≈ %s rad, à la calculatrice (mode radian).\n", fn, ks, G(al));
-    if (f == 1) outf(o, "Deux points du cercle ont l'abscisse %s : α et -α.\n", ks);
-    if (f == 2) outf(o, "Deux points du cercle ont l'ordonnée %s : α et π - α.\n", ks);
-    if (f == 3) outf(o, "tan a pour période π : un seul angle par demi-tour.\n");
+  for (int i = 0; i < nc; i++) {
+    double c = cs[i], al;
+    if (f != 3 && fabs(c) > 1 + 1e-12) { outf(o, "%s = %s n'a pas de solution : %s est toujours entre -1 et 1.\n", gu, kstr(c), fn); continue; }
+    any = 1;
+    al = f == 1 ? acos(fmax(-1, fmin(1, c))) : f == 2 ? asin(fmax(-1, fmin(1, c))) : atan(c);
+    if (is_pi_frac(al)) outf(o, "%s(%s) = %s (valeur remarquable).\n", fn, pi_frac(al), kstr(c));
+    else { exact = 0; outf(o, "Pas une valeur remarquable : α = arc%s(%s) ≈ %s rad, à la calculatrice (mode radian).\n", fn, kstr(c), G(al)); }
+    double us[2] = {al, f == 1 ? -al : PI - al};
+    int nu = f == 3 ? 1 : 2;
+    if (f == 1 && nf + nu <= 8 && plain) outf(o, "Deux points du cercle ont l'abscisse %s : α et -α.\n", kstr(c));
+    if (f == 2 && nf + nu <= 8 && plain) outf(o, "Deux points du cercle ont l'ordonnée %s : α et π - α.\n", kstr(c));
+    if (f == 3 && plain) outf(o, "tan a pour période π : un seul angle par demi-tour.\n");
+    for (int w = 0; w < nu && nf < 8; w++) {
+      double x0 = (us[w] - T.b) / T.a;
+      int dup = 0;
+      for (int j = 0; j < nf; j++) dup |= fabs(remainder(fam[j] - x0, P)) < 1e-9;
+      if (!dup) fam[nf++] = x0;
+    }
+    { /* les solutions de cette valeur, en u (ou en x quand u = x) */
+      const char *vn = simple ? "x" : "u";
+      outf(o, "%s = %s ⇔ %s = %s", gu, kstr(c), vn, plus_k(us[0], f == 3 ? "kπ" : "2kπ"));
+      if (nu == 2 && fabs(remainder(us[1] - us[0], 2 * PI)) > 1e-9) outf(o, " ou %s = %s", vn, plus_k(us[1], "2kπ"));
+      outf(o, "\n");
+    }
+  }
+  if (!simple && nf) {
+    outf(o, "= Retour à x\n");
+    for (int j = 0; j < nf; j++)
+      outf(o, "%s = %s ⇔ x = %s\n", arg, plus_k(fam[j] * T.a + T.b, f == 3 ? "kπ" : "2kπ"), plus_k(fam[j], kper(P)));
+  }
+  /* période plus courte quand les familles se répètent (sin²x = 1/2 : x = π/4 + kπ/2) */
+  double Pr = P;
+  for (int m = 0; m < 3 && nf >= 2 && nf % 2 == 0; m++) {
+    double h = Pr / 2;
+    int ok = 1;
+    for (int j = 0; j < nf && ok; j++) {
+      int found = 0;
+      for (int i = 0; i < nf; i++) found |= fabs(remainder(fam[i] - fam[j] - h, Pr)) < 1e-9;
+      ok = found;
+    }
+    if (!ok) break;
+    int keep = 0;
+    for (int j = 0; j < nf; j++) {
+      int dup = 0;
+      for (int i = 0; i < keep; i++) dup |= fabs(remainder(fam[i] - fam[j], h)) < 1e-9;
+      if (!dup) fam[keep++] = fam[j];
+    }
+    nf = keep, Pr = h;
+  }
+  for (int j = 0; j < nf; j++) { fam[j] = remainder(fam[j], Pr); if (fabs(fam[j] + Pr / 2) < 1e-9) fam[j] += Pr; }
+  if (Pr < P - 1e-9 && rel == 1 && iv == 1) {
+    outf(o, "= On regroupe\nCes solutions reviennent tous les %s :", pi_frac(Pr));
+    for (int j = 0; j < nf; j++) outf(o, "%s x = %s", j ? " ou" : "", plus_k(fam[j], kper(Pr)));
+    outf(o, ".\n");
   }
 
   /* toutes les racines dans l'intervalle de travail */
-  double r[16];
+  double r[48];
   int nr = 0;
-  if (has)
-    for (int t = -3; t <= 3; t++)
-      for (int w = 0; w < (f == 3 ? 1 : 2); w++) {
-        double x = f == 3 ? al + t * PI : f == 1 ? (w ? -al : al) + t * 2 * PI : (w ? PI - al : al) + t * 2 * PI;
-        int in = (x > lo + 1e-9 || (lc && fabs(x - lo) < 1e-9)) && (x < hi - 1e-9 || (hc && fabs(x - hi) < 1e-9));
-        if (!in) continue;
-        int dup = 0;
-        for (int j = 0; j < nr; j++) dup |= fabs(r[j] - x) < 1e-9;
-        if (!dup && nr < 16) r[nr++] = x;
-      }
+  for (int j = 0; j < nf; j++)
+    for (int t = (int)floor((lo - fam[j]) / Pr) - 1; t <= (int)ceil((hi - fam[j]) / Pr) + 1 && nr < 48; t++) {
+      double x = fam[j] + t * Pr;
+      int in = (x > lo + 1e-9 || (lc && fabs(x - lo) < 1e-9)) && (x < hi - 1e-9 || (hc && fabs(x - hi) < 1e-9));
+      int dup = 0;
+      for (int q = 0; q < nr; q++) dup |= fabs(r[q] - x) < 1e-9;
+      if (in && !dup) r[nr++] = x;
+    }
   for (int i = 0; i < nr; i++) for (int j = i + 1; j < nr; j++) if (r[j] < r[i]) { double t = r[i]; r[i] = r[j]; r[j] = t; }
 
-  char sol[300] = "";
+  char sol[360] = "";
   size_t L = 0;
+  Piece Pc[32];
+  int np = 0;
   if (rel == 1) {
     outf(o, "= Les solutions\n");
-    if (!nr) L += fmt(sol + L, sizeof sol - L, "Aucune solution");
+    if (!nf) L += fmt(sol + L, sizeof sol - L, "Aucune solution");
     else if (iv == 1) {
-      double other = f == 1 ? -al : PI - al;
-      if (f == 2 && other > PI + 1e-9) other -= 2 * PI;
-      int one = f != 3 && fabs(remainder(other - al, 2 * PI)) < 1e-9;
-      if (!is_pi_frac(al)) {
-        const char *o2 = f == 1 ? "-α" : "π - α";
-        if (f == 3) L += fmt(sol + L, sizeof sol - L, "x = α + kπ, k entier, avec α ≈ %s", G(al));
-        else if (one) L += fmt(sol + L, sizeof sol - L, "x = α + 2kπ, k entier, avec α ≈ %s", G(al));
-        else L += fmt(sol + L, sizeof sol - L, "x = α + 2kπ ou x = %s + 2kπ, k entier, avec α ≈ %s", o2, G(al));
-      }
-      else if (f == 3) L += fmt(sol + L, sizeof sol - L, "x = %s + kπ, k entier", pi_frac(al));
-      else if (one) L += fmt(sol + L, sizeof sol - L, "x = %s + 2kπ, k entier", pi_frac(al));
-      else L += fmt(sol + L, sizeof sol - L, "x = %s + 2kπ ou x = %s + 2kπ, k entier", pi_frac(al), pi_frac(other));
-      if (f == 1 && nr == 2) outf(o, "cos x = cos α ⇔ x = α + 2kπ ou x = -α + 2kπ.\n");
-      if (f == 2 && nr == 2) outf(o, "sin x = sin α ⇔ x = α + 2kπ ou x = π - α + 2kπ.\n");
-      if (f == 3) outf(o, "tan x = tan α ⇔ x = α + kπ.\n");
+      if (plain && f == 1 && nf == 2) outf(o, "cos x = cos α ⇔ x = α + 2kπ ou x = -α + 2kπ.\n");
+      if (plain && f == 2 && nf == 2) outf(o, "sin x = sin α ⇔ x = α + 2kπ ou x = π - α + 2kπ.\n");
+      if (plain && f == 3) outf(o, "tan x = tan α ⇔ x = α + kπ.\n");
+      for (int j = 0; j < nf && L < sizeof sol - 60; j++)
+        L += fmt(sol + L, sizeof sol - L, "%sx %s %s", j ? " ou " : "", exact ? "=" : "≈", plus_k(fam[j], kper(Pr)));
+      L += fmt(sol + L, sizeof sol - L, ", k entier");
     } else {
-      int ex_ = is_pi_frac(al);
-      L += fmt(sol + L, sizeof sol - L, ex_ ? "S = {" : "S ≈ {");
-      for (int i = 0; i < nr; i++) L += fmt(sol + L, sizeof sol - L, "%s%s", i ? " ; " : "", ex_ ? pi_frac(r[i]) : G(r[i]));
+      L += fmt(sol + L, sizeof sol - L, exact ? "S = {" : "S ≈ {");
+      for (int i = 0; i < nr && L < sizeof sol - 30; i++) L += fmt(sol + L, sizeof sol - L, "%s%s", i ? " ; " : "", trig_pi(r[i]));
       L += fmt(sol + L, sizeof sol - L, "}");
-      outf(o, "On garde les angles de la forme %s qui sont dans %s.\n", f == 1 ? "±α + 2kπ" : f == 2 ? "α + 2kπ ou π - α + 2kπ" : "α + kπ", I_s);
+      if (!nr) { L = 0; L += fmt(sol, sizeof sol, "Aucune solution dans %s", I_s); }
+      else outf(o, "On garde les solutions qui sont dans %s.\n", I_s);
     }
     outf(o, "! %s\n", sol);
   } else {
-    /* inéquation : on découpe l'intervalle aux racines (et aux points interdits de tan), on teste chaque morceau */
-    double B[24];
+    /* inéquation : on découpe aux racines (et aux valeurs interdites de tan), on teste chaque morceau */
+    double B[64];
     int nb = 0;
     B[nb++] = lo;
     for (int i = 0; i < nr; i++) B[nb++] = r[i];
-    if (f == 3 && iv != 1) for (double z = -PI / 2; z < hi; z += PI) if (z > lo + 1e-9) B[nb++] = z;
+    if (f == 3) /* tan(ax + b) non définie quand ax + b = π/2 + kπ */
+      for (int t = -64; t <= 64 && nb < 62; t++) { double z = (PI / 2 + t * PI - T.b) / T.a; if (z > lo + 1e-9 && z < hi - 1e-9) B[nb++] = z; }
     B[nb++] = hi;
     for (int i = 0; i < nb; i++) for (int j = i + 1; j < nb; j++) if (B[j] < B[i]) { double t = B[i]; B[i] = B[j]; B[j] = t; }
     int strict = rel == 2 || rel == 4;
-    #define SAT(y) (rel == 2 ? (y) < k - 1e-12 : rel == 3 ? (y) <= k + 1e-12 : rel == 4 ? (y) > k + 1e-12 : (y) >= k - 1e-12)
-    Piece P[24];
-    int np = 0;
+    #define SAT(y) (rel == 2 ? (y) < K - 1e-12 : rel == 3 ? (y) <= K + 1e-12 : rel == 4 ? (y) > K + 1e-12 : (y) >= K - 1e-12)
+    #define FORBID(z) (f == 3 && fabs(cos(T.a * (z) + T.b)) < 1e-9)
     for (int i = 0; i + 1 < nb; i++) {
       double a = B[i], b = B[i + 1];
       if (b - a < 1e-9) continue;
-      double m = (a + b) / 2;
-      if (!SAT(trig(f, m))) continue;
-      int forbid_a = f == 3 && fabs(cos(a)) < 1e-9, forbid_b = f == 3 && fabs(cos(b)) < 1e-9;
-      int ca = !forbid_a && (fabs(a - lo) < 1e-9 ? lc : !strict), cb = !forbid_b && (fabs(b - hi) < 1e-9 ? hc : !strict);
-      if (np && fabs(P[np - 1].hi - a) < 1e-9 && P[np - 1].hc && ca) { P[np - 1].hi = b; P[np - 1].hc = cb; continue; } /* même morceau */
-      if (np && fabs(P[np - 1].hi - a) < 1e-9 && !forbid_a && !strict) { P[np - 1].hi = b; P[np - 1].hc = cb; continue; }
-      P[np++] = (Piece){a, b, ca, cb};
+      if (!SAT(tx_eval(&T, (a + b) / 2))) continue;
+      int ca = !FORBID(a) && (fabs(a - lo) < 1e-9 ? lc : !strict), cb = !FORBID(b) && (fabs(b - hi) < 1e-9 ? hc : !strict);
+      if (np && fabs(Pc[np - 1].hi - a) < 1e-9 && !FORBID(a) && (Pc[np - 1].hc || !strict)) { Pc[np - 1].hi = b; Pc[np - 1].hc = cb; continue; }
+      if (np < 32) Pc[np++] = (Piece){a, b, ca, cb};
     }
-    if (!strict) /* points isolés : cos x ≥ 1 n'est vrai qu'en 0 */
+    if (!strict)
       for (int i = 0; i < nr; i++) {
         int seen = 0;
-        for (int j = 0; j < np; j++) seen |= r[i] >= P[j].lo - 1e-9 && r[i] <= P[j].hi + 1e-9;
-        if (!seen && np < 24) {
+        for (int j = 0; j < np; j++) seen |= r[i] >= Pc[j].lo - 1e-9 && r[i] <= Pc[j].hi + 1e-9;
+        if (!seen && np < 32) {
           int at = np;
-          while (at > 0 && P[at - 1].lo > r[i]) { P[at] = P[at - 1]; at--; }
-          P[at] = (Piece){r[i], r[i], 1, 1};
+          while (at > 0 && Pc[at - 1].lo > r[i]) { Pc[at] = Pc[at - 1]; at--; }
+          Pc[at] = (Piece){r[i], r[i], 1, 1};
           np++;
         }
       }
     #undef SAT
-    outf(o, "= Lecture sur le cercle\n");
-    if (f == 1) outf(o, "cos x est l'abscisse : on garde les points %s la droite x = %s.\n", rel <= 3 ? "à gauche de" : "à droite de", ks);
-    else if (f == 2) outf(o, "sin x est l'ordonnée : on garde les points %s la droite y = %s.\n", rel <= 3 ? "sous" : "au-dessus de", ks);
-    else outf(o, "tan est croissante sur chaque ]-π/2 + kπ ; π/2 + kπ[ : on part de α et on va %s.\n", rel <= 3 ? "vers la gauche" : "vers la droite");
+    #undef FORBID
+    if (plain) {
+      outf(o, "= Lecture sur le cercle\n");
+      if (f == 1) outf(o, "cos x est l'abscisse : on garde les points %s la droite x = %s.\n", rel <= 3 ? "à gauche de" : "à droite de", ks);
+      else if (f == 2) outf(o, "sin x est l'ordonnée : on garde les points %s la droite y = %s.\n", rel <= 3 ? "sous" : "au-dessus de", ks);
+      else outf(o, "tan est croissante sur chaque ]-π/2 + kπ ; π/2 + kπ[ : on part de α et on va %s.\n", rel <= 3 ? "vers la gauche" : "vers la droite");
+    } else outf(o, "= Le signe, morceau par morceau\nOn coupe %s aux solutions de l'équation, puis on teste une valeur dans chaque morceau.\n", I_s);
     outf(o, "= Les solutions\n");
     if (!np) L += fmt(sol + L, sizeof sol - L, "Aucune solution");
-    for (int i = 0; i < np && L < sizeof sol - 40; i++) {
-      const char *a = pi_frac(P[i].lo), *b = pi_frac(P[i].hi);
-      if (!is_pi_frac(P[i].lo)) a = G(P[i].lo);
-      if (!is_pi_frac(P[i].hi)) b = G(P[i].hi);
+    for (int i = 0; i < np && L < sizeof sol - 50; i++) {
+      const char *a = trig_pi(Pc[i].lo), *b = trig_pi(Pc[i].hi);
       char t[80];
-      piece_str(t, sizeof t, &P[i], &a, &b);
+      piece_str(t, sizeof t, &Pc[i], &a, &b);
       L += fmt(sol + L, sizeof sol - L, "%s%s", i ? " ∪ " : "S = ", t);
     }
-    if (iv == 1 && np) L += fmt(sol + L, sizeof sol - L, ", à %s près", f == 3 ? "kπ" : "2kπ");
+    if (iv == 1 && np) L += fmt(sol + L, sizeof sol - L, ", à %s près", kper(P));
     outf(o, "! %s\n", sol);
-    if (np && (!is_pi_frac(al))) outf(o, "Les bornes ≈ sont arrondies : α ≈ %s rad.\n", G(al));
+    if (np && !exact) outf(o, "Les bornes non exactes sont arrondies.\n");
   }
-  (void)per;
+
+  /* le graphique : la courbe, la droite y = k, les solutions ; repère choisi pour bien voir (pas orthonormé) */
+  {
+    TrigGraph *g = &trig_graph;
+    memset(g, 0, sizeof *g);
+    g->on = 1, g->f = f, g->p = T.p, g->A = T.A, g->a = T.a, g->b = T.b, g->B = T.B, g->K = K, g->rel = rel;
+    g->lo = lo, g->hi = hi;
+    for (int i = 0; i < nr && i < 16; i++) g->r[g->nr++] = r[i];
+    for (int i = 0; i < np && i < 12; i++) g->plo[g->np] = Pc[i].lo, g->phi[g->np++] = Pc[i].hi;
+    double y0 = fmin(K, 0), y1 = fmax(K, 0);
+    for (int i = 0; i <= 200; i++) {
+      double y = tx_eval(&T, lo + (hi - lo) * i / 200);
+      if (!isfinite(y) || (f == 3 && fabs(y - K) > 4)) continue;
+      y0 = fmin(y0, y), y1 = fmax(y1, y);
+    }
+    if (f == 3) y0 = fmax(y0, fmin(K, 0) - 3), y1 = fmin(y1, fmax(K, 0) + 3);
+    if (y1 - y0 < 1e-9) y0 -= 1, y1 += 1;
+    double pad = (y1 - y0) * 0.1;
+    g->ylo = y0 - pad, g->yhi = y1 + pad;
+    static const double xst[] = {1.0 / 12, 1.0 / 6, 1.0 / 4, 1.0 / 3, 1.0 / 2, 1, 2, 4, 8}, yst[] = {0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20};
+    g->xstep = 8 * PI;
+    for (int i = 0; i < 9; i++) if ((hi - lo) / (xst[i] * PI) <= 8) { g->xstep = xst[i] * PI; break; }
+    g->ystep = 50;
+    for (int i = 0; i < 9; i++) if ((g->yhi - g->ylo) / yst[i] <= 5) { g->ystep = yst[i]; break; }
+    outf(o, "= Le graphique\n@@G\nRepère non orthonormé : une graduation vaut %s en x et %s en y. En bleu la courbe, en cyan y = %s.\n",
+         pi_frac(g->xstep), N(g->ystep), ks);
+  }
+
   COPIE_BEGIN
-  if (!has) outf(W, "Pour tout réel x, -1 ≤ %s(x) ≤ 1 ; or %s n'est pas dans [-1 ; 1].\n", fn, VS(ks));
-  else if (is_pi_frac(al)) outf(W, "On sait que %s(%s) = %s.\n", fn, pi_frac(al), VS(ks));
-  else outf(W, "On note α = arc%s(%s) ≈ %s, de sorte que %s(α) = %s.\n", fn, VS(ks), VIRG(G(al)), fn, VS(ks));
-  if (has && rel == 1) {
+  if (T.A != 1 || fabs(T.B) > 1e-12) outf(W, "%s %s %s ⇔ %s %s %s.\n", VS(ex_s), RS[rel], VS(ks), gs, RS[rel1], VS(kstr(K1)));
+  if (T.p == 2 && nc == 2) outf(W, "%s = %s ⇔ %s = %s ou %s = %s.\n", gu2, VS(kstr(K1)), gu, VS(kstr(cs[0])), gu, VS(kstr(cs[1])));
+  if (!any) outf(W, "Pour tout réel x, -1 ≤ %s ≤ 1 : il n'y a pas de solution.\n", gu);
+  else if (plain && exact && nc == 1) {
+    double al = f == 1 ? acos(fmax(-1, fmin(1, K))) : f == 2 ? asin(fmax(-1, fmin(1, K))) : atan(K);
+    outf(W, "On sait que %s(%s) = %s.\n", fn, pi_frac(al), VS(ks));
+  } else if (plain && nc == 1) {
+    double al = f == 1 ? acos(fmax(-1, fmin(1, K))) : f == 2 ? asin(fmax(-1, fmin(1, K))) : atan(K);
+    outf(W, "On note α = arc%s(%s) ≈ %s, de sorte que %s(α) = %s.\n", fn, VS(ks), VIRG(G(al)), fn, VS(ks));
+  }
+  if (any && rel == 1 && plain) {
     if (f == 1) outf(W, "cos(x) = cos(α) ⇔ x = α + 2kπ ou x = -α + 2kπ, avec k entier.\n");
     if (f == 2) outf(W, "sin(x) = sin(α) ⇔ x = α + 2kπ ou x = π - α + 2kπ, avec k entier.\n");
     if (f == 3) outf(W, "tan(x) = tan(α) ⇔ x = α + kπ, avec k entier.\n");
-  } else if (has) outf(W, "D'après le cercle trigonométrique, sur %s :\n", I_s);
+  } else if (any && !simple) {
+    if (T.a == 1 || T.a == -1) outf(W, "On pose u = %s, on résout en u, puis on revient à x.\n", arg);
+    else outf(W, "On pose u = %s, on résout en u, puis on revient à x en divisant par %s.\n", arg, VS(N(T.a)));
+  }
+  if (any && rel != 1) outf(W, "D'après le cercle trigonométrique (et le graphique), sur %s :\n", I_s);
   outf(W, "%s.\n", VS(sol));
   COPIE_END
   answers(o, "! %s\n", sol);
@@ -4315,8 +4573,8 @@ const Solver solvers[] = {
   /* id, titre, phrase d'intro (une ligne), champs, valeurs d'exemple, aide du champ (une ligne), calcul */
   {"trigo1", "Angle : cos, sin, tan", "cos, sin, tan, angles associés, équation.", 2, {"angle a", "fonction"}, {"π/3", "1"},
    {"En radians : touche π (ex : π/3, 3π/4)", "1 = cos ; 2 = sin ; 3 = tan"}, run_trigo1},
-  {"trigeq", "Équation, inéquation trigo", "cos x = k, sin x < k, tan x ≥ k...", 4, {"fonction", "signe", "k", "intervalle"}, {"1", "1", "1/2", "2"},
-   {"1 = cos ; 2 = sin ; 3 = tan", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π ; π] ; 3 = [0 ; 2π["}, run_trigeq},
+  {"trigeq", "Équation, inéquation trigo", "sin(2x) = k, cos(x)^2 < k, 2tan(x)+1 ≥ k...", 4, {"f(x)", "signe", "k", "intervalle"}, {"sin(2x)", "1", "1/2", "3"},
+   {"Ex : sin(2x), cos(x - π/4), sin(x)^2", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π ; π] ; 3 = [0 ; 2π["}, run_trigeq},
   {"trigpyth", "cos² + sin² = 1", "On connaît cos a ou sin a : trouve l'autre.", 3, {"je connais", "valeur", "a est dans"}, {"1", "-3/5", "2"},
    {"1 = cos a ; 2 = sin a", "Ex : 3/5, -√(2)/2 (touche √)", "1=[0;π/2] 2=[π/2;π] 3=[-π/2;0] 4=[-π;-π/2]"}, run_trigpyth},
   {"trigconv", "Radians, mesure principale", "Degrés et radians, mesure dans ]-π ; π].", 2, {"angle", "unité"}, {"37π/6", "1"},

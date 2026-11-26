@@ -437,12 +437,15 @@ void intro_init(void *mem) {
 void intro_play(void *mem) {
   intro_init(mem);
   uint64_t held = eadk_keyboard_scan(); /* la touche qui a ouvert l'appli ne compte pas */
-  uint64_t t0 = eadk_timing_millis();
+  uint64_t t0 = eadk_timing_millis(), skip = 0;
   for (;;) {
-    uint64_t k = eadk_keyboard_scan();
+    uint64_t k = eadk_keyboard_scan(), now = eadk_timing_millis();
     held &= k;
-    if (k & ~held) break; /* une nouvelle touche : on passe */
-    if (!intro_frame(mem, (float)(eadk_timing_millis() - t0))) break;
+    /* une nouvelle touche : on passe, mais en fondu (le papillon s'éteint en une demi-seconde au lieu de couper net) */
+    if (!skip && (k & ~held) && now - t0 < 9000) skip = now;
+    float t = skip ? 8900.0f + (float)(now - skip) : (float)(now - t0);
+    if (skip && t > 9450.0f) break;
+    if (!intro_frame(mem, t)) break;
   }
   for (int i = 0; i < 200 && (eadk_keyboard_scan() & ~held); i++) eadk_timing_msleep(10); /* touche lâchée */
 }

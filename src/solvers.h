@@ -34,6 +34,15 @@ extern const Solver solvers[];
 extern const int solver_count;
 const Solver *solver_find(const char *id);
 void copie_reorder(Out *o); /* place « Pour la copie » juste après « Les réponses » */
-double parse_number(const char *s); /* "3", "-2.5", "1/3", "2e-3" -> double, NAN if invalid */
+double parse_number(const char *s);
+
+/* Graphique du dernier calcul de trigonométrie (la ligne « @@G » de la sortie) : f(x) = A·g(ax + b)^p + B, g = cos (1),
+   sin (2) ou tan (3), comparé à K ; fenêtre [lo ; hi] x [ylo ; yhi], graduations xstep et ystep ; racines et morceaux solutions. */
+typedef struct {
+  int on, f, p, rel, nr, np;
+  double A, a, b, B, K, lo, hi, ylo, yhi, xstep, ystep, r[16], plo[12], phi[12];
+} TrigGraph;
+extern TrigGraph trig_graph;
+const char *trig_pi(double x); /* π/6, -5π/6, ou un décimal */ /* "3", "-2.5", "1/3", "2e-3" -> double, NAN if invalid */
 
 #endif
