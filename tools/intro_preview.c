@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
   intro_set_scene(atoi(argv[1]));
   intro_init(m);
   int ti = 2;
-  for (int t = 0; t <= 8950 && ti < argc; t += 33) {
+  for (int t = 0; ti < argc; t += 33) {
     intro_frame(m, (float)t);
     while (ti < argc && atoi(argv[ti]) <= t) fwrite(fb, 1, sizeof fb, stdout), ti++;
   }

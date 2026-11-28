@@ -5,8 +5,8 @@
 /* L'intro de Nova (intro.c) : « Butterfly » d'Edward Jones (licence MIT), 10 s, une touche la passe.
    mem : intro_scratch_size() octets prêtés (la zone des jeux, libre au lancement). */
 void intro_play(void *mem);
-#define INTRO_NSCENES 6
-void intro_set_scene(int s); /* 0 papillon, 1 galaxie, 2 cœur, 3 planète, 4 ADN, 5 carpe koï */
+#define INTRO_NSCENES 4
+void intro_set_scene(int s); /* 0 papillon, 1 cœur, 2 planète, 3 carpe koï */
 /* (aperçu PC) : une image au temps t (ms) ; 0 quand c'est fini */
 size_t intro_scratch_size(void);
 void intro_init(void *scratch);

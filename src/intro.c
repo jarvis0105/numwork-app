@@ -30,8 +30,8 @@
 static const char RAMP[] = ".:;=+*xo%#&@";
 static const char GLITCH[] = "01<>{}[]#$%&*+=?!ABXZ";
 /* les mots que deviennent les points qui s'envolent, par scène (avec les seules lettres dessinées : a b c e h m o p r s t u) */
-static const char *const WORDS[INTRO_NSCENES] = {"become", "cosmos", "amour", "terre", "base", "carpe"};
-static int scene; /* 0 papillon, 1 galaxie, 2 cœur, 3 planète, 4 ADN, 5 koï */
+static const char *const WORDS[INTRO_NSCENES] = {"become", "amour", "terre", "carpe"};
+static int scene; /* 0 papillon, 1 cœur, 2 planète, 3 carpe koï ; toutes tournent en boucle jusqu'à une touche */
 void intro_set_scene(int s) { scene = s >= 0 && s < INTRO_NSCENES ? s : 0; }
 static const char TYPED[] = "Nova"; /* (l'original tape « metamorphose() ») */
 #define NTYPED 4
@@ -125,6 +125,7 @@ static inline void apply(const Rot *R, float *v) {
 static void point(Mem *M, const float *p, const float *nrm, const float *col, float ao, float fade, int flying, uint32_t pid,
                   float glow) {
   if (fade <= 0) return;
+  flying = 0; /* (plus d'explosion en lettres : tout reste en place) */
   float depth = p[2];
   if (depth >= CAM - 0.12f) return;
   float k = CAM / fmaxf(CAM - depth, 0.1f);
@@ -210,7 +211,12 @@ static const float STOPS[4][3] = {{0.05f, 0.05f, 0.55f}, {0.04f, 0.22f, 1.00f}, 
 #define WU 22
 #define WV 38
 
+#define LOOP_T 6.4f /* après l'éclosion : le papillon bat des ailes et vole sur place, jusqu'à une touche */
 static float flap_angle(float t) {
+  if (t > LOOP_T) { /* battements de vol, qui arrivent en douceur */
+    float k = ss(LOOP_T, LOOP_T + 0.8f, t), rest = 18 + 7 * sinf(2 * PI * (t - OPEN_END) / 1.8f);
+    return (rest * (1 - k) + k * (26 - 40 * cosf(2 * PI * (t - LOOP_T) / 0.7f))) * PI / 180;
+  }
   float a = 87 - 69 * ss(HATCH + 0.45f, OPEN_END, t);
   a += 7 * sinf(2 * PI * (t - OPEN_END) / 1.8f) * ss(5.5f, 6.2f, t) * (1 - ss(FLY - 0.5f, FLY - 0.2f, t));
   float beat = ss(FLY - 0.45f, FLY, t);
@@ -239,7 +245,7 @@ static void bfly_point(Mem *M, const Pose *ps, float *p, float *n, const float *
 }
 
 static void butterfly(Mem *M, float t) {
-  if (!(t > HATCH && t < 9.45f)) return;
+  if (!(t > HATCH)) return;
   float grow = ss(HATCH + 0.1f, OPEN_END - 0.2f, t), size = 0.15f + 0.85f * grow, crumple = powf(1 - grow, 1.4f);
   Pose ps;
   float b = ss(OPEN_END, 6.3f, t) * (1 - ss(FLY - 0.4f, FLY, t));
@@ -254,6 +260,16 @@ static void butterfly(Mem *M, float t) {
   ps.fade_all = ss(HATCH, HATCH + 0.5f, t) * (1 - ss(8.95f, 9.4f, t));
   ps.fade_cut = 100 - 72 * ss(8.6f, 9.1f, t);
   ps.fly_cut = ss(FLY + 0.65f, FLY + 1.05f, t);
+  if (t > LOOP_T) { /* le vol sur place : un huit lent, un peu de roulis, toujours entier (ni départ ni dispersion) */
+    float k = ss(LOOP_T, LOOP_T + 1.2f, t), tt = t - LOOP_T;
+    float yaw0 = 0.75f - 1.25f * ss(HATCH, 7.4f, fminf(t, 7.4f));
+    ps.R = rot(yaw0 + k * 0.30f * sinf(tt * 0.55f), -0.08f - 0.42f + k * (0.28f + 0.08f * sinf(tt * 1.1f)), 0.10f * sinf(t * 1.3f) + k * 0.12f * sinf(tt * 0.9f));
+    ps.scale = 1;
+    ps.dx = k * 0.45f * sinf(tt * 0.6f);
+    ps.dy = 0.035f * sinf(t * 2.4f) + k * (0.16f * sinf(tt * 1.2f) + 0.05f * sinf(2 * PI * tt / 0.7f));
+    ps.dz = 0;
+    ps.jit_t = 0, ps.fade_all = 1, ps.fade_cut = 100, ps.fly_cut = 0;
+  }
   uint32_t id = 0;
   for (int wi = 0; wi < 2; wi++) { /* les ailes : avant, arrière */
     const float(*keys)[2] = wi ? HIND : FORE;
@@ -331,11 +347,9 @@ int intro_frame(void *mem, float tms) {
   uint32_t frame = (uint32_t)(tms / 33);
   for (int i = 0; i < NCELL; i++) M->L[i] = 0, M->z[i] = -1e9f;
   switch (scene) {
-  case 1: galaxy(M, t); break;
-  case 2: heart(M, t); break;
-  case 3: planet(M, t); break;
-  case 4: dna(M, t); break;
-  case 5: koi(M, t); break;
+  case 1: heart(M, t); break;
+  case 2: planet(M, t); break;
+  case 3: koi(M, t); break;
   default: shell(M, t), butterfly(M, t);
   }
   const char *word = WORDS[scene];
@@ -363,7 +377,7 @@ int intro_frame(void *mem, float tms) {
         cr = cr * 1.25f + 0.06f, cg = cg * 1.25f + 0.12f, cb = cb * 1.25f + 0.22f;
       } else if (M->L[i] > 0.80f) ch = (i % (wl + 1)) < wl ? word[i % (wl + 1)] : ' ';
       else ch = RAMP[(int)clampf(M->L[i] * 11, 0, 11)];
-      if (t < (scene ? 2.6f : OPEN_END)) { /* (les scènes bougent : le scintillement s'arrête plus tôt) une case qui s'allume scintille un instant */
+      if (0) { /* (le scintillement d'apparition est retiré) */ /* (les scènes bougent : le scintillement s'arrête plus tôt) une case qui s'allume scintille un instant */
         uint16_t now = (uint16_t)tms;
         if (M->first_on[i] == 0xFFFF) M->first_on[i] = now;
         float settle = 0.12f + 0.5f * h01((uint32_t)i * 31 + 5);
@@ -451,12 +465,11 @@ void intro_play(void *mem) {
   intro_init(mem);
   uint64_t held = eadk_keyboard_scan(); /* la touche qui a ouvert l'appli ne compte pas */
   uint64_t t0 = eadk_timing_millis();
-  for (;;) { /* jusqu'à 8,95 s (le papillon encore là) ou une touche : Nova enchaîne alors en fondu sur l'œuvre */
+  for (;;) { /* sans fin, jusqu'à une touche : Nova enchaîne alors en fondu sur l'œuvre */
     uint64_t k = eadk_keyboard_scan(), now = eadk_timing_millis();
     held &= k;
     if (k & ~held) break;
     float t = (float)(now - t0);
-    if (t >= 8950.0f) break;
     intro_frame(mem, t);
   }
   for (int i = 0; i < 200 && (eadk_keyboard_scan() & ~held); i++) eadk_timing_msleep(10); /* touche lâchée */

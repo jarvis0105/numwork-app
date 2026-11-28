@@ -1,8 +1,5 @@
-/* Les cinq autres intros de Nova, dans le style du papillon (inclus par intro.c : mêmes points 3D, même lumière,
- * mêmes caractères). Chaque scène dure jusqu'à 8,95 s ; Nova enchaîne alors en fondu sur l'œuvre du thème.
- *   Galaxie : explosion en spirale, puis un trou noir l'absorbe
- *   Cœur     : pulsation, battement, dispersion en mots  Planète : poussière, formation des anneaux, ombre
- *   ADN      : double hélice, rotation, ouverture      Carpe koï : bulles, nage circulaire, dissolution
+/* Les autres intros de Nova, dans le style du papillon (inclus par intro.c : mêmes points 3D, même lumière, mêmes
+ * caractères). Elles tournent sans fin, jusqu'à une touche : le cœur bat, la planète tourne, les carpes nagent.
  * Repère : x à droite, y en haut, z vers nous ; l'écran montre à peu près x dans [-2,2 ; 2,2], y dans [-1,6 ; 1,6]. */
 
 /* un point : position, normale, couleur ; vol = il part en lettres ; glow : il brille de lui-même */
@@ -13,44 +10,9 @@ static void pt(Mem *M, float x, float y, float z, float nx, float ny, float nz, 
 }
 static inline float lerpf(float a, float b, float k) { return a + (b - a) * k; }
 
-/* ---------- Galaxie ---------- */
-static void galaxy(Mem *M, float t) {
-  float bang = ss(1.0f, 1.6f, t), grow = ss(1.3f, 4.2f, t), hole = ss(4.8f, 5.8f, t), suck = ss(5.2f, 8.9f, t);
-  Rot R = rot(0.3f * t, 1.05f, 0.25f);
-  uint32_t id = 0;
-  for (int k = 0; k < 2200; k++, id++) {
-    float arm = (float)(k % 3), rad = 0.08f + 1.9f * powf(h01(id + 1), 0.7f);
-    float spin = t * 0.9f + suck * suck * 7.0f / (0.3f + rad); /* le trou noir fait tourner l'intérieur de plus en plus vite */
-    float r = rad * grow * (1 - suck * suck * clampf(1.4f - rad * 0.4f + suck, 0, 1)); /* aspiré vers le centre */
-    float ang = arm * 2 * PI / 3 + rad * 2.3f + spin + hgauss(id + 2) * 0.25f;
-    float P[3] = {r * cosf(ang), hgauss(id + 3) * 0.05f * (1 + rad), r * sinf(ang)};
-    apply(&R, P);
-    float hr = 0.16f * hole; /* l'horizon : ce qui y entre disparaît */
-    if (r < hr) continue;
-    float warm = clampf(1 - rad / 0.7f, 0, 1), heat = suck * clampf(1 - (r - hr) / 0.5f, 0, 1);
-    float cr = lerpf(0.45f, 1.0f, warm) + heat, cg = lerpf(0.55f, 0.9f, warm) + heat * 0.5f, cb = lerpf(1.0f, 0.65f, warm);
-    float fade = bang * (0.5f + 0.5f * h01(id + 7));
-    pt(M, P[0], P[1], P[2], 0, 0, 1, cr, cg, cb, fade, suck > 0.6f && h01(id + 4) < suck - 0.5f, id, 0.5f + heat);
-  }
-  /* le premier éclat, au centre */
-  if (t < 2.2f)
-    for (int k = 0; k < 160; k++, id++) {
-      float rr = 0.15f * h01(id) * (1 + 3 * bang), a = 2 * PI * h01(id + 1), b = PI * h01(id + 2);
-      pt(M, rr * cosf(a) * sinf(b), rr * cosf(b), rr * sinf(a) * sinf(b), 0, 0, 1, 1, 0.95f, 0.8f, 1 - ss(1.6f, 2.2f, t), 0, id, 1);
-    }
-  /* le disque d'accrétion autour du trou noir */
-  if (hole > 0)
-    for (int k = 0; k < 260; k++, id++) {
-      float a = 2 * PI * k / 260 + t * 5, rr = 0.2f + 0.05f * h01(id);
-      float P[3] = {rr * cosf(a), 0, rr * sinf(a)};
-      apply(&R, P);
-      pt(M, P[0], P[1], P[2], 0, 0, 1, 1.0f, 0.6f, 0.2f, hole, 0, id, 1);
-    }
-}
-
 /* ---------- Cœur ---------- */
 static void heart(Mem *M, float t) {
-  float appear = ss(1.0f, 2.3f, t), burst = ss(6.6f, 8.9f, t);
+  float appear = ss(1.0f, 2.3f, t), burst = 0; /* (il bat sans fin : plus de dispersion) */
   float ph = fmodf(t * 1.2f, 1.0f); /* « boum-boum » : deux battements rapprochés */
   float beat = expf(-powf((ph - 0.10f) / 0.05f, 2)) + 0.6f * expf(-powf((ph - 0.28f) / 0.05f, 2));
   float sc = (0.075f + 0.012f * beat * ss(2.3f, 2.8f, t)) * (1 + 0.15f * burst);
@@ -104,42 +66,9 @@ static void planet(Mem *M, float t) {
   }
 }
 
-/* ---------- ADN ---------- */
-static void dna(Mem *M, float t) {
-  float build = ss(1.0f, 2.8f, t), open = ss(6.0f, 8.9f, t);
-  Rot R = rot(0.2f * sinf(t * 0.4f), 0.35f, 0.18f);
-  uint32_t id = 0;
-  for (int s = 0; s < 120; s++) {
-    float x = -2.0f + 4.0f * s / 119; /* l'axe, de gauche à droite */
-    if ((float)s / 119 > build * 1.05f) break;
-    float th = x * 3.3f + t * 1.8f, sep = clampf(open * 2.2f - (2.0f - x) / 4.0f * 1.2f, 0, 1); /* ça s'ouvre depuis la droite */
-    float rr = 0.40f + 0.35f * sep;
-    for (int b = 0; b < 2; b++) { /* les deux brins : des perles */
-      float a = th + b * PI, drift = (b ? 1 : -1) * 0.45f * sep * sep;
-      for (int q = 0; q < 6; q++, id++) {
-        float o = 2 * PI * q / 6, rp = 0.055f;
-        float P[3] = {x, rr * cosf(a) + rp * cosf(o) + drift, rr * sinf(a) + rp * sinf(o)}, N[3] = {0, cosf(a) + cosf(o), sinf(a) + sinf(o)};
-        apply(&R, P), apply(&R, N);
-        pt(M, P[0], P[1], P[2], N[0], N[1], N[2], b ? 0.95f : 0.25f, b ? 0.35f : 0.55f, b ? 0.75f : 1.0f, 1, open > 0.7f && h01(id) < open - 0.6f,
-           id, 0.1f);
-      }
-    }
-    if (s % 4) continue;
-    for (int q = 0; q < 14; q++, id++) { /* les barreaux : deux moitiés (A-T, C-G), qui se séparent à l'ouverture */
-      float u = -1 + 2.0f * q / 13, half = u < 0 ? -1 : 1;
-      float gap = sep * 0.6f * half, uu = u * (1 - 0.15f * sep);
-      float P[3] = {x, rr * uu * cosf(th) + gap, rr * uu * sinf(th)};
-      apply(&R, P);
-      int pair = (s / 4) % 4;
-      float cr = pair < 2 ? 1.0f : 0.3f, cg = pair < 2 ? (half < 0 ? 0.75f : 0.5f) : (half < 0 ? 0.95f : 0.8f), cb = pair < 2 ? 0.25f : 0.6f;
-      pt(M, P[0], P[1], P[2], 0, 0, 1, cr, cg, cb, 0.9f, 0, id, 0.15f);
-    }
-  }
-}
-
 /* ---------- Carpe koï ---------- */
 static void koi(Mem *M, float t) {
-  float appear = ss(1.4f, 2.6f, t), dis = ss(7.3f, 8.9f, t);
+  float appear = ss(1.4f, 2.6f, t), dis = 0; /* (elles nagent sans fin : plus de dissolution) */
   Rot R = rot(0, 0.85f, 0); /* le bassin vu de haut, un peu de biais */
   uint32_t id = 0;
   for (int fish = 0; fish < 2; fish++) { /* deux carpes qui se poursuivent (kohaku et ogon) */

@@ -196,14 +196,14 @@ static int game_run(const char *id) {
 #endif
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
-static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 au hasard, 1 non, 2 à 7 : papillon, galaxie, cœur, planète, ADN, carpe koï) ; art : le fond de l'accueil (0 Nuit étoilée, 1 Ange déchu, 2 aucun) */
+static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 au hasard, 1 non, 2 à 5 : papillon, cœur, planète, carpe koï) ; art : le fond de l'accueil (0 Nuit étoilée, 1 Ange déchu, 2 aucun) */
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static int last_node = -1; /* dernière fiche lue */
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
-static const int save_max[6] = {ART_N, 2, 4, 3, 8, 3}; /* (fond : 0 oui ; 1 et 2, anciennes valeurs, deviennent 0 et 1) */
+static const int save_max[6] = {ART_N, 2, 4, 3, 6, 3}; /* (fond : 0 oui ; 1 et 2, anciennes valeurs, deviennent 0 et 1) */
 static int settings_save(void) {
   char d[sizeof save_head + 16];
   int n = sizeof save_head - 1, v[6] = {S.dark, S.accent, S.level, S.open, S.spare, S.art};
@@ -1073,11 +1073,11 @@ static void glass_say(int x, int y, const char *title, const char *msg) {
 static int glass_item_y(int i) { return GLASS_Y0 + (224 - NSEC * GLASS_STEP) / 2 + i * GLASS_STEP; }
 static void glass_rail(int sel, int focus) {
   cv_begin(0, 0, RAIL_W, 240);
-  cv_glass(5, GLASS_Y0, 34, 224, 16, glass_tint(), glass_k() * 2 / 3, mix(glass_rim(0), glass_tint(), 55)); /* (discrète : plus transparente, liseré adouci) */
+  cv_glass(5, GLASS_Y0, 34, 224, 16, style == ST_BRUTAL ? glass_tint() : mix(0xFFFFFF, glass_tint(), 12), glass_k() + 12, glass_rim(0)); /* (bien visible sur tous les tableaux) */
   for (int i = 0; i < NSEC; i++) {
     int y = glass_item_y(i);
     if (i == sel) cv_glass(8, y, 28, 28, 14, glass_sel_tint(), focus ? 100 : 45, glass_rim(focus));
-    cv_icon(sections[i].icon, 13, y + 5, i == sel && focus ? glass_sel_fg() : i == sel ? glass_fg() : glass_muted()); /* (sur la pastille claire : foncée) */
+    cv_icon(sections[i].icon, 13, y + 5, i == sel && focus ? glass_sel_fg() : glass_fg()); /* (sur la pastille claire : foncée) */
   }
   cv_end();
 }
@@ -2355,9 +2355,9 @@ static const char *const set_labels[] = {"Tableau", "Pages", "Fond", "Niveau", "
 #define SET_NV 6 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. La couleur d'accent suit le thème. */
 static const char *const set_opts[SET_NV][9] = {{0}, {0}, {"Oui", "Non"}, {"Tous", "Seconde", "Première", "Terminale"},
                                                 {"Au choix", "Cours", "Méthode"},
-                                                {"Au hasard", "Non", "Papillon", "Galaxie", "Cœur", "Planète", "ADN", "Carpe koï"}};
+                                                {"Au hasard", "Non", "Papillon", "Cœur", "Planète", "Carpe koï"}};
 /* l'ordre de défilement de l'intro : Au hasard, les sept animations, Non (les valeurs 0 et 1 sont celles d'avant : oui, non) */
-static const int intro_order[8] = {0, 2, 3, 4, 5, 6, 7, 1};
+static const int intro_order[6] = {0, 2, 3, 4, 5, 1};
 /* le texte d'une valeur : le thème et la palette viennent de leurs tables */
 static const char *set_value(int i, int v) {
   if (i == 0) return art_names[v];
@@ -2500,7 +2500,7 @@ static void memory_screen(void) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {ART_N, 2, 2, 4, 3, 8};
+  static const int nopt[SET_NV] = {ART_N, 2, 2, 4, 3, 6};
   static const char *const hints[] = {"L'œuvre de l'accueil, ses couleurs.", "Fiches et calculs : cahier ou brutal.", "L'œuvre en fond de l'accueil.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
                                       "L'animation au lancement.", "Voir et libérer la place.",
@@ -2540,8 +2540,8 @@ static void settings_screen(void) {
     if (e == eadk_event_down) sel = (sel + 1) % SET_N;
     else if (e == eadk_event_up) sel = (sel + SET_N - 1) % SET_N;
     else if (e == eadk_event_back) return;
-    else if (dir && sel == SET_NV - 1) { int k = 0; while (k < 7 && intro_order[k] != S.spare) k++;
-      S.spare = intro_order[(k + dir + 8) % 8]; saved = settings_save(); full = 0; }
+    else if (dir && sel == SET_NV - 1) { int k = 0; while (k < 5 && intro_order[k] != S.spare) k++;
+      S.spare = intro_order[(k + dir + 6) % 6]; saved = settings_save(); full = 0; }
     else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel <= 1;
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { memory_screen(); saved = settings_save(); full = 1; }
@@ -2627,65 +2627,15 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
     *w = 70, *h = 62, *x = (i - 1) % 2 ? 244 : 50, *y = (i - 1) / 2 ? 170 : 8; return;
   }
 }
-static void nova_pos(int *cx, int *cy) { /* le centre du mot « Nova » */
-  switch (home_layout) {
-  default: *cx = 182, *cy = 100; return;
-  case 1: *cx = 128, *cy = 128; return;
-  case 2: *cx = 182, *cy = 74; return;
-  case 3: *cx = 182, *cy = 110; return;
-  }
-}
-/* « Nova » en grand : Geist agrandi 3 fois (lissé), une ombre douce dessous pour rester lisible sur l'œuvre. */
-static int geist_alpha(const GeistFont *f, int g, int px, int py) { /* 0..15, hors du caractère : 0 */
-  const TitleGlyph *gl = &f->glyphs[g];
-  if (px < 0 || py < 0 || px >= gl->adv || py >= f->h) return 0;
-  int i = py * gl->adv + px;
-  return (title_bits[gl->off + (i >> 1)] >> (i & 1 ? 0 : 4)) & 15;
-}
-static void nova_word(void) {
-  static const char word[] = "Nova";
-  const GeistFont *f = F_TITLE;
-  int gs[4], adv = 0;
-  float S3 = home_layout == 2 ? 2.4f : 3; /* (en grille : un peu plus petit, la place va aux boutons) */
-  for (int k = 0; k < 4; k++) { const char *p = word + k, *e = p + 1; gs[k] = title_glyph(f, title_cp(&p, e)); adv += gs[k] >= 0 ? f->glyphs[gs[k]].adv : 0; }
-  int cx, cy; nova_pos(&cx, &cy);
-  int w = (int)(adv * S3) + 6 + 8, h = (int)(f->h * S3) + 8, x0 = cx - w / 2, y0 = cy - h / 2;
-  cv_begin(x0, y0, w, h);
-  for (int pass = 0; pass < 2; pass++) { /* l'ombre, puis le mot */
-    int ox = 4 + (pass ? 0 : 2), oy = 4 + (pass ? 0 : 2), gx = 0;
-    for (int k = 0; k < 4; k++) {
-      if (gs[k] < 0) continue;
-      int gw = f->glyphs[gs[k]].adv;
-      for (int j = 0; j < (int)(f->h * S3); j++)
-        for (int i = 0; i < (int)(gw * S3); i++) {
-          float u = (i + 0.5f) / S3 - 0.5f, v = (j + 0.5f) / S3 - 0.5f; /* lissé : bilinéaire */
-          int iu = (int)floorf(u), iv = (int)floorf(v);
-          float fu = u - iu, fv = v - iv;
-          float a = (geist_alpha(f, gs[k], iu, iv) * (1 - fu) + geist_alpha(f, gs[k], iu + 1, iv) * fu) * (1 - fv) +
-                    (geist_alpha(f, gs[k], iu, iv + 1) * (1 - fu) + geist_alpha(f, gs[k], iu + 1, iv + 1) * fu) * fv;
-          float t = (a / 15 - 0.5f) * 2.4f + 0.5f; /* bords nets : le flou de l'agrandissement est resserré */
-          int pct = t <= 0 ? 0 : t >= 1 ? 100 : (int)(t * 100);
-          if (pct > 0) cv_mix(x0 + ox + gx + i, y0 + oy + j, pass ? 0xFFFFFF : 0x000000, pass ? pct : pct * 40 / 100);
-        }
-      gx += (int)(gw * S3) + 2; /* (un peu d'air entre les lettres) */
-    }
-  }
-  cv_end();
-}
-/* À l'accueil, l'élément choisi est blanc plein (texte sombre) : le jaune reste à Favoris, même sur un tableau jaune. */
+/* À l'accueil, l'élément choisi est blanc plein (texte sombre). */
 #define HOME_SEL (style == ST_BRUTAL ? ICE : 0xF4F6FA)
 #define HOME_SEL_FG (style == ST_BRUTAL ? TEXT : 0x16181D)
 /* À l'accueil (grille) : la barre d'état comme sur un téléphone ; au milieu un îlot sombre, la recherche, qui s'agrandit
    quand on le choisit (et cache alors la barre). */
 static void dash_status(int act) {
-  static const char *const lv[4] = {"Tous niveaux", "Seconde", "Première", "Terminale"};
   int x0 = 44, w0 = 276, h0 = 30, a = act ? dash_anim : 0;
   cv_begin(x0, 0, w0, h0);
   int iw = 96 + (264 - 96) * a / 100, ih = 20 + 6 * a / 100, ix = 182 - iw / 2, iy = 4;
-  if (a < 60) { /* le niveau à gauche (la batterie n'est pas lisible par une appli NumWorks) */
-    cv_label(F_UI, lv[S.level & 3], 53, 3, 80, 0x000000); /* (une ombre : lisible même sur un tableau clair) */
-    cv_label(F_UI, lv[S.level & 3], 52, 2, 80, 0xFFFFFF);
-  }
   cv_glass(ix, iy, iw, ih, ih / 2, 0x0A0A0C, 88, act ? mix(0xFFFFFF, BLUE, 50) : 0x3A3A40);
   cv_icon(ICON_SEARCH, ix + (a < 50 ? (iw - 18) / 2 : 12), iy + (ih - 18) / 2, act ? 0xFFFFFF : 0xC8CCD4);
   if (a >= 50) cv_native("Tape un mot, puis OK", -1, (iw - 50) / SMALL_W, ix + 38, iy + (ih - 14) / 2, 0, 0xFFFFFF);
@@ -2783,7 +2733,6 @@ static void dashboard_page(int sel) {
     fill(CX, 0, 320 - CX, 240, BG);
     art_on = art_vivid = 0;
     pick_icon_colors();
-    nova_word();
     dash_search(sel == 0);
     for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
     return;
