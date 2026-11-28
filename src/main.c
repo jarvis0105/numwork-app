@@ -973,7 +973,7 @@ static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /*
   return x - x0;
 }
 /* Les couleurs du verre, selon le thème : verre sombre (ou blanc en Néo-brutal) au repos, clair pour l'élément choisi. */
-static rgb glass_tint(void) { return style == ST_BRUTAL ? 0xFFFFFF : mix(BG, 0x000000, 70); }
+static rgb glass_tint(void) { return style == ST_BRUTAL ? 0xFFFFFF : mix(BLUE, mix(BG, 0x000000, 70), 30); } /* teinté par l'accent du tableau */
 static int glass_k(void) { return style == ST_BRUTAL ? 60 : 40; } /* (assez transparent pour voir l'œuvre, assez teinté pour lire) */
 static rgb glass_fg(void) { return TEXT; }
 static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
@@ -2584,6 +2584,28 @@ static void fav_screen(void) {
 
 /* ---------- Accueil : 4 boutons d'accès rapide ---------- */
 
+static rgb icon_col[4]; /* les pastilles d'icônes de l'accueil : 4 couleurs vives tirées du tableau */
+static void pick_icon_colors(void) {
+  int i = S.dark < ART_N ? S.dark : 0, used[16] = {0};
+  for (int k = 0; k < 4; k++) {
+    int best = -1; float bs = -1;
+    for (int c = 0; c < 16; c++) {
+      if (used[c]) continue;
+      rgb v = art_pal[i][c];
+      int r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255, mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      float sat = mx ? (float)(mx - mn) / mx : 0, l = (mx + mn) / 510.0f, sc = sat * (1 - fabsf(l - 0.5f) * 1.4f);
+      for (int q = 0; q < k; q++) { /* loin des couleurs déjà prises */
+        rgb u = icon_col[q];
+        int dr = r - (int)(u >> 16 & 255), dg = g - (int)(u >> 8 & 255), db = b - (int)(u & 255);
+        if (dr * dr + dg * dg + db * db < 70 * 70) sc *= 0.25f;
+      }
+      if (sc > bs) bs = sc, best = c;
+    }
+    used[best] = 1;
+    rgb c = art_pal[i][best];
+    icon_col[k] = rgb_lum(c) > 170 ? mix(c, 0x000000, 70) : rgb_lum(c) < 70 ? mix(c, 0xFFFFFF, 60) : c;
+  }
+}
 /* L'accueil : « Nova » au centre, la recherche (élément 0) et 4 boutons (1 à 4). Plusieurs dispositions (home_layout) :
    0 Dock : recherche en haut, boutons en rangée en bas ; 1 Colonne : boutons empilés à droite ;
    2 Grille : boutons 2 x 2 sous le nom ; 3 Coins : un bouton dans chaque coin, recherche sous le nom. */
@@ -2598,8 +2620,8 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
     if (i == 0) { *x = 50, *y = 8, *w = 264, *h = 30; return; }
     *w = 104, *h = 40, *x = 210, *y = 50 + (i - 1) * 46; return;
   case 2: /* grille */
-    if (i == 0) { *x = 50, *y = 8, *w = 264, *h = 30; return; }
-    *w = 128, *h = 50, *x = 50 + ((i - 1) % 2) * 136, *y = 124 + ((i - 1) / 2) * 58; return;
+    if (i == 0) { *x = 44, *y = 0, *w = 276, *h = 30; return; } /* la barre d'état (îlot de recherche au milieu) */
+    *w = 128, *h = 50, *x = 50 + ((i - 1) % 2) * 136, *y = 120 + ((i - 1) / 2) * 58; return;
   case 3: /* coins */
     if (i == 0) { *x = 106, *y = 150, *w = 152, *h = 30; return; }
     *w = 70, *h = 62, *x = (i - 1) % 2 ? 244 : 50, *y = (i - 1) / 2 ? 170 : 8; return;
@@ -2609,7 +2631,7 @@ static void nova_pos(int *cx, int *cy) { /* le centre du mot « Nova » */
   switch (home_layout) {
   default: *cx = 182, *cy = 100; return;
   case 1: *cx = 128, *cy = 128; return;
-  case 2: *cx = 182, *cy = 78; return;
+  case 2: *cx = 182, *cy = 74; return;
   case 3: *cx = 182, *cy = 110; return;
   }
 }
@@ -2653,7 +2675,24 @@ static void nova_word(void) {
 /* À l'accueil, l'élément choisi est blanc plein (texte sombre) : le jaune reste à Favoris, même sur un tableau jaune. */
 #define HOME_SEL (style == ST_BRUTAL ? ICE : 0xF4F6FA)
 #define HOME_SEL_FG (style == ST_BRUTAL ? TEXT : 0x16181D)
+/* À l'accueil (grille) : la barre d'état comme sur un téléphone ; au milieu un îlot sombre, la recherche, qui s'agrandit
+   quand on le choisit (et cache alors la barre). */
+static void dash_status(int act) {
+  static const char *const lv[4] = {"Tous niveaux", "Seconde", "Première", "Terminale"};
+  int x0 = 44, w0 = 276, h0 = 30, a = act ? dash_anim : 0;
+  cv_begin(x0, 0, w0, h0);
+  int iw = 96 + (264 - 96) * a / 100, ih = 20 + 6 * a / 100, ix = 182 - iw / 2, iy = 4;
+  if (a < 60) { /* le niveau à gauche (la batterie n'est pas lisible par une appli NumWorks) */
+    cv_label(F_UI, lv[S.level & 3], 53, 3, 80, 0x000000); /* (une ombre : lisible même sur un tableau clair) */
+    cv_label(F_UI, lv[S.level & 3], 52, 2, 80, 0xFFFFFF);
+  }
+  cv_glass(ix, iy, iw, ih, ih / 2, 0x0A0A0C, 88, act ? mix(0xFFFFFF, BLUE, 50) : 0x3A3A40);
+  cv_icon(ICON_SEARCH, ix + (a < 50 ? (iw - 18) / 2 : 12), iy + (ih - 18) / 2, act ? 0xFFFFFF : 0xC8CCD4);
+  if (a >= 50) cv_native("Tape un mot, puis OK", -1, (iw - 50) / SMALL_W, ix + 38, iy + (ih - 14) / 2, 0, 0xFFFFFF);
+  cv_end();
+}
 static void dash_search(int act) {
+  if (glass_home && home_layout == 2) { dash_status(act); return; }
   int x, y, w, h;
   dash_rect(0, &x, &y, &w, &h);
   cv_begin(x, y, w, h);
@@ -2668,15 +2707,38 @@ static void dash_card(int i, int act) {
   if (glass_home) { /* bouton de verre ; choisi : un aplat plein */
     int x, y, w, h;
     dash_rect(i + 1, &x, &y, &w, &h);
-    int fav = i == 0 && style != ST_BRUTAL; /* Favoris : toujours en jaune (verre doré au repos, plein quand choisi) */
-    rgb tint = fav ? (act ? 0xFFD54A : 0xE8B828) : act ? HOME_SEL : glass_tint();
-    int k = act ? glass_k() + (100 - glass_k()) * dash_anim / 100 : fav ? 62 : glass_k();
-    if (act == 2) tint = mix(0x000000, tint, 18), k = 100; /* appuyé : un peu plus sombre */
-    rgb fg = fav ? 0x2A2000 : act && k > 70 ? HOME_SEL_FG : glass_fg();
-    cv_begin(x, y, w, h);
-    cv_glass(x, y, w, h, h > 50 ? 16 : 14, tint, k, fav ? (act ? 0xFFFFFF : 0xFFE9A0) : glass_rim(act));
-    if (fav && act) { /* choisi : un liseré blanc net tout autour, en plus de l'aplat */
-      for (int q = 2; q < w - 2; q++) { cv_mix(x + q, y + 1, 0xFFFFFF, 80); cv_mix(x + q, y + h - 2, 0xFFFFFF, 60); }
+    int g = act ? 3 * dash_anim / 100 : 0, gx = x - 3, gy = y - 3, gw = w + 6, gh = h + 6; /* choisi : il grossit de 3 px */
+    x -= g, y -= g, w += 2 * g, h += 2 * g;
+    rgb tint = act ? HOME_SEL : glass_tint();
+    int k = act ? glass_k() + (100 - glass_k()) * dash_anim / 100 : glass_k();
+    if (act == 2) tint = mix(0x000000, tint, 12), k = 100; /* appuyé : un peu plus sombre */
+    rgb fg = act && k > 70 ? HOME_SEL_FG : glass_fg();
+    cv_begin(gx, gy, gw, gh); /* (toujours la zone agrandie : le tableau revient autour quand il rétrécit) */
+    if (home_layout == 2 && style != ST_BRUTAL) { /* un halo doux autour du bouton choisi (comme le XMB de la PSP) */
+      for (int j = 0; j < gh && act; j++)
+        for (int q = 0; q < gw; q++) {
+          float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)gw, (float)gh, 18);
+          if (sd > -3 && sd < 0.5f) cv_mix(gx + q, gy + j, 0xFFFFFF, (int)(22 * (3 + sd) / 3) * dash_anim / 100);
+        }
+    }
+    cv_glass(x, y, w, h, 16, tint, k, glass_rim(act));
+    if (home_layout == 2) { /* une pastille d'icône colorée, comme une appli sur un téléphone ; le nom à côté */
+      static const unsigned char ic2[4] = {ICON_STAR, ICON_CALCULATOR, ICON_SIGMA, ICON_GAMEPAD_2};
+      int ts = 32, tx = x + 9, ty = y + (h - ts) / 2;
+      cv_glass(tx, ty, ts, ts, 9, icon_col[i], 100, mix(0xFFFFFF, icon_col[i], 45));
+      int sz = icon_info[ic2[i]].size;
+      cv_icon(ic2[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, 0xFFFFFF);
+      int tw = geist_width(F_CARD, titles[i], -1);
+      if (tw > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
+      else cv_native(titles[i], -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
+      if (i == 0 && nfav) { /* le nombre de favoris : une pastille, comme un badge */
+        char nb[8]; fmt(nb, sizeof nb, "%d", nfav);
+        int bw = width_chars(nb) * SMALL_W + 8;
+        cv_glass(tx + ts - bw / 2 - 2, ty - 5, bw, 15, 7, 0xFF3B30, 100, 0xFF8A80);
+        cv_native(nb, -1, 3, tx + ts - bw / 2 + 2, ty - 5, 0, 0xFFFFFF);
+      }
+      cv_end();
+      return;
     }
     int id = icons_[i], sz = icon_info[id].size, tw = geist_width(F_UI, titles[i], -1);
     if (h > 50) { /* tuile : icône, nom dessous */
@@ -2691,7 +2753,7 @@ static void dash_card(int i, int act) {
     }
     if (i == 0 && nfav) { char nb[8]; fmt(nb, sizeof nb, "%d", nfav); cv_native(nb, -1, 3, x + w - 22, y + (h - 14) / 2, 0, fg); }
     cv_end();
-    return;
+    (void)gx; return;
   }
 
   int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
@@ -2720,6 +2782,7 @@ static void dashboard_page(int sel) {
     art_on = art_vivid = 1;
     fill(CX, 0, 320 - CX, 240, BG);
     art_on = art_vivid = 0;
+    pick_icon_colors();
     nova_word();
     dash_search(sel == 0);
     for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
@@ -2741,7 +2804,7 @@ static void dashboard(void) {
     if (full) { rail(0, 0); dashboard_page(sel); }
     else if (psel != sel) {
       dash_item(psel, 0);
-      if (glass_home) for (int f = 1; f <= 3; f++) { dash_anim = f * 100 / 3; dash_item(sel, 1); } /* (léger : l'aplat se remplit) */
+      if (glass_home) for (int f = 1; f <= 3; f++) { dash_anim = f * 100 / 3; dash_item(sel, 1); } /* (léger : l'aplat se remplit, le bouton grossit) */
       else dash_item(sel, 1);
       dash_anim = 100;
     }
