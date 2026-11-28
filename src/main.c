@@ -1073,11 +1073,11 @@ static void glass_say(int x, int y, const char *title, const char *msg) {
 static int glass_item_y(int i) { return GLASS_Y0 + (224 - NSEC * GLASS_STEP) / 2 + i * GLASS_STEP; }
 static void glass_rail(int sel, int focus) {
   cv_begin(0, 0, RAIL_W, 240);
-  cv_glass(5, GLASS_Y0, 34, 224, 16, glass_tint(), glass_k(), glass_rim(0));
+  cv_glass(5, GLASS_Y0, 34, 224, 16, glass_tint(), glass_k() * 2 / 3, mix(glass_rim(0), glass_tint(), 55)); /* (discrète : plus transparente, liseré adouci) */
   for (int i = 0; i < NSEC; i++) {
     int y = glass_item_y(i);
     if (i == sel) cv_glass(8, y, 28, 28, 14, glass_sel_tint(), focus ? 100 : 45, glass_rim(focus));
-    cv_icon(sections[i].icon, 13, y + 5, i == sel && focus ? glass_sel_fg() : glass_fg()); /* (sur la pastille claire : foncée) */
+    cv_icon(sections[i].icon, 13, y + 5, i == sel && focus ? glass_sel_fg() : i == sel ? glass_fg() : glass_muted()); /* (sur la pastille claire : foncée) */
   }
   cv_end();
 }
@@ -2587,7 +2587,8 @@ static void fav_screen(void) {
 /* L'accueil : « Nova » au centre, la recherche (élément 0) et 4 boutons (1 à 4). Plusieurs dispositions (home_layout) :
    0 Dock : recherche en haut, boutons en rangée en bas ; 1 Colonne : boutons empilés à droite ;
    2 Grille : boutons 2 x 2 sous le nom ; 3 Coins : un bouton dans chaque coin, recherche sous le nom. */
-static int home_layout;
+static int home_layout = 2; /* C+ : la grille (choix de l'utilisateur) */
+static int dash_anim = 100; /* < 100 : l'élément choisi est en train d'apparaître (animation de sélection) */
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   switch (home_layout) {
   default: /* dock */
@@ -2598,7 +2599,7 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
     *w = 104, *h = 40, *x = 210, *y = 50 + (i - 1) * 46; return;
   case 2: /* grille */
     if (i == 0) { *x = 50, *y = 8, *w = 264, *h = 30; return; }
-    *w = 128, *h = 40, *x = 50 + ((i - 1) % 2) * 136, *y = 140 + ((i - 1) / 2) * 48; return;
+    *w = 128, *h = 50, *x = 50 + ((i - 1) % 2) * 136, *y = 124 + ((i - 1) / 2) * 58; return;
   case 3: /* coins */
     if (i == 0) { *x = 106, *y = 150, *w = 152, *h = 30; return; }
     *w = 70, *h = 62, *x = (i - 1) % 2 ? 244 : 50, *y = (i - 1) / 2 ? 170 : 8; return;
@@ -2608,7 +2609,7 @@ static void nova_pos(int *cx, int *cy) { /* le centre du mot « Nova » */
   switch (home_layout) {
   default: *cx = 182, *cy = 100; return;
   case 1: *cx = 128, *cy = 128; return;
-  case 2: *cx = 182, *cy = 88; return;
+  case 2: *cx = 182, *cy = 78; return;
   case 3: *cx = 182, *cy = 110; return;
   }
 }
@@ -2622,18 +2623,19 @@ static int geist_alpha(const GeistFont *f, int g, int px, int py) { /* 0..15, ho
 static void nova_word(void) {
   static const char word[] = "Nova";
   const GeistFont *f = F_TITLE;
-  int gs[4], adv = 0, S3 = 3;
+  int gs[4], adv = 0;
+  float S3 = home_layout == 2 ? 2.4f : 3; /* (en grille : un peu plus petit, la place va aux boutons) */
   for (int k = 0; k < 4; k++) { const char *p = word + k, *e = p + 1; gs[k] = title_glyph(f, title_cp(&p, e)); adv += gs[k] >= 0 ? f->glyphs[gs[k]].adv : 0; }
   int cx, cy; nova_pos(&cx, &cy);
-  int w = adv * S3 + 6 + 8, h = f->h * S3 + 8, x0 = cx - w / 2, y0 = cy - h / 2;
+  int w = (int)(adv * S3) + 6 + 8, h = (int)(f->h * S3) + 8, x0 = cx - w / 2, y0 = cy - h / 2;
   cv_begin(x0, y0, w, h);
   for (int pass = 0; pass < 2; pass++) { /* l'ombre, puis le mot */
     int ox = 4 + (pass ? 0 : 2), oy = 4 + (pass ? 0 : 2), gx = 0;
     for (int k = 0; k < 4; k++) {
       if (gs[k] < 0) continue;
       int gw = f->glyphs[gs[k]].adv;
-      for (int j = 0; j < f->h * S3; j++)
-        for (int i = 0; i < gw * S3; i++) {
+      for (int j = 0; j < (int)(f->h * S3); j++)
+        for (int i = 0; i < (int)(gw * S3); i++) {
           float u = (i + 0.5f) / S3 - 0.5f, v = (j + 0.5f) / S3 - 0.5f; /* lissé : bilinéaire */
           int iu = (int)floorf(u), iv = (int)floorf(v);
           float fu = u - iu, fv = v - iv;
@@ -2643,18 +2645,21 @@ static void nova_word(void) {
           int pct = t <= 0 ? 0 : t >= 1 ? 100 : (int)(t * 100);
           if (pct > 0) cv_mix(x0 + ox + gx + i, y0 + oy + j, pass ? 0xFFFFFF : 0x000000, pass ? pct : pct * 40 / 100);
         }
-      gx += gw * S3 + 2; /* (un peu d'air entre les lettres) */
+      gx += (int)(gw * S3) + 2; /* (un peu d'air entre les lettres) */
     }
   }
   cv_end();
 }
+/* À l'accueil, l'élément choisi est blanc plein (texte sombre) : le jaune reste à Favoris, même sur un tableau jaune. */
+#define HOME_SEL (style == ST_BRUTAL ? ICE : 0xF4F6FA)
+#define HOME_SEL_FG (style == ST_BRUTAL ? TEXT : 0x16181D)
 static void dash_search(int act) {
   int x, y, w, h;
   dash_rect(0, &x, &y, &w, &h);
   cv_begin(x, y, w, h);
-  cv_glass(x, y, w, h, 15, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
-  cv_icon(ICON_SEARCH, x + 12, y + (h - 18) / 2, act ? glass_sel_fg() : glass_fg());
-  if (act) cv_native(w > 200 ? "Tape un mot, puis OK" : "Tape un mot", -1, (w - 48) / SMALL_W, x + 40, y + (h - 14) / 2, 0, glass_sel_fg());
+  cv_glass(x, y, w, h, 15, act ? HOME_SEL : glass_tint(), act ? glass_k() + (100 - glass_k()) * dash_anim / 100 : glass_k(), glass_rim(act));
+  cv_icon(ICON_SEARCH, x + 12, y + (h - 18) / 2, act ? HOME_SEL_FG : glass_fg());
+  if (act) cv_native(w > 200 ? "Tape un mot, puis OK" : "Tape un mot", -1, (w - 48) / SMALL_W, x + 40, y + (h - 14) / 2, 0, HOME_SEL_FG);
   cv_end();
 }
 static void dash_card(int i, int act) {
@@ -2663,10 +2668,16 @@ static void dash_card(int i, int act) {
   if (glass_home) { /* bouton de verre ; choisi : un aplat plein */
     int x, y, w, h;
     dash_rect(i + 1, &x, &y, &w, &h);
-    rgb fg = act ? glass_sel_fg() : glass_fg();
-    if (act == 2) fg = mix(fg, glass_sel_tint(), 80);
+    int fav = i == 0 && style != ST_BRUTAL; /* Favoris : toujours en jaune (verre doré au repos, plein quand choisi) */
+    rgb tint = fav ? (act ? 0xFFD54A : 0xE8B828) : act ? HOME_SEL : glass_tint();
+    int k = act ? glass_k() + (100 - glass_k()) * dash_anim / 100 : fav ? 62 : glass_k();
+    if (act == 2) tint = mix(0x000000, tint, 18), k = 100; /* appuyé : un peu plus sombre */
+    rgb fg = fav ? 0x2A2000 : act && k > 70 ? HOME_SEL_FG : glass_fg();
     cv_begin(x, y, w, h);
-    cv_glass(x, y, w, h, h > 50 ? 16 : 14, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
+    cv_glass(x, y, w, h, h > 50 ? 16 : 14, tint, k, fav ? (act ? 0xFFFFFF : 0xFFE9A0) : glass_rim(act));
+    if (fav && act) { /* choisi : un liseré blanc net tout autour, en plus de l'aplat */
+      for (int q = 2; q < w - 2; q++) { cv_mix(x + q, y + 1, 0xFFFFFF, 80); cv_mix(x + q, y + h - 2, 0xFFFFFF, 60); }
+    }
     int id = icons_[i], sz = icon_info[id].size, tw = geist_width(F_UI, titles[i], -1);
     if (h > 50) { /* tuile : icône, nom dessous */
       cv_icon(id, x + (w - sz) / 2, y + 12, fg);
@@ -2678,7 +2689,7 @@ static void dash_card(int i, int act) {
       if (tw > 0) cv_text(F_CARD, titles[i], x + 40, y + (h - 18) / 2, fg);
       else cv_native(titles[i], -1, 10, x + 40, y + (h - 14) / 2, 0, fg);
     }
-    if (i == 0 && nfav) { char nb[8]; fmt(nb, sizeof nb, "%d", nfav); cv_native(nb, -1, 3, x + w - 16, y + 4, 0, act ? fg : CYAN); }
+    if (i == 0 && nfav) { char nb[8]; fmt(nb, sizeof nb, "%d", nfav); cv_native(nb, -1, 3, x + w - 22, y + (h - 14) / 2, 0, fg); }
     cv_end();
     return;
   }
@@ -2728,7 +2739,12 @@ static void dashboard(void) {
   int sel = 1, full = 1, psel = 1; /* 0 : la recherche ; 1 à 4 : Favoris, Solveur, Matières, Jeux */
   for (;;) {
     if (full) { rail(0, 0); dashboard_page(sel); }
-    else if (psel != sel) { dash_item(psel, 0); dash_item(sel, 1); }
+    else if (psel != sel) {
+      dash_item(psel, 0);
+      if (glass_home) for (int f = 1; f <= 3; f++) { dash_anim = f * 100 / 3; dash_item(sel, 1); } /* (léger : l'aplat se remplit) */
+      else dash_item(sel, 1);
+      dash_anim = 100;
+    }
     full = 0;
     psel = sel;
     eadk_event_t e = next_event();
