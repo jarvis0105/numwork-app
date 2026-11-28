@@ -3,7 +3,7 @@
 La Nuit étoilée (Van Gogh, 1889), La Grande Vague de Kanagawa (Hokusai, vers 1831), La Joconde (Léonard de Vinci),
 L'Ange déchu (Cabanel, 1847), La Jeune Fille à la perle (Vermeer, vers 1665), Le Voyageur contemplant une mer de
 nuages (Friedrich, vers 1818), La Neuvième Vague (Aïvazovski, 1850), Diogène (Gérôme, 1860), Les Lutteurs (Courbet, 1853).
-Chaque œuvre : 160 x 120 points de 16 couleurs (4 bits), que l'appli agrandit en lissant (pas de rendu ASCII : moins de
+Chaque œuvre : 160 x 120 points de 32 couleurs (5 bits), que l'appli agrandit en lissant (pas de rendu ASCII : moins de
 bruit sur un écran de 320 x 240). Compressée (LZSS) : l'appli ne décompresse que celle choisie.
 Cadrage : un point focal (cx, cy) et un zoom par tableau, pour que le sujet tombe dans le haut de l'écran (les boutons
 sont en bas) ; au-delà des bords du tableau, on prolonge par une couleur sombre.
@@ -14,11 +14,12 @@ import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 W2, H2 = 160, 120  # un point de couleur pour 2 x 2 pixels
-# (fichier, point focal x, y (fraction de l'image), zoom : 1 = le plus grand cadre 4:3 dans l'image, > 1 = on recule)
+# (fichier, point focal x, y (fraction de l'image), zoom : 1 = le plus grand cadre 4:3 dans l'image, > 1 = on recule,
+#  et en option un éclaircissement)
 # les quatre premières gardent leur numéro (réglages déjà enregistrés)
 PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5, 1), ('grande-vague.jpg', 0.5, 0.5, 1), ('joconde.jpg', 0.5, 0.4, 1),
              ('ange-dechu.jpg', 0.42, 0.5, 1), ('jeune-fille-perle.jpg', 0.5, 0.58, 1), ('voyageur.jpg', 0.5, 0.55, 1),
-             ('neuvieme-vague.jpg', 0.5, 0.5, 1), ('diogene.jpg', 0.38, 0.56, 0.86), ('lutteurs-courbet.jpg', 0.5, 0.6, 1.45)]
+             ('neuvieme-vague.jpg', 0.5, 0.5, 1), ('diogene.jpg', 0.38, 0.56, 0.86), ('lutteurs-courbet.jpg', 0.5, 0.42, 1, 1.3)]
 
 
 def lzss(data):
@@ -48,7 +49,7 @@ def lzss(data):
 def ui_colors(pal, counts):
     """Le fond de l'appli (sombre, le plus présent), un accent (le plus vif) et une couleur claire."""
     import colorsys
-    cs = [(tuple(pal[3 * i:3 * i + 3]), counts[i]) for i in range(16)]
+    cs = [(tuple(pal[3 * i:3 * i + 3]), counts[i]) for i in range(32)]
     lum = lambda c: (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255
     darks = sorted([x for x in cs if lum(x[0]) < 0.4], key=lambda x: -x[1]) or sorted(cs, key=lambda x: lum(x[0]))
     bg = darks[0][0]
@@ -64,7 +65,7 @@ def ui_colors(pal, counts):
     return ['0x%02X%02X%02X' % c for c in (bg, acc, light)]
 
 
-def convert(name, cx, cy, zoom):
+def convert(name, cx, cy, zoom, bright=1.0):
     im = Image.open(os.path.join(ROOT, 'art', name)).convert('RGB')
     w, h = im.size
     cw, ch = min(w, h * 4 / 3) * zoom, min(h, w * 3 / 4) * zoom  # cadre 4:3, comme l'écran
@@ -75,24 +76,29 @@ def convert(name, cx, cy, zoom):
     pad = tuple(int(v * 0.45) for v in np.concatenate([edge[:, :8].reshape(-1, 3), edge[:, -8:].reshape(-1, 3)]).mean(0))
     canvas = Image.new('RGB', (int(cw), int(ch)), pad)  # au-delà du tableau : sa couleur de bord, assombrie
     canvas.paste(im, (int(-x0), int(-y0)))
-    im = ImageEnhance.Contrast(ImageEnhance.Color(canvas).enhance(1.25)).enhance(1.1)
+    im = ImageEnhance.Contrast(ImageEnhance.Color(ImageEnhance.Brightness(canvas).enhance(bright)).enhance(1.25)).enhance(1.1)
     wash = im.resize((W2, H2), Image.LANCZOS)
-    pq = wash.quantize(16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)  # (sans tramage : plus lisible)
-    pal = pq.getpalette()[:48]
+    # 32 couleurs, sans tramage (pas de grain) : assez pour que la peau des visages n'ait pas d'aplats ; l'appli lisse
+    pq = wash.quantize(32, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE)  # (affiné par k-moyennes)
+    pal = (pq.getpalette() + [0] * 96)[:96]
     widx = np.asarray(pq)
-    cols = ['0x%02X%02X%02X' % tuple(pal[3 * i:3 * i + 3]) for i in range(16)]
-    packed = [int(widx[r, c]) << 4 | int(widx[r, c + 1]) for r in range(H2) for c in range(0, W2, 2)]
-    counts = np.bincount(widx.ravel(), minlength=16)
+    cols = ['0x%02X%02X%02X' % tuple(pal[3 * i:3 * i + 3]) for i in range(32)]
+    bits = 0; nb = 0; packed = []  # 5 bits par point, le premier dans les bits de poids fort
+    for v in widx.ravel():
+        bits = bits << 5 | int(v); nb += 5
+        while nb >= 8: nb -= 8; packed.append(bits >> nb & 255)
+    if nb: packed.append(bits << (8 - nb) & 255)
+    counts = np.bincount(widx.ravel(), minlength=32)
     # clarté du bas de l'écran (là où sont les boutons) : l'appli assombrit davantage les boutons sur un tableau clair
-    lum = np.array([0.299 * pal[3 * i] + 0.587 * pal[3 * i + 1] + 0.114 * pal[3 * i + 2] for i in range(16)])
+    lum = np.array([0.299 * pal[3 * i] + 0.587 * pal[3 * i + 1] + 0.114 * pal[3 * i + 2] for i in range(32)])
     light = int(lum[widx[H2 // 2:]].mean())
     return cols, packed, ui_colors(pal, counts), light, wash
 
 
 out = ['/* Écrit par tools/art.py : les fonds de l\'accueil (domaine public, voir tools/art.py). */', '#include "art.h"']
 pals, uis, lights, blobs, offs, raw, previews = [], [], [], bytearray(), [], 0, []
-for name, cx, cy, zoom in PAINTINGS:
-    cols, packed, ui, light, wash = convert(name, cx, cy, zoom)
+for name, cx, cy, zoom, *br in PAINTINGS:
+    cols, packed, ui, light, wash = convert(name, cx, cy, zoom, *br)
     pals.append('{' + ', '.join(cols) + '}')
     uis.append('{' + ', '.join(ui) + '}')
     lights.append(str(light))
@@ -101,7 +107,7 @@ for name, cx, cy, zoom in PAINTINGS:
     offs.append(len(blobs)); blobs += lzss(data)
     previews.append(wash)
 offs.append(len(blobs))
-out.append('const unsigned int art_pal[ART_N][16] = {%s};' % ',\n  '.join(pals))
+out.append('const unsigned int art_pal[ART_N][32] = {%s};' % ',\n  '.join(pals))
 out.append('const unsigned int art_ui[ART_N][3] = {%s};' % ',\n  '.join(uis))
 out.append('const unsigned char art_light[ART_N] = {%s};' % ', '.join(lights))
 out.append('const unsigned int art_off[ART_N + 1] = {%s};' % ', '.join(map(str, offs)))
@@ -111,10 +117,10 @@ H = """/* Fonds de l'accueil : neuf œuvres du domaine public (tools/art.py), co
 #ifndef ART_H
 #define ART_H
 #define ART_N %d
-#define ART_W2 160    /* 2 x 2 px par point, 4 bits par point, agrandi en lissant */
+#define ART_W2 160    /* 2 x 2 px par point, 5 bits par point (32 couleurs), agrandi en lissant */
 #define ART_H2 120
-#define ART_RAW (ART_H2 * ART_W2 / 2) /* une œuvre décompressée */
-extern const unsigned int art_pal[ART_N][16];    /* 0xRRGGBB */
+#define ART_RAW (ART_H2 * ART_W2 * 5 / 8) /* une œuvre décompressée */
+extern const unsigned int art_pal[ART_N][32];    /* 0xRRGGBB */
 extern const unsigned int art_ui[ART_N][3];      /* fond sombre, (accent), clair : tirés de l'œuvre */
 extern const unsigned char art_light[ART_N];     /* clarté moyenne du bas de l'écran (0-255) */
 extern const unsigned int art_off[ART_N + 1];    /* où commence chaque œuvre dans art_z */

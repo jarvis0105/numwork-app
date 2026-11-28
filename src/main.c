@@ -241,7 +241,7 @@ static const char *const art_names[ART_N] = {"Nuit étoilée", "Grande Vague", "
 static const char *const page_names[2] = {"Cahier", "Néo-brutal"};
 /* La couleur de chaque tableau, choisie à la main (une par œuvre, toutes différentes) : l'accent de toute l'appli. */
 static const rgb art_accent[ART_N] = {0xF2C14E, /* Nuit étoilée : l'or des étoiles */ 0x1E7FB8, /* Grande Vague : bleu de Prusse */
-                                      0x8F9E3A, /* Joconde : olive du paysage */ 0xC8323C, /* Ange déchu : cramoisi */
+                                      0x748529, /* Joconde : olive du paysage */ 0xC8323C, /* Ange déchu : cramoisi */
                                       0x3D5AFE, /* La perle : outremer du turban */ 0x9A86D6, /* Voyageur : lavande de la brume */
                                       0xF07B24, /* Neuvième vague : orange du couchant */ 0x22B8A8, /* Diogène : turquoise du ciel */
                                       0x46A84B /* Lutteurs : vert de la prairie */};
@@ -302,14 +302,14 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 #define R_PILL 4  /* petites étiquettes (touches, pages, En clair) */
 
 /* ---------- Fond de l'accueil : un tableau (tools/art.py) ----------
-   160 x 120 points de 16 couleurs, agrandis en lissant (bilinéaire) : pas de rendu ASCII, pas de motifs parasites.
+   160 x 120 points de 32 couleurs, agrandis en lissant (bilinéaire) : pas de rendu ASCII, pas de motifs parasites.
    Pendant que l'accueil se dessine (art_on), les aplats de fond deviennent le tableau. */
 static int art_on, art_vivid; /* art_vivid : en grand, au lancement (sinon discret, derrière les cartes) */
 #define ART_I (S.dark < ART_N ? S.dark : 0) /* l'œuvre choisie */
 #define ART_ON (S.art == 0)                   /* Paramètres > Fond : Oui */
 static rgb art_col(int i) { return art_pal[ART_I][i]; }
 static rgb art_wash_c(int i) { int v = art_vivid || glass_home; return mix(art_col(i), BG, v ? 100 : 20); }
-/* Le cache : une seule œuvre décompressée à la fois (9 600 octets), au bout de la zone commune des jeux, après le
+/* Le cache : une seule œuvre décompressée à la fois (12 000 octets), au bout de la zone commune des jeux, après le
    tampon du verre. Les autres restent compressées (LZSS) ; un jeu ou l'intro écrasent le cache, on le refait alors. */
 #ifdef RN_ARENA
 #define art_buf ((unsigned char *)rn_arena + RN_ARENA - ART_RAW)
@@ -332,15 +332,11 @@ static void art_unpack(int k) {
   art_cached = k;
 }
 static inline const unsigned char *art_data(void) { if (art_cached != ART_I) art_unpack(ART_I); return art_buf; }
-static inline int art_at(const unsigned char *a, int u, int v) { /* l'indice de couleur du point (u, v), bornes comprises */
+static inline int art_at(const unsigned char *a, int u, int v) { /* l'indice de couleur (5 bits) du point (u, v), bornes comprises */
   if (u < 0) u = 0; else if (u >= ART_W2) u = ART_W2 - 1;
   if (v < 0) v = 0; else if (v >= ART_H2) v = ART_H2 - 1;
-  unsigned b = a[(v * ART_W2 + u) / 2];
-  return (int)(u & 1 ? b & 15 : b >> 4);
-}
-static int art_wash_i(int x, int y) { /* le point du tableau sous (x, y) (le verre s'en sert pour son flou) */
-  if (!ART_ON || x < 0 || x >= 320 || y < 0 || y >= 240) return -1;
-  return art_at(art_data(), x / 2, y / 2);
+  unsigned bit = (unsigned)(v * ART_W2 + u) * 5, i = bit >> 3, w = (unsigned)a[i] << 8 | (i + 1 < ART_RAW ? a[i + 1] : 0);
+  return (int)(w >> (11 - (bit & 7)) & 31);
 }
 /* À l'accueil, le bas de l'écran s'assombrit en douceur : les boutons y restent lisibles sur tous les tableaux. */
 static int art_shade(int y) { return glass_home && y > 100 ? (y - 100) * 50 / 140 : 0; } /* % de noir */
@@ -356,16 +352,16 @@ static rgb art_smooth(const unsigned char *a, const rgb *pc, int x, int y) {
 }
 static rgb art_rgb(int x, int y) { /* la couleur du tableau en un pixel */
   if (!ART_ON || x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
-  rgb pc[16];
-  for (int i = 0; i < 16; i++) pc[i] = art_wash_c(i);
+  rgb pc[32];
+  for (int i = 0; i < 32; i++) pc[i] = art_wash_c(i);
   rgb c = art_smooth(art_data(), pc, x, y);
   int sh = art_shade(y);
   return sh ? mix(0x000000, c, sh) : c;
 }
 static void art_fill(int x0, int y0, int w, int h) {
   eadk_color_t row[320];
-  rgb pc[16];
-  for (int i = 0; i < 16; i++) pc[i] = art_wash_c(i);
+  rgb pc[32];
+  for (int i = 0; i < 32; i++) pc[i] = art_wash_c(i);
   if (x0 < 0) w += x0, x0 = 0;
   if (x0 + w > 320) w = 320 - x0;
   if (w <= 0) return;
@@ -892,15 +888,20 @@ static rgb cv_buf[CV_MAX];
 _Static_assert(CV_MAX * 4 + ART_RAW <= RN_ARENA, "le tampon du verre et le cache de l'œuvre doivent tenir dans rn_arena");
 #endif
 static int cvx, cvy, cvw, cvh;
-static rgb glass_under(int x, int y) { /* le tableau flouté : la moyenne de 4 points du lavis autour */
-  int sr = 0, sg = 0, sb = 0, n = 0;
-  for (int dy = -3; dy <= 3; dy += 6)
-    for (int dx = -3; dx <= 3; dx += 6) {
-      int k = art_wash_i(x + dx, y + dy);
-      rgb c = k >= 0 ? art_col(k) : BG;
-      sr += c >> 16 & 255, sg += c >> 8 & 255, sb += c & 255, n++;
+static rgb glass_pc[32]; /* les couleurs du tableau, préparées au début de chaque plaque de verre */
+static rgb glass_under(int x, int y) { /* le tableau flouté : moyenne 3 x 3 de l'image lissée, à 5 px d'écart */
+  if (!ART_ON) return BG;
+  const unsigned char *a = art_data();
+  int sr = 0, sg = 0, sb = 0;
+  for (int dy = -5; dy <= 5; dy += 5)
+    for (int dx = -5; dx <= 5; dx += 5) {
+      int xx = x + dx < 0 ? 0 : x + dx > 319 ? 319 : x + dx, yy = y + dy < 0 ? 0 : y + dy > 239 ? 239 : y + dy;
+      rgb c = art_smooth(a, glass_pc, xx, yy);
+      int sh = art_shade(yy);
+      if (sh) c = mix(0x000000, c, sh);
+      sr += c >> 16 & 255, sg += c >> 8 & 255, sb += c & 255;
     }
-  return (rgb)(sr / n) << 16 | (rgb)(sg / n) << 8 | (rgb)(sb / n);
+  return (rgb)(sr / 9) << 16 | (rgb)(sg / 9) << 8 | (rgb)(sb / 9);
 }
 static void cv_begin(int x, int y, int w, int h) { /* le tableau tel quel (caractères compris) sous l'élément */
   if (w * h > CV_MAX) h = CV_MAX / w;
@@ -934,22 +935,17 @@ static float sd_rrect(float px, float py, float w, float h, float r) { /* distan
   return sqrtf(ox * ox + oy * oy) + (in < 0 ? in : 0) - r;
 }
 static void cv_glass(int x, int y, int w, int h, int r, rgb tint, int k, rgb rim) {
-  float cx = w / 2.0f, cy = h / 2.0f;
+  for (int i = 0; i < 32; i++) glass_pc[i] = art_wash_c(i);
   for (int j = 0; j < h; j++)
     for (int i = 0; i < w; i++) {
       float sd = sd_rrect(i + 0.5f, j + 0.5f, (float)w, (float)h, (float)r);
       if (sd > 0.5f) continue;
       int cover = sd < -0.5f ? 100 : (int)((0.5f - sd) * 100);
       float e = -sd; /* profondeur sous le bord, en pixels */
-      /* réfraction : jusqu'à 5 px de décalage vers le centre, au ras du bord */
-      float lens = e < 9 ? (9 - e) * 0.55f : 0, vx = cx - i, vy = cy - j, n = sqrtf(vx * vx + vy * vy) + 1e-3f;
-      int sx = x + i + (int)(vx / n * lens), sy = y + j + (int)(vy / n * lens);
-      rgb g = mix(tint, glass_under(sx, sy), k);
+      rgb g = k >= 100 ? tint : mix(tint, glass_under(x + i, y + j), k); /* (flou propre : ni lentille ni traînée) */
       float fy = (float)j / (h > 1 ? h - 1 : 1);
       int sheen = fy < 0.45f ? (int)((0.45f - fy) * 40) : 0; /* reflet du haut : 18 % au bord, rien à mi-hauteur */
       if (sheen > 0) g = mix(0xFFFFFF, g, sheen);
-      float diag = (i + j * 1.7f) / (w + h * 1.7f); /* traînée lumineuse, en diagonale */
-      if (diag > 0.14f && diag < 0.24f) g = mix(0xFFFFFF, g, (int)(9 * (1 - fabsf(diag - 0.19f) / 0.05f)));
       if (fy > 0.7f) g = mix(0x000000, g, (int)((fy - 0.7f) * 30)); /* profondeur : le bas un peu plus sombre */
       if (e < 1.6f) g = fy < 0.5f ? mix(rim, g, 70) : mix(mix(rim, 0x000000, 40), g, 35); /* liseré : vif en haut, sombre en bas */
       else if (e < 3.2f && fy < 0.5f) g = mix(0xFFFFFF, g, 12);                           /* lueur juste sous le liseré */
@@ -2623,6 +2619,16 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
 /* (plus le tableau est clair derrière les boutons, plus leur verre est sombre et opaque) */
 #define HOME_TINT (style == ST_BRUTAL ? 0xFFFFFF : mix(BLUE, 0x0B0D12, art_light[ART_I] > 120 ? 14 : 22))
 #define HOME_K (style == ST_BRUTAL ? 70 : art_light[ART_I] > 120 ? 76 : art_light[ART_I] > 85 ? 68 : 62)
+/* Le focus, partout pareil à l'accueil : élément blanc, contour de 2 px de la couleur du tableau. */
+static void focus_ring(int x, int y, int w, int h, int r) {
+  for (int j = 0; j < h; j++)
+    for (int q = 0; q < w; q++) {
+      float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)w, (float)h, (float)r);
+      if (sd > -2.4f && sd <= 0.5f) cv_mix(x + q, y + j, BLUE, sd > -0.5f ? 60 : 100);
+    }
+}
+/* L'icône posée sur une pastille de la couleur du tableau : blanche, ou sombre si cette couleur est claire. */
+#define ICON_ON_ACCENT (rgb_lum(BLUE) > 150 ? 0x1A1A1A : 0xFFFFFF)
 /* À l'accueil : la recherche, une pastille de verre avec son libellé et son raccourci (taper une lettre) ;
    choisie, elle devient blanche. Et la roue des réglages, à côté. */
 static void dash_status(int act) {
@@ -2631,6 +2637,7 @@ static void dash_status(int act) {
   cv_begin(x - 2, y - 2, w + 4, h + 4);
   rgb fg = act ? HOME_SEL_FG : 0xFFFFFF;
   cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : mix(0xFFFFFF, HOME_TINT, 60));
+  if (act && style != ST_BRUTAL) focus_ring(x, y, w, h, h / 2);
   cv_icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg);
   cv_label(F_CARD, act ? "Tape un mot, puis OK" : "Rechercher", x + 34, y + (h - 18) / 2, w - 90, act ? fg : mix(0xFFFFFF, HOME_TINT, 85));
   if (!act) { /* le raccourci : une lettre ouvre la recherche (seule la police pixel, réservée aux raccourcis) */
@@ -2644,6 +2651,7 @@ static void dash_gear(int act) {
   dash_rect(5, &x, &y, &w, &h);
   cv_begin(x - 2, y - 2, w + 4, h + 4);
   cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : mix(0xFFFFFF, HOME_TINT, 60));
+  if (act && style != ST_BRUTAL) focus_ring(x, y, w, h, h / 2);
   cv_icon(ICON_SETTINGS, x + (w - 18) / 2, y + (h - 18) / 2, act ? HOME_SEL_FG : 0xFFFFFF);
   cv_end();
 }
@@ -2678,18 +2686,13 @@ static void dash_card(int i, int act) {
         }
     }
     cv_glass(x, y, w, h, 16, tint, k, act ? 0xFFFFFF : home_layout == 2 ? mix(0xFFFFFF, HOME_TINT, 60) : glass_rim(act));
-    if (act && home_layout == 2 && style != ST_BRUTAL) /* choisie : un contour de la couleur du tableau */
-      for (int j = 0; j < h; j++)
-        for (int q = 0; q < w; q++) {
-          float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)w, (float)h, 16);
-          if (sd > -2.4f && sd <= 0.5f) cv_mix(x + q, y + j, BLUE, sd > -0.5f ? 60 : 100);
-        }
+    if (act && home_layout == 2 && style != ST_BRUTAL) focus_ring(x, y, w, h, 16); /* choisie : contour de la couleur du tableau */
     if (home_layout == 2) { /* une pastille d'icône colorée, comme une appli sur un téléphone ; le nom à côté */
       static const unsigned char ic2[4] = {ICON_STAR, ICON_CALCULATOR, ICON_SIGMA, ICON_GAMEPAD_2};
       int ts = 32, tx = x + 9, ty = y + (h - ts) / 2;
       cv_glass(tx, ty, ts, ts, 9, BLUE, 100, mix(0xFFFFFF, BLUE, 45)); /* (toutes de la couleur du tableau) */
       int sz = icon_info[ic2[i]].size;
-      cv_icon(ic2[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, 0xFFFFFF);
+      cv_icon(ic2[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, ICON_ON_ACCENT);
       int tw = geist_width(F_CARD, titles[i], -1);
       if (tw > 0 && !(act && k > 75)) cv_text(F_CARD, titles[i], tx + ts + 10, y + (h - 18) / 2 + 1, 0x000000); /* (ombre) */
       if (tw > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
