@@ -301,23 +301,15 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 #define R_CTRL 5  /* champs, boutons, éléments de liste */
 #define R_PILL 4  /* petites étiquettes (touches, pages, En clair) */
 
-/* ---------- Fond de l'accueil : un tableau en ASCII (tools/art.py), avec les caractères de l'intro ----------
-   Chaque case de 5 x 8 px : un lavis de la couleur du tableau, très fondu dans le fond du thème, et un caractère plus
-   lumineux. Pendant que l'accueil se dessine (art_on), les aplats de fond deviennent le tableau. */
+/* ---------- Fond de l'accueil : un tableau (tools/art.py) ----------
+   160 x 120 points de 16 couleurs, agrandis en lissant (bilinéaire) : pas de rendu ASCII, pas de motifs parasites.
+   Pendant que l'accueil se dessine (art_on), les aplats de fond deviennent le tableau. */
 static int art_on, art_vivid; /* art_vivid : en grand, au lancement (sinon discret, derrière les cartes) */
-#define ART_X0 0 /* le tableau couvre tout l'écran */
 #define ART_I (S.dark < ART_N ? S.dark : 0) /* l'œuvre choisie */
 #define ART_ON (S.art == 0)                   /* Paramètres > Fond : Oui */
-static rgb art_col(int i) { /* une couleur de l'œuvre ; thème Terminal : sa lumière, en couleur phosphore */
-  rgb c = art_pal[ART_I][i];
-  if (style == ST_TERM) { int l = ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8; c = mix(TEXT, BG, l * 100 / 255); }
-  return c;
-}
-/* L'œuvre en grand : le lavis presque à pleine couleur, les caractères juste un peu plus clairs (la texture ASCII
-   sans cacher le tableau) ; en discret : bien fondue dans le fond du thème. */
-static rgb art_glyph_c(int i) { int v = art_vivid || glass_home; return mix(mix(art_col(i), 0xFFFFFF, v ? 93 : 85), BG, v ? 100 : 55); } /* (à l'accueil : à peine plus clair, moins de bruit) */
-static rgb art_wash_c(int i) { int v = art_vivid || glass_home; return mix(art_col(i), BG, v ? 92 : 20); }
-/* Le cache : une seule œuvre décompressée à la fois (11 520 octets), au bout de la zone commune des jeux, après le
+static rgb art_col(int i) { return art_pal[ART_I][i]; }
+static rgb art_wash_c(int i) { int v = art_vivid || glass_home; return mix(art_col(i), BG, v ? 100 : 20); }
+/* Le cache : une seule œuvre décompressée à la fois (9 600 octets), au bout de la zone commune des jeux, après le
    tampon du verre. Les autres restent compressées (LZSS) ; un jeu ou l'intro écrasent le cache, on le refait alors. */
 #ifdef RN_ARENA
 #define art_buf ((unsigned char *)rn_arena + RN_ARENA - ART_RAW)
@@ -340,49 +332,51 @@ static void art_unpack(int k) {
   art_cached = k;
 }
 static inline const unsigned char *art_data(void) { if (art_cached != ART_I) art_unpack(ART_I); return art_buf; }
-#define ART_CELLS (art_data())
-#define ART_WASH (art_data() + ART_ROWS * ART_COLS)
-static int art_wash_i(int x, int y) { /* le point du lavis sous (x, y) */
-  if (!ART_ON) return -1;
-  int u = (x - ART_X0) / 2, v = y / 2;
-  if (u < 0 || u >= ART_W2 || v < 0 || v >= ART_H2) return -1;
-  unsigned b = ART_WASH[(v * ART_W2 + u) / 2];
+static inline int art_at(const unsigned char *a, int u, int v) { /* l'indice de couleur du point (u, v), bornes comprises */
+  if (u < 0) u = 0; else if (u >= ART_W2) u = ART_W2 - 1;
+  if (v < 0) v = 0; else if (v >= ART_H2) v = ART_H2 - 1;
+  unsigned b = a[(v * ART_W2 + u) / 2];
   return (int)(u & 1 ? b & 15 : b >> 4);
 }
-static int art_glyph_i(int x, int y) { /* la couleur du caractère qui couvre (x, y), ou -1 */
-  int c = (x - ART_X0) / 5, r = y / 8;
-  if (!ART_ON || x < ART_X0 || c >= ART_COLS || r < 0 || r >= ART_ROWS || y % 8 == 7) return -1;
-  unsigned v = ART_CELLS[r * ART_COLS + c], ch = v >> 4;
-  if (!ch) return -1;
-  static const uint8_t *gp[16]; /* les 16 caractères, cherchés une fois */
-  if (!gp[1]) for (int i = 1; i < 16; i++) gp[i] = intro_glyph(art_chars[i]);
-  const uint8_t *bm = gp[ch];
-  return bm && bm[y % 8] >> (4 - (x - ART_X0) % 5) & 1 ? (int)(v & 15) : -1;
+static int art_wash_i(int x, int y) { /* le point du tableau sous (x, y) (le verre s'en sert pour son flou) */
+  if (!ART_ON || x < 0 || x >= 320 || y < 0 || y >= 240) return -1;
+  return art_at(art_data(), x / 2, y / 2);
 }
 /* À l'accueil, le bas de l'écran s'assombrit en douceur : les boutons y restent lisibles sur tous les tableaux. */
 static int art_shade(int y) { return glass_home && y > 100 ? (y - 100) * 50 / 140 : 0; } /* % de noir */
+/* Un pixel lissé : les 4 points voisins, pondérés (en 1/4 : un point couvre 2 x 2 pixels). */
+static rgb art_smooth(const unsigned char *a, const rgb *pc, int x, int y) {
+  int u0 = (x - 1) >> 1, v0 = (y - 1) >> 1, fx = (x - 1) & 1 ? 3 : 1, fy = (y - 1) & 1 ? 3 : 1; /* poids en quarts */
+  rgb c00 = pc[art_at(a, u0, v0)], c10 = pc[art_at(a, u0 + 1, v0)], c01 = pc[art_at(a, u0, v0 + 1)], c11 = pc[art_at(a, u0 + 1, v0 + 1)];
+  int w00 = (4 - fx) * (4 - fy), w10 = fx * (4 - fy), w01 = (4 - fx) * fy, w11 = fx * fy, r = 0, g = 0, b = 0;
+  r = ((c00 >> 16 & 255) * w00 + (c10 >> 16 & 255) * w10 + (c01 >> 16 & 255) * w01 + (c11 >> 16 & 255) * w11) >> 4;
+  g = ((c00 >> 8 & 255) * w00 + (c10 >> 8 & 255) * w10 + (c01 >> 8 & 255) * w01 + (c11 >> 8 & 255) * w11) >> 4;
+  b = ((c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11) >> 4;
+  return (rgb)r << 16 | (rgb)g << 8 | (rgb)b;
+}
 static rgb art_rgb(int x, int y) { /* la couleur du tableau en un pixel */
-  int g = art_glyph_i(x, y), w = art_wash_i(x, y), sh = art_shade(y);
-  rgb c = g >= 0 ? art_glyph_c(g) : w >= 0 ? art_wash_c(w) : BG;
+  if (!ART_ON || x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
+  rgb pc[16];
+  for (int i = 0; i < 16; i++) pc[i] = art_wash_c(i);
+  rgb c = art_smooth(art_data(), pc, x, y);
+  int sh = art_shade(y);
   return sh ? mix(0x000000, c, sh) : c;
 }
 static void art_fill(int x0, int y0, int w, int h) {
-  eadk_color_t glyph_c[16], wash_c[16], bg = C(BG), row[320];
-  for (int i = 0; i < 16; i++) glyph_c[i] = C(art_glyph_c(i)), wash_c[i] = C(art_wash_c(i));
+  eadk_color_t row[320];
+  rgb pc[16];
+  for (int i = 0; i < 16; i++) pc[i] = art_wash_c(i);
   if (x0 < 0) w += x0, x0 = 0;
   if (x0 + w > 320) w = 320 - x0;
+  if (w <= 0) return;
+  const unsigned char *a = art_data();
   for (int y = y0 < 0 ? 0 : y0; y < y0 + h && y < 240; y++) {
-    for (int x = x0; x < x0 + w; x++) {
-      int g = art_glyph_i(x, y), k = g >= 0 ? -1 : art_wash_i(x, y);
-      row[x - x0] = g >= 0 ? glyph_c[g] : k >= 0 ? wash_c[k] : bg;
-    }
     int sh = art_shade(y);
-    if (sh) for (int x = 0; x < w; x++) { /* (assombri : par canal, sur les 16 bits) */
-      eadk_color_t c = row[x];
-      int r = (c >> 11) * (100 - sh) / 100, g2 = (c >> 5 & 63) * (100 - sh) / 100, b = (c & 31) * (100 - sh) / 100;
-      row[x] = (eadk_color_t)(r << 11 | g2 << 5 | b);
+    for (int x = x0; x < x0 + w; x++) {
+      rgb c = ART_ON ? art_smooth(a, pc, x, y) : BG;
+      row[x - x0] = C(sh ? mix(0x000000, c, sh) : c);
     }
-    if (w > 0) eadk_display_push_rect((eadk_rect_t){x0, y, w, 1}, row);
+    eadk_display_push_rect((eadk_rect_t){x0, y, w, 1}, row);
   }
 }
 /* Le cahier de brouillon : papier crème, un carreau de 12 px. */
@@ -2626,8 +2620,9 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
 #define HOME_SEL (style == ST_BRUTAL ? ICE : 0xF4F6FA)
 #define HOME_SEL_FG (style == ST_BRUTAL ? TEXT : 0x16181D)
 /* Les tuiles au repos : verre sombre teinté de la couleur du tableau, assez opaque pour lire (même sur un tableau clair) */
-#define HOME_TINT (style == ST_BRUTAL ? 0xFFFFFF : mix(BLUE, 0x0B0D12, 22))
-#define HOME_K (style == ST_BRUTAL ? 70 : 62)
+/* (plus le tableau est clair derrière les boutons, plus leur verre est sombre et opaque) */
+#define HOME_TINT (style == ST_BRUTAL ? 0xFFFFFF : mix(BLUE, 0x0B0D12, art_light[ART_I] > 120 ? 14 : 22))
+#define HOME_K (style == ST_BRUTAL ? 70 : art_light[ART_I] > 120 ? 76 : art_light[ART_I] > 85 ? 68 : 62)
 /* À l'accueil : la recherche, une pastille de verre avec son libellé et son raccourci (taper une lettre) ;
    choisie, elle devient blanche. Et la roue des réglages, à côté. */
 static void dash_status(int act) {
@@ -2635,12 +2630,12 @@ static void dash_status(int act) {
   dash_rect(0, &x, &y, &w, &h);
   cv_begin(x - 2, y - 2, w + 4, h + 4);
   rgb fg = act ? HOME_SEL_FG : 0xFFFFFF;
-  cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? 0xFFFFFF : mix(0xFFFFFF, HOME_TINT, 60));
+  cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : mix(0xFFFFFF, HOME_TINT, 60));
   cv_icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg);
-  cv_native(act ? "Tape un mot, puis OK" : "Rechercher", -1, 20, x + 34, y + (h - 14) / 2, 0, act ? fg : mix(0xFFFFFF, HOME_TINT, 80));
-  if (!act) { /* le raccourci : une lettre ouvre la recherche */
-    cv_glass(x + w - 46, y + 6, 38, h - 12, (h - 12) / 2, 0x000000, 45, mix(0xFFFFFF, HOME_TINT, 45));
-    cv_native("a-z", -1, 3, x + w - 38, y + (h - 14) / 2, 0, 0xFFFFFF);
+  cv_label(F_CARD, act ? "Tape un mot, puis OK" : "Rechercher", x + 34, y + (h - 18) / 2, w - 90, act ? fg : mix(0xFFFFFF, HOME_TINT, 85));
+  if (!act) { /* le raccourci : une lettre ouvre la recherche (seule la police pixel, réservée aux raccourcis) */
+    cv_glass(x + w - 46, y + 6, 38, h - 12, (h - 12) / 2, 0x000000, 82, mix(BLUE, 0x000000, 70));
+    cv_native("a-z", -1, 3, x + w - 37, y + (h - 14) / 2, 0, lum_fix(BLUE, 1));
   }
   cv_end();
 }
@@ -2648,7 +2643,7 @@ static void dash_gear(int act) {
   int x, y, w, h;
   dash_rect(5, &x, &y, &w, &h);
   cv_begin(x - 2, y - 2, w + 4, h + 4);
-  cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? 0xFFFFFF : mix(0xFFFFFF, HOME_TINT, 60));
+  cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : mix(0xFFFFFF, HOME_TINT, 60));
   cv_icon(ICON_SETTINGS, x + (w - 18) / 2, y + (h - 18) / 2, act ? HOME_SEL_FG : 0xFFFFFF);
   cv_end();
 }
@@ -2683,6 +2678,12 @@ static void dash_card(int i, int act) {
         }
     }
     cv_glass(x, y, w, h, 16, tint, k, act ? 0xFFFFFF : home_layout == 2 ? mix(0xFFFFFF, HOME_TINT, 60) : glass_rim(act));
+    if (act && home_layout == 2 && style != ST_BRUTAL) /* choisie : un contour de la couleur du tableau */
+      for (int j = 0; j < h; j++)
+        for (int q = 0; q < w; q++) {
+          float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)w, (float)h, 16);
+          if (sd > -2.4f && sd <= 0.5f) cv_mix(x + q, y + j, BLUE, sd > -0.5f ? 60 : 100);
+        }
     if (home_layout == 2) { /* une pastille d'icône colorée, comme une appli sur un téléphone ; le nom à côté */
       static const unsigned char ic2[4] = {ICON_STAR, ICON_CALCULATOR, ICON_SIGMA, ICON_GAMEPAD_2};
       int ts = 32, tx = x + 9, ty = y + (h - ts) / 2;

@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
-"""Fonds de Nova : neuf œuvres du domaine public, en ASCII (grille de l'intro : 64 x 30 cases de 5 x 8 px).
-Toutes viennent de Wikimedia Commons (art/) : La Nuit étoilée (Van Gogh, 1889), La Grande Vague de Kanagawa
-(Hokusai, vers 1831), La Joconde (Léonard de Vinci), L'Ange déchu (Cabanel, 1847),
-La Jeune Fille à la perle (Vermeer, vers 1665), Le Voyageur contemplant une mer de nuages (Friedrich, vers 1818),
-La Neuvième Vague
-(Aïvazovski, 1850), Diogène (Gérôme, 1860), Les Lutteurs (Courbet, 1853).
-Chaque case : un caractère (lumière, ou trait suivant les contours) et une couleur parmi 16 tirées du tableau.
-Chaque œuvre (cases + lavis, 11 520 octets) est compressée (LZSS) : l'appli ne décompresse que celle choisie.
-Les couleurs de l'appli (fond, accent, clair) sont tirées de l'œuvre : art_ui.
-Sortie : src/art.c. Usage : python3 tools/art.py"""
-import os
+"""Fonds de l'accueil de Nova : neuf œuvres du domaine public (Wikimedia Commons, art/) :
+La Nuit étoilée (Van Gogh, 1889), La Grande Vague de Kanagawa (Hokusai, vers 1831), La Joconde (Léonard de Vinci),
+L'Ange déchu (Cabanel, 1847), La Jeune Fille à la perle (Vermeer, vers 1665), Le Voyageur contemplant une mer de
+nuages (Friedrich, vers 1818), La Neuvième Vague (Aïvazovski, 1850), Diogène (Gérôme, 1860), Les Lutteurs (Courbet, 1853).
+Chaque œuvre : 160 x 120 points de 16 couleurs (4 bits), que l'appli agrandit en lissant (pas de rendu ASCII : moins de
+bruit sur un écran de 320 x 240). Compressée (LZSS) : l'appli ne décompresse que celle choisie.
+Cadrage : un point focal (cx, cy) et un zoom par tableau, pour que le sujet tombe dans le haut de l'écran (les boutons
+sont en bas) ; au-delà des bords du tableau, on prolonge par une couleur sombre.
+Sortie : src/art.c, src/art.h. Usage : python3 tools/art.py [aperçu.png]"""
+import os, sys
 from PIL import Image, ImageEnhance, ImageFilter
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-COLS, ROWS = 64, 30            # tout l'écran : 320 x 240 px
-W2, H2 = 160, 120              # le lavis : un point de couleur pour 2 x 2 pixels
-CHARS = " .:;=+*xo%#@-/|\\"  # 0 : rien ; 1-11 : de plus en plus dense ; 12-15 : traits (contours)
-PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5), ('grande-vague.jpg', 0.5, 0.5), ('joconde.jpg', 0.5, 0.4), ('ange-dechu.jpg', 0.42, 0.5),
-             ('jeune-fille-perle.jpg', 0.5, 0.58), ('voyageur.jpg', 0.5, 0.6), ('neuvieme-vague.jpg', 0.5, 0.5), ('diogene.jpg', 0.45, 0.5),
-             ('lutteurs-courbet.jpg', 0.5, 0.5)]
-# (fichier, centre du cadrage en x, en y) ; le sujet est cadré dans le haut de l'écran (les boutons sont en bas)
+W2, H2 = 160, 120  # un point de couleur pour 2 x 2 pixels
+# (fichier, point focal x, y (fraction de l'image), zoom : 1 = le plus grand cadre 4:3 dans l'image, > 1 = on recule)
 # les quatre premières gardent leur numéro (réglages déjà enregistrés)
+PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5, 1), ('grande-vague.jpg', 0.5, 0.5, 1), ('joconde.jpg', 0.5, 0.4, 1),
+             ('ange-dechu.jpg', 0.42, 0.5, 1), ('jeune-fille-perle.jpg', 0.5, 0.58, 1), ('voyageur.jpg', 0.5, 0.55, 1),
+             ('neuvieme-vague.jpg', 0.5, 0.5, 1), ('diogene.jpg', 0.38, 0.56, 0.86), ('lutteurs-courbet.jpg', 0.5, 0.6, 1.45)]
 
 
 def lzss(data):
@@ -67,76 +64,72 @@ def ui_colors(pal, counts):
     return ['0x%02X%02X%02X' % c for c in (bg, acc, light)]
 
 
-def convert(name, cx, cy):
+def convert(name, cx, cy, zoom):
     im = Image.open(os.path.join(ROOT, 'art', name)).convert('RGB')
     w, h = im.size
-    cw, ch = min(w, int(h * 4 / 3)), min(h, int(w * 3 / 4))  # cadrage comme l'écran
-    x0 = max(0, min(w - cw, int(cx * w - cw / 2)))
-    y0 = max(0, min(h - ch, int(cy * h - ch / 2)))
-    im = im.crop((x0, y0, x0 + cw, y0 + ch))
-    im = ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(1.3)).enhance(1.15)
-    big = im.resize((COLS * 5, ROWS * 8), Image.LANCZOS)
-    a = np.asarray(big, dtype=float)
-    lum = a @ np.array([0.299, 0.587, 0.114])
-    gy, gx = np.gradient(np.asarray(Image.fromarray(lum.astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), dtype=float))
-    small = big.resize((COLS, ROWS), Image.BOX)
+    cw, ch = min(w, h * 4 / 3) * zoom, min(h, w * 3 / 4) * zoom  # cadre 4:3, comme l'écran
+    x0, y0 = cx * w - cw / 2, cy * h - ch / 2
+    if zoom <= 1:  # dans l'image : on reste dedans
+        x0, y0 = max(0, min(w - cw, x0)), max(0, min(h - ch, y0))
+    edge = np.asarray(im, dtype=float)
+    pad = tuple(int(v * 0.45) for v in np.concatenate([edge[:, :8].reshape(-1, 3), edge[:, -8:].reshape(-1, 3)]).mean(0))
+    canvas = Image.new('RGB', (int(cw), int(ch)), pad)  # au-delà du tableau : sa couleur de bord, assombrie
+    canvas.paste(im, (int(-x0), int(-y0)))
+    im = ImageEnhance.Contrast(ImageEnhance.Color(canvas).enhance(1.25)).enhance(1.1)
     wash = im.resize((W2, H2), Image.LANCZOS)
     pq = wash.quantize(16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)  # (sans tramage : plus lisible)
     pal = pq.getpalette()[:48]
     widx = np.asarray(pq)
-    q = small.quantize(palette=pq, dither=Image.Dither.NONE)
-    idx = np.asarray(q)
-    L = np.asarray(small.convert('L'), dtype=float)
-    lo, hi = np.percentile(L, 3), np.percentile(L, 99)
-    cells = []
-    for r in range(ROWS):
-        for c in range(COLS):
-            l = (L[r, c] - lo) / max(1, hi - lo)
-            sx, sy = gx[r * 8:(r + 1) * 8, c * 5:(c + 1) * 5].mean(), gy[r * 8:(r + 1) * 8, c * 5:(c + 1) * 5].mean()
-            mag = (sx * sx + sy * sy) ** 0.5
-            if l < 0.06: ch = 0
-            elif mag > 14:  # un contour net : un trait dans son sens
-                ang = (np.degrees(np.arctan2(-sy, sx)) + 90) % 180
-                ch = 12 if ang < 22.5 or ang >= 157.5 else 13 if ang < 67.5 else 14 if ang < 112.5 else 15
-            else: ch = 1 + min(10, int(l * 11))
-            cells.append(ch << 4 | int(idx[r, c]))
     cols = ['0x%02X%02X%02X' % tuple(pal[3 * i:3 * i + 3]) for i in range(16)]
     packed = [int(widx[r, c]) << 4 | int(widx[r, c + 1]) for r in range(H2) for c in range(0, W2, 2)]
     counts = np.bincount(widx.ravel(), minlength=16)
-    return cells, cols, packed, ui_colors(pal, counts)
+    # clarté du bas de l'écran (là où sont les boutons) : l'appli assombrit davantage les boutons sur un tableau clair
+    lum = np.array([0.299 * pal[3 * i] + 0.587 * pal[3 * i + 1] + 0.114 * pal[3 * i + 2] for i in range(16)])
+    light = int(lum[widx[H2 // 2:]].mean())
+    return cols, packed, ui_colors(pal, counts), light, wash
 
 
-out = ['/* Écrit par tools/art.py : les fonds de l\'accueil en ASCII (domaine public, voir tools/art.py). */',
-       '#include "art.h"', 'const char art_chars[16] = "%s";' % CHARS.replace('\\', '\\\\')]
-pals, uis, blobs, offs, raw = [], [], bytearray(), [], 0
-for name, cx, cy in PAINTINGS:
-    cells, cols, packed, ui = convert(name, cx, cy)
+out = ['/* Écrit par tools/art.py : les fonds de l\'accueil (domaine public, voir tools/art.py). */', '#include "art.h"']
+pals, uis, lights, blobs, offs, raw, previews = [], [], [], bytearray(), [], 0, []
+for name, cx, cy, zoom in PAINTINGS:
+    cols, packed, ui, light, wash = convert(name, cx, cy, zoom)
     pals.append('{' + ', '.join(cols) + '}')
     uis.append('{' + ', '.join(ui) + '}')
-    data = bytes(cells) + bytes(packed)
+    lights.append(str(light))
+    data = bytes(packed)
     raw += len(data)
     offs.append(len(blobs)); blobs += lzss(data)
+    previews.append(wash)
 offs.append(len(blobs))
 out.append('const unsigned int art_pal[ART_N][16] = {%s};' % ',\n  '.join(pals))
 out.append('const unsigned int art_ui[ART_N][3] = {%s};' % ',\n  '.join(uis))
+out.append('const unsigned char art_light[ART_N] = {%s};' % ', '.join(lights))
 out.append('const unsigned int art_off[ART_N + 1] = {%s};' % ', '.join(map(str, offs)))
 out.append('const unsigned char art_z[%d] = {%s};' % (len(blobs), ','.join(map(str, blobs))))
 open(os.path.join(ROOT, 'src', 'art.c'), 'w').write('\n'.join(out) + '\n')
-H = """/* Fonds en ASCII : neuf œuvres du domaine public (tools/art.py), compressées. */
+H = """/* Fonds de l'accueil : neuf œuvres du domaine public (tools/art.py), compressées. */
 #ifndef ART_H
 #define ART_H
 #define ART_N %d
-#define ART_COLS 64   /* cases de 5 x 8 px, tout l'écran */
-#define ART_ROWS 30
-#define ART_W2 160    /* le lavis : 2 x 2 px par point, 4 bits par point */
+#define ART_W2 160    /* 2 x 2 px par point, 4 bits par point, agrandi en lissant */
 #define ART_H2 120
-#define ART_RAW (ART_ROWS * ART_COLS + ART_H2 * ART_W2 / 2) /* une œuvre décompressée : cases, puis lavis */
-extern const char art_chars[16];                 /* 0 : rien ; puis de plus en plus dense ; puis 4 traits */
+#define ART_RAW (ART_H2 * ART_W2 / 2) /* une œuvre décompressée */
 extern const unsigned int art_pal[ART_N][16];    /* 0xRRGGBB */
-extern const unsigned int art_ui[ART_N][3];      /* fond, accent, clair : les couleurs de l'appli pour cette œuvre */
+extern const unsigned int art_ui[ART_N][3];      /* fond sombre, (accent), clair : tirés de l'œuvre */
+extern const unsigned char art_light[ART_N];     /* clarté moyenne du bas de l'écran (0-255) */
 extern const unsigned int art_off[ART_N + 1];    /* où commence chaque œuvre dans art_z */
 extern const unsigned char art_z[];              /* LZSS (tools/art.py) */
 #endif
 """
 open(os.path.join(ROOT, 'src', 'art.h'), 'w').write(H % len(PAINTINGS))
 print('src/art.c : %d tableaux, %d octets -> %d compressés' % (len(PAINTINGS), raw, len(blobs)))
+if len(sys.argv) > 1:  # aperçu : chaque tableau en 320 x 240 lissé, avec la place des boutons
+    from PIL import ImageDraw
+    sheet = Image.new('RGB', (320 * 3, 240 * 3))
+    for k, wsh in enumerate(previews):
+        im = wsh.resize((320, 240), Image.BILINEAR)
+        d = ImageDraw.Draw(im, 'RGBA')
+        for (x, y, ww, hh) in [(8, 8, 264, 30), (280, 8, 32, 30), (8, 120, 148, 52), (164, 120, 148, 52), (8, 180, 148, 52), (164, 180, 148, 52)]:
+            d.rounded_rectangle((x, y, x + ww, y + hh), 12, fill=(10, 12, 18, 150), outline=(255, 255, 255, 120))
+        sheet.paste(im, ((k % 3) * 320, (k // 3) * 240))
+    sheet.save(sys.argv[1])

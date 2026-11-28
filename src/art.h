@@ -1,15 +1,13 @@
-/* Fonds en ASCII : neuf œuvres du domaine public (tools/art.py), compressées. */
+/* Fonds de l'accueil : neuf œuvres du domaine public (tools/art.py), compressées. */
 #ifndef ART_H
 #define ART_H
 #define ART_N 9
-#define ART_COLS 64   /* cases de 5 x 8 px, tout l'écran */
-#define ART_ROWS 30
-#define ART_W2 160    /* le lavis : 2 x 2 px par point, 4 bits par point */
+#define ART_W2 160    /* 2 x 2 px par point, 4 bits par point, agrandi en lissant */
 #define ART_H2 120
-#define ART_RAW (ART_ROWS * ART_COLS + ART_H2 * ART_W2 / 2) /* une œuvre décompressée : cases, puis lavis */
-extern const char art_chars[16];                 /* 0 : rien ; puis de plus en plus dense ; puis 4 traits */
+#define ART_RAW (ART_H2 * ART_W2 / 2) /* une œuvre décompressée */
 extern const unsigned int art_pal[ART_N][16];    /* 0xRRGGBB */
-extern const unsigned int art_ui[ART_N][3];      /* fond, accent, clair : les couleurs de l'appli pour cette œuvre */
+extern const unsigned int art_ui[ART_N][3];      /* fond sombre, (accent), clair : tirés de l'œuvre */
+extern const unsigned char art_light[ART_N];     /* clarté moyenne du bas de l'écran (0-255) */
 extern const unsigned int art_off[ART_N + 1];    /* où commence chaque œuvre dans art_z */
 extern const unsigned char art_z[];              /* LZSS (tools/art.py) */
 #endif
