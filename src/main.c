@@ -2617,7 +2617,7 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
 #define HOME_SEL_FG (style == ST_BRUTAL ? TEXT : 0x16181D)
 /* Les tuiles au repos : verre sombre teinté de la couleur du tableau, assez opaque pour lire (même sur un tableau clair) */
 /* (plus le tableau est clair derrière les boutons, plus leur verre est sombre et opaque) */
-#define HOME_TINT (style == ST_BRUTAL ? 0xFFFFFF : mix(BLUE, 0x0B0D12, art_light[ART_I] > 120 ? 14 : 22))
+#define HOME_TINT (style == ST_BRUTAL ? 0xFFFFFF : mix(art_ui[ART_I][0], 0x0B0D12, 75)) /* la teinte dominante (sombre) du tableau ; l'accent reste aux icônes et au contour */
 #define HOME_K (style == ST_BRUTAL ? 70 : art_light[ART_I] > 120 ? 76 : art_light[ART_I] > 85 ? 68 : 62)
 /* Le focus, partout pareil à l'accueil : élément blanc, contour de 2 px de la couleur du tableau. */
 static void focus_ring(int x, int y, int w, int h, int r) {
@@ -2694,7 +2694,6 @@ static void dash_card(int i, int act) {
       int sz = icon_info[ic2[i]].size;
       cv_icon(ic2[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, ICON_ON_ACCENT);
       int tw = geist_width(F_CARD, titles[i], -1);
-      if (tw > 0 && !(act && k > 75)) cv_text(F_CARD, titles[i], tx + ts + 10, y + (h - 18) / 2 + 1, 0x000000); /* (ombre) */
       if (tw > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
       else cv_native(titles[i], -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
       if (i == 0 && nfav) { /* le nombre de favoris : une pastille, comme un badge */
