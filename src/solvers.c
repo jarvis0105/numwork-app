@@ -775,6 +775,12 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     if(fabs(a)<1) outf(o,"Comme |%s|<1, %s^n tend vers 0 ; donc u(n) tend vers L = %s.\n",N(a),N(a),N(L));
   }
   if(a==1 && c2==0 && c1==0) outf(o,"= Formule explicite\nComme on ajoute d à chaque étape, u(n)=u(0)+n×d = %s+n×(%s).\n",N(u0),N(d0));
+  int glob = 0, grk = 0, gstrict = 1; /* a = 1 : sens sur tout N (glob 1 croissante, -1 décroissante), à partir du rang grk */
+  if (a == 1 && (c2 != 0 || c1 != 0)) {
+    glob = (c2 != 0 ? c2 : c1) > 0 ? 1 : -1;
+    for (int k = 0; k <= 100000; k++) { double t = c2 * k * k + c1 * k + d0; if (t * glob < -1e-12) grk = k + 1; }
+    for (int k = grk; k <= grk + 100000; k++) if (fabs(c2 * k * k + c1 * k + d0) < 1e-12) gstrict = 0;
+  }
   if(a==1 && (c2!=0 || c1!=0)) {
     outf(o,"= Étude algébrique du sens de variation\nIci a=1, donc u(n+1)-u(n) = c2×n²+c1×n+d.\n");
     if(c2!=0) {
@@ -791,6 +797,9 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
         } else outf(o,"Le trinôme a pour racines approximatives %s et %s ; son signe se lit avec le signe du coefficient de n².\n",N(r1),N(r2));
       } else outf(o,"Le discriminant est négatif et le trinôme garde le signe de son coefficient de n².\n");
     } else outf(o,"C'est une expression affine : étudier le signe de c1×n+d.\n");
+    if (grk == 0) outf(o, "Conclusion : u(n+1)-u(n) %s 0 pour tout n, la suite est %s%s.\n", glob > 0 ? (gstrict ? ">" : "≥") : (gstrict ? "<" : "≤"), gstrict ? "strictement " : "", glob > 0 ? "croissante" : "décroissante");
+    else outf(o, "Conclusion : la suite n'est ni croissante ni décroissante sur N (u(n+1)-u(n) change de signe), mais pour n ≥ %d, u(n+1)-u(n) %s 0 : elle est %s à partir du rang %d.\n", grk, glob > 0 ? "≥" : "≤", glob > 0 ? "croissante" : "décroissante", grk);
+    outf(o, "Astuce : si l'énoncé a défini avant f(x) = %s, alors u(n+1)-u(n) = f(n) : réutilise directement le signe de f.\n", lin3(c2, c1, d0, "x²", "x", ""));
   }
   if(a>0 && a<1 && c2==0 && c1==0) {
     double L=d0/(1-a);
@@ -802,6 +811,10 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
   {
     char var[80] = "", lim[64] = "";
     if (n > 0) fmt(var, sizeof var, "%s", constant ? "Les termes calculés sont égaux." : increasing ? "Croissante sur les rangs calculés." : decreasing ? "Décroissante sur les rangs calculés." : "Ni croissante ni décroissante sur ces rangs.");
+    if (glob) {
+      if (grk == 0) fmt(var, sizeof var, "%s%s sur N (démontré plus bas).", gstrict ? "Strictement " : "", glob > 0 ? (gstrict ? "croissante" : "Croissante") : (gstrict ? "décroissante" : "Décroissante"));
+      else fmt(var, sizeof var, "Pas monotone : %s à partir du rang %d.", glob > 0 ? "croissante" : "décroissante", grk);
+    }
     if (a > 0 && a < 1 && c2 == 0 && c1 == 0 && u0 != d0 / (1 - a)) fmt(var, sizeof var, "Strictement %s (démontré plus bas).", u0 < d0 / (1 - a) ? "croissante" : "décroissante");
     if (a != 1 && c2 == 0 && c1 == 0 && fabs(a) < 1) fmt(lim, sizeof lim, "\nLimite : u(n) tend vers %s.", N(d0 / (1 - a)));
     COPIE_BEGIN
@@ -828,6 +841,8 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     } else {
       outf(W, "On calcule les termes de proche en proche avec u(k+1) = %s : on obtient u(%s) = %s.\n", VS(rec_expr(a, c2, c1, d0, "u(k)", "k")), CP(n), CP(u));
       if (a == 1) outf(W, "Ici u(n+1) - u(n) = %s : son signe donne le sens de variation (voir l'étude plus bas).\n", VS(lin3(c2, c1, d0, "n²", "n", "")));
+      if (glob && grk == 0) outf(W, "Ce signe est %s pour tout n : la suite est %s%s.\n", glob > 0 ? "positif" : "négatif", gstrict ? "strictement " : "", glob > 0 ? "croissante" : "décroissante");
+      else if (glob) outf(W, "Ce signe change : la suite n'est pas monotone sur N ; pour n ≥ %d, u(n+1) - u(n) %s 0, elle est %s à partir du rang %d.\n", grk, glob > 0 ? "≥" : "≤", glob > 0 ? "croissante" : "décroissante", grk);
     }
     COPIE_END
     answers(o, "! u(%s) = %s\n%s%s\n", N(n), N(u), var, lim);
@@ -4027,6 +4042,53 @@ static void run_odds(const double *v, const char *const *s, Out *o) {
 
 /* ---------- Première spé : solveurs généraux ---------- */
 
+/* u(n) = P(n) / Q(n) : u(n+1) - u(n) mis au même dénominateur, comme on le fait à la main.
+   Renvoie 0 (rien écrit) si ce n'est pas un quotient de polynômes ou si les signes ne sont pas constants. */
+static void pshift(const double *c, double *g) { /* g(n) = c(n + 1), développé */
+  memset(g, 0, sizeof(double) * PD);
+  for (int j = 0; j < PD; j++) { double bin = 1; for (int k = 0; k <= j; k++) { g[k] += c[j] * bin; bin = bin * (j - k) / (k + 1); } }
+}
+static void pmul_(const double *p, const double *q, double *r) {
+  memset(r, 0, sizeof(double) * PD);
+  for (int x = 0; x < PD; x++) for (int y = 0; x + y < PD; y++) r[x + y] += p[x] * q[y];
+}
+static double peval(const double *c, double x) { double t = 0; for (int j = PD - 1; j >= 0; j--) t = t * x + c[j]; return t; }
+static int rat_diff(int f, int n0, Out *o, char *concl, size_t cc, char *diff, size_t dcap) {
+  double P[PD], Q[PD], P1[PD], Q1[PD], A[PD], B[PD], Nm[PD];
+  if (ex[f].op != '/') return 0;
+  int dp = poly(ex[f].a, P), dq = poly(ex[f].b, Q);
+  if (dp < 0 || dq < 1 || dp + dq >= PD - 1) return 0;
+  pshift(P, P1), pshift(Q, Q1), pmul_(P1, Q, A), pmul_(P, Q1, B);
+  for (int k = 0; k < PD; k++) Nm[k] = A[k] - B[k];
+  int sq = 0, sn = 0, ok = 1; /* signes constants de Q(n) et du numérateur pour n ≥ n0 ? */
+  for (int k = n0; k < n0 + 2000 && ok; k++) {
+    double q = peval(Q, k), nn = peval(Nm, k);
+    int a = q > 1e-12 ? 1 : q < -1e-12 ? -1 : 0, b = nn > 1e-12 ? 1 : nn < -1e-12 ? -1 : 0;
+    if (!a || !b) ok = 0;
+    if (!sq) sq = a; else if (a != sq) ok = 0;
+    if (!sn) sn = b; else if (b != sn) ok = 0;
+  }
+  int dn = pdeg(Nm);
+  if (!ok || (dn > 0 && Nm[dn] * sn < 0)) return 0; /* (le signe final du numérateur doit être celui de son terme dominant) */
+  char sP[64], sQ[64], sP1[64], sQ1[64], sA[96], sB[96], sN[96];
+  #define RP(dst, c) do { const char *t_ = pstr(c); fmt(dst, sizeof dst, strchr(t_ + 1, ' ') ? "(%s)" : "%s", t_); } while (0) /* parenthèses si plusieurs termes */
+  RP(sP, P); RP(sQ, Q); RP(sP1, P1); RP(sQ1, Q1);
+  #undef RP
+  strcpy(sA, pstr(A)), strcpy(sB, pstr(B)), strcpy(sN, pstr(Nm));
+  outf(o, "= Pour la copie\nPour tout entier n ≥ %d :\nu(n+1) - u(n) = %s/%s - %s/%s\n", n0, sP1, sQ1, sP, sQ);
+  outf(o, "  = [%s × %s - %s × %s] / [%s × %s]\n", sP1, sQ, sP, sQ1, sQ, sQ1);
+  outf(o, "  = [%s - (%s)] / [%s × %s]\n", sA, sB, sQ, sQ1);
+  outf(o, "  = %s / [%s × %s]\n", sN, sQ, sQ1);
+  fmt(diff, dcap, "%s / [%s × %s]", sN, sQ, sQ1);
+  outf(o, "Dénominateur : pour n ≥ %d, %s et %s sont %s, donc leur produit est strictement positif.\n", n0, pstr(Q), pstr(Q1), sq > 0 ? "strictement positifs" : "strictement négatifs");
+  if (dn == 0) outf(o, "Numérateur : %s %s 0.\n", sN, sn > 0 ? ">" : "<");
+  else outf(o, "Numérateur : %s est %s pour tout n ≥ %d.\n", sN, sn > 0 ? "strictement positif" : "strictement négatif", n0);
+  outf(o, "Donc u(n+1) - u(n) %s 0 pour tout n ≥ %d.\n", sn > 0 ? ">" : "<", n0);
+  fmt(concl, cc, "La suite (u(n)) est strictement %s.", sn > 0 ? "croissante" : "décroissante");
+  outf(o, "Conclusion : %s\n", concl);
+  return 1;
+}
+
 /* Sens de variation d'une suite donnée par u(n) = f(n), rédigé comme sur une copie : u(n+1) - u(n) = ..., son signe,
    la conclusion. Polynôme en n : calcul exact. A×q^n + B : factorisation par q^n. Sinon : la fonction associée f. */
 static void suitevar(const double *v, const char *const *s, Out *o) {
@@ -4068,6 +4130,8 @@ static void suitevar(const double *v, const char *const *s, Out *o) {
       if (rk < n0) rk = n0;
       outf(o, "%s %s 0 ⇔ n ≥ %s%s\n", diff, a > 0 ? "≥" : "≤", N(r), a < 0 ? " (on divise par un nombre négatif : le sens change)" : "");
       if (rk > n0) outf(o, "Pour n ≥ %d, u(n+1) - u(n) %s 0.\n", rk, a > 0 ? "≥" : "≤");
+      else if (fabs(a * n0 + b) > 1e-9) /* au premier rang, déjà du bon signe, et ça ne fait que s'éloigner de 0 */
+        outf(o, "Pour n ≥ %d : %s %s %s %s 0, donc u(n+1) - u(n) %s 0 pour tout n.\n", n0, diff, a > 0 ? "≥" : "≤", N(a * n0 + b), a > 0 ? ">" : "<", a > 0 ? ">" : "<");
       else outf(o, "Comme n ≥ %d, on a bien n ≥ %s : u(n+1) - u(n) %s 0 pour tout n.\n", n0, N(r), a > 0 ? "≥" : "≤");
     } else if (dd == 2) {
       double a = dl[2], b = dl[1], cc = dl[0], D = b * b - 4 * a * cc;
@@ -4088,12 +4152,15 @@ static void suitevar(const double *v, const char *const *s, Out *o) {
       for (int k = n0; k < n0 + 1000; k++) { double t = 0; for (int j = dd; j >= 0; j--) t = t * k + dl[j]; if (t * up < 0) rk = k + 1; }
       outf(o, "Le signe se lit sur le terme de plus haut degré : u(n+1) - u(n) %s 0 pour n ≥ %d (vérifié en calculant).\n", up > 0 ? "≥" : "≤", rk);
     }
+    int strict = 1; /* u(n+1) - u(n) ne s'annule pour aucun entier n ≥ rk */
+    for (int k = rk; k < rk + 2000 && dd > 0; k++) { double t = 0; for (int j = dd; j >= 0; j--) t = t * k + dl[j]; if (fabs(t) < 1e-9) strict = 0; }
     if (!up) fmt(concl, sizeof concl, "La suite est constante.");
     else if (dd <= 0) fmt(concl, sizeof concl, "La suite (u(n)) est strictement %s.", up > 0 ? "croissante" : "décroissante");
-    else if (rk <= n0) fmt(concl, sizeof concl, "La suite (u(n)) est %s.", up > 0 ? "croissante" : "décroissante");
-    else fmt(concl, sizeof concl, "La suite (u(n)) est %s à partir du rang %d.", up > 0 ? "croissante" : "décroissante", rk);
+    else if (rk <= n0) fmt(concl, sizeof concl, "La suite (u(n)) est %s%s.", strict ? "strictement " : "", up > 0 ? "croissante" : "décroissante");
+    else fmt(concl, sizeof concl, "La suite (u(n)) est %s%s à partir du rang %d.", strict ? "strictement " : "", up > 0 ? "croissante" : "décroissante", rk);
     outf(o, "Conclusion : %s\n", concl);
     if (rk > n0) outf(o, "(Avant le rang %d, elle va dans l'autre sens : regarde les premiers termes.)\n", rk);
+  } else if (rat_diff(f, n0, o, concl, sizeof concl, diff, sizeof diff)) {
   } else { /* A×q^n + B ? les écarts successifs forment une suite géométrique */
     double d0 = u[1] - u[0], q = d0 != 0 ? (u[2] - u[1]) / d0 : NAN;
     int geo = isfinite(q) && q != 1 && q != 0;
