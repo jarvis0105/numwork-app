@@ -879,7 +879,7 @@ static void sections_init(void) {
    Un élément (la barre, un bouton) se compose dans un tampon : le tableau flouté dessous, une teinte sombre, un reflet
    plus clair en haut, des bords lumineux ; puis icônes et texte, mélangés pixel par pixel ; puis il part à l'écran.
    Sur la calculatrice, le tampon est la zone des jeux (libre à l'accueil). */
-#define CV_MAX 27600 /* le plus grand élément : le cadre des idées de la recherche (260 x 100) */
+#define CV_MAX 27500 /* le plus grand élément : le cadre des idées de la recherche (260 x 100 = 26 000) */
 #if defined(REVIA_SIM) || defined(RN_NO_GAMES)
 static rgb cv_buf[CV_MAX];
 #define CV ((rgb *)cv_buf)
