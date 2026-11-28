@@ -322,7 +322,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"(-2) × 0.5^(n+1) - (-2) × 0.5^n", "strictement croissante", NULL}; HAS("suitevar", "5-2*0.5^n", "", 0, 0, 0, 0); }
   { const char *want[] = {"ni croissante ni décroissante", NULL}; HAS("suitevar", "(-2)^n", "", 0, 0, 0, 0); }
   { const char *want[] = {"u(n+1) - u(n) = (n + 1)/(n + 2) - n/(n + 1)", "= 1 / [(n + 1) × (n + 2)]", "La suite (u(n)) est strictement croissante.", NULL}; HAS("suitevar", "n/(n+1)", "", 0, 0, 0, 0); }
-  { const char *want[] = {"= -1 / [(n + 1) × (n + 2)]", "strictement décroissante", NULL}; HAS("suitevar", "(n+2)/(n+1)", "0", 0, 0, 0, 0); }
+  { const char *want[] = {"= -1 / [(n + 1) × (n + 2)]", "n + 1 et n + 2 sont strictement positifs", "strictement décroissante", NULL}; HAS("suitevar", "(n+2)/(n+1)", "0", 0, 0, 0, 0); }
   { const char *want[] = {"2n + 5 ≥ 5 > 0", "strictement croissante", NULL}; HAS("suitevar", "n^2+4n-3", "0", 0, 0, 0, 0); }
   { const char *want[] = {"Pas monotone : décroissante à partir du rang 4.", NULL}; HAS("suite", "2", "1", "-1", "5", "-4", "2"); }
   { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite_auto", "5 8 11 14", "0", "", 0, 0, 0); }

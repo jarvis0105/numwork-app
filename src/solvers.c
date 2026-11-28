@@ -4080,7 +4080,9 @@ static int rat_diff(int f, int n0, Out *o, char *concl, size_t cc, char *diff, s
   outf(o, "  = [%s - (%s)] / [%s × %s]\n", sA, sB, sQ, sQ1);
   outf(o, "  = %s / [%s × %s]\n", sN, sQ, sQ1);
   fmt(diff, dcap, "%s / [%s × %s]", sN, sQ, sQ1);
-  outf(o, "Dénominateur : pour n ≥ %d, %s et %s sont %s, donc leur produit est strictement positif.\n", n0, pstr(Q), pstr(Q1), sq > 0 ? "strictement positifs" : "strictement négatifs");
+  char q0[64], q1[64];
+  strcpy(q0, pstr(Q)), strcpy(q1, pstr(Q1)); /* (pstr rend toujours le même tampon) */
+  outf(o, "Dénominateur : pour n ≥ %d, %s et %s sont %s, donc leur produit est strictement positif.\n", n0, q0, q1, sq > 0 ? "strictement positifs" : "strictement négatifs");
   if (dn == 0) outf(o, "Numérateur : %s %s 0.\n", sN, sn > 0 ? ">" : "<");
   else outf(o, "Numérateur : %s est %s pour tout n ≥ %d.\n", sN, sn > 0 ? "strictement positif" : "strictement négatif", n0);
   outf(o, "Donc u(n+1) - u(n) %s 0 pour tout n ≥ %d.\n", sn > 0 ? ">" : "<", n0);
