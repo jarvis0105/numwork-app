@@ -2744,7 +2744,10 @@ int main(int argc, char *argv[]) {
   rn_app_begin();
   settings_load();
   fav_load();
-  int intro = !S.spare;
+  int intro = S.spare != 1;
+#ifdef REVIA_WEB
+  { extern int web_force_intro; if (web_force_intro) intro = 1; }
+#endif
 #ifdef REVIA_SIM
   if (getenv("REVIA_KEYS") && !getenv("REVIA_INTRO")) intro = 0; /* aperçu piloté par un script : pas d'intro */
 #endif

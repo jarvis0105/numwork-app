@@ -92,7 +92,7 @@ uint64_t eadk_timing_millis(void) {
 }
 void eadk_timing_msleep(uint32_t ms) { js_present(); js_wait((int32_t)ms, 0); }
 void eadk_timing_usleep(uint32_t us) { eadk_timing_msleep(us / 1000); }
-uint32_t eadk_random(void) { static int s; if (!s) s = 1, srand((unsigned)time(NULL)); return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
+uint32_t eadk_random(void) { static int s; if (!s) s = 1, srand((unsigned)(js_now() * 1000.0)); return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
 bool eadk_usb_is_plugged(void) { return true; }
 eadk_keyboard_state_t eadk_keyboard_scan(void) { return (uint64_t)js_held_hi() << 32 | js_held_lo(); }
 bool eadk_display_wait_for_vblank(void) { js_present(); js_wait(30, 0); return true; }
@@ -111,4 +111,6 @@ eadk_event_t eadk_event_get(int32_t *timeout) {
 }
 
 int numr_main(int argc, char *argv[]);
+int web_force_intro; /* « Allumer » sur la page : l'intro joue toujours, même réglée sur Non */
+__attribute__((export_name("numr_force_intro"))) void numr_force_intro(void) { web_force_intro = 1; }
 __attribute__((export_name("numr_run"))) int numr_run(void) { return numr_main(0, 0); }
