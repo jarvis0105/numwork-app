@@ -1,6 +1,6 @@
-/* Les six autres intros de Nova, dans le style du papillon (inclus par intro.c : mêmes points 3D, même lumière,
+/* Les cinq autres intros de Nova, dans le style du papillon (inclus par intro.c : mêmes points 3D, même lumière,
  * mêmes caractères). Chaque scène dure jusqu'à 8,95 s ; Nova enchaîne alors en fondu sur l'œuvre du thème.
- *   Méduse   : assemblage, nage, dissolution          Galaxie : explosion en spirale, puis un trou noir l'absorbe
+ *   Galaxie : explosion en spirale, puis un trou noir l'absorbe
  *   Cœur     : pulsation, battement, dispersion en mots  Planète : poussière, formation des anneaux, ombre
  *   ADN      : double hélice, rotation, ouverture      Carpe koï : bulles, nage circulaire, dissolution
  * Repère : x à droite, y en haut, z vers nous ; l'écran montre à peu près x dans [-2,2 ; 2,2], y dans [-1,6 ; 1,6]. */
@@ -12,48 +12,6 @@ static void pt(Mem *M, float x, float y, float z, float nx, float ny, float nz, 
   point(M, p, n, c, 1.0f, fade, vol, hash(id * 5 + 11) % 10000, glow);
 }
 static inline float lerpf(float a, float b, float k) { return a + (b - a) * k; }
-
-/* ---------- Méduse ---------- */
-static void jellyfish(Mem *M, float t) {
-  float build = ss(1.0f, 3.0f, t), dis = ss(7.3f, 8.9f, t);
-  float pulse = 0.5f + 0.5f * sinf((t - 3.0f) * 2.6f) * ss(2.8f, 3.4f, t); /* la cloche se contracte et se relâche */
-  float rise = 0.18f * sinf((t - 3) * 0.9f) * ss(3.0f, 4.0f, t) + 0.25f * ss(3.0f, 8.9f, t);
-  Rot R = rot(0.6f * sinf(t * 0.5f), 0.25f, 0.12f * sinf(t * 0.8f));
-  uint32_t id = 0;
-  /* la cloche : un dôme large, son bord se replie et ondule */
-  for (int i = 0; i < 24; i++)
-    for (int j = 0; j < 48; j++, id++) {
-      float th = (float)i / 23 * 1.75f, ph = 2 * PI * j / 48;
-      float rr = 0.95f * sinf(fminf(th, 1.5708f)) * (1 - 0.2f * pulse) * (1 + 0.05f * sinf(ph * 8 + t * 3) * (th > 1.3f));
-      float yy = 0.5f * cosf(th) * (1 + 0.15f * pulse) + 0.45f;
-      float P[3] = {rr * cosf(ph), yy, rr * sinf(ph)}, N[3] = {sinf(th) * cosf(ph), cosf(th), sinf(th) * sinf(ph)};
-      apply(&R, P), apply(&R, N);
-      /* assemblage : chaque point arrive d'un nuage autour */
-      float a = clampf(build * 1.6f - h01(id) * 0.6f, 0, 1), d = 1 - a * a * (3 - 2 * a);
-      float x = P[0] + hgauss(id * 3 + 1) * 1.6f * d + hgauss(id * 3 + 4) * 0.9f * dis;
-      float y = P[1] + rise + hgauss(id * 3 + 2) * 1.2f * d + 0.6f * dis * h01(id + 9);
-      float z = P[2] + hgauss(id * 3 + 3) * 1.0f * d;
-      float k = clampf((float)i / 20, 0, 1); /* du rose au sommet au cyan sur le bord */
-      float fade = (0.25f + 0.75f * a) * (1 - dis * (h01(id + 17) < dis ? 1 : 0.3f));
-      pt(M, x, y, z, N[0], N[1], N[2], lerpf(0.95f, 0.30f, k), lerpf(0.35f, 0.85f, k), lerpf(0.85f, 1.0f, k), fade,
-         dis > 0.3f && h01(id + 5) < dis, id, k > 0.9f ? 0.6f : 0.1f);
-    }
-  /* les tentacules : 10 fils fins depuis le bord, qui s'écartent, et 4 bras plus épais au centre */
-  for (int f = 0; f < 14; f++) {
-    int arm = f >= 10;
-    float ph = arm ? 2 * PI * (f - 10) / 4 + 0.4f : 2 * PI * f / 10, r0 = arm ? 0.18f : 0.85f, len = arm ? 1.1f : 1.7f;
-    for (int s2 = 0; s2 < 44; s2++, id++) {
-      float u = (float)s2 / 43, lag = t * 2.6f - u * 5.5f + f * 0.7f;
-      float rr = r0 * (1 - 0.2f * pulse) * (1 + (arm ? -0.3f : 0.25f) * u) + 0.22f * u * sinf(lag);
-      float P[3] = {rr * cosf(ph) + 0.25f * u * u * sinf(lag * 0.7f), 0.4f - u * len * (0.9f + 0.15f * pulse), rr * sinf(ph)};
-      apply(&R, P);
-      float a = clampf(build * 1.4f - 0.3f - u * 0.4f, 0, 1), fade = a * (1 - u * 0.5f) * (1 - dis * 0.9f);
-      float x = P[0] + hgauss(id * 3 + 4) * dis * 0.8f, y = P[1] + rise + dis * 0.5f * u, z = P[2];
-      pt(M, x, y, z, cosf(ph), 0.3f, sinf(ph), arm ? 0.95f : 0.55f, arm ? 0.55f : 0.78f, 1.0f, fade, dis > 0.4f && h01(id) < dis, id,
-         arm ? 0.2f : 0.45f);
-    }
-  }
-}
 
 /* ---------- Galaxie ---------- */
 static void galaxy(Mem *M, float t) {

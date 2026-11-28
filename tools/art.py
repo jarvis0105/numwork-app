@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fonds de Nova : onze œuvres du domaine public, en ASCII (grille de l'intro : 64 x 30 cases de 5 x 8 px).
+"""Fonds de Nova : huit œuvres du domaine public, en ASCII (grille de l'intro : 64 x 30 cases de 5 x 8 px).
 Toutes viennent de Wikimedia Commons (art/) : La Nuit étoilée (Van Gogh, 1889), La Grande Vague de Kanagawa
-(Hokusai, vers 1831), La Joconde (Léonard de Vinci), L'Ange déchu (Cabanel, 1847), Stańczyk (Matejko, 1862),
-La Jeune Fille à la perle (Vermeer, vers 1665), Daniel dans la fosse aux lions (Rubens, vers 1615), Le Voyageur
-contemplant une mer de nuages (Friedrich, vers 1818), L'Île des morts (Böcklin, 1883), La Neuvième Vague
+(Hokusai, vers 1831), La Joconde (Léonard de Vinci), L'Ange déchu (Cabanel, 1847),
+La Jeune Fille à la perle (Vermeer, vers 1665), Le Voyageur contemplant une mer de nuages (Friedrich, vers 1818),
+La Neuvième Vague
 (Aïvazovski, 1850), Diogène (Gérôme, 1860).
 Chaque case : un caractère (lumière, ou trait suivant les contours) et une couleur parmi 16 tirées du tableau.
 Chaque œuvre (cases + lavis, 11 520 octets) est compressée (LZSS) : l'appli ne décompresse que celle choisie.
@@ -18,8 +18,7 @@ COLS, ROWS = 64, 30            # tout l'écran : 320 x 240 px
 W2, H2 = 160, 120              # le lavis : un point de couleur pour 2 x 2 pixels
 CHARS = " .:;=+*xo%#@-/|\\"  # 0 : rien ; 1-11 : de plus en plus dense ; 12-15 : traits (contours)
 PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5), ('grande-vague.jpg', 0.5, 0.5), ('joconde.jpg', 0.5, 0.3), ('ange-dechu.jpg', 0.42, 0.5),
-             ('stanczyk.jpg', 0.5, 0.5), ('jeune-fille-perle.jpg', 0.5, 0.36), ('daniel-lions.jpg', 0.5, 0.5),
-             ('voyageur.jpg', 0.5, 0.47), ('ile-des-morts.jpg', 0.5, 0.5), ('neuvieme-vague.jpg', 0.5, 0.5), ('diogene.jpg', 0.45, 0.5)]
+             ('jeune-fille-perle.jpg', 0.5, 0.36), ('voyageur.jpg', 0.5, 0.47), ('neuvieme-vague.jpg', 0.5, 0.5), ('diogene.jpg', 0.45, 0.5)]
 # (fichier, centre du cadrage en x, en y) ; les quatre premières gardent leur numéro (réglages déjà enregistrés)
 
 
@@ -121,7 +120,7 @@ out.append('const unsigned int art_ui[ART_N][3] = {%s};' % ',\n  '.join(uis))
 out.append('const unsigned int art_off[ART_N + 1] = {%s};' % ', '.join(map(str, offs)))
 out.append('const unsigned char art_z[%d] = {%s};' % (len(blobs), ','.join(map(str, blobs))))
 open(os.path.join(ROOT, 'src', 'art.c'), 'w').write('\n'.join(out) + '\n')
-H = """/* Fonds en ASCII : onze œuvres du domaine public (tools/art.py), compressées. */
+H = """/* Fonds en ASCII : huit œuvres du domaine public (tools/art.py), compressées. */
 #ifndef ART_H
 #define ART_H
 #define ART_N %d

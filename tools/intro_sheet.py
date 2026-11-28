@@ -1,10 +1,10 @@
 import subprocess, sys
 from PIL import Image
 # planches : 6 instants par scène ; et un GIF par scène
-names = ['papillon','meduse','galaxie','coeur','planete','adn','koi']
+names = ['papillon','galaxie','coeur','planete','adn','koi']
 times = [1300, 2500, 3800, 5200, 6800, 8400]
 out = sys.argv[1]
-for s in range(7):
+for s in range(6):
     raw = subprocess.run(['output/intro_preview', str(s)] + [str(t) for t in times], capture_output=True).stdout
     sheet = Image.new('RGB', (320*3, 240*2))
     for k in range(len(times)):

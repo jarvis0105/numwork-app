@@ -196,21 +196,19 @@ static int game_run(const char *id) {
 #endif
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
-static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 au hasard, 1 non, 2 à 8 : papillon, méduse, galaxie, cœur, planète, ADN, carpe koï) ; art : le fond de l'accueil (0 Nuit étoilée, 1 Ange déchu, 2 aucun) */
+static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 au hasard, 1 non, 2 à 7 : papillon, galaxie, cœur, planète, ADN, carpe koï) ; art : le fond de l'accueil (0 Nuit étoilée, 1 Ange déchu, 2 aucun) */
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
-static int last_node = -1; /* dernière fiche lue : carte « Reprendre » de l'accueil (gardée dans le fichier) */
+static int last_node = -1; /* dernière fiche lue */
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
-static const int save_max[6] = {ART_N, 2, 4, 3, 9, 3}; /* (fond : 0 oui ; 1 et 2, anciennes valeurs, deviennent 0 et 1) */
+static const int save_max[6] = {ART_N, 2, 4, 3, 8, 3}; /* (fond : 0 oui ; 1 et 2, anciennes valeurs, deviennent 0 et 1) */
 static int settings_save(void) {
   char d[sizeof save_head + 16];
   int n = sizeof save_head - 1, v[6] = {S.dark, S.accent, S.level, S.open, S.spare, S.art};
   memcpy(d, save_head, n);
   for (int i = 0; i < 6; i++) d[n++] = i == 5 ? (v[i] ? 'n' : 'o') : (char)((i ? '0' : 'a') + v[i]); /* fond : o (oui) ou n (non) */ /* le tableau en lettre (a-k) : les anciens thèmes étaient en chiffres */
-  d[n++] = last_node < 0 ? '~' : (char)('0' + last_node / 64); /* la dernière fiche lue, en deux caractères */
-  d[n++] = last_node < 0 ? '~' : (char)('0' + last_node % 64);
   d[n++] = '"';
   d[n++] = '\n';
   d[n++] = 0;
@@ -225,10 +223,6 @@ static void settings_load(void) {
     int x = d[h + i] - '0';
     if (x >= 0 && x < save_max[i]) *v[i] = x;
   }
-  if (n >= h + 8 && d[h + 5] != '"' && d[h + 6] != '"' && d[h + 6] != '~') {
-    int k = (d[h + 6] - '0') * 64 + (d[h + 7] - '0');
-    if (k >= 0 && k < node_count && !nodes[k].count && !nodes[k].solver) last_node = k;
-  }
   if (n >= h + 6 && d[h + 5] != '"') S.art = d[h + 5] == 'n' || d[h + 5] == '2'; /* 'o'/'n' ; avant : 0 Nuit, 1 Ange, 2 aucun */
   else S.art = 0;
   char t = d[h];
@@ -242,8 +236,8 @@ static void settings_load(void) {
 /* Plus de thèmes ni de palettes : les couleurs viennent du tableau choisi (Paramètres : Tableau ; art_ui, tools/art.py).
    L'accueil : du verre sombre sur le tableau. Les cours, calculateurs et réglages : Paramètres : Pages,
    un cahier de brouillon (papier quadrillé) ou du néo-brutal (aplats, encre noire), à l'accent du tableau. */
-static const char *const art_names[ART_N] = {"Nuit étoilée", "Grande Vague", "Joconde", "Ange déchu", "Stanczyk", "La perle",
-                                             "Daniel", "Voyageur", "Île des morts", "Neuvième vague", "Diogène"};
+static const char *const art_names[ART_N] = {"Nuit étoilée", "Grande Vague", "Joconde", "Ange déchu", "La perle", "Voyageur",
+                                             "Neuvième vague", "Diogène"};
 static const char *const page_names[2] = {"Cahier", "Néo-brutal"};
 static int glass_home; /* les rubriques en verre : l'œuvre en fond, barre, en-têtes et cartes de verre, pas de touches en bas */
 static int paper_on;   /* pages Cahier : les aplats de fond deviennent du papier quadrillé */
@@ -2318,7 +2312,7 @@ static void open_node_(int idx) {
     cur_node = was;
   } else if (c->count) menu(idx, 0);
   else {
-    if (last_node != idx) { last_node = idx; settings_save(); } /* (l'accueil propose d'y revenir, même au prochain lancement) */
+    last_node = idx;
     cur_node = idx;
     reader(fiche_title(idx), node_body(c));
     cur_node = was;
@@ -2360,9 +2354,9 @@ static const char *const set_labels[] = {"Tableau", "Pages", "Fond", "Niveau", "
 #define SET_NV 6 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. La couleur d'accent suit le thème. */
 static const char *const set_opts[SET_NV][9] = {{0}, {0}, {"Oui", "Non"}, {"Tous", "Seconde", "Première", "Terminale"},
                                                 {"Au choix", "Cours", "Méthode"},
-                                                {"Au hasard", "Non", "Papillon", "Méduse", "Galaxie", "Cœur", "Planète", "ADN", "Carpe koï"}};
+                                                {"Au hasard", "Non", "Papillon", "Galaxie", "Cœur", "Planète", "ADN", "Carpe koï"}};
 /* l'ordre de défilement de l'intro : Au hasard, les sept animations, Non (les valeurs 0 et 1 sont celles d'avant : oui, non) */
-static const int intro_order[9] = {0, 2, 3, 4, 5, 6, 7, 8, 1};
+static const int intro_order[8] = {0, 2, 3, 4, 5, 6, 7, 1};
 /* le texte d'une valeur : le thème et la palette viennent de leurs tables */
 static const char *set_value(int i, int v) {
   if (i == 0) return art_names[v];
@@ -2505,7 +2499,7 @@ static void memory_screen(void) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {ART_N, 2, 2, 4, 3, 9};
+  static const int nopt[SET_NV] = {ART_N, 2, 2, 4, 3, 8};
   static const char *const hints[] = {"L'œuvre de l'accueil, ses couleurs.", "Fiches et calculs : cahier ou brutal.", "L'œuvre en fond de l'accueil.",
                                       "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
                                       "L'animation au lancement.", "Voir et libérer la place.",
@@ -2545,8 +2539,8 @@ static void settings_screen(void) {
     if (e == eadk_event_down) sel = (sel + 1) % SET_N;
     else if (e == eadk_event_up) sel = (sel + SET_N - 1) % SET_N;
     else if (e == eadk_event_back) return;
-    else if (dir && sel == SET_NV - 1) { int k = 0; while (intro_order[k] != S.spare) k++;
-      S.spare = intro_order[(k + dir + 9) % 9]; saved = settings_save(); full = 0; }
+    else if (dir && sel == SET_NV - 1) { int k = 0; while (k < 7 && intro_order[k] != S.spare) k++;
+      S.spare = intro_order[(k + dir + 8) % 8]; saved = settings_save(); full = 0; }
     else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel <= 1;
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { memory_screen(); saved = settings_save(); full = 1; }
@@ -2601,25 +2595,17 @@ static void dash_search(int act) {
 static void dash_card(int i, int act) {
   static const unsigned char icons_[4] = {ICON_STAR, ICON_CALCULATOR, ICON_SIGMA, ICON_GAMEPAD_2};
   static const char *const titles[4] = {"Favoris", "Solveur", "Matières", "Jeux"};
-  if (glass_home) { /* bouton de verre : sombre au repos, clair quand il est choisi ; icône en grand, titre dessous */
-    int x = 50 + (i % 2) * 136, y = 44 + (i / 2) * (last_node >= 0 ? 78 : 96), w = 128, h = last_node >= 0 ? 72 : 88;
+  if (glass_home) { /* le dock : 4 boutons de verre en bas, l'œuvre libre au-dessus ; icône, nom dessous */
+    int w = 60, h = 62, x = 50 + i * (w + 8), y = 240 - h - 8;
     rgb fg = act ? glass_sel_fg() : glass_fg();
     cv_begin(x, y, w, h);
-    cv_glass(x, y, w, h, 18, act ? glass_sel_tint() : glass_tint(), act ? 64 + (act == 2) * 14 : glass_k(), glass_rim(act));
-    { /* l'icône en double taille */
-      int id = icons_[i], sz = icon_info[id].size, ix = x + (w - 2 * sz) / 2, iy = y + (h - 2 * sz - 22) / 2;
-      const unsigned char *bb = icon_bits + icon_info[id].off;
-      for (int j = 0; j < 2 * sz; j++)
-        for (int q = 0; q < 2 * sz; q++) {
-          int k = (j / 2) * sz + q / 2, al = (bb[k >> 1] >> (k & 1 ? 0 : 4)) & 15;
-          if (al) cv_mix(ix + q, iy + j, act ? BLUE : fg, al * 100 / 15);
-        }
-    }
-    int tw = geist_width(F_CARD, titles[i], -1);
-    int ty = y + h - 30;
-    if (tw > 0) cv_text(F_CARD, titles[i], x + (w - tw) / 2, ty, fg);
-    else { int cw = width_chars(titles[i]) * LARGE_W; cv_native(titles[i], -1, 12, x + (w - cw) / 2, ty, 1, fg); }
-    if (i == 0 && nfav) { char nb[8]; fmt(nb, sizeof nb, "%d", nfav); cv_native(nb, -1, 3, x + w - 22, y + 6, 0, act ? BLUE : CYAN); }
+    cv_glass(x, y, w, h, 16, act ? glass_sel_tint() : glass_tint(), act ? 64 + (act == 2) * 14 : glass_k(), glass_rim(act));
+    { int id = icons_[i], sz = icon_info[id].size, ix = x + (w - sz) / 2, iy = y + 10;
+      cv_icon(id, ix, iy, act ? BLUE : fg); }
+    int tw = geist_width(F_UI, titles[i], -1);
+    if (tw > 0) cv_text(F_UI, titles[i], x + (w - tw) / 2, y + 30, fg);
+    else { int cw = width_chars(titles[i]) * SMALL_W; cv_native(titles[i], -1, 8, x + (w - cw) / 2, y + 40, 0, fg); }
+    if (i == 0 && nfav) { char nb[8]; fmt(nb, sizeof nb, "%d", nfav); cv_native(nb, -1, 3, x + w - 14, y + 4, 0, act ? BLUE : CYAN); }
     cv_end();
     return;
   }
@@ -2645,23 +2631,6 @@ static void dash_card(int i, int act) {
   }
   art_on = was;
 }
-/* « Reprendre » : la dernière fiche lue, en un appui (élément 5, sous les boutons) */
-static const char *fiche_title(int idx);
-static void dash_resume(int act) {
-  if (last_node < 0) return;
-  int x = 50, y = 202, w = 264, h = 32;
-  rgb fg = act ? glass_sel_fg() : glass_fg();
-  cv_begin(x, y, w, h);
-  cv_glass(x, y, w, h, 14, act ? glass_sel_tint() : glass_tint(), act ? 64 + (act == 2) * 14 : glass_k(), glass_rim(act));
-  cv_icon(ICON_FILE_TEXT, x + 10, y + 8, act ? BLUE : CYAN);
-  int lw = geist_width(F_UI, "Reprendre", -1);
-  if (lw > 0) cv_text(F_UI, "Reprendre", x + 34, y + 6, act ? BLUE : CYAN);
-  else cv_native("Reprendre", -1, 10, x + 34, y + 9, 0, act ? BLUE : CYAN);
-  int tx = x + 34 + (lw > 0 ? lw : 63) + 8;
-  cv_native(fiche_title(last_node), -1, (x + w - 22 - tx) / SMALL_W, tx, y + 9, 0, fg);
-  cv_chevron(x + w - 16, y + 11, fg);
-  cv_end();
-}
 static void dashboard_page(int sel) {
   if (glass_home) { /* l'œuvre, la barre de recherche, puis les quatre boutons de verre (pas de touches en bas) */
     art_on = art_vivid = 1;
@@ -2669,7 +2638,6 @@ static void dashboard_page(int sel) {
     art_on = art_vivid = 0;
     dash_search(sel == 0);
     for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
-    dash_resume(sel == 5);
     return;
   }
   art_on = ART_ON;
@@ -2681,7 +2649,7 @@ static void dashboard_page(int sel) {
   }
   art_on = 0;
 }
-static void dash_item(int i, int act) { if (i == 0) dash_search(act); else if (i == 5) dash_resume(act); else dash_card(i - 1, act); }
+static void dash_item(int i, int act) { if (i == 0) dash_search(act); else dash_card(i - 1, act); }
 static void dashboard(void) {
   int sel = 1, full = 1, psel = 1; /* 0 : la recherche ; 1 à 4 : Favoris, Solveur, Matières, Jeux */
   for (;;) {
@@ -2690,20 +2658,20 @@ static void dashboard(void) {
     full = 0;
     psel = sel;
     eadk_event_t e = next_event();
-    int d = event_digit(e), b = sel - 1;
+    int d = event_digit(e);
     char ch = event_letter(e);
     if (ch >= 'a' && ch <= 'z') { search_first = ch; search_screen(); full = 1; continue; } /* une lettre : la recherche s'ouvre avec elle */
     if (d >= 1 && d <= 4) { dash_item(psel, 0); sel = d; dash_item(sel, 1); e = eadk_event_ok; }
-    if (e == eadk_event_down) sel = sel == 0 ? 1 : sel == 5 ? 5 : b < 2 ? sel + 2 : last_node >= 0 ? 5 : sel;
-    else if (e == eadk_event_up) sel = sel == 0 ? 0 : sel == 5 ? 3 : b >= 2 ? sel - 2 : 0;
-    else if (e == eadk_event_right && sel >= 1 && sel <= 4 && b % 2 == 0) sel++;
-    else if (e == eadk_event_left && sel >= 1 && sel <= 4 && b % 2 == 1) sel--;
+    if (e == eadk_event_down) sel = sel == 0 ? 1 : sel;
+    else if (e == eadk_event_up) sel = 0;
+    else if (e == eadk_event_right && sel >= 1 && sel < 4) sel++;
+    else if (e == eadk_event_left && sel > 1) sel--;
+    else if (e == eadk_event_right && sel == 0) sel = 1;
     else if (e == eadk_event_back || e == eadk_event_left) return;
     else if (e == eadk_event_ok || e == eadk_event_exe) {
       dash_item(sel, 2);
       eadk_timing_msleep(70);
       if (sel == 0) search_screen();
-      else if (sel == 5) open_node(last_node);
       else if (sel == 1) fav_screen();
       else if (sel == 2 && sec_node[1] >= 0) menu(sec_node[1], 2);
       else if (sel == 3 && sec_node[2] >= 0) menu(sec_node[2], 3);

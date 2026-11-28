@@ -30,8 +30,8 @@
 static const char RAMP[] = ".:;=+*xo%#&@";
 static const char GLITCH[] = "01<>{}[]#$%&*+=?!ABXZ";
 /* les mots que deviennent les points qui s'envolent, par scène (avec les seules lettres dessinées : a b c e h m o p r s t u) */
-static const char *const WORDS[INTRO_NSCENES] = {"become", "mer", "cosmos", "amour", "terre", "base", "carpe"};
-static int scene; /* 0 papillon, 1 méduse, 2 galaxie, 3 cœur, 4 planète, 5 ADN, 6 koï */
+static const char *const WORDS[INTRO_NSCENES] = {"become", "cosmos", "amour", "terre", "base", "carpe"};
+static int scene; /* 0 papillon, 1 galaxie, 2 cœur, 3 planète, 4 ADN, 5 koï */
 void intro_set_scene(int s) { scene = s >= 0 && s < INTRO_NSCENES ? s : 0; }
 static const char TYPED[] = "Nova"; /* (l'original tape « metamorphose() ») */
 #define NTYPED 4
@@ -331,12 +331,11 @@ int intro_frame(void *mem, float tms) {
   uint32_t frame = (uint32_t)(tms / 33);
   for (int i = 0; i < NCELL; i++) M->L[i] = 0, M->z[i] = -1e9f;
   switch (scene) {
-  case 1: jellyfish(M, t); break;
-  case 2: galaxy(M, t); break;
-  case 3: heart(M, t); break;
-  case 4: planet(M, t); break;
-  case 5: dna(M, t); break;
-  case 6: koi(M, t); break;
+  case 1: galaxy(M, t); break;
+  case 2: heart(M, t); break;
+  case 3: planet(M, t); break;
+  case 4: dna(M, t); break;
+  case 5: koi(M, t); break;
   default: shell(M, t), butterfly(M, t);
   }
   const char *word = WORDS[scene];
