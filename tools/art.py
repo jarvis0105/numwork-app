@@ -17,10 +17,11 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 COLS, ROWS = 64, 30            # tout l'écran : 320 x 240 px
 W2, H2 = 160, 120              # le lavis : un point de couleur pour 2 x 2 pixels
 CHARS = " .:;=+*xo%#@-/|\\"  # 0 : rien ; 1-11 : de plus en plus dense ; 12-15 : traits (contours)
-PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5), ('grande-vague.jpg', 0.5, 0.5), ('joconde.jpg', 0.5, 0.3), ('ange-dechu.jpg', 0.42, 0.5),
-             ('jeune-fille-perle.jpg', 0.5, 0.36), ('voyageur.jpg', 0.5, 0.47), ('neuvieme-vague.jpg', 0.5, 0.5), ('diogene.jpg', 0.45, 0.5),
-             ('lutteurs-courbet.jpg', 0.5, 0.55)]
-# (fichier, centre du cadrage en x, en y) ; les quatre premières gardent leur numéro (réglages déjà enregistrés)
+PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5), ('grande-vague.jpg', 0.5, 0.5), ('joconde.jpg', 0.5, 0.4), ('ange-dechu.jpg', 0.42, 0.5),
+             ('jeune-fille-perle.jpg', 0.5, 0.58), ('voyageur.jpg', 0.5, 0.6), ('neuvieme-vague.jpg', 0.5, 0.5), ('diogene.jpg', 0.45, 0.5),
+             ('lutteurs-courbet.jpg', 0.5, 0.5)]
+# (fichier, centre du cadrage en x, en y) ; le sujet est cadré dans le haut de l'écran (les boutons sont en bas)
+# les quatre premières gardent leur numéro (réglages déjà enregistrés)
 
 
 def lzss(data):
