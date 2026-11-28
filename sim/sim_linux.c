@@ -5,6 +5,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <string.h>
 #include <eadk.h>
 #include "simfont.h"
@@ -168,7 +169,7 @@ eadk_event_t eadk_event_get(int32_t *timeout) {
 static uint64_t fake_ms;
 void eadk_timing_msleep(uint32_t ms) { fake_ms += ms; }
 uint64_t eadk_timing_millis(void) { return fake_ms; }
-uint32_t eadk_random(void) { return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
+uint32_t eadk_random(void) { static int s; if (!s) s = 1, srand((unsigned)time(NULL)); return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
 bool eadk_usb_is_plugged(void) { return true; }
 eadk_keyboard_state_t eadk_keyboard_scan(void) { return 0; }
 bool eadk_display_wait_for_vblank(void) { fake_ms += 33; return true; } /* (une image de l'intro) */

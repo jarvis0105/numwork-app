@@ -39,7 +39,7 @@ int save_write(const char *name, const char *data, int len) {
   return 1;
 }
 #endif
-/* Aperçu PC : une mémoire d'exemple (des scripts, des sauvegardes de jeux, dont ceux qui ne sont plus dans NumR). */
+/* Aperçu PC : une mémoire d'exemple (des scripts, des sauvegardes de jeux, dont ceux qui ne sont plus dans Nova). */
 static SaveEntry sim_files[12] = {{"ryannote.py", 19}, {"numrfav.py", 48}, {"rider_saves.py", 2730}, {"rider.sav", 2032},
                                   {"motox3m_saves.py", 412}, {"motox3m.sav", 296}, {"snowrider.sav", 1604},
                                   {"snowrider_saves.py", 2160}, {"devoir.py", 1210}, {"suites.py", 640}};
@@ -94,8 +94,8 @@ int save_list(SaveEntry *e, int max, int *used, int *cap) {
 int save_remove(const char *name) { return ef_remove(name); }
 
 /* Home : sans précaution, Home quitte l'appli sur-le-champ et Epsilon reprend sa RAM telle quelle, ce qui peut
-   faire planter la calculatrice plus tard (voir np_epsilon_app.h). Epsilon retient donc Home pendant que NumR tourne
-   (appel système 10) ; NumR le voit comme une touche, quitte proprement, vide sa RAM puis le rend (13). */
+   faire planter la calculatrice plus tard (voir np_epsilon_app.h). Epsilon retient donc Home pendant que Nova tourne
+   (appel système 10) ; Nova le voit comme une touche, quitte proprement, vide sa RAM puis le rend (13). */
 static bool rn_held;
 void rn_app_begin(void) {
   bool upsilon = false;

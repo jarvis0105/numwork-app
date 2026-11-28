@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Fonds de NumR : une œuvre du domaine public par thème, en ASCII (grille de l'intro : 64 x 30 cases de 5 x 8 px).
+"""Fonds de Nova : une œuvre du domaine public par thème, en ASCII (grille de l'intro : 64 x 30 cases de 5 x 8 px).
   - Sombre : La Nuit étoilée, Vincent van Gogh, 1889 (art/nuit-etoilee.jpg, Wikimedia Commons)
   - Néo-brutal : La Grande Vague de Kanagawa, Hokusai, vers 1831 (art/grande-vague.jpg, Wikimedia Commons)
-  - Terminal : Melencolia I, Albrecht Dürer, 1514 (art/melencolia.jpg, Wikimedia Commons), teintée en phosphore par l'appli
+  - Terminal : La Joconde, Léonard de Vinci, vers 1503-1519 (art/joconde.jpg, Wikimedia Commons), teintée en phosphore par l'appli
   - Néon : L'Ange déchu, Alexandre Cabanel, 1847 (art/ange-dechu.jpg, Wikimedia Commons)
 Chaque case : un caractère (lumière, ou trait suivant les contours) et une couleur parmi 16 tirées du tableau.
 Sortie : src/art.c. Usage : python3 tools/art.py"""
@@ -14,7 +14,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 COLS, ROWS = 64, 30            # tout l'écran : 320 x 240 px
 W2, H2 = 160, 120              # le lavis : un point de couleur pour 2 x 2 pixels
 CHARS = " .:;=+*xo%#@-/|\\"  # 0 : rien ; 1-11 : de plus en plus dense ; 12-15 : traits (contours)
-PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5), ('grande-vague.jpg', 0.5, 0.5), ('melencolia.jpg', 0.5, 0.4), ('ange-dechu.jpg', 0.42, 0.5)]
+PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5), ('grande-vague.jpg', 0.5, 0.5), ('joconde.jpg', 0.5, 0.3), ('ange-dechu.jpg', 0.42, 0.5)]
 # (fichier, centre du cadrage en x, en y) ; dans l'ordre des thèmes
 
 
@@ -25,14 +25,14 @@ def convert(name, cx, cy):
     x0 = max(0, min(w - cw, int(cx * w - cw / 2)))
     y0 = max(0, min(h - ch, int(cy * h - ch / 2)))
     im = im.crop((x0, y0, x0 + cw, y0 + ch))
-    im = ImageEnhance.Color(im).enhance(1.25)
+    im = ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(1.3)).enhance(1.15)
     big = im.resize((COLS * 5, ROWS * 8), Image.LANCZOS)
     a = np.asarray(big, dtype=float)
     lum = a @ np.array([0.299, 0.587, 0.114])
     gy, gx = np.gradient(np.asarray(Image.fromarray(lum.astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), dtype=float))
     small = big.resize((COLS, ROWS), Image.BOX)
     wash = im.resize((W2, H2), Image.LANCZOS)
-    pq = wash.quantize(16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
+    pq = wash.quantize(16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)  # (sans tramage : plus lisible)
     pal = pq.getpalette()[:48]
     widx = np.asarray(pq)
     q = small.quantize(palette=pq, dither=Image.Dither.NONE)
@@ -46,7 +46,7 @@ def convert(name, cx, cy):
             sx, sy = gx[r * 8:(r + 1) * 8, c * 5:(c + 1) * 5].mean(), gy[r * 8:(r + 1) * 8, c * 5:(c + 1) * 5].mean()
             mag = (sx * sx + sy * sy) ** 0.5
             if l < 0.06: ch = 0
-            elif mag > 9:  # un contour : un trait dans son sens
+            elif mag > 14:  # un contour net : un trait dans son sens
                 ang = (np.degrees(np.arctan2(-sy, sx)) + 90) % 180
                 ch = 12 if ang < 22.5 or ang >= 157.5 else 13 if ang < 67.5 else 14 if ang < 112.5 else 15
             else: ch = 1 + min(10, int(l * 11))

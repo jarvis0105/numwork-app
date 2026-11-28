@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Met le WebAssembly de NumR (gzip, base64) dans la page : un seul fichier HTML qui s'ouvre partout, même hors ligne.
-Usage : python3 web/pack.py output/numr.wasm web/numr.html output/NumR-web.html"""
+"""Met le WebAssembly de Nova (gzip, base64) dans la page : un seul fichier HTML qui s'ouvre partout, même hors ligne.
+Usage : python3 web/pack.py output/numr.wasm web/numr.html output/Nova-web.html"""
 import base64, gzip, sys
 
 wasm, page, out = sys.argv[1:4]

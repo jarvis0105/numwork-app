@@ -1,4 +1,4 @@
-/* Aperçu PC de NumR : implémente les fonctions EADK utilisées par main.c avec Windows GDI.
+/* Aperçu PC de Nova : implémente les fonctions EADK utilisées par main.c avec Windows GDI.
    Écran 320x240 affiché en x2 (x3 sur un grand écran). Les pixels vont dans une image mémoire (DIB) :
    rapide, et fidèle à la calculatrice (RGB565). Texte : les polices NumWorks si output/simfont.h existe
    (python3 tools/simfont.py output/simfont.h), sinon Consolas sur la même grille. Touches : flèches, Entrée = OK, Maj+Entrée = EXE, Échap = Retour,
@@ -7,6 +7,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <string.h>
 #include <eadk.h>
 #if defined(__has_include)
@@ -67,7 +68,7 @@ static void init(void) {
   RegisterClassW(&wc);
   RECT r = {0, 0, W * SCALE, H * SCALE};
   AdjustWindowRect(&r, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
-  win = CreateWindowW(L"revia", L"NumR - aperçu  (Entrée = OK, Maj+Entrée = EXE, Échap = Retour, Tab = Toolbox, F12 = capture)",
+  win = CreateWindowW(L"revia", L"Nova - aperçu  (Entrée = OK, Maj+Entrée = EXE, Échap = Retour, Tab = Toolbox, F12 = capture)",
                       WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE, CW_USEDEFAULT, CW_USEDEFAULT,
                       r.right - r.left, r.bottom - r.top, NULL, NULL, wc.hInstance, NULL);
 }
@@ -290,7 +291,7 @@ eadk_event_t eadk_event_get(int32_t *timeout) {
 static uint64_t fake_ms; /* horloge simulée en mode script : 33 ms par lecture du clavier */
 void eadk_timing_msleep(uint32_t ms) { init(); if (script) fake_ms += ms; else Sleep(ms); }
 uint64_t eadk_timing_millis(void) { init(); return script ? fake_ms : GetTickCount64(); }
-uint32_t eadk_random(void) { return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
+uint32_t eadk_random(void) { static int s; if (!s) s = 1, srand((unsigned)time(NULL)); return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
 bool eadk_usb_is_plugged(void) { return true; }
 
 /* Clavier lu en continu (jeux). Script : un mot par image, "-" = rien, "wN" = N images sans touche. */

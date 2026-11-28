@@ -1,4 +1,4 @@
-# Archimède, le guide de NumR (d'après le personnage de référence d'AxiomScience) : dessiné ici en formes simples,
+# Archimède, le guide de Nova (d'après le personnage de référence d'AxiomScience) : dessiné ici en formes simples,
 # rendu en 4x puis réduit (bords lissés), puis réduit à une palette de 16 couleurs + 16 niveaux de transparence.
 # Usage direct : python3 tools/archimede.py <dossier> -> aperçus PNG.
 from PIL import Image, ImageDraw

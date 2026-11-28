@@ -14,7 +14,7 @@ int save_list(SaveEntry *e, int max, int *used, int *cap);
 /* Supprime un fichier : 1 si c'est fait. */
 int save_remove(const char *name);
 
-/* Touche Home : retenue pendant que NumR tourne (rn_app_begin), reçue comme l'événement Home,
+/* Touche Home : retenue pendant que Nova tourne (rn_app_begin), reçue comme l'événement Home,
    puis sortie propre (return rn_app_end(); dans main). Rien à faire dans l'aperçu PC. */
 void rn_app_begin(void);
 int rn_app_end(void);

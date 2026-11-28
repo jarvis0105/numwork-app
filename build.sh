@@ -43,8 +43,8 @@ if [ "${1:-}" = web ]; then
     output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/intro.c output/src/art.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_web.c \
     -Wl,--allow-undefined -o output/numr-raw.wasm
   wasm-opt --asyncify --pass-arg=asyncify-imports@env.js_wait -O2 output/numr-raw.wasm -o output/numr.wasm
-  python3 web/pack.py output/numr.wasm web/numr.html output/NumR-web.html
-  echo "OK : output/NumR-web.html ($(wc -c < output/numr.wasm) octets de WebAssembly)"
+  python3 web/pack.py output/numr.wasm web/numr.html output/Nova-web.html
+  echo "OK : output/Nova-web.html ($(wc -c < output/numr.wasm) octets de WebAssembly)"
   exit
 fi
 
@@ -55,17 +55,17 @@ if [ "${1:-}" = apercu ] || [ "${1:-}" = apercu-win ]; then
   python3 tools/simfont.py output/simfont.h 2>/dev/null || rm -f output/simfont.h # sans python : police Consolas
   $WINCC -std=c99 -O2 -Wall -DPLATFORM_DEVICE=1 -DREVIA_SIM -D_WIN32_WINNT=0x0601 -I$TOOLS/node_modules/nwlink/dist/eadk -Ioutput/src -Ioutput \
     output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/intro.c output/src/art.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_win32.c \
-    -static -mwindows -lgdi32 -luser32 -lm -o output/NumR-apercu.exe
-  echo "OK : output/NumR-apercu.exe"
+    -static -mwindows -lgdi32 -luser32 -lm -o output/Nova-apercu.exe
+  echo "OK : output/Nova-apercu.exe"
   exit
 fi
 
 CFLAGS="-std=c99 -Os -Wall -mthumb -mfloat-abi=hard -mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -DPLATFORM_DEVICE=1 -I$TOOLS/node_modules/nwlink/dist/eadk -fdata-sections -ffunction-sections -flto -fno-fat-lto-objects -fwhole-program -fvisibility=internal"
 LDFLAGS="$($NWLINK eadk-ldflags-device) --specs=nano.specs -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level -Wl,--gc-sections -flinker-output=nolto-rel"
-# ./build.sh discret : une icône toute blanche et sans nom (la dernière de l'écran d'accueil), qui ouvre NumR comme d'habitude
-OUT=NumR ICON=src/icon.png
+# ./build.sh discret : une icône toute blanche et sans nom (la dernière de l'écran d'accueil), qui ouvre Nova comme d'habitude
+OUT=Nova ICON=src/icon.png
 if [ "${1:-}" = discret ]; then
-  OUT=NumR-discret ICON=output/icon-blanc.png CFLAGS="$CFLAGS -DRN_DISCRET"
+  OUT=Nova-discret ICON=output/icon-blanc.png CFLAGS="$CFLAGS -DRN_DISCRET"
   python3 -c "from PIL import Image; Image.new('RGBA', Image.open('src/icon.png').size, (255, 255, 255, 255)).save('$ICON')"
 fi
 $NWLINK png-icon-o $ICON output/icon.o
@@ -74,5 +74,6 @@ $NWLINK png-icon-o $ICON output/icon.o
 # shellcheck disable=SC2086
 $GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/intro.c output/src/art.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o output/games/*.o -lm -o output/$OUT.nwa
 # Allège le fichier : retire debug et symboles inutiles ; le binaire installé (nwlink nwa-bin) reste identique octet pour octet.
+[ -n "${KEEP_SYMS:-}" ] && cp output/$OUT.nwa output/$OUT.elf
 ${ARM}objcopy --strip-debug --strip-unneeded -R .comment   --keep-symbol=main --keep-symbol=eadk_app_name --keep-symbol=eadk_app_icon --keep-symbol=eadk_api_level output/$OUT.nwa
 echo "OK : output/$OUT.nwa ($(wc -c < output/$OUT.nwa) octets)"

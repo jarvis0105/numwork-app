@@ -1,4 +1,4 @@
-// Compression des fiches pour NumR (décodeur : src/unpack.c). Même principe que « deflate » (ZIP), en plus simple :
+// Compression des fiches pour Nova (décodeur : src/unpack.c). Même principe que « deflate » (ZIP), en plus simple :
 // 1) LZ77 : chaque morceau déjà vu (dans la fiche ou dans un dictionnaire commun de phrases fréquentes) devient une copie ;
 // 2) Huffman : lettres et longueurs de copie partagent un code (les plus fréquentes = codes les plus courts),
 //    les distances un second code (classe = nombre de bits) suivi des bits restants.

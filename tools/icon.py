@@ -1,4 +1,4 @@
-# Logo NumR : un N tracé d'un seul trait, comme une courbe sur du papier quadrillé ; le point cyan, c'est le point
+# Logo Nova : un N tracé d'un seul trait, comme une courbe sur du papier quadrillé ; le point cyan, c'est le point
 # qu'on place sur la courbe. Usage : python3 tools/icon.py [src/icon.png]
 #   -> src/icon.png (55 x 56, écran d'accueil de la calculatrice) et rail.png (20 x 20 : l'icône « numr » des assets,
 #      le logo dessiné dans la barre de gauche, voir tools/assets.py).
@@ -56,7 +56,7 @@ def make(W, H, radius, L, R, T, B, w, dot, grid):
 
 icon = make(55, 56, 12, 15.5, 39.5, 15.5, 41, 6.0, 4.6, (14, 28, 42))
 icon.save(sys.argv[1] if len(sys.argv) > 1 else 'icon.png')
-# dans l'appli : juste le tracé, en blanc sur transparent (la pastille est dessinée par NumR)
+# dans l'appli : juste le tracé, en blanc sur transparent (la pastille est dessinée par Nova)
 K2 = 8
 mark = Image.new('L', (20 * K2, 20 * K2), 0)
 d = ImageDraw.Draw(mark)

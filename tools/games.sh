@@ -56,7 +56,7 @@ unlocked() { # nom : recompilé depuis les sources NumPlay, avec tous les skins 
   rm -rf $M/games/$n && cp -r $NP/games/$n $M/games/$n && rm -rf $M/games/$n/output
   python3 tools/unlock.py $n $M/games/$n
   local arena=""
-  [ $n = rider ] && arena="DEVICE_ARENA=-DPH_ARENA=92000" # comme la version déjà compilée : de la RAM pour NumR
+  [ $n = rider ] && arena="DEVICE_ARENA=-DPH_ARENA=92000" # comme la version déjà compilée : de la RAM pour Nova
   PATH="$(dirname "$(command -v ${ARM}gcc)"):$PATH" make -s -C $M/games/$n NWLINK="$(realpath $TOOLS/node_modules/.bin/nwlink)" $arena output/$n.nwa
   cp $M/games/$n/output/$n.nwa output/games-raw/$n.o
   link_game $n
@@ -78,10 +78,10 @@ U=$NP/games/uno/src
 game uno "-std=gnu11 -DEPSILON_XL=1 -I$L" $U/main.c $U/game.c $U/bot.c $U/draw.c $U/save.c $U/plat_eadk.c $L/gfx.c $L/font_data.c $L/xfont.c
 game snake "-std=c11" $NP/games/snake/src/main.c
 game connectfour "-std=c11" $NP/games/connectfour/src/main.c
-# Splash : jeu original de NumR (games/splash), à -O2 pour la 3D
+# Splash : jeu original de Nova (games/splash), à -O2 pour la 3D
 game splash "-std=gnu11 -O2" games/splash/splash.c games/splash/plat_eadk.c
 # Jeux déjà compilés (NumPlay 1.24) : ceux de prebuilt/ qui sont présents sont ajoutés (voir README)
-for n in ${RN_PREBUILT:-crossyroad motox3m zombie jetpack}; do
+for n in ${RN_PREBUILT:-crossyroad motox3m zombie jetpack stickman}; do
   case " ${RN_UNLOCK-crossyroad} " in *" $n "*) unlocked $n ;; *) prebuilt $n ;; esac
 done
 echo "#define RN_ARENA $ARENA" >> output/games/arena.h

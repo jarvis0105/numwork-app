@@ -4,14 +4,14 @@ import sys, os
 game, d = sys.argv[1], sys.argv[2]
 PATCHES = {
   'crossyroad': [('src/crossy.c', '  load_save();\n  build_char(chr);',
-                  '  load_save();\n  owned = (1u << NCHARS) - 1; /* NumR : tous les personnages dès le début */\n  build_char(chr);')],
+                  '  load_save();\n  owned = (1u << NCHARS) - 1; /* Nova : tous les personnages dès le début */\n  build_char(chr);')],
   'rider': [('src/main.c', 'static bool owned(int b) { return sv.owned[b >> 3] >> (b & 7) & 1; }',
-             'static bool owned(int b) { (void)b; return true; } /* NumR : toutes les motos dès le début */'),
+             'static bool owned(int b) { (void)b; return true; } /* Nova : toutes les motos dès le début */'),
             ('src/main.c', 'static bool scape_open(int k) { return k < 3 || (scape_unlock[k] && sv.challenges >= scape_unlock[k]); }',
-             'static bool scape_open(int k) { (void)k; return true; } /* NumR : toutes les couleurs dès le début */'),
+             'static bool scape_open(int k) { (void)k; return true; } /* Nova : toutes les couleurs dès le début */'),
             # la sauvegarde n'est valide que si la moto choisie est marquée gagnée : on la marque en la choisissant
             ('src/main.c', '} else if (owned(bike_sel)) sv.bike = (uint8_t)bike_sel, save();',
-             '} else if (owned(bike_sel)) own(bike_sel), sv.bike = (uint8_t)bike_sel, save(); /* NumR */')],
+             '} else if (owned(bike_sel)) own(bike_sel), sv.bike = (uint8_t)bike_sel, save(); /* Nova */')],
 }
 for f, old, new in PATCHES[game]:
     p = os.path.join(d, f)

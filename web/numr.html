@@ -1,4 +1,4 @@
-<title>NumR</title>
+<title>Nova</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0b1220">
 <style>
@@ -50,8 +50,8 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixe
 </style>
 
 <div class="calc">
-  <div class="screen"><div class="wrap"><canvas id="lcd" width="320" height="240" aria-label="Écran de NumR"></canvas><div id="msg">Chargement de NumR…</div></div></div>
-  <div class="brand"><b>NumR</b><span>aperçu web</span><button id="abc" type="button" aria-label="Taper des lettres">ABC</button></div>
+  <div class="screen"><div class="wrap"><canvas id="lcd" width="320" height="240" aria-label="Écran de Nova"></canvas><div id="msg">Chargement de Nova…</div></div></div>
+  <div class="brand"><b>Nova</b><span>aperçu web</span><button id="abc" type="button" aria-label="Taper des lettres">ABC</button></div>
 
   <div class="top">
     <div class="side">
@@ -98,10 +98,10 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixe
   </div>
 </div>
 <p class="note">Les jeux ne tournent que sur la calculatrice. Pour la Recherche, touche <kbd>ABC</kbd> : le clavier du téléphone s'ouvre. Sur ordinateur : flèches, <kbd>Entrée</kbd> = OK, <kbd>Échap</kbd> = retour, lettres et chiffres.</p>
-<input id="type" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Lettres pour NumR">
+<input id="type" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Lettres pour Nova">
 
 <script>
-/* NumR en WebAssembly. Le programme C attend des touches et fait des pauses : Asyncify (wasm-opt) lui permet de
+/* Nova en WebAssembly. Le programme C attend des touches et fait des pauses : Asyncify (wasm-opt) lui permet de
    rendre la main au navigateur à chaque attente, puis de reprendre exactement là où il en était. */
 const WASM_GZ_B64 = "__WASM__";
 const lcd = document.getElementById('lcd'), ctx = lcd.getContext('2d'), img = ctx.createImageData(320, 240), msg = document.getElementById('msg');
@@ -175,9 +175,9 @@ async function boot() {
     ex.numr_run();
   }
   present();
-  msg.hidden = false; msg.textContent = 'NumR s’est fermé. Recharge la page pour le relancer.';
+  msg.hidden = false; msg.textContent = 'Nova s’est fermé. Recharge la page pour le relancer.';
 }
-boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de lancer NumR ici : ' + e.message; });
+boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de lancer Nova ici : ' + e.message; });
 
 /* les touches à l'écran : appui = événement, tenue = bit du clavier (l'intro se passe en appuyant) */
 function setHeld(k, on) { const w = k >> 5, b = 1 << (k & 31); held[w] = on ? held[w] | b : held[w] & ~b; }

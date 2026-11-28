@@ -1,4 +1,4 @@
-/* Intro de NumR : « Butterfly » d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT, voir en bas),
+/* Intro de Nova : « Butterfly » d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT, voir en bas),
  * porté de Python (numpy, pygame) en C pour la NumWorks. Même scénario, mêmes temps (10 s ; une touche passe) :
  * un curseur, « metamorphose() » tapé puis brouillé, la chrysalide qui apparaît en scintillant, tourne, frissonne et
  * se fend ; ses éclats partent au vent ; le papillon sort froissé, déplie ses ailes, bat des ailes, vient vers nous
@@ -29,9 +29,11 @@
 
 static const char RAMP[] = ".:;=+*xo%#&@";
 static const char GLITCH[] = "01<>{}[]#$%&*+=?!ABXZ";
-static const char MESSAGE[] = "become ";
-static const char LETTERS[] = "become";
-static const char TYPED[] = "NumR"; /* (l'original tape « metamorphose() ») */
+/* les mots que deviennent les points qui s'envolent, par scène (avec les seules lettres dessinées : a b c e h m o p r s t u) */
+static const char *const WORDS[INTRO_NSCENES] = {"become", "mer", "cosmos", "amour", "terre", "base", "carpe"};
+static int scene; /* 0 papillon, 1 méduse, 2 galaxie, 3 cœur, 4 planète, 5 ADN, 6 koï */
+void intro_set_scene(int s) { scene = s >= 0 && s < INTRO_NSCENES ? s : 0; }
+static const char TYPED[] = "Nova"; /* (l'original tape « metamorphose() ») */
 #define NTYPED 4
 
 /* ---------- les caractères (5 x 7) ---------- */
@@ -315,6 +317,8 @@ static void butterfly(Mem *M, float t) {
 }
 
 /* ---------- l'image ---------- */
+#include "intro_scenes.c"
+
 static void put_glyph(uint16_t *row, int x, const uint8_t *bm, uint16_t col) {
   for (int y = 0; y < 7; y++)
     for (int k = 0; k < 5; k++)
@@ -326,8 +330,17 @@ int intro_frame(void *mem, float tms) {
   float t = tms / 1000;
   uint32_t frame = (uint32_t)(tms / 33);
   for (int i = 0; i < NCELL; i++) M->L[i] = 0, M->z[i] = -1e9f;
-  shell(M, t);
-  butterfly(M, t);
+  switch (scene) {
+  case 1: jellyfish(M, t); break;
+  case 2: galaxy(M, t); break;
+  case 3: heart(M, t); break;
+  case 4: planet(M, t); break;
+  case 5: dna(M, t); break;
+  case 6: koi(M, t); break;
+  default: shell(M, t), butterfly(M, t);
+  }
+  const char *word = WORDS[scene];
+  int wl = (int)strlen(word);
   /* les cases : caractère, couleur, bords */
   for (int r = 0; r < ROWS; r++)
     for (int c = 0; c < COLS; c++) {
@@ -344,14 +357,14 @@ int intro_frame(void *mem, float tms) {
       int edge = jump > 0.28f && (jump > 1.8f || D >= mx) && !M->fly[i];
       char ch;
       float cr = M->r[i] / 255.0f, cg = M->g[i] / 255.0f, cb = M->b[i] / 255.0f;
-      if (M->fly[i]) ch = LETTERS[M->pid[i] % 6];
+      if (M->fly[i]) ch = word[M->pid[i] % wl];
       else if (edge) {
         float gx = (nb[0] - nb[1]) / CW, gy = (nb[2] - nb[3]) / CH, a = fmodf(atan2f(-gx, -gy) * 180 / PI + 360, 180);
         ch = a < 22.5f || a >= 157.5f ? '-' : a < 67.5f ? '/' : a < 112.5f ? '|' : '\\';
         cr = cr * 1.25f + 0.06f, cg = cg * 1.25f + 0.12f, cb = cb * 1.25f + 0.22f;
-      } else if (M->L[i] > 0.80f) ch = MESSAGE[i % 7];
+      } else if (M->L[i] > 0.80f) ch = (i % (wl + 1)) < wl ? word[i % (wl + 1)] : ' ';
       else ch = RAMP[(int)clampf(M->L[i] * 11, 0, 11)];
-      if (t < OPEN_END) { /* une case qui s'allume scintille un instant */
+      if (t < (scene ? 2.6f : OPEN_END)) { /* (les scènes bougent : le scintillement s'arrête plus tôt) une case qui s'allume scintille un instant */
         uint16_t now = (uint16_t)tms;
         if (M->first_on[i] == 0xFFFF) M->first_on[i] = now;
         float settle = 0.12f + 0.5f * h01((uint32_t)i * 31 + 5);
@@ -396,7 +409,7 @@ int intro_frame(void *mem, float tms) {
       char c = h01(h) < 0.6f ? GLITCH[h % (sizeof GLITCH - 1)] : TYPED[i];
       txt[n++] = h01(h + 3) < tf ? c : ' ';
     }
-  } else if (t > 9.4f && blink) txt[n++] = '_';
+  } /* (plus de curseur seul à la fin : l'intro s'arrête avant, Nova enchaîne sur l'œuvre) */
   int tx = t < 0.3f || t > 9.4f ? 157 : 160 - NTYPED * 3; /* centré, comme l'original */
   uint16_t tcol = t >= 1.0f && t < 1.4f ? rgb565(0.5f * tf, 0.8f * tf, tf) : rgb565(220 / 255.0f, 230 / 255.0f, 1);
   /* les rangées, envoyées juste après le retour du balayage de l'écran : l'image ne se déchire pas */
@@ -438,15 +451,14 @@ void intro_init(void *mem) {
 void intro_play(void *mem) {
   intro_init(mem);
   uint64_t held = eadk_keyboard_scan(); /* la touche qui a ouvert l'appli ne compte pas */
-  uint64_t t0 = eadk_timing_millis(), skip = 0;
-  for (;;) {
+  uint64_t t0 = eadk_timing_millis();
+  for (;;) { /* jusqu'à 8,95 s (le papillon encore là) ou une touche : Nova enchaîne alors en fondu sur l'œuvre */
     uint64_t k = eadk_keyboard_scan(), now = eadk_timing_millis();
     held &= k;
-    /* une nouvelle touche : on passe, mais en fondu (le papillon s'éteint en une demi-seconde au lieu de couper net) */
-    if (!skip && (k & ~held) && now - t0 < 9000) skip = now;
-    float t = skip ? 8900.0f + (float)(now - skip) : (float)(now - t0);
-    if (skip && t > 9450.0f) break;
-    if (!intro_frame(mem, t)) break;
+    if (k & ~held) break;
+    float t = (float)(now - t0);
+    if (t >= 8950.0f) break;
+    intro_frame(mem, t);
   }
   for (int i = 0; i < 200 && (eadk_keyboard_scan() & ~held); i++) eadk_timing_msleep(10); /* touche lâchée */
 }

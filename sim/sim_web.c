@@ -1,8 +1,9 @@
-/* NumR dans un navigateur (aperçu sur téléphone) : WebAssembly. L'écran est un tableau RGB565 que la page recopie
+/* Nova dans un navigateur (aperçu sur téléphone) : WebAssembly. L'écran est un tableau RGB565 que la page recopie
    dans un <canvas> ; les touches arrivent par une file tenue par la page. Les attentes (touche, pause d'animation)
    rendent la main au navigateur grâce à Asyncify (wasm-opt --asyncify) : voir web/numr.js. */
 #include <stdint.h>
 #include <stdlib.h>
+#include <time.h>
 #include <string.h>
 #include <eadk.h>
 #include "simfont.h"
@@ -17,7 +18,7 @@ IMPORT(js_held_hi) uint32_t js_held_hi(void);
 IMPORT(js_now) double js_now(void);
 IMPORT(js_present) void js_present(void);
 IMPORT(js_flush) void js_flush(void);
-/* l'intro se passe d'un appui : cet appui ne doit pas compter ensuite dans NumR */
+/* l'intro se passe d'un appui : cet appui ne doit pas compter ensuite dans Nova */
 void web_intro_done(void) { js_flush(); }
 
 static uint16_t numr_fb[H * W];
@@ -91,7 +92,7 @@ uint64_t eadk_timing_millis(void) {
 }
 void eadk_timing_msleep(uint32_t ms) { js_present(); js_wait((int32_t)ms, 0); }
 void eadk_timing_usleep(uint32_t us) { eadk_timing_msleep(us / 1000); }
-uint32_t eadk_random(void) { return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
+uint32_t eadk_random(void) { static int s; if (!s) s = 1, srand((unsigned)time(NULL)); return (uint32_t)rand() << 16 ^ (uint32_t)rand(); }
 bool eadk_usb_is_plugged(void) { return true; }
 eadk_keyboard_state_t eadk_keyboard_scan(void) { return (uint64_t)js_held_hi() << 32 | js_held_lo(); }
 bool eadk_display_wait_for_vblank(void) { js_present(); js_wait(30, 0); return true; }
