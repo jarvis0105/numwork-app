@@ -157,11 +157,17 @@ const wasi = {
   proc_exit() { throw new Error('exit'); },
 };
 
+let gen = 0, modP = null; // gen : chaque allumage relance Nova (avec l'intro) ; l'ancienne partie s'arrête
 async function boot() {
   if (!('DecompressionStream' in window)) { msg.textContent = 'Navigateur trop ancien pour cet aperçu.'; return; }
-  const gz = Uint8Array.from(atob(WASM_GZ_B64), c => c.charCodeAt(0));
-  const bytes = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const mod = await WebAssembly.compile(bytes);
+  const my = ++gen;
+  modP = modP || (async () => {
+    const gz = Uint8Array.from(atob(WASM_GZ_B64), c => c.charCodeAt(0));
+    const bytes = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    return WebAssembly.compile(bytes);
+  })();
+  const mod = await modP;
+  state = 0; pending = null; wake = null; queue.length = 0;
   const stubs = {};
   for (const i of WebAssembly.Module.imports(mod)) if (i.module === 'wasi_snapshot_preview1' && !wasi[i.name]) stubs[i.name] = () => 0;
   const inst = await WebAssembly.instantiate(mod, { env, wasi_snapshot_preview1: { ...stubs, ...wasi } });
@@ -173,6 +179,7 @@ async function boot() {
   while (state === 1) {
     ex.asyncify_stop_unwind();
     await pending;
+    if (my !== gen) return; // éteint puis rallumé : cette partie s'arrête là
     state = 2;
     ex.asyncify_start_rewind(asyncAddr);
     ex.numr_run();
@@ -195,6 +202,7 @@ let off = false;
 { const pb = document.getElementById('power'), wrap = document.querySelector('.wrap');
   pb.addEventListener('click', () => {
     off = !off; wrap.classList.toggle('off', off);
+    if (!off) { gen++; boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de relancer Nova : ' + e.message; }); }
     pb.textContent = off ? 'Allumer' : 'Éteindre'; pb.setAttribute('aria-pressed', off);
   });
 }
