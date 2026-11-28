@@ -16,8 +16,10 @@
 ## Première spé
 ### Algèbre et suites
 #### !trinome Second degré ax²+bx+c
+#### !enonce Énoncé → suite
 #### !suite_auto Suite : je trouve le type
-#### !suite Suite avancée (avec n)
+#### !enonce Énoncé → suite
+### !suite Suite avancée (avec n)
 #### !suitevar Sens de variation (suite)
 ### Analyse
 #### !deriv Dérivée pas à pas

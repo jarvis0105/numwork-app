@@ -110,7 +110,7 @@ f'' = (f')'.
 En bref : ln fait l'inverse de exp : ln(e^x) = x. On s'en sert pour faire « descendre » un exposant, par exemple pour trouver n dans 1,03^n > 2.
 
 = Définition
-ln est la réciproque de exp : pour x > 0, y = ln x <=> e^y = x.
+ln est la réciproque de exp : pour x > 0, y = ln x ⇔ e^y = x.
 - ln 1 = 0, ln e = 1
 - e^(ln x) = x (x > 0) ; ln(e^x) = x
 = Propriétés (a, b > 0)
@@ -119,18 +119,18 @@ ln est la réciproque de exp : pour x > 0, y = ln x <=> e^y = x.
 - ln(a^n) = n ln a ; ln √a = (ln a)/2
 = Équations, inéquations
 ! Préciser d'abord le domaine (argument > 0) !
-ln a = ln b <=> a = b ; ln a < ln b <=> a < b
-e^x = k (k > 0) <=> x = ln k
+ln a = ln b ⇔ a = b ; ln a < ln b ⇔ a < b
+e^x = k (k > 0) ⇔ x = ln k
 = Étude
 (ln x)' = 1/x : croissante sur ]0 ; +∞[, concave.
 Signe : ln x < 0 sur ]0 ; 1[, > 0 sur ]1 ; +∞[.
 = Applications
-Seuil : q^n < 0,01 <=> n ln q < ln 0,01 <=> n > ln 0,01/ln q (si 0 < q < 1, ln q < 0 : le sens change).
+Seuil : q^n < 0,01 ⇔ n ln q < ln 0,01 ⇔ n > ln 0,01/ln q (si 0 < q < 1, ln q < 0 : le sens change).
 Logarithme décimal : log x = ln x/ln 10.
 = Exemple corrigé
 Résoudre ln(2x - 1) ≤ 0.
 Domaine : 2x - 1 > 0, donc x > 1/2.
-ln(2x - 1) ≤ ln 1 <=> 2x - 1 ≤ 1 <=> x ≤ 1.
+ln(2x - 1) ≤ ln 1 ⇔ 2x - 1 ≤ 1 ⇔ x ≤ 1.
 ! Solution : ]1/2 ; 1]
 #### Fonctions trigonométriques
 En bref : étudier cos et sin comme des fonctions : dérivées, périodicité.
@@ -232,20 +232,20 @@ Ordre important ? Oui : arrangements. Non : combinaisons. Répétitions ? Oui : 
 En bref : droites et plans en 3D avec des coordonnées.
 
 = Vecteurs
-- u, v, w coplanaires <=> l'un est combinaison linéaire des autres.
+- u, v, w coplanaires ⇔ l'un est combinaison linéaire des autres.
 - Base : 3 vecteurs non coplanaires. Repère (O ; i, j, k).
 = Droites
 Représentation paramétrique, A(xA ; yA ; zA), u(a ; b ; c) :
 ! x = xA + ta ; y = yA + tb ; z = zA + tc (t réel)
 = Plans
-Plan (A ; u, v) : M dans P <=> AM = su + tv.
+Plan (A ; u, v) : M dans P ⇔ AM = su + tv.
 ! Plan de vecteur normal n(a ; b ; c) : ax + by + cz + d = 0
 = Produit scalaire (espace)
 u·v = xx' + yy' + zz' ; ||u|| = √(x² + y² + z²)
 = Orthogonalité
-- d orthogonale à P <=> vecteur directeur de d colinéaire à n.
+- d orthogonale à P ⇔ vecteur directeur de d colinéaire à n.
 - d orthogonale à deux droites sécantes de P => d orthogonale à P.
-- n normal à P <=> n orthogonal à deux vecteurs non colinéaires de P.
+- n normal à P ⇔ n orthogonal à deux vecteurs non colinéaires de P.
 = Positions relatives
 - Droite et plan : u·n = 0 => parallèles (ou incluse) ; sinon sécants (résoudre en remplaçant x, y, z par la paramétrique).
 - Deux plans : normales colinéaires => parallèles ; sinon sécants selon une droite.

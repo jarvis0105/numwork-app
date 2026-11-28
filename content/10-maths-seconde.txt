@@ -22,7 +22,7 @@ En clair : chaque famille est rangée dans la suivante, comme des poupées russe
 = Valeur absolue
 |x| = x si x ≥ 0, |x| = -x si x < 0.
 |x - a| = distance entre x et a.
-! |x - a| ≤ r  <=>  x dans [a - r ; a + r]
+! |x - a| ≤ r  ⇔  x dans [a - r ; a + r]
 En clair : |x - a| est la distance entre x et a. « Distance ≤ r » veut dire : x est à moins de r de a, de chaque côté.
 #### Calcul littéral
 En bref : les règles pour développer, factoriser et simplifier sans erreur.
@@ -56,17 +56,17 @@ a/b + c/d = (ad + bc)/(bd)
 En bref : trouver les valeurs de x qui marchent, et ne pas oublier d'inverser le sens quand on multiplie par un négatif.
 
 = 1er degré
-ax + b = 0 (a ≠ 0)  <=>  x = -b/a
+ax + b = 0 (a ≠ 0)  ⇔  x = -b/a
 = Produit nul
-! A × B = 0  <=>  A = 0 ou B = 0
+! A × B = 0  ⇔  A = 0 ou B = 0
 En clair : un produit ne peut valoir 0 que si l'un des morceaux vaut 0. Ex : (x - 2)(x + 5) = 0 donne x = 2 ou x = -5.
 Ex : (2x - 1)(x + 3) = 0 : x = 1/2 ou x = -3
 = Quotient nul
-A/B = 0  <=>  A = 0 et B ≠ 0 (valeur interdite !)
+A/B = 0  ⇔  A = 0 et B ≠ 0 (valeur interdite !)
 = Inéquations
 ! Multiplier ou diviser par un négatif change le sens de l'inégalité.
 En clair : -2x < 6 devient x > -3 (on divise par -2, donc < se retourne en >).
-Ex : -2x > 6 <=> x < -3
+Ex : -2x > 6 ⇔ x < -3
 = Tableau de signes
 1) Mettre sous forme A × B ≥ 0 (ou A/B), avec 0 à droite.
 2) Signe de ax + b : signe de -a avant la racine -b/a, signe de a après.
@@ -128,7 +128,7 @@ En bref : un vecteur, c'est un déplacement ; on les additionne avec Chasles.
 
 = Définition
 Le vecteur AB est défini par une direction, un sens et une norme (longueur AB).
-- AB = DC (vecteurs) <=> ABCD parallélogramme.
+- AB = DC (vecteurs) ⇔ ABCD parallélogramme.
 - Milieu I de [AB] : AI = IB.
 = Relation de Chasles
 ! AB + BC = AC
@@ -139,11 +139,11 @@ En clair : aller de A à B puis de B à C, c'est comme aller directement de A à
 - ||u|| = √(x² + y²)
 - ku(kx ; ky), u + v(x + x' ; y + y')
 = Colinéarité
-u et v colinéaires <=> il existe k avec v = ku.
-! det(u, v) = xy' - x'y = 0 <=> u, v colinéaires
+u et v colinéaires ⇔ il existe k avec v = ku.
+! det(u, v) = xy' - x'y = 0 ⇔ u, v colinéaires
 En clair : colinéaires = même direction (parallèles). On vérifie avec un seul calcul : xy' - x'y.
-- (AB) // (CD) <=> AB et CD colinéaires
-- A, B, C alignés <=> AB et AC colinéaires
+- (AB) // (CD) ⇔ AB et CD colinéaires
+- A, B, C alignés ⇔ AB et AC colinéaires
 #### Géométrie repérée
 En bref : tout calculer avec les coordonnées : milieu, distance, équation de droite.
 
@@ -154,7 +154,7 @@ En bref : tout calculer avec les coordonnées : milieu, distance, équation de d
 - Cartésienne : ax + by + c = 0, vecteur directeur u(-b ; a).
 - Réduite : y = mx + p (droite non verticale), ou x = k (verticale).
 - m = (yB - yA)/(xB - xA)
-! Deux droites y = mx + p et y = m'x + p' sont parallèles <=> m = m'.
+! Deux droites y = mx + p et y = m'x + p' sont parallèles ⇔ m = m'.
 En clair : m est la pente. Même pente = droites parallèles.
 = Systèmes 2×2
 Résoudre par substitution ou combinaison.

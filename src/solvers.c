@@ -446,7 +446,7 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     outf(o, "! f(x) = 0 pour x = %s ou x = %s\n", N(r1), N(r2));
     outf(o, "Forme factorisée : f(x) = %s%s%s\n", AP(a), xminus(r1), xminus(r2));
   } else if (D == 0) outf(o, "! f(x) = 0 pour x = %s\n", N(alpha));
-  else outf(o, "! f(x) = 0 n'a pas de solution réelle.\n");
+  else outf(o, "! Aucune solution réelle (Δ < 0) : S est vide.\n");
   outf(o, "Sommet S(%s ; %s) : %s de f.\n", N(alpha), N(beta), a > 0 ? "minimum" : "maximum");
   outf(o, "f %s sur ]-∞ ; %s], puis %s sur [%s ; +∞[\n", a > 0 ? "décroissante" : "croissante", N(alpha), a > 0 ? "croissante" : "décroissante", N(alpha));
   { /* la rédaction attendue, dans l'ordre d'une copie */
@@ -3252,16 +3252,74 @@ static void run_algo_suite(const double *v, const char *const *s, Out *o) {
   if (rk >= 0) {
     double w = u0;
     for (int k = 0; k < rk; k++) w = a * w + b;
+    /* a > 0 : u(n+1) - u(n) = a^n (u(1) - u(0)) garde son signe, la suite est monotone : les rangs suivants conviennent aussi */
+    double u1 = a * u0 + b;
+    int up = u1 > u0, mono = a > 0 && u1 != u0, keeps = mono && op[0] != '=' && ((op[0] == '>') == up);
+    int year = s[5] && s[5][0] && isfinite(v[5]) && v[5] == floor(v[5]);
     COPIE_BEGIN
     double wprev = u0;
     for (int k = 0; k + 1 < rk; k++) wprev = a * wprev + b;
     outf(W, "La boucle while calcule les termes un par un et s'arrête dès que la condition de seuil est atteinte.\n");
     if (rk > 0) outf(W, "u(%d) = %s ne convient pas encore, mais u(%d) = %s convient.\n", rk - 1, CP(wprev), rk, CP(w));
     outf(W, "Le programme renvoie donc n = %d : c'est le premier rang qui convient.\n", rk);
+    if (keeps) outf(W, "La suite est %s (a > 0), donc pour tout n ≥ %d, u(n) %s seuil : les rangs suivants conviennent aussi.\n", up ? "croissante" : "décroissante", rk, op);
+    if (year) outf(W, "Le rang %d correspond à l'année %s + %d = %s.\n", rk, N(v[5]), rk, N(v[5] + rk));
     COPIE_END
-    answers(o, "! Premier rang : n = %d, avec u(%d) = %s\nC'est ce qu'affiche le programme Python ci-dessous.\n", rk, rk, N(w));
+    char yr[48] = "";
+    if (year) fmt(yr, sizeof yr, "\n! Année : %s + %d = %s", N(v[5]), rk, N(v[5] + rk));
+    char all[48] = "";
+    if (keeps) fmt(all, sizeof all, "\nEt tous les rangs n ≥ %d conviennent.", rk);
+    answers(o, "! Premier rang : n = %d, avec u(%d) = %s%s%s\nC'est ce qu'affiche le programme Python ci-dessous.\n", rk, rk, N(w), all, yr);
   } else if (rk == -1) answers(o, "! Aucun rang ne convient : la condition n'est jamais vraie.\nLe programme s'arrête grâce à n_max.\n");
   else if (rk == -2) answers(o, "u(n+1) = %s ; u(5) = %s\nRemplis le seuil pour trouver le premier rang.\n", affine(a, b, "u(n)", "×"), N(u));
+}
+
+
+/* Énoncé → suite : « chaque année, on retire t % et on ajoute b » devient u(n+1) = (1 + t/100) u(n) + b,
+   avec la phrase qui le justifie, les premiers termes, la formule explicite et la limite. */
+static void run_enonce(const double *v, const char *const *s, Out *o) {
+  double u0 = v[0], t = v[1], b = isfinite(v[2]) ? v[2] : 0, n = v[3];
+  NEED(isfinite(u0), "Entre la valeur de départ u(0).");
+  NEED(isfinite(t) && t > -100, "Entre l'évolution en % : -5 pour une baisse de 5 %, 3 pour une hausse de 3 %.");
+  NEED(!s[3][0] || (is_int(n) && n >= 0 && n <= 500), "Le rang n : un entier entre 0 et 500 (ou vide).");
+  double q = 1 + t / 100, u1 = q * u0 + b, L = q != 1 ? b / (1 - q) : NAN;
+  int year = s[4] && s[4][0] && isfinite(v[4]) && v[4] == floor(v[4]);
+  char evo[64], add[64];
+  if (t < 0) fmt(evo, sizeof evo, "Retirer %s %%", N(-t)); else fmt(evo, sizeof evo, "Ajouter %s %%", N(t));
+  if (b < 0) fmt(add, sizeof add, "on enlève %s", N(-b)); else fmt(add, sizeof add, "on ajoute %s", N(b));
+  double un = u0;
+  int nn = s[3][0] ? (int)n : 0;
+  for (int k = 0; k < nn; k++) un = q * un + b;
+  COPIE_BEGIN
+  outf(W, "%s %s %%, c'est multiplier par 1 %s %s/100 = %s.\n", t < 0 ? "Retirer" : "Ajouter", CP(fabs(t)), t < 0 ? "-" : "+", CP(fabs(t)), CP(q));
+  if (b != 0) outf(W, "Puis %s chaque fois.\n", add);
+  outf(W, "Donc, pour tout entier n : u(n+1) = %s u(n)%s%s.\n", CP(q), b < 0 ? " - " : b > 0 ? " + " : "", b != 0 ? CP(fabs(b)) : "");
+  outf(W, "u(1) = %s × %s%s%s = %s.\n", CP(q), CP(u0), b < 0 ? " - " : b > 0 ? " + " : "", b != 0 ? CP(fabs(b)) : "", CP(u1));
+  if (year) outf(W, "u(1) correspond à l'année %s + 1 = %s.\n", N(v[4]), N(v[4] + 1));
+  if (q == 1) outf(W, "(u(n)) est arithmétique de raison %s : u(n) = %s + %s n.\n", CP(b), CP(u0), CP(b));
+  else if (b != 0) {
+    outf(W, "On pose v(n) = u(n) - %s (car %s = %s × %s + %s) : v(n+1) = %s v(n), (v(n)) est géométrique.\n", CP(L), CP(L), CP(q), CP(L), CP(b), CP(q));
+    outf(W, "Donc u(n) = %s %s %s × %s^n.\n", CP(L), u0 - L < 0 ? "-" : "+", CP(fabs(u0 - L)), CP(q));
+  } else if (b == 0) outf(W, "(u(n)) est géométrique de raison %s : u(n) = %s × %s^n.\n", CP(q), CP(u0), CP(q));
+  if (q > 0 && q < 1 && b != 0) outf(W, "Comme 0 < %s < 1, %s^n tend vers 0 : u(n) tend vers %s.\n", CP(q), CP(q), CP(L));
+  COPIE_END
+  outf(o, "= Ce que dit l'énoncé\n%s, c'est multiplier par le coefficient %s. Ensuite %s.\n", evo, N(q), b ? add : "on n'ajoute rien");
+  if (b != 0) outf(o, "Attention à l'ordre : ici on applique d'abord le pourcentage, puis l'ajout. Si l'énoncé ajoute avant de retirer, c'est u(n+1) = %s × (u(n) + %s).\n", N(q), N(b));
+
+  outf(o, "= Premiers termes\n");
+  double w = u0;
+  for (int k = 0; k <= 4; k++) {
+    if (year) outf(o, "u(%d) = %s (en %s)\n", k, N(w), N(v[4] + k));
+    else outf(o, "u(%d) = %s\n", k, N(w));
+    w = q * w + b;
+  }
+  char res[200];
+  fmt(res, sizeof res, "! u(n+1) = %s × u(n)%s%s", N(q), b < 0 ? " - " : b > 0 ? " + " : "", b != 0 ? N(fabs(b)) : "");
+  char extra[160] = "";
+  if (nn) fmt(extra, sizeof extra, "\n! u(%d) = %s%s", nn, N(un), "");
+  char lim[80] = "";
+  if (q > 0 && q < 1 && b != 0) fmt(lim, sizeof lim, "\nLimite : %s", N(L));
+  answers(o, "%s\nu(1) = %s%s%s\n", res, N(u1), extra, lim);
 }
 
 /* Génère une fonction Python avec for et montre son exécution terme par terme.
@@ -3623,7 +3681,7 @@ static void run_pourc(const double *v, const char *const *s, Out *o) {
     outf(W, "La proportion est partie / total = %s / %s %s %s, soit %s %%.\n", CP(part), CP(tot), EQ(tt / 100), VIRG(G(tt / 100)), VIRG(M(tt)));
     outf(W, "Donc %s représente %s%s %% de %s.\n", CP(part), EQ(tt)[0] == '=' ? "" : "environ ", VIRG(M(tt)), CP(tot));
     COPIE_END
-    answers(o, "! %s représente %s %s %% de %s\n", N(part), EQ(tt), M(tt), N(tot));
+    answers(o, "! %s représente %s%s %% de %s\n", N(part), EQ(tt)[0] == '=' ? "" : "environ ", M(tt), N(tot));
   } else {
     NEED(t != 0, "Le pourcentage ne peut pas valoir 0 ici.");
     double tt = part * 100 / t;
@@ -4673,8 +4731,14 @@ const Solver solvers[] = {
    {"1 = cos ; 2 = sin", "Le coefficient devant cos/sin", "Le coefficient de x", "Le décalage (ex : π/3), 0 sinon", "La constante ajoutée, 0 sinon"}, run_trigfn},
   {"relative", "Position de deux courbes", "Où Cf est au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
    {"La 1re fonction (x : touche x,n,t)", "La 2e fonction"}, run_relative},
-  {"algo_suite", "Seuil : Python et tableur", "Boucle while, termes et premier rang.", 5, {"u0", "a", "b", "seuil", "signe"}, {"2", "0.5", "3", "5.9", ">"},
-   {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté à chaque étape", "La valeur à dépasser", ">, >=, <, <= ou ="}, run_algo_suite},
+  {"algo_suite", "Seuil : Python et tableur", "Boucle while, termes et premier rang.", 6, {"u0", "a", "b", "seuil", "signe", "année u0"},
+   {"42", "0.95", "6", "100", ">", ""},
+   {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté à chaque étape", "La valeur à dépasser", ">, >=, <, <= ou =",
+    "Facultatif : l'année de u(0) (ex. 2026)"}, run_algo_suite},
+  {"enonce", "Énoncé → suite", "Retirer t %, puis ajouter b : la suite.", 5, {"u0", "évol. %", "ajout", "rang n", "année u0"},
+   {"42", "-5", "6", "4", ""},
+   {"La valeur de départ u(0)", "-5 : baisse de 5 % ; 3 : hausse de 3 %", "Ce qu'on ajoute (négatif : ce qu'on enlève)",
+    "Facultatif : un terme à calculer", "Facultatif : l'année de u(0) (ex. 2026)"}, run_enonce},
   {"python_for", "Python : suite avec for", "Écrit le code et montre chaque tour.", 4, {"u0", "a", "b", "n"}, {"7", "3", "-5", "3"},
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté", "Jusqu'à quel rang ? (0 à 500)"}, run_python_for_suite},
   {"suitevar", "Sens de variation (suite)", "u(n) donnée : la rédaction pour la copie.", 2, {"u(n)", "1er rang"}, {"n^2-4n+1", "0"},

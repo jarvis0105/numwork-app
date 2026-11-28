@@ -53,7 +53,7 @@ int main(int argc, char **argv) {
   assert(solver_find("secdeg") == NULL);
   assert(solver_find("ineq") == NULL);
   assert(solver_find("relative")->nfields == 2);
-  assert(solver_find("algo_suite")->nfields == 5);
+  assert(solver_find("algo_suite")->nfields == 6);
   assert(solver_find("python_for")->nfields == 4);
   assert(solver_find("recur_n") == NULL);
 
@@ -325,6 +325,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"= -1 / [(n + 1) × (n + 2)]", "n + 1 et n + 2 sont strictement positifs", "strictement décroissante", NULL}; HAS("suitevar", "(n+2)/(n+1)", "0", 0, 0, 0, 0); }
   { const char *want[] = {"2n + 5 ≥ 5 > 0", "strictement croissante", NULL}; HAS("suitevar", "n^2+4n-3", "0", 0, 0, 0, 0); }
   { const char *want[] = {"Pas monotone : décroissante à partir du rang 4.", NULL}; HAS("suite", "2", "1", "-1", "5", "-4", "2"); }
+  { const char *want[] = {"! u(n+1) = 0.95 × u(n) + 6", "Retirer 5 %, c'est multiplier par 1 - 5/100 = 0,95.", "u(n) = 120 - 78 × 0,95^n", "u(4) = 56.4685125 (en 2030)", NULL}; HAS("enonce", "42", "-5", "6", "4", "2026", 0); }
+  { const char *want[] = {"! Premier rang : n = 27", "Et tous les rangs n ≥ 27 conviennent.", "! Année : 2026 + 27 = 2053", NULL}; HAS("algo_suite", "42", "0.95", "6", "100", ">", "2026"); }
+  { const char *want[] = {"! 50 représente 250 % de 20", NULL}; HAS("pourc", "20", "", "50", 0, 0, 0); }
   { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite_auto", "5 8 11 14", "0", "", 0, 0, 0); }
   { const char *want[] = {"= 0.5 × u(n)", "strictement croissante", NULL}; HAS("suite_auto", "4 6 9 13.5", "0", "", 0, 0, 0); }
   /* SES : coûts, recette, profit (tableau) */

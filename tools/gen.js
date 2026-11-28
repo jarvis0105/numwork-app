@@ -117,10 +117,12 @@ const bestPath = (id, where) => {
   n.body = n.body.map(l => l.replace(/\{\{(\w+)\}\}/g, (m, id) => {
     if (!calcPaths[id]) throw new Error(`lien vers un calculateur inconnu : {{${id}}} dans « ${n.title} »`);
     return bestPath(id, path);
-  }).replace(/`!(\w+)`/g, (m, id) => {
-    if (!calcTitle[id]) throw new Error(`calculateur inconnu : !${id} dans « ${n.title} »`);
+  }).replace(/`!(\w+)`|(?<=^|[\s(:])!([a-z]\w+)\b/g, (m, id, id2) => { /* `!id` ou !id : le nom du calculateur */
+    id = id || id2;
+    if (!calcTitle[id]) { if (id2) return m; throw new Error(`calculateur inconnu : !${id} dans « ${n.title} »`); }
     return `"${calcTitle[id]}"`;
-  }));
+  }).replace(/`([^`]+)`/g, '$1')) /* le code en ligne s'affiche sans ses accents graves */
+    .filter(l => !/^```/.test(l)); /* (les clôtures des blocs de code Markdown ne s'affichent pas) */
   n.children.forEach(c => link(c, path.concat(c.title)));
 })(tree, []);
 

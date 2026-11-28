@@ -55,6 +55,8 @@ Ex : x² - 5x + 6 ≤ 0 a pour racines 2 et 3 ; solution [2 ; 3]. Solveur : !tri
 Lecture : avant 2, les deux facteurs sont négatifs donc le produit est positif ; entre 2 et 3, les signes sont opposés donc le produit est négatif ; après 3, le produit est positif.
 Les crochets sont fermés pour ≤ ou ≥, ouverts pour < ou >.
 ##### Étude complète du second degré
+En bref : un seul calculateur fait toute l'étude d'un trinôme, du discriminant au tableau de signes.
+
 Le calculateur `!trinome` regroupe l'étude du polynôme ax²+bx+c : domaine, dérivée, variations, discriminant, racines, factorisation, forme canonique, sommet, extremum, tableau de signes et inéquations. Si a=0, il traite aussi les fonctions affines et constantes.
 Calculateur : {{trinome}}.
 
@@ -124,8 +126,16 @@ Calculateur : {{suite_auto}}.
   > 0 : croissante ; < 0 : décroissante.
 - Si u(n) > 0 : comparer u(n+1)/u(n) à 1.
 - Si u(n) = f(n) : f monotone sur [0 ; +∞[ => u de même sens.
+= Traduire un énoncé en suite
+Ex : « chaque année, on retire 5 % des livres puis on en achète 6 000 » (en milliers).
+1) Retirer 5 %, c'est multiplier par 1 - 5/100 = 0,95.
+2) Puis on ajoute 6 : u(n+1) = 0,95 u(n) + 6.
+3) Le rang n correspond à l'année de départ + n.
+! Baisse de t % : × (1 - t/100). Hausse de t % : × (1 + t/100).
+Piège : si on ajoute avant d'appliquer le pourcentage, c'est u(n+1) = 0,95 (u(n) + 6).
+Calculateur : {{enonce}}.
 = Limite et divergence
-Calculateur : {{suite}} regroupe les suites arithmétiques, géométriques et les récurrences de la forme u(n+1)=a*u(n)+c2*n²+c1*n+d. Il détaille les calculs des termes et compare les différences successives ; vérifier la portée de la conclusion sur le sens de variation.
+Calculateur : {{suite}} : termes pas à pas, formule explicite, sens de variation et limite.
 Une suite converge si ses termes se rapprochent d'une limite réelle finie.
 Elle diverge si elle n'a pas de limite finie : elle peut tendre vers +∞ ou -∞, ou osciller.
 Exemples : 1/(n+1) tend vers 0 ; 2n tend vers +∞ ; (-1)^n oscille entre -1 et 1.
@@ -135,11 +145,11 @@ Exemple : u(0)=2, a=0,5, b=3 donne le point fixe L=6 et la suite converge vers 6
 - Si q > 1 et u(0) > 0, u(n) tend vers +∞ ; si u(0) < 0, vers -∞.
 - q = -1 et u(0) non nul : oscillation ; q < -1 : oscillation non bornée.
 = Détermination d'un seuil
-Calculateur : {{algo_suite}}.
 Chercher le premier rang n tel que u(n) ≥ M (ou > M).
 Python : initialiser n et u, puis utiliser while u < M : calculer le terme suivant et augmenter n. Pour un dépassement strict, garder la boucle tant que u ≤ M ; à la sortie, u > M.
 Calculateur : {{algo_suite}}.
 Tableur : colonne A = rang n ; colonne B = u(n). Entrer u(0), puis en B3 la formule de récurrence, recopier vers le bas et repérer la première ligne qui atteint M.
+Si la suite est croissante, tous les rangs après le premier conviennent aussi : on répond « pour n ≥ ... ». Avec une année : année de départ + n.
 = Représentation
 Récurrence : tracer y = f(x) et y = x, puis l'escalier/escargot.
 = Algorithme
@@ -181,7 +191,7 @@ Une ville de 20 000 habitants gagne 3 % par an. Population dans 10 ans ?
 u(n+1) = 1,03 u(n) : géométrique, q = 1,03.
 u(10) = 20 000 × 1,03^10 ≈ 26 878.
 Au bout de combien d'années dépasse-t-on 30 000 ?
-1,03^n > 1,5 <=> n > ln 1,5/ln 1,03 ≈ 13,7.
+1,03^n > 1,5 ⇔ n > ln 1,5/ln 1,03 ≈ 13,7.
 ! Réponse : n = 14 ans.
 #### Ch. 3 Dérivation
 ##### L'essentiel
@@ -275,7 +285,7 @@ Unique fonction dérivable sur R avec f' = f et f(0) = 1. On note e^x, e ≈ 2,7
 - e^(-a) = 1/e^a ; e^(a-b) = e^a/e^b
 - (e^a)^n = e^(na)
 = Équations et inéquations
-! e^a = e^b <=> a = b ; e^a < e^b <=> a < b
+! e^a = e^b ⇔ a = b ; e^a < e^b ⇔ a < b
 = Dérivée
 (e^u)' = u' e^u. Ex : (e^(-2x))' = -2e^(-2x)
 = Variations
@@ -327,8 +337,8 @@ x° = x × π/180 rad.
 - cos(π + x) = -cos x ; sin(π + x) = -sin x
 - cos(π/2 - x) = sin x ; sin(π/2 - x) = cos x
 = Équations
-- cos x = cos a <=> x = a + 2kπ ou x = -a + 2kπ
-- sin x = sin a <=> x = a + 2kπ ou x = π - a + 2kπ
+- cos x = cos a ⇔ x = a + 2kπ ou x = -a + 2kπ
+- sin x = sin a ⇔ x = a + 2kπ ou x = π - a + 2kπ
 #### Ch. 7 Produit scalaire
 ##### L'essentiel
 En bref : un nombre calculé avec deux vecteurs ; il vaut 0 quand ils forment un angle droit.
@@ -352,7 +362,7 @@ En bref : le produit scalaire est un nombre calculé avec deux vecteurs. S'il va
 - Projeté : AB·AC = AB × AH (H projeté de C sur (AB)), signe selon le sens.
 - Polarisation : u·v = (||u + v||² - ||u||² - ||v||²)/2
 = Propriétés
-! u·v = 0 <=> u et v orthogonaux
+! u·v = 0 ⇔ u et v orthogonaux
 - u·u = ||u||²
 - Bilinéaire, symétrique.
 = Al-Kashi
@@ -377,11 +387,11 @@ Calculateurs : {{droite_cart}} ; {{cercle}}.
 En bref : écrire un cercle ou une droite avec une équation en x et y, pour tout calculer avec des nombres.
 
 = Vecteur normal
-n(a ; b) normal à d <=> d : ax + by + c = 0
+n(a ; b) normal à d ⇔ d : ax + by + c = 0
 = Cercle
 ! (x - xΩ)² + (y - yΩ)² = r²
 Retrouver centre et rayon : compléter les carrés.
-Ex : x² - 4x + y² + 2y = 4 <=> (x - 2)² + (y + 1)² = 9 : centre (2 ; -1), r = 3.
+Ex : x² - 4x + y² + 2y = 4 ⇔ (x - 2)² + (y + 1)² = 9 : centre (2 ; -1), r = 3.
 = Projeté orthogonal
 H projeté de A sur d : H dans d et AH normal à d.
 = Parabole
@@ -414,8 +424,8 @@ P(A inter B) = P(A) × P_A(B)
 Si A1, ..., An partition de Ω :
 ! P(B) = P(A1 inter B) + ... + P(An inter B)
 = Indépendance
-! A et B indépendants <=> P(A inter B) = P(A) × P(B)
-<=> P_A(B) = P(B). Alors Ā et B aussi.
+! A et B indépendants ⇔ P(A inter B) = P(A) × P(B)
+⇔ P_A(B) = P(B). Alors Ā et B aussi.
 = Piège
 Ne pas confondre P_A(B) et P_B(A) ! Formule de Bayes : P_B(A) = P(A) P_A(B)/P(B).
 = Exemple corrigé
