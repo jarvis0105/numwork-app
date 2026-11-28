@@ -1,3 +1,4 @@
+#include <ctype.h>
 /* Calculateurs de RyanNote. Code pur (pas d'appel EADK) : testable sur PC, voir test/test.c */
 #include "solvers.h"
 #include <math.h>
@@ -256,7 +257,21 @@ static const char *VS(const char *t) { /* une expression entière, virgules déc
 }
 /* La section « Pour la copie » se place juste après « Les réponses », dans tous les calculateurs
    (certains l'écrivent plus bas, dans le détail) : on la déplace sur place, sans tampon de plus. */
+static void rot3(char *lo, char *mid, char *hi) { /* [lo, mid)[mid, hi) -> [mid, hi)[lo, mid) */
+  for (char *x = lo, *y = mid - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+  for (char *x = mid, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+  for (char *x = lo, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+}
 void copie_reorder(Out *o) {
+  /* d'abord « Les réponses » tout en haut (certains calculateurs écrivent une présentation avant) */
+  if (strncmp(o->buf, "= Les réponses\n", 15)) {
+    char *a0 = strstr(o->buf, "\n= Les réponses\n");
+    if (a0) {
+      char *a1 = strstr(a0 + 1, "\n= ");
+      char *end = a1 ? a1 + 1 : o->buf + strlen(o->buf);
+      if (a1 || end[-1] == '\n') rot3(o->buf, a0 + 1, end);
+    }
+  }
   char *b = o->buf, *ans = strncmp(b, "= Les réponses\n", 15) ? strstr(b, "\n= Les réponses\n") : b;
   char *cp = strstr(b, "\n= Pour la copie\n");
   if (!ans || !cp) return;
@@ -3026,6 +3041,31 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
          pi_frac(g->xstep), N(g->ystep), ks);
   }
 
+  /* Dans R, la suite habituelle de l'exercice : « puis dans [-π ; π] » (valeurs de k, solutions retenues) */
+  char sol2[200] = "";
+  if (iv == 1 && rel == 1 && nf) {
+    double rr[24];
+    int nr2 = 0;
+    outf(o, "= Puis dans [-π ; π]\n");
+    for (int j = 0; j < nf; j++) {
+      outf(o, "- x = %s :", plus_k(fam[j], kper(Pr)));
+      int any_k = 0;
+      for (int t = (int)floor((-PI - fam[j]) / Pr) - 1; t <= (int)ceil((PI - fam[j]) / Pr) + 1; t++) {
+        double x = fam[j] + t * Pr;
+        if (x < -PI - 1e-9 || x > PI + 1e-9) continue;
+        outf(o, "%s k = %d donne %s", any_k++ ? " ;" : "", t, trig_pi(x));
+        int dup = 0;
+        for (int q = 0; q < nr2; q++) if (fabs(rr[q] - x) < 1e-9) dup = 1;
+        if (!dup && nr2 < 24) rr[nr2++] = x;
+      }
+      outf(o, any_k ? ".\n" : " aucune valeur de k ne convient.\n");
+    }
+    for (int i = 0; i < nr2; i++) for (int k = i + 1; k < nr2; k++) if (rr[k] < rr[i]) { double t = rr[i]; rr[i] = rr[k]; rr[k] = t; }
+    size_t L2 = fmt(sol2, sizeof sol2, nr2 ? (exact ? "Dans [-π ; π] : S = {" : "Dans [-π ; π] : S ≈ {") : "Dans [-π ; π] : aucune solution");
+    for (int i = 0; i < nr2 && L2 < sizeof sol2 - 20; i++) L2 += fmt(sol2 + L2, sizeof sol2 - L2, "%s%s", i ? " ; " : "", trig_pi(rr[i]));
+    if (nr2) fmt(sol2 + L2, sizeof sol2 - L2, "}");
+  }
+
   COPIE_BEGIN
   if (T.A != 1 || fabs(T.B) > 1e-12) outf(W, "%s %s %s ⇔ %s %s %s.\n", VS(ex_s), RS[rel], VS(ks), gs, RS[rel1], VS(kstr(K1)));
   if (T.p == 2 && nc == 2) outf(W, "%s = %s ⇔ %s = %s ou %s = %s.\n", gu2, VS(kstr(K1)), gu, VS(kstr(cs[0])), gu, VS(kstr(cs[1])));
@@ -3047,8 +3087,10 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
   }
   if (any && rel != 1) outf(W, "D'après le cercle trigonométrique (et le graphique), sur %s :\n", I_s);
   outf(W, "%s.\n", VS(sol));
+  if (sol2[0]) outf(W, "%s.\n", VS(sol2));
   COPIE_END
-  answers(o, "! %s\n", sol);
+  if (sol2[0]) answers(o, "! %s\n! %s\n", sol, sol2);
+  else answers(o, "! %s\n", sol);
 }
 
 /* cos² + sin² = 1 : on connaît cos a (ou sin a) et l'intervalle de a, on trouve l'autre et tan a. */
@@ -3320,6 +3362,116 @@ static void run_enonce(const double *v, const char *const *s, Out *o) {
   char lim[80] = "";
   if (q > 0 && q < 1 && b != 0) fmt(lim, sizeof lim, "\nLimite : %s", N(L));
   answers(o, "%s\nu(1) = %s%s%s\n", res, N(u1), extra, lim);
+}
+
+
+/* Angles associés : simplifie une somme de termes c·cos(±x + mπ/2) et c·sin(±x + mπ/2) en fonction de cos(x) et sin(x),
+   en citant la règle de chaque terme (comme sur une copie). */
+static int aa_skip(const char **p) { while (**p == ' ') (*p)++; return **p; }
+static int aa_pi(const char **p) { /* « π » (UTF-8) ou « pi » */
+  if (!strncmp(*p, "π", strlen("π"))) { *p += strlen("π"); return 1; }
+  if ((*p)[0] == 'p' && (*p)[1] == 'i') { *p += 2; return 1; }
+  return 0;
+}
+static int aa_arg(const char *p, const char *end, int *sx, int *m) { /* s·x + m·π/2 ; 0 si autre chose */
+  int sxv = 0;
+  double pi = 0;
+  while (p < end) {
+    while (p < end && *p == ' ') p++;
+    if (p >= end) break;
+    int sg = 1;
+    while (p < end && (*p == '+' || *p == '-' || *p == ' ')) { if (*p == '-') sg = -sg; p++; }
+    double c = 1;
+    if (p < end && isdigit((unsigned char)*p)) { c = strtod(p, (char **)&p); if (p < end && *p == '*') p++; }
+    if (p < end && *p == 'x') { sxv += sg * (int)c; p++; continue; }
+    if (p < end && aa_pi(&p)) {
+      double d = 1;
+      if (p < end && *p == '/') { p++; d = strtod(p, (char **)&p); if (d == 0) return 0; }
+      pi += sg * c / d;
+      continue;
+    }
+    return 0;
+  }
+  if (sxv != 1 && sxv != -1) return 0;
+  double mm = pi * 2;
+  if (fabs(mm - round(mm)) > 1e-9) return 0;
+  *sx = sxv, *m = (int)round(mm);
+  return 1;
+}
+static void aa_angle(char *b, size_t cap, int sx, int m) { /* « π - x », « -x », « x + π/2 »… */
+  char pis[16] = "";
+  int a = m < 0 ? -m : m;
+  if (a) {
+    if (a % 2 == 0) { if (a / 2 == 1) fmt(pis, sizeof pis, "π"); else fmt(pis, sizeof pis, "%dπ", a / 2); }
+    else if (a == 1) fmt(pis, sizeof pis, "π/2"); else fmt(pis, sizeof pis, "%dπ/2", a);
+  }
+  if (!a) fmt(b, cap, sx > 0 ? "x" : "-x");
+  else if (m > 0) fmt(b, cap, "%s %s x", pis, sx > 0 ? "+" : "-");
+  else fmt(b, cap, sx > 0 ? "x - %s" : "-x - %s", pis);
+}
+static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
+  (void)v;
+  const char *p = s[0];
+  double cc = 0, cs_ = 0; /* coefficients de cos(x) et de sin(x) */
+  char work[400] = "", res_terms[400] = "";
+  size_t lw = 0, lr = 0;
+  int n = 0;
+  outf(o, "= Chaque terme\n");
+  while (aa_skip(&p)) {
+    int sg = 1;
+    while (*p == '+' || *p == '-' || *p == ' ') { if (*p == '-') sg = -sg; p++; }
+    double c = 1;
+    if (isdigit((unsigned char)*p)) { c = strtod(p, (char **)&p); if (*p == '*') p++; }
+    aa_skip(&p);
+    int f = !strncmp(p, "cos", 3) ? 1 : !strncmp(p, "sin", 3) ? 2 : 0;
+    NEED(f, "Écris une somme de cos(...) et sin(...), ex : cos(π - x) + sin(π + x) - cos(-x).");
+    p += 3;
+    aa_skip(&p);
+    NEED(*p == '(', "Mets l'angle entre parenthèses : cos(π - x).");
+    const char *a0 = ++p;
+    int depth = 1;
+    while (*p && depth) { if (*p == '(') depth++; if (*p == ')') depth--; if (depth) p++; }
+    NEED(*p == ')', "Il manque une parenthèse fermante.");
+    int sx, m;
+    NEED(aa_arg(a0, p, &sx, &m), "L'angle doit être x ou -x, plus ou moins un multiple de π/2 : π - x, π/2 + x, -x...");
+    p++;
+    n++;
+    /* cos est paire, sin impaire : on se ramène à +x */
+    int g = f, sign = 1, mm = m;
+    if (sx < 0) { mm = -m; if (f == 2) sign = -1; }
+    int r = ((mm % 4) + 4) % 4; /* cos(x + rπ/2), sin(x + rπ/2) */
+    if (g == 1) { static const int F[4] = {1, 2, 1, 2}, S[4] = {1, -1, -1, 1}; g = F[r], sign *= S[r]; }
+    else { static const int F[4] = {2, 1, 2, 1}, S[4] = {1, 1, -1, -1}; g = F[r], sign *= S[r]; }
+    char ang[32];
+    aa_angle(ang, sizeof ang, sx, m);
+    const char *why = "";
+    if (m == 0) why = f == 1 ? "cos est paire" : "sin est impaire";
+    else if (((m % 4) + 4) % 4 == 0) why = "on enlève des tours complets (2π)";
+    else if ((m == 2 || m == -2) && sx < 0) why = "angles supplémentaires (π - x)";
+    else if ((m == 2 || m == -2) && sx > 0) why = "angles opposés par le centre (π + x)";
+    else if (m == 1 && sx < 0) why = "angles complémentaires (π/2 - x)";
+    else if (m == 1 && sx > 0) why = "quart de tour (π/2 + x)";
+    else why = "cercle trigonométrique";
+    outf(o, "%s(%s) = %s%s(x)   (%s)\n", f == 1 ? "cos" : "sin", ang, sign < 0 ? "-" : "", g == 1 ? "cos" : "sin", why);
+    double k = sg * c * sign;
+    if (g == 1) cc += k; else cs_ += k;
+    lw += fmt(work + lw, sizeof work - lw, "%s%s%s%s(x)", lw ? (k < 0 ? " - " : " + ") : (k < 0 ? "-" : ""), fabs(sg * c) != 1 ? N(fabs(sg * c)) : "", fabs(sg * c) != 1 ? "" : "", g == 1 ? "cos" : "sin");
+    (void)res_terms, (void)lr;
+  }
+  NEED(n, "Écris l'expression, ex : cos(π - x) + sin(π + x) - cos(-x).");
+  char fin[120] = "";
+  size_t lf = 0;
+  if (cc) lf += fmt(fin + lf, sizeof fin - lf, "%s%scos(x)", cc < 0 ? "-" : "", fabs(cc) != 1 ? N(fabs(cc)) : "");
+  if (cs_) lf += fmt(fin + lf, sizeof fin - lf, "%s%ssin(x)", lf ? (cs_ < 0 ? " - " : " + ") : (cs_ < 0 ? "-" : ""), fabs(cs_) != 1 ? N(fabs(cs_)) : "");
+  if (!lf) fmt(fin, sizeof fin, "0");
+  outf(o, "= On regroupe\nA(x) = %s\nA(x) = %s\n", work, fin);
+  outf(o, "= Les règles à connaître\ncos(-x) = cos x ; sin(-x) = -sin x\ncos(π - x) = -cos x ; sin(π - x) = sin x\ncos(π + x) = -cos x ; sin(π + x) = -sin x\n");
+  outf(o, "cos(π/2 - x) = sin x ; sin(π/2 - x) = cos x\ncos(π/2 + x) = -sin x ; sin(π/2 + x) = cos x\n");
+  COPIE_BEGIN
+  outf(W, "Pour tout réel x :\nA(x) = %s\n", work);
+  outf(W, "A(x) = %s.\n", fin);
+  COPIE_END
+  answers(o, "! A(x) = %s\n", fin);
 }
 
 /* Génère une fonction Python avec for et montre son exécution terme par terme.
@@ -4721,6 +4873,8 @@ const Solver solvers[] = {
   /* id, titre, phrase d'intro (une ligne), champs, valeurs d'exemple, aide du champ (une ligne), calcul */
   {"trigo1", "Angle : cos, sin, tan", "cos, sin, tan, angles associés, équation.", 2, {"angle a", "fonction"}, {"π/3", "1"},
    {"En radians : touche π (ex : π/3, 3π/4)", "1 = cos ; 2 = sin ; 3 = tan"}, run_trigo1},
+  {"angles", "Angles associés", "Simplifie en cos(x) et sin(x).", 1, {"A(x)"}, {"cos(π-x)+sin(π+x)-cos(-x)"},
+   {"Ex : cos(π-x) + sin(π/2-x) - 2sin(-x)"}, run_angles_assoc},
   {"trigeq", "Équation, inéquation trigo", "sin(2x) = k, cos(x)^2 < k, 2tan(x)+1 ≥ k...", 4, {"f(x)", "signe", "k", "intervalle"}, {"sin(2x)", "1", "1/2", "3"},
    {"Ex : sin(2x), cos(x - π/4), sin(x)^2", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π ; π] ; 3 = [0 ; 2π["}, run_trigeq},
   {"trigpyth", "cos² + sin² = 1", "On connaît cos a ou sin a : trouve l'autre.", 3, {"je connais", "valeur", "a est dans"}, {"1", "-3/5", "2"},

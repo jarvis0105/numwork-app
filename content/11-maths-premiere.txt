@@ -3,6 +3,50 @@
 ### Première spé
 #### Ch. 1 Second degré
 ##### L'essentiel
+En bref : un trinôme s'écrit de 3 façons ; le nombre Δ dit s'il a 2, 1 ou 0 racine, et le signe de a dit l'allure de la parabole.
+
+= Trois formes d'un trinôme
+- Développée : f(x) = ax² + bx + c, avec a ≠ 0.
+- Canonique : f(x) = a(x - α)² + β, avec α = -b/(2a) et β = f(α) = -Δ/(4a).
+- Factorisée : f(x) = a(x - x1)(x - x2) (seulement si Δ ≥ 0).
+En clair : c'est la même fonction, écrite de 3 manières selon ce qu'on veut lire.
+= Discriminant et racines
+! Δ = b² - 4ac
+- Δ > 0 : deux racines x1 = (-b - √Δ)/(2a) et x2 = (-b + √Δ)/(2a).
+- Δ = 0 : une racine double x0 = -b/(2a), et f(x) = a(x - x0)².
+- Δ < 0 : aucune racine réelle, pas de factorisation.
+! x1 + x2 = -b/a et x1 × x2 = c/a
+= Sommet et variations
+Sommet S(α ; β), axe de symétrie x = α.
+- a > 0 : parabole « sourire », minimum β, décroissante puis croissante.
+- a < 0 : parabole « tristesse », maximum β, croissante puis décroissante.
+= Signe
+! Signe de a à l'extérieur des racines, signe contraire entre elles.
+Δ < 0 : toujours du signe de a.
+Calculateur : {{trinome}} (toute l'étude d'un coup : Δ, racines, formes, sommet, variations, tableau de signes, les quatre inéquations).
+##### Second degré
+En bref : les méthodes pour résoudre, factoriser et étudier un signe.
+
+= Choisir la bonne forme
+- Résoudre f(x) = 0 ou étudier le signe : forme factorisée.
+- Trouver le sommet, le maximum ou le minimum : forme canonique.
+- Calculer f(0) ou dériver : forme développée.
+= Résoudre ax² + bx + c = 0
+1) Repérer a, b et c (attention aux signes).
+2) Calculer Δ = b² - 4ac.
+3) Selon le signe de Δ : 2, 1 ou 0 solution, avec les formules.
+4) Conclure par S = {...}.
+= Résoudre une inéquation
+1) Tout ramener dans un membre : f(x) > 0, f(x) ≤ 0...
+2) Calculer les racines avec Δ.
+3) Faire le tableau de signes et lire les intervalles demandés.
+Ex : x² - 5x + 6 ≤ 0 a pour racines 2 et 3, et a = 1 > 0 : négatif entre les racines, donc S = [2 ; 3].
+Les crochets sont fermés pour ≤ ou ≥, ouverts pour < ou >.
+= Pièges
+- Δ < 0 : pas de racine, mais l'inéquation peut avoir pour solution R ou l'ensemble vide.
+- Bien garder le signe de a : -x² + 4 a pour a = -1.
+Calculateur : {{trinome}} : le solveur affiche les quatre sens (<, ≤, >, ≥), lire celui demandé.
+#### L'essentiel
 En bref : un trinôme s'écrit de 3 façons ; le nombre Δ dit s'il a 2, 1 ou 0 racine.
 
 = Trois formes d'un trinôme
@@ -303,6 +347,52 @@ f'(x) = 1×e^x + x e^x = (1 + x) e^x.
 e^x > 0, donc f' a le signe de 1 + x : f décroît sur ]-∞ ; -1], croît après.
 #### Ch. 6 Trigonométrie
 ##### L'essentiel
+En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
+
+= Radians
+! 2π rad = 360°, donc π rad = 180° ; x° = x × π/180 rad.
+= Valeurs remarquables
+- 0 : cos 1, sin 0
+- π/6 : cos √3/2, sin 1/2
+- π/4 : cos √2/2, sin √2/2
+- π/3 : cos 1/2, sin √3/2
+- π/2 : cos 0, sin 1
+= Propriétés pour tout x
+- -1 ≤ cos(x) ≤ 1 et -1 ≤ sin(x) ≤ 1
+! cos²(x) + sin²(x) = 1
+- cos(x + 2π) = cos(x) et sin(x + 2π) = sin(x)
+= Angles associés
+- cos(-x) = cos x ; sin(-x) = -sin x
+- cos(π - x) = -cos x ; sin(π - x) = sin x
+- cos(π + x) = -cos x ; sin(π + x) = -sin x
+- cos(π/2 - x) = sin x ; sin(π/2 - x) = cos x
+- cos(π/2 + x) = -sin x ; sin(π/2 + x) = cos x
+= Équations
+! cos x = cos a ⇔ x = a + 2kπ ou x = -a + 2kπ
+! sin x = sin a ⇔ x = a + 2kπ ou x = π - a + 2kπ
+= Dérivées
+! (cos x)' = -sin x et (sin x)' = cos x
+Calculateurs : {{trigeq}}, {{angles}}, {{trigconv}}, {{trigo1}}, {{trigpyth}}.
+##### Trigonométrie
+En bref : les trois exercices types, mesure principale, angles associés, équation, pas à pas.
+
+= Mesure principale (dans ]-π ; π])
+1) Écrire l'angle avec un dénominateur commun : 25π/6.
+2) Enlever des tours : 2π = 12π/6, donc 25π/6 = π/6 + 2 × 2π.
+3) Vérifier que le reste est dans ]-π ; π] : π/6. C'est la mesure principale.
+Calculateur : {{trigconv}}.
+= Simplifier avec les angles associés
+1) Pour chaque terme, repérer l'angle : -x, π - x, π + x, π/2 - x...
+2) Appliquer la règle (voir L'essentiel), en gardant les signes devant.
+3) Regrouper les cos(x) et les sin(x).
+Ex : A(x) = cos(π - x) + sin(π + x) - cos(-x) = -cos x - sin x - cos x = -2cos x - sin x.
+Calculateur : {{angles}}.
+= Résoudre cos x = k ou sin x = k
+1) Trouver un angle a tel que cos a = k (valeurs remarquables). Ex : cos(3π/4) = -√2/2.
+2) Écrire toutes les solutions dans R : x = 3π/4 + 2kπ ou x = -3π/4 + 2kπ, k entier.
+3) Dans [-π ; π] : chercher les k qui donnent un x dans l'intervalle. Ici k = 0 : S = {-3π/4 ; 3π/4}.
+Calculateur : {{trigeq}} (avec l'intervalle R, il donne aussi les solutions dans [-π ; π]).
+#### L'essentiel
 En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
 
 = Radians

@@ -328,6 +328,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! u(n+1) = 0.95 × u(n) + 6", "Retirer 5 %, c'est multiplier par 1 - 5/100 = 0,95.", "u(n) = 120 - 78 × 0,95^n", "u(4) = 56.4685125 (en 2030)", NULL}; HAS("enonce", "42", "-5", "6", "4", "2026", 0); }
   { const char *want[] = {"! Premier rang : n = 27", "Et tous les rangs n ≥ 27 conviennent.", "! Année : 2026 + 27 = 2053", NULL}; HAS("algo_suite", "42", "0.95", "6", "100", ">", "2026"); }
   { const char *want[] = {"! 50 représente 250 % de 20", NULL}; HAS("pourc", "20", "", "50", 0, 0, 0); }
+  { const char *want[] = {"! A(x) = -2cos(x) - sin(x)", "cos(π - x) = -cos(x)", "sin(π + x) = -sin(x)", "cos(-x) = cos(x)", NULL}; HAS("angles", "cos(π-x)+sin(π+x)-cos(-x)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! A(x) = 2cos(x)", NULL}; HAS("angles", "sin(π/2-x)+cos(-x)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! x = 3π/4 + 2kπ ou x = -3π/4 + 2kπ, k entier", "! Dans [-π ; π] : S = {-3π/4 ; 3π/4}", "k = 0 donne 3π/4", NULL}; HAS("trigeq", "cos(x)", "1", "-√2/2", "1", 0, 0); }
   { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite_auto", "5 8 11 14", "0", "", 0, 0, 0); }
   { const char *want[] = {"= 0.5 × u(n)", "strictement croissante", NULL}; HAS("suite_auto", "4 6 9 13.5", "0", "", 0, 0, 0); }
   /* SES : coûts, recette, profit (tableau) */

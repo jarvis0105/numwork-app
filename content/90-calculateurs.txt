@@ -28,6 +28,7 @@
 #### !relative Position de deux courbes
 ### Trigonométrie
 #### !trigeq Équation, inéquation trigo
+#### !angles Angles associés
 #### !trigo1 Angle : cos, sin, tan
 #### !trigpyth cos² + sin² = 1
 #### !trigconv Radians, mesure principale

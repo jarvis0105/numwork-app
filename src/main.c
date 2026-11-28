@@ -1681,7 +1681,19 @@ static void solver_screen(const Solver *sv) {
       sv->run(v, s, &o);
       copie_reorder(&o);
       if (out_buf[0] == '!' && !strchr(out_buf, '=')) guide_popup(out_buf + 2); /* saisie à corriger : une carte le dit */
-      else reader(sv->title, out_buf);
+      else { /* d'abord les réponses et « Pour la copie » ; le détail des calculs est replié derrière OK */
+        char *cut = NULL, *cp = strstr(out_buf, "\n= Pour la copie\n");
+        if (cp) cut = strstr(cp + 1, "\n= ");
+        static const char more[] = "= Détail des calculs\nOK : afficher le détail.\n";
+        if (cut && strlen(cut + 1) > sizeof more + 80) {
+          char save[sizeof more];
+          memcpy(save, cut + 1, sizeof more);
+          memcpy(cut + 1, more, sizeof more);
+          eadk_event_t r = reader(sv->title, out_buf);
+          memcpy(cut + 1, save, sizeof more);
+          if (r == eadk_event_ok || r == eadk_event_exe) reader(sv->title, out_buf);
+        } else reader(sv->title, out_buf);
+      }
       full = 1;
     } else if (e == eadk_event_back) {
       return;
