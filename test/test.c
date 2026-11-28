@@ -330,6 +330,18 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! 50 représente 250 % de 20", NULL}; HAS("pourc", "20", "", "50", 0, 0, 0); }
   { const char *want[] = {"! A(x) = -2cos(x) - sin(x)", "cos(π - x) = -cos(x)", "sin(π + x) = -sin(x)", "cos(-x) = cos(x)", NULL}; HAS("angles", "cos(π-x)+sin(π+x)-cos(-x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A(x) = 2cos(x)", NULL}; HAS("angles", "sin(π/2-x)+cos(-x)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! A = 2 + √3", NULL}; HAS("angles", "sin(π/6)+sin(π/3)+sin(π/2)+sin(2π/3)+sin(5π/6)+sin(π)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! A = 0", NULL}; HAS("angles", "cos(0)+cos(π/4)+cos(π/2)+cos(3π/4)+cos(π)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! A(x) = sin(x)", NULL}; HAS("angles", "cos(5π/2-x)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! A(x) = -4cos(x) + 6sin(x)", NULL}; HAS("angles", "cos(π/2-x)+4sin(-x-π/2)-5sin(π+x)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! cos(a) = (√6 + √2)/4", "1 - (2 - √3)/4 = (2 + √3)/4", NULL}; HAS("trigpyth", "2", "(√2-√6)/4", "3", 0, 0, 0); }
+  { const char *want[] = {"! sin(a) = -√(10 - 2√5)/4", NULL}; HAS("trigpyth", "1", "(√5+1)/4", "3", 0, 0, 0); }
+  { const char *want[] = {"! S = {π ; 2π ; 3π ; 4π ; 5π}", NULL}; HAS("trigeq", "cos(2x)", "1", "1", "[π;5π]", 0, 0); }
+  { const char *want[] = {"! S = {-17π/15 ; -8π/15 ; 13π/15 ; 22π/15}", NULL}; HAS("trigeq", "sin(x-2π/3)", "1", "sin(π/5)", "[-2π;2π]", 0, 0); }
+  { const char *want[] = {"! S = ]-π/4 ; π/4[", "]7π/4 ; 9π/4[", NULL}; HAS("trigeq", "cos(x)", "4", "1/√2", "[-π;3π]", 0, 0); }
+  { const char *want[] = {"! S = {2π/3 + 2kπ ; -2π/3 + 2kπ, k entier}", "2X² + 9X + 4 = 0", "cos(x) = -4 est impossible", NULL}; HAS("trigquad", "2", "9", "4", "1", "", 0); }
+  { const char *want[] = {"! S = {π/6 + 2kπ ; 5π/6 + 2kπ ; π/3 + 2kπ ; 2π/3 + 2kπ, k entier}", NULL}; HAS("trigquad", "4", "-2(1+√3)", "√3", "2", "", 0); }
+  { const char *want[] = {"! S = {π/6 ; 2π/3 ; 4π/3 ; 11π/6}", NULL}; HAS("trigquad", "-4", "2√3-2", "√3", "1", "[0;2π]", 0); }
   { const char *want[] = {"! x = 3π/4 + 2kπ ou x = -3π/4 + 2kπ, k entier", "! Dans [-π ; π] : S = {-3π/4 ; 3π/4}", "k = 0 donne 3π/4", NULL}; HAS("trigeq", "cos(x)", "1", "-√2/2", "1", 0, 0); }
   { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite_auto", "5 8 11 14", "0", "", 0, 0, 0); }
   { const char *want[] = {"= 0.5 × u(n)", "strictement croissante", NULL}; HAS("suite_auto", "4 6 9 13.5", "0", "", 0, 0, 0); }

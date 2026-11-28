@@ -372,7 +372,7 @@ En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
 ! sin x = sin a ⇔ x = a + 2kπ ou x = π - a + 2kπ
 = Dérivées
 ! (cos x)' = -sin x et (sin x)' = cos x
-Calculateurs : {{trigeq}}, {{angles}}, {{trigconv}}, {{trigo1}}, {{trigpyth}}.
+Calculateurs : {{trigeq}}, {{angles}}, {{trigquad}}, {{trigconv}}, {{trigo1}}, {{trigpyth}}.
 ##### Trigonométrie
 En bref : les trois exercices types, mesure principale, angles associés, équation, pas à pas.
 
@@ -391,7 +391,14 @@ Calculateur : {{angles}}.
 1) Trouver un angle a tel que cos a = k (valeurs remarquables). Ex : cos(3π/4) = -√2/2.
 2) Écrire toutes les solutions dans R : x = 3π/4 + 2kπ ou x = -3π/4 + 2kπ, k entier.
 3) Dans [-π ; π] : chercher les k qui donnent un x dans l'intervalle. Ici k = 0 : S = {-3π/4 ; 3π/4}.
-Calculateur : {{trigeq}} (avec l'intervalle R, il donne aussi les solutions dans [-π ; π]).
+Calculateur : {{trigeq}} (avec l'intervalle R, il donne aussi les solutions dans [-π ; π] ; on peut aussi taper un intervalle : [π ; 5π]).
+= Équation du second degré en cos x ou sin x
+Ex : 2cos²(x) + 9cos(x) + 4 = 0.
+1) Poser X = cos(x) : 2X² + 9X + 4 = 0.
+2) Résoudre avec Δ : X = -4 ou X = -1/2.
+3) Garder les X de [-1 ; 1] : cos(x) = -4 est impossible.
+4) Résoudre cos(x) = -1/2 : x = 2π/3 + 2kπ ou x = -2π/3 + 2kπ.
+Calculateur : {{trigquad}}.
 #### L'essentiel
 En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
 

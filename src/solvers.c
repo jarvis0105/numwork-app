@@ -2608,7 +2608,18 @@ static const char *sqrt_frac(double x2, int sign) {
   ll p = 0, q = 1;
   if (x2 < 1e-12) return "0";
   int ok = is_int(x2) ? (p = (ll)x2, q = 1, 1) : to_frac(x2, &p, &q);
-  if (!ok || p <= 0 || q > 10000) { fmt(b, 64, "%s%s", sign < 0 ? "-" : "", G(sqrt(x2))); return b; }
+  if (!ok || p <= 0 || q > 10000) {
+    /* valeurs exactes classiques avec deux racines : cos et sin de π/12, 5π/12, π/5, 2π/5, π/8, 3π/8 */
+    static const struct { double v; const char *s; } R[] = {
+      {0.96592582628906829, "(√6 + √2)/4"}, {0.25881904510252076, "(√6 - √2)/4"}, {0.80901699437494742, "(√5 + 1)/4"},
+      {0.30901699437494742, "(√5 - 1)/4"}, {0.95105651629515357, "√(10 + 2√5)/4"}, {0.58778525229247313, "√(10 - 2√5)/4"},
+      {0.92387953251128676, "√(2 + √2)/2"}, {0.38268343236508977, "√(2 - √2)/2"}};
+    double r = sqrt(x2);
+    for (unsigned i = 0; i < sizeof R / sizeof R[0]; i++)
+      if (fabs(r - R[i].v) < 1e-9) { fmt(b, 64, "%s%s", sign < 0 ? "-" : "", R[i].s); return b; }
+    fmt(b, 64, "%s%s", sign < 0 ? "-" : "", G(r));
+    return b;
+  }
   ll g = gcdll(p, q); p /= g; q /= g;
   ll k, m; /* √(p/q) = √(pq)/q = k√m/q */
   sq_extract(p * q, &k, &m);
@@ -2629,6 +2640,13 @@ static const char *kstr(double k) {
   ll p, q;
   if (to_frac(k, &p, &q) && q <= 100) { char *b = tmpbuf(); ll g = gcdll(p, q); fmt(b, 64, "%lld/%lld", p / g, q / g); return b; }
   if (to_frac(k * k, &p, &q) && q <= 100) return sqrt_frac(k * k, k < 0 ? -1 : 1);
+  const char *r = sqrt_frac(k * k, k < 0 ? -1 : 1); /* (valeurs à deux racines : (√6 - √2)/4...) */
+  if (strchr(r, '(')) return r;
+  static const struct { double v; const char *s; } Q2[] = { /* leurs carrés */
+    {0.066987298107780677, "(2 - √3)/4"}, {0.93301270189221932, "(2 + √3)/4"}, {0.65450849718747373, "(3 + √5)/8"},
+    {0.34549150281252629, "(5 - √5)/8"}, {0.09549150281252629, "(3 - √5)/8"}, {0.90450849718747373, "(5 + √5)/8"},
+    {0.85355339059327378, "(2 + √2)/4"}, {0.14644660940672624, "(2 - √2)/4"}};
+  for (unsigned i = 0; i < sizeof Q2 / sizeof Q2[0]; i++) if (fabs(k - Q2[i].v) < 1e-9) return Q2[i].s;
   return N(k);
 }
 
@@ -2791,8 +2809,21 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
   NEED(is_int(v[1]) && v[1] >= 1 && v[1] <= 5, "Signe : 1 pour =, 2 pour <, 3 pour ≤, 4 pour >, 5 pour ≥.");
   double K = cval(s[2]);
   NEED(isfinite(K) && fabs(K) < 1e6, "Écris le nombre k (ex : 1/2, √(3)/2, -√(2)/2, 0.4).");
-  NEED(is_int(v[3]) && v[3] >= 1 && v[3] <= 3, "Intervalle : 1 = R ; 2 = ]-π ; π] ; 3 = [0 ; 2π[.");
-  int f = T.f, rel = (int)v[1], iv = (int)v[3];
+  /* l'intervalle : 1, 2, 3, ou écrit directement : [π ; 5π], ]-π ; 3π]... */
+  double clo = 0, chi = 0;
+  int clc = 1, chc = 1, custom = s[3][0] == '[' || s[3][0] == ']';
+  if (custom) {
+    char a_[48], b_[48];
+    const char *sc = strchr(s[3], ';');
+    size_t L3 = strlen(s[3]);
+    NEED(sc && L3 >= 4 && (s[3][L3 - 1] == ']' || s[3][L3 - 1] == '['), "Intervalle : écris par exemple [π ; 5π] ou ]-π ; 3π] (touche ; avec alpha).");
+    size_t la = (size_t)(sc - s[3]) - 1, lb = L3 - (size_t)(sc - s[3]) - 2;
+    NEED(la < sizeof a_ && lb < sizeof b_, "Intervalle trop long.");
+    memcpy(a_, s[3] + 1, la), a_[la] = 0, memcpy(b_, sc + 1, lb), b_[lb] = 0;
+    clo = cval(a_), chi = cval(b_), clc = s[3][0] == '[', chc = s[3][L3 - 1] == ']';
+    NEED(isfinite(clo) && isfinite(chi) && clo < chi && chi - clo < 200, "Intervalle : deux bornes, la plus petite d'abord (ex : [-π ; 3π]).");
+  } else NEED(is_int(v[3]) && v[3] >= 1 && v[3] <= 3, "Intervalle : 1 = R ; 2 = ]-π ; π] ; 3 = [0 ; 2π[ ; ou écris-le : [π ; 5π].");
+  int f = T.f, rel = (int)v[1], iv = custom ? 4 : (int)v[3];
   static const char *const RS[] = {"", "=", "<", "≤", ">", "≥"};
   char ksb[40];
   fmt(ksb, sizeof ksb, "%s", kstr(K)); /* (kstr écrit dans un tampon tournant : on garde une copie) */
@@ -2813,7 +2844,8 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
     double x1 = (ulo - T.b) / T.a, x2 = (uhi - T.b) / T.a;
     if (T.a > 0) lo = x1, hi = x2, lc = ulc, hc = uhc;
     else lo = x2, hi = x1, lc = uhc, hc = ulc;
-  } else lo = iv == 3 ? 0 : -PI, hi = iv == 3 ? 2 * PI : PI, lc = iv == 3, hc = iv != 3;
+  } else if (iv == 4) lo = clo, hi = chi, lc = clc, hc = chc;
+  else lo = iv == 3 ? 0 : -PI, hi = iv == 3 ? 2 * PI : PI, lc = iv == 3, hc = iv != 3;
   char I_s[64];
   fmt(I_s, sizeof I_s, "%s%s ; %s%s", lc ? "[" : "]", trig_pi(lo), trig_pi(hi), hc ? "]" : "[");
   double P = (f == 3 ? PI : 2 * PI) / fabs(T.a); /* période de u, vue en x */
@@ -3107,7 +3139,9 @@ static void run_trigpyth(const double *v, const char *const *s, Out *o) {
   const char *kn = known == 1 ? "cos" : "sin", *ot = known == 1 ? "sin" : "cos";
   double o2 = 1 - c * c;
   if (fabs(o2) < 1e-12) o2 = 0;
-  const char *cs = kstr(c), *os = sqrt_frac(o2, osign);
+  char cs[64], os[64]; /* (copies : les tampons temporaires sont réutilisés plus loin) */
+  fmt(cs, sizeof cs, "%s", kstr(c));
+  fmt(os, sizeof os, "%s", sqrt_frac(o2, osign));
   double ov = osign * sqrt(o2);
   double cosv = known == 1 ? c : ov, sinv = known == 1 ? ov : c;
   outf(o, "= La relation\n! cos²(a) + sin²(a) = 1\n");
@@ -3171,7 +3205,11 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
   if (kk) outf(W, "%s = %s %s %lld × 2π, et %s ∈ ]-π ; π], donc la mesure principale est %s.\n", pi_frac(r), pi_frac(p), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk, pi_frac(p), pi_frac(p));
   else outf(W, "%s ∈ ]-π ; π], c'est donc sa mesure principale.\n", pi_frac(r));
   COPIE_END
-  answers(o, "! %s rad = %s° ; mesure principale %s\n", pi_frac(r), G(d), pi_frac(p));
+  if (!is_pi_frac(r) && kk) { /* un angle sans π (ex : 2013) : la mesure principale s'écrit 2013 - 640π */
+    char e[64];
+    fmt(e, sizeof e, "%s %s %lldπ ≈ %s", N(r), kk > 0 ? "-" : "+", 2 * (kk > 0 ? kk : -kk), G(p));
+    answers(o, "! %s rad = %s° ; mesure principale %s\n", N(r), G(d), e);
+  } else answers(o, "! %s rad = %s° ; mesure principale %s\n", pi_frac(r), G(d), pi_frac(p));
 }
 
 /* Fonction f(x) = a·cos(bx + c) + d (ou sin) : période, amplitude, extremums, dérivée, parité, zéros. */
@@ -3373,7 +3411,8 @@ static int aa_pi(const char **p) { /* « π » (UTF-8) ou « pi » */
   if ((*p)[0] == 'p' && (*p)[1] == 'i') { *p += 2; return 1; }
   return 0;
 }
-static int aa_arg(const char *p, const char *end, int *sx, int *m) { /* s·x + m·π/2 ; 0 si autre chose */
+static double aa_pi_coef; /* (angle sans x : son coefficient de π, pour une valeur exacte) */
+static int aa_arg(const char *p, const char *end, int *sx, int *m) { /* s·x + m·π/2 ; sx = 0 : un angle fixe ; 0 si autre chose */
   int sxv = 0;
   double pi = 0;
   while (p < end) {
@@ -3390,8 +3429,10 @@ static int aa_arg(const char *p, const char *end, int *sx, int *m) { /* s·x + m
       pi += sg * c / d;
       continue;
     }
+    if (p >= end || *p == '+' || *p == '-' || *p == ' ') { pi += sg * c / PI; continue; } /* un nombre seul (en radians) : cos(0) */
     return 0;
   }
+  if (sxv == 0) { aa_pi_coef = pi; *sx = 0, *m = 0; return 1; }
   if (sxv != 1 && sxv != -1) return 0;
   double mm = pi * 2;
   if (fabs(mm - round(mm)) > 1e-9) return 0;
@@ -3409,10 +3450,41 @@ static void aa_angle(char *b, size_t cap, int sx, int m) { /* « π - x », « -
   else if (m > 0) fmt(b, cap, "%s %s x", pis, sx > 0 ? "+" : "-");
   else fmt(b, cap, sx > 0 ? "x - %s" : "-x - %s", pis);
 }
+/* Une valeur remarquable de cos ou sin (angle multiple de π/4 ou π/6), écrite q0 + q2·√2 + q3·√3. */
+static int rem_val(double v, double *q0, double *q2, double *q3) {
+  static const double R[][3] = {{0, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {0.5, 0, 0}, {-0.5, 0, 0}, {0, 0.5, 0}, {0, -0.5, 0}, {0, 0, 0.5}, {0, 0, -0.5}};
+  for (unsigned i = 0; i < sizeof R / sizeof R[0]; i++)
+    if (fabs(v - (R[i][0] + R[i][1] * sqrt(2) + R[i][2] * sqrt(3))) < 1e-9) { *q0 = R[i][0], *q2 = R[i][1], *q3 = R[i][2]; return 1; }
+  return 0;
+}
+static const char *rem_str(double q0, double q2, double q3) { /* « 2 + √3 », « -1 », « √2/2 - 1 »... */
+  char *b = tmpbuf();
+  size_t n = 0;
+  b[0] = 0;
+  const double qs[3] = {q0, q2, q3};
+  const char *rt[3] = {"", "√2", "√3"};
+  for (int i = 0; i < 3; i++) {
+    double q = qs[i];
+    if (fabs(q) < 1e-12) continue;
+    const char *sg = q < 0 ? (n ? " - " : "-") : (n ? " + " : "");
+    double a = fabs(q);
+    ll p_, q_;
+    char num[32];
+    if (!i) fmt(num, sizeof num, "%s", kstr(a));
+    else if (fabs(a - 1) < 1e-12) fmt(num, sizeof num, "%s", rt[i]);
+    else if (to_frac(a, &p_, &q_) && q_ <= 12) { ll g = gcdll(p_, q_); p_ /= g, q_ /= g; if (p_ == 1) fmt(num, sizeof num, "%s/%lld", rt[i], q_); else if (q_ == 1) fmt(num, sizeof num, "%lld%s", p_, rt[i]); else fmt(num, sizeof num, "%lld%s/%lld", p_, rt[i], q_); }
+    else fmt(num, sizeof num, "%s%s", N(a), rt[i]);
+    n += fmt(b + n, 64 - n, "%s%s", sg, num);
+  }
+  if (!n) fmt(b, 64, "0");
+  return b;
+}
 static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
   (void)v;
   const char *p = s[0];
   double cc = 0, cs_ = 0; /* coefficients de cos(x) et de sin(x) */
+  double k0 = 0, k2 = 0, k3 = 0; /* les valeurs exactes (angles sans x) : k0 + k2√2 + k3√3 */
+  int exact_ok = 1;
   char work[400] = "", res_terms[400] = "";
   size_t lw = 0, lr = 0;
   int n = 0;
@@ -3436,6 +3508,18 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
     NEED(aa_arg(a0, p, &sx, &m), "L'angle doit être x ou -x, plus ou moins un multiple de π/2 : π - x, π/2 + x, -x...");
     p++;
     n++;
+    if (!sx) { /* un angle fixe : sa valeur exacte */
+      double val = (f == 1 ? cos(aa_pi_coef * PI) : sin(aa_pi_coef * PI)), q0, q2, q3;
+      char angs[40];
+      fmt(angs, sizeof angs, "%s", trig_pi(aa_pi_coef * PI));
+      if (rem_val(val, &q0, &q2, &q3)) {
+        outf(o, "%s(%s) = %s\n", f == 1 ? "cos" : "sin", angs, rem_str(q0, q2, q3));
+        k0 += sg * c * q0, k2 += sg * c * q2, k3 += sg * c * q3;
+      } else { outf(o, "%s(%s) ≈ %s\n", f == 1 ? "cos" : "sin", angs, G(val)); k0 += sg * c * val; exact_ok = 0; }
+      double vv = sg * c * val;
+      lw += fmt(work + lw, sizeof work - lw, "%s%s", lw ? (vv < 0 ? " - " : " + ") : (vv < 0 ? "-" : ""), rem_val(fabs(vv), &q0, &q2, &q3) ? rem_str(q0, q2, q3) : G(fabs(vv)));
+      continue;
+    }
     /* cos est paire, sin impaire : on se ramène à +x */
     int g = f, sign = 1, mm = m;
     if (sx < 0) { mm = -m; if (f == 2) sign = -1; }
@@ -3463,15 +3547,109 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
   size_t lf = 0;
   if (cc) lf += fmt(fin + lf, sizeof fin - lf, "%s%scos(x)", cc < 0 ? "-" : "", fabs(cc) != 1 ? N(fabs(cc)) : "");
   if (cs_) lf += fmt(fin + lf, sizeof fin - lf, "%s%ssin(x)", lf ? (cs_ < 0 ? " - " : " + ") : (cs_ < 0 ? "-" : ""), fabs(cs_) != 1 ? N(fabs(cs_)) : "");
+  if (k0 || k2 || k3) { /* la partie constante */
+    const char *ks_ = exact_ok ? rem_str(k0, k2, k3) : G(k0 + k2 * sqrt(2) + k3 * sqrt(3));
+    if (!lf) lf += fmt(fin, sizeof fin, "%s", ks_);
+    else lf += fmt(fin + lf, sizeof fin - lf, "%s%s", ks_[0] == '-' ? " - " : " + ", ks_[0] == '-' ? ks_ + 1 : ks_);
+  }
   if (!lf) fmt(fin, sizeof fin, "0");
-  outf(o, "= On regroupe\nA(x) = %s\nA(x) = %s\n", work, fin);
+  const char *A_ = cc || cs_ ? "A(x)" : "A";
+  outf(o, "= On regroupe\n%s = %s\n%s = %s\n", A_, work, A_, fin);
   outf(o, "= Les règles à connaître\ncos(-x) = cos x ; sin(-x) = -sin x\ncos(π - x) = -cos x ; sin(π - x) = sin x\ncos(π + x) = -cos x ; sin(π + x) = -sin x\n");
   outf(o, "cos(π/2 - x) = sin x ; sin(π/2 - x) = cos x\ncos(π/2 + x) = -sin x ; sin(π/2 + x) = cos x\n");
   COPIE_BEGIN
-  outf(W, "Pour tout réel x :\nA(x) = %s\n", work);
-  outf(W, "A(x) = %s.\n", fin);
+  if (cc || cs_) outf(W, "Pour tout réel x :\n");
+  outf(W, "%s = %s\n%s = %s.\n", A_, work, A_, fin);
   COPIE_END
-  answers(o, "! A(x) = %s\n", fin);
+  answers(o, "! %s = %s\n", A_, fin);
+}
+
+
+/* a·cos²(x) + b·cos(x) + c = 0 (ou avec sin) : on pose X = cos(x), on résout le trinôme, on garde les racines de [-1 ; 1],
+   puis chaque cos(x) = X sur R (ou sur un intervalle écrit [a ; b]). */
+static void run_trigquad(const double *v, const char *const *s, Out *o) {
+  double a = cval(s[0]), b = cval(s[1]), c = cval(s[2]);
+  NEED(isfinite(a) && isfinite(b) && isfinite(c) && a != 0, "Entre a (non nul), b et c : a·cos²(x) + b·cos(x) + c = 0. √ et π acceptés.");
+  NEED(is_int(v[3]) && (v[3] == 1 || v[3] == 2), "Fonction : 1 = cos ; 2 = sin.");
+  int f = (int)v[3], custom = s[4][0] == '[' || s[4][0] == ']';
+  const char *fn = f == 1 ? "cos" : "sin";
+  double lo = 0, hi = 0;
+  int lc = 1, hc = 1;
+  if (custom) {
+    char a_[48], b_[48];
+    const char *sc = strchr(s[4], ';');
+    size_t L4 = strlen(s[4]);
+    NEED(sc && L4 >= 4, "Intervalle : écris par exemple [0 ; 2π], ou laisse vide pour R.");
+    size_t la = (size_t)(sc - s[4]) - 1, lb = L4 - (size_t)(sc - s[4]) - 2;
+    NEED(la < sizeof a_ && lb < sizeof b_, "Intervalle trop long.");
+    memcpy(a_, s[4] + 1, la), a_[la] = 0, memcpy(b_, sc + 1, lb), b_[lb] = 0;
+    lo = cval(a_), hi = cval(b_), lc = s[4][0] == '[', hc = s[4][L4 - 1] == ']';
+    NEED(isfinite(lo) && isfinite(hi) && lo < hi && hi - lo < 200, "Intervalle : deux bornes, la plus petite d'abord.");
+  }
+  double D = b * b - 4 * a * c;
+  char eq[160]; /* « 2X² + 9X + 4 » */
+  {
+    size_t m = 0;
+    const char *ka = kstr(a);
+    m += fmt(eq + m, sizeof eq - m, "%sX²", a == 1 ? "" : a == -1 ? "-" : ka);
+    if (b) { const char *kb = kstr(fabs(b)); int par = strchr(kb, ' ') != NULL;
+      m += fmt(eq + m, sizeof eq - m, " %s %s%s%sX", b < 0 ? "-" : "+", par ? "(" : "", fabs(b) == 1 ? "" : kb, par ? ")" : ""); }
+    if (c) m += fmt(eq + m, sizeof eq - m, " %s %s", c < 0 ? "-" : "+", kstr(fabs(c)));
+  }
+  outf(o, "= On pose X = %s(x)\nL'équation devient %s = 0, avec X dans [-1 ; 1].\n", fn, eq);
+  outf(o, "= Le trinôme en X\nΔ = b² - 4ac = %s\n", kstr(D));
+  double X[2];
+  int nx = 0;
+  if (D > 1e-12) { X[0] = (-b - sqrt(D)) / (2 * a), X[1] = (-b + sqrt(D)) / (2 * a), nx = 2; if (X[0] > X[1]) { double t = X[0]; X[0] = X[1]; X[1] = t; } }
+  else if (fabs(D) <= 1e-12) X[0] = -b / (2 * a), nx = 1;
+  if (!nx) outf(o, "Δ < 0 : pas de X, donc pas de solution.\n");
+  for (int i = 0; i < nx; i++) outf(o, "X%d = %s\n", i + 1, kstr(X[i]));
+  outf(o, "= On revient à x\n");
+  char sol[400] = "", cop[400] = "";
+  size_t L = 0, lcp = 0;
+  double all[48];
+  int na = 0, exact = 1;
+  for (int i = 0; i < nx; i++) {
+    double k = X[i];
+    if (k < -1 - 1e-12 || k > 1 + 1e-12) { outf(o, "%s(x) = %s : impossible, car -1 ≤ %s(x) ≤ 1.\n", fn, kstr(k), fn); lcp += fmt(cop + lcp, sizeof cop - lcp, "%s(x) = %s est impossible (-1 ≤ %s(x) ≤ 1). ", fn, VS(kstr(k)), fn); continue; }
+    if (k > 1) k = 1;
+    if (k < -1) k = -1;
+    double al = f == 1 ? acos(k) : asin(k), fam[2] = {al, f == 1 ? -al : PI - al};
+    int nf = fabs(fam[0] - fam[1]) < 1e-9 || fabs(fabs(fam[0] - fam[1]) - 2 * PI) < 1e-9 ? 1 : 2;
+    if (!is_pi_frac(al)) exact = 0;
+    char f0[40], f1[40];
+    fmt(f0, sizeof f0, "%s", pi_frac(fam[0])), fmt(f1, sizeof f1, "%s", pi_frac(fam[1]));
+    outf(o, "%s(x) = %s ⇔ x = %s + 2kπ%s%s%s, k entier\n", fn, kstr(k), f0, nf == 2 ? " ou x = " : "", nf == 2 ? f1 : "", nf == 2 ? " + 2kπ" : "");
+    lcp += fmt(cop + lcp, sizeof cop - lcp, "%s(x) = %s ⇔ x = %s + 2kπ%s%s%s. ", fn, VS(kstr(k)), f0, nf == 2 ? " ou x = " : "", nf == 2 ? f1 : "", nf == 2 ? " + 2kπ" : "");
+    for (int j = 0; j < nf; j++) {
+      if (!custom) { L += fmt(sol + L, sizeof sol - L, "%s%s + 2kπ", L ? " ; " : "", pi_frac(fam[j])); continue; }
+      for (int t = (int)floor((lo - fam[j]) / (2 * PI)) - 1; t <= (int)ceil((hi - fam[j]) / (2 * PI)) + 1; t++) {
+        double xx = fam[j] + 2 * PI * t;
+        int in = (xx > lo + 1e-9 || (lc && fabs(xx - lo) < 1e-9)) && (xx < hi - 1e-9 || (hc && fabs(xx - hi) < 1e-9));
+        int dup = 0;
+        for (int q = 0; q < na; q++) if (fabs(all[q] - xx) < 1e-9) dup = 1;
+        if (in && !dup && na < 48) all[na++] = xx;
+      }
+    }
+  }
+  if (custom) {
+    for (int i = 0; i < na; i++) for (int k = i + 1; k < na; k++) if (all[k] < all[i]) { double t = all[i]; all[i] = all[k]; all[k] = t; }
+    L = fmt(sol, sizeof sol, na ? (exact ? "S = {" : "S ≈ {") : "Aucune solution dans l'intervalle");
+    for (int i = 0; i < na && L < sizeof sol - 20; i++) L += fmt(sol + L, sizeof sol - L, "%s%s", i ? " ; " : "", pi_frac(all[i]));
+    if (na) fmt(sol + L, sizeof sol - L, "}");
+  } else if (L) { char t[400]; fmt(t, sizeof t, "S = {%s, k entier}", sol); fmt(sol, sizeof sol, "%s", t); }
+  else fmt(sol, sizeof sol, "Aucune solution");
+  outf(o, "! %s\n", sol);
+  COPIE_BEGIN
+  outf(W, "On pose X = %s(x). L'équation devient %s = 0.\n", fn, VS(eq));
+  outf(W, "Δ = %s", VS(kstr(D)));
+  if (nx == 2) outf(W, " > 0 : X1 = %s et X2 = %s.\n", VS(kstr(X[0])), VS(kstr(X[1])));
+  else if (nx == 1) outf(W, " = 0 : X0 = %s.\n", VS(kstr(X[0])));
+  else outf(W, " < 0 : pas de solution.\n");
+  if (lcp) outf(W, "%s\n", cop);
+  outf(W, "%s.\n", sol);
+  COPIE_END
+  answers(o, "! %s\n", sol);
 }
 
 /* Génère une fonction Python avec for et montre son exécution terme par terme.
@@ -4875,8 +5053,11 @@ const Solver solvers[] = {
    {"En radians : touche π (ex : π/3, 3π/4)", "1 = cos ; 2 = sin ; 3 = tan"}, run_trigo1},
   {"angles", "Angles associés", "Simplifie en cos(x) et sin(x).", 1, {"A(x)"}, {"cos(π-x)+sin(π+x)-cos(-x)"},
    {"Ex : cos(π-x) + sin(π/2-x) - 2sin(-x)"}, run_angles_assoc},
+  {"trigquad", "a cos²x + b cos x + c = 0", "On pose X = cos x (ou sin x).", 5, {"a", "b", "c", "fonction", "intervalle"},
+   {"2", "9", "4", "1", ""}, {"Le nombre devant cos²(x)", "Le nombre devant cos(x) ; √ accepté", "Le nombre seul", "1 = cos ; 2 = sin",
+    "Vide : R ; ou [0 ; 2π]..."}, run_trigquad},
   {"trigeq", "Équation, inéquation trigo", "sin(2x) = k, cos(x)^2 < k, 2tan(x)+1 ≥ k...", 4, {"f(x)", "signe", "k", "intervalle"}, {"sin(2x)", "1", "1/2", "3"},
-   {"Ex : sin(2x), cos(x - π/4), sin(x)^2", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π ; π] ; 3 = [0 ; 2π["}, run_trigeq},
+   {"Ex : sin(2x), cos(x - π/4), sin(x)^2", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π;π] ; 3 = [0;2π[ ; ou [π;5π]"}, run_trigeq},
   {"trigpyth", "cos² + sin² = 1", "On connaît cos a ou sin a : trouve l'autre.", 3, {"je connais", "valeur", "a est dans"}, {"1", "-3/5", "2"},
    {"1 = cos a ; 2 = sin a", "Ex : 3/5, -√(2)/2 (touche √)", "1=[0;π/2] 2=[π/2;π] 3=[-π/2;0] 4=[-π;-π/2]"}, run_trigpyth},
   {"trigconv", "Radians, mesure principale", "Degrés et radians, mesure dans ]-π ; π].", 2, {"angle", "unité"}, {"37π/6", "1"},

@@ -29,6 +29,7 @@
 ### Trigonométrie
 #### !trigeq Équation, inéquation trigo
 #### !angles Angles associés
+#### !trigquad a cos²x + b cos x + c = 0
 #### !trigo1 Angle : cos, sin, tan
 #### !trigpyth cos² + sin² = 1
 #### !trigconv Radians, mesure principale
