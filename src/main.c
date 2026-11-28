@@ -1571,8 +1571,7 @@ static void solver_screen(const Solver *sv) {
       text_ex(sv->intro, -1, 44, 10, HEADER_H + 4, 0, MUTED, BG, 0);
       for (int i = 0; i < sv->nfields; i++) field_row(sv, val, i, i == cur, top, rowh, vx);
       int free_y = top + sv->nfields * rowh + 2;
-      if (hint_y - free_y >= 58) /* de la place sous les champs : la bulle dit quoi faire */
-        guide_say(GUIDE_EXPLIQUE, 4, hint_y - free_y >= 60 ? free_y + (hint_y - free_y - 60) / 2 : free_y - 1, "Comment faire ?", "Change les cases (un exemple est déjà mis), puis appuie sur EXE.");
+      (void)free_y;
       footer_at(0, keys, 2, "EXE Calculer");
     } else if (prev != cur) { /* on change de champ : seules deux lignes bougent */
       field_row(sv, val, prev, 0, top, rowh, vx);
@@ -1756,16 +1755,8 @@ static void subtitle(const Node *c, int npages, char *out, int cap) {
     fmt(out, cap, "%s", sv ? sv->intro : "");
     return;
   }
-  if (!c->count) {
-    fmt(out, cap, npages > 1 ? "%d pages" : "1 page", npages);
-    return;
-  }
-  int leaves = 0, calcs = 0;
-  for (int i = 0; i < c->count; i++) { leaves += nodes[c->first + i].count == 0; calcs += nodes[c->first + i].solver != NULL; }
-  if (calcs == c->count) { fmt(out, cap, is_game(nodes[c->first].solver) ? "%d jeux" : "%d calculateurs", calcs); return; }
-  if (c->count == 2 && !strcmp(nodes[c->first].title, "Cours")) fmt(out, cap, "Cours + méthode");
-  else if (leaves == c->count) fmt(out, cap, "%d %s", c->count, c->count > 1 ? "fiches" : "fiche");
-  else fmt(out, cap, "%d rubriques", c->count);
+  (void)npages;
+  out[0] = 0; /* (plus de « 3 rubriques », « 13 calculateurs »… : le titre suffit) */
 }
 
 /* Icône d'une rubrique, d'après ce qu'elle contient. */
@@ -2160,9 +2151,7 @@ static void search_screen(void) {
     if (rows && sel >= top + rows) top = sel - rows + 1;
     search_draw_box(q, 1);
     fill(CX, 40, 320 - CX, 240 - 40 - (glass_home ? 0 : FOOTER_H), BG);
-    if (!q[0]) { /* rien de tapé : ce que fait la recherche */
-      guide_say(GUIDE_EXPLIQUE, CX + 6, 42, "Salut !", "Tape un mot, je trouve la fiche qui l'explique.");
-    }
+    if (!q[0]) {}
     else if (!nres) guide_say(GUIDE_ERREUR, CX + 6, 42, "Hmm...", "Rien trouvé. Essaie un mot plus court.");
     else { /* la notion choisie, expliquée avec la phrase « En bref » de sa fiche */
       char msg[160];
