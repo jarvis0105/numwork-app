@@ -46,17 +46,15 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixe
 #msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--key-text); font-size: 14px; padding: 20px; }
 .wrap { position: relative; }
 [hidden] { display: none !important; }
-/* Étendre : l'écran prend toute la largeur possible (sans dépasser la hauteur de la fenêtre), les touches restent à leur taille */
+/* Éteindre : l'écran devient noir et les touches ne répondent plus, jusqu'à « Allumer » */
 .brand .tools { display: flex; gap: 6px; }
-.calc.big { max-width: min(100%, calc((100dvh - 70px) * 4 / 3 + 44px)); }
-.calc.big > :not(.screen) { max-width: 392px; margin-left: auto; margin-right: auto; }
-.calc.big .brand { margin-top: 10px; }
+.wrap.off::after { content: ""; position: absolute; inset: 0; background: #000; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .k:active { transform: none; } }
 </style>
 
 <div class="calc">
   <div class="screen"><div class="wrap"><canvas id="lcd" width="320" height="240" aria-label="Écran de Nova"></canvas><div id="msg">Chargement de Nova…</div></div></div>
-  <div class="brand"><b>Nova</b><span>aperçu web</span><span class="tools"><button id="big" type="button" aria-pressed="false">Étendre</button><button id="abc" type="button" aria-label="Taper des lettres">ABC</button></span></div>
+  <div class="brand"><b>Nova</b><span>aperçu web</span><span class="tools"><button id="power" type="button" aria-pressed="false">Éteindre</button><button id="abc" type="button" aria-label="Taper des lettres">ABC</button></span></div>
 
   <div class="top">
     <div class="side">
@@ -123,7 +121,7 @@ function present() {
 }
 function cstr(p) { const b = new Uint8Array(mem.buffer, p); let n = 0; while (b[n]) n++; return new TextDecoder().decode(b.subarray(0, n)); }
 function store(k, v) { try { if (v === undefined) return localStorage.getItem('numr:' + k); localStorage.setItem('numr:' + k, v); return true; } catch (e) { return v === undefined ? null : false; } }
-function push(ev) { queue.push(ev); if (wake) wake(); }
+function push(ev) { if (off) return; queue.push(ev); if (wake) wake(); }
 
 const env = {
   js_present: present,
@@ -192,16 +190,13 @@ for (const b of document.querySelectorAll('[data-ev]')) {
   /* (relâchée un peu plus tard : un appui bref doit rester visible au moins une image) */
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, () => setTimeout(() => setHeld(k, false), 120));
 }
-/* Étendre / Réduire : agrandit l'écran (et passe en plein écran quand le navigateur le permet) */
-{ const bb = document.getElementById('big'), calc = document.querySelector('.calc');
-  bb.addEventListener('click', () => {
-    const on = !calc.classList.contains('big');
-    calc.classList.toggle('big', on); bb.textContent = on ? 'Réduire' : 'Étendre'; bb.setAttribute('aria-pressed', on);
-    try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-          else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
-    if (on) calc.scrollIntoView({ block: 'start' });
+/* Éteindre / Allumer */
+let off = false;
+{ const pb = document.getElementById('power'), wrap = document.querySelector('.wrap');
+  pb.addEventListener('click', () => {
+    off = !off; wrap.classList.toggle('off', off);
+    pb.textContent = off ? 'Allumer' : 'Éteindre'; pb.setAttribute('aria-pressed', off);
   });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && calc.classList.contains('big')) bb.click(); });
 }
 /* lettres : le clavier du téléphone (bouton ABC) ou de l'ordinateur */
 const LETTER = 'abcdefghijklmnopqrstuvwxyz';
