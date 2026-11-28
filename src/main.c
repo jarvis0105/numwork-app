@@ -237,7 +237,7 @@ static void settings_load(void) {
    L'accueil : du verre sombre sur le tableau. Les cours, calculateurs et réglages : Paramètres : Pages,
    un cahier de brouillon (papier quadrillé) ou du néo-brutal (aplats, encre noire), à l'accent du tableau. */
 static const char *const art_names[ART_N] = {"Nuit étoilée", "Grande Vague", "Joconde", "Ange déchu", "La perle", "Voyageur",
-                                             "Neuvième vague", "Diogène"};
+                                             "Neuvième vague", "Diogène", "Lutteurs"};
 static const char *const page_names[2] = {"Cahier", "Néo-brutal"};
 static int glass_home; /* les rubriques en verre : l'œuvre en fond, barre, en-têtes et cartes de verre, pas de touches en bas */
 static int paper_on;   /* pages Cahier : les aplats de fond deviennent du papier quadrillé */

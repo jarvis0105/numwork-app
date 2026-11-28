@@ -1,7 +1,7 @@
-/* Fonds en ASCII : huit œuvres du domaine public (tools/art.py), compressées. */
+/* Fonds en ASCII : neuf œuvres du domaine public (tools/art.py), compressées. */
 #ifndef ART_H
 #define ART_H
-#define ART_N 8
+#define ART_N 9
 #define ART_COLS 64   /* cases de 5 x 8 px, tout l'écran */
 #define ART_ROWS 30
 #define ART_W2 160    /* le lavis : 2 x 2 px par point, 4 bits par point */
