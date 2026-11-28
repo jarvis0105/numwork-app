@@ -41,8 +41,8 @@ static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
 static rgb BG, CARD, LINE, TEXT, MUTED, RED, ICE, CYAN, BLUE, HOME, RAIL, RAIL_HI, RAIL_ICON, HI, SH, SH2, INK, ON; /* ON : texte posé sur le bleu */
 static rgb BTN; /* fond du bouton principal (EXE) */
 /* Style : forme des cartes et des touches. Doux = relief (DESIGN.md) ; les autres dessinent des aplats (flat_c). */
-enum { ST_SOFT, ST_BRUTAL, ST_TERM, ST_NEON };
-static int style, square, native_titles;
+enum { ST_SOFT };
+static int style; /* (un seul style : le relief doux ; le verre à l'accueil) */
 static int dark_ui;
 #define WHITE 0xFFFFFF
 #define CALC BLUE
@@ -225,6 +225,7 @@ static void settings_load(void) {
   }
   if (n >= h + 6 && d[h + 5] != '"') S.art = d[h + 5] == 'n' || d[h + 5] == '2'; /* 'o'/'n' ; avant : 0 Nuit, 1 Ange, 2 aucun */
   else S.art = 0;
+  S.accent = S.open = S.art = 0; /* (pages, chapitres et fond : réglages retirés, toujours cahier, menu, tableau) */
   char t = d[h];
   if (t >= 'a' && t < 'a' + ART_N) S.dark = t - 'a';
   else { /* ancien fichier (11 thèmes en chiffres) : Néo-brutal, Terminal et Néon restent, le reste devient Sombre */
@@ -236,12 +237,11 @@ static void settings_load(void) {
 /* Plus de thèmes ni de palettes : les couleurs viennent du tableau choisi (Paramètres : Tableau ; art_ui, tools/art.py).
    L'accueil : du verre sombre sur le tableau. Les cours, calculateurs et réglages : Paramètres : Pages,
    un cahier de brouillon (papier quadrillé) ou du néo-brutal (aplats, encre noire), à l'accent du tableau. */
-static const char *const art_names[ART_N] = {"Nuit étoilée", "Grande Vague", "Joconde", "Ange déchu", "La perle", "Voyageur",
+static const char *const art_names[ART_N] = {"Nuit étoilée", "Grande Vague", "Escarpolette", "Ange déchu", "La perle", "Voyageur",
                                              "Neuvième vague", "Diogène", "Lutteurs"};
-static const char *const page_names[2] = {"Cahier", "Néo-brutal"};
 /* La couleur de chaque tableau, choisie à la main (une par œuvre, toutes différentes) : l'accent de toute l'appli. */
 static const rgb art_accent[ART_N] = {0xF2C14E, /* Nuit étoilée : l'or des étoiles */ 0x1E7FB8, /* Grande Vague : bleu de Prusse */
-                                      0x748529, /* Joconde : olive du paysage */ 0xC8323C, /* Ange déchu : cramoisi */
+                                      0xE8577E, /* Escarpolette : le rose de la robe */ 0xC8323C, /* Ange déchu : cramoisi */
                                       0x3D5AFE, /* La perle : outremer du turban */ 0x9A86D6, /* Voyageur : lavande de la brume */
                                       0xF07B24, /* Neuvième vague : orange du couchant */ 0x22B8A8, /* Diogène : turquoise du ciel */
                                       0x46A84B /* Lutteurs : vert de la prairie */};
@@ -257,16 +257,11 @@ static void apply_theme(void) {
   int i = S.dark < ART_N ? S.dark : 0;
   rgb dk = art_ui[i][0], acc = art_accent[i], li = art_ui[i][2], acc2;
   mono = 0;
-  square = native_titles = 0;
   paper_on = 0;
   if (glass_home) { /* l'accueil : la nuit du tableau, son accent */
     style = ST_SOFT; dark_ui = 1;
     BG = dk; CARD = mix(0xFFFFFF, dk, 8); LINE = mix(0xFFFFFF, dk, 20); TEXT = mix(li, 0xFFFFFF, 18); MUTED = mix(TEXT, dk, 62);
     RED = 0xF08A84; ICE = mix(acc, dk, 22); acc = lum_fix(acc, 1); acc2 = mix(acc, li, 50);
-  } else if (S.accent == 1) { /* néo-brutal : le fond pastel de l'accent, encre noire, ombres pleines */
-    style = ST_BRUTAL; dark_ui = 0;
-    BG = mix(acc, 0xFFFFFF, 22); CARD = 0xFFFFFF; LINE = TEXT = 0x111111; MUTED = 0x4A4A4A; RED = 0xE5383B;
-    ICE = mix(acc, 0xFFFFFF, 60); acc = lum_fix(acc, 0); acc2 = mix(li, 0x111111, 70);
   } else { /* cahier de brouillon : papier crème, carreaux bleus, encre bleu nuit */
     style = ST_SOFT; dark_ui = 0; paper_on = 1;
     BG = 0xFBF8F0; CARD = 0xFFFFFF; LINE = 0xC8D4E6; TEXT = 0x1E2740; MUTED = 0x5F6880; RED = 0xD23C3C;
@@ -284,7 +279,6 @@ static void apply_theme(void) {
   ON = dark_ui ? BG : WHITE;
   RAIL_HI = ICE; RAIL_ICON = MUTED;
   BTN = INK;
-  if (style == ST_BRUTAL) { HI = SH = SH2 = 0x111111; BLUE = acc; INK = 0x111111; CYAN = acc2; RAIL = ICE; BTN = acc; ON = WHITE; }
   HOME = BLUE;
 }
 static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_theme(); } } /* (l'accueil et les pages n'ont pas les mêmes couleurs) */
@@ -377,7 +371,12 @@ static void art_fill(int x0, int y0, int w, int h) {
 }
 /* Le cahier de brouillon : papier crème, un carreau de 12 px. */
 #define PAPER_SQ 12
+/* L'en-tête des fiches et calculateurs : le haut du tableau de l'accueil, assombri (le lien avec l'accueil). */
+static int hdr_on; /* pendant le dessin de l'en-tête : sous le texte, c'est le tableau */
+static rgb hdr_pc[32];
+static rgb hdr_rgb(int x, int y) { return mix(0x000000, art_smooth(art_data(), hdr_pc, x, y), 52); }
 static rgb paper_rgb(int x, int y) {
+  if (hdr_on && y < HEADER_H - 2) return hdr_rgb(x, y);
   return (x % PAPER_SQ == 0 || y % PAPER_SQ == 0) ? mix(LINE, BG, 62) : BG;
 }
 static void paper_fill(int x0, int y0, int w, int h) {
@@ -399,7 +398,7 @@ static void fill(int x, int y, int w, int h, rgb c) {
 }
 /* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas. */
 static void rbox(int x, int y, int w, int h, int r, rgb c, rgb bg, int corners) {
-  if (square || r < 0) r = 0;
+  if (r < 0) r = 0;
   if (w <= 0 || h <= 0) return;
   if (2 * r > h) r = h / 2;
   if (2 * r > w) r = w / 2;
@@ -574,35 +573,7 @@ static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, r
    mode 0 : surélevé (lumière 1 px en haut à gauche, ombre 2 px en bas à droite) ;
    mode 1 : enfoncé (ombre 2 px en haut à gauche, lumière 1 px en bas à droite) ; mode 2 : enfoncé et choisi (anneau bleu 1 px).
    corners : 1 = haut, 2 = bas (cartes de fiche découpées ligne par ligne). */
-/* Styles en aplat : bordure, ombre dure décalée (Néo-brutal) ou halo (Néon), au lieu du relief doux.
-   Mêmes modes que soft_c : 0 carte / touche, 1 creux (champ), 2 élément choisi. */
-static void flat_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
-  int t = corners & 1, b = corners >> 1 & 1, bw = 1, sd = 0, glow = 0;
-  rgb bc = LINE, sc = 0, gc = 0;
-  switch (style) {
-    case ST_BRUTAL: bw = h < 30 ? 1 : 2; bc = 0x111111; if (mode != 1) { sd = h < 30 ? 2 : 3; sc = mode == 2 ? BLUE : 0x111111; } break;
-    case ST_TERM: bc = mode == 2 ? TEXT : LINE; break;
-    case ST_NEON: bc = mode == 2 ? BLUE : mode == 0 ? mix(BLUE, face, 55) : LINE;
-      if (mode != 1) { glow = 1; gc = mix(BLUE, bg, mode == 2 ? 40 : 18); } break;
-  }
-  if (sd) { /* ombre dure : un aplat décalé en bas à droite */
-    rbox(x + sd, y + (t ? sd : 0), w - sd, h - (t ? sd : 0), r, sc, bg, corners);
-    w -= sd;
-    if (b) h -= sd;
-  }
-  if (glow) { /* halo : une bordure pâle autour de la bordure vive */
-    rbox(x, y, w, h, r, gc, bg, corners);
-    bg = gc; x++; w -= 2; r--;
-    if (t) { y++; h--; }
-    if (b) h--;
-  }
-  if (bw) {
-    rbox(x, y, w, h, r, bc, bg, corners);
-    rbox(x + bw, y + (t ? bw : 0), w - 2 * bw, h - (t ? bw : 0) - (b ? bw : 0), r - bw, face, bc, corners);
-  } else rbox(x, y, w, h, r, face, bg, corners);
-}
 static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
-  if (style != ST_SOFT) { flat_c(x, y, w, h, r, mode, face, bg, corners); return; }
   int t = corners & 1, b = corners >> 1 & 1;
   if (mode == 0) { /* ombre 2 px en bas (proche puis lointaine), 1 px à droite */
     rbox(x, y, w, h, r, SH2, bg, corners);
@@ -626,7 +597,6 @@ static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg
 static void soft(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg) { soft_c(x, y, w, h, r, mode, face, bg, 3); }
 /* Bouton principal : bleu, légèrement surélevé (lumière et ombre d'un pixel). */
 static void button(int x, int y, int w, int h, rgb bg) {
-  if (style != ST_SOFT) { flat_c(x, y, w, h, R_CTRL, 0, BTN, bg, 3); return; }
   rbox(x, y, w, h, R_CTRL, SH, bg, 3);
   rbox(x, y, w - 1, h - 1, R_CTRL, mix(0xFFFFFF, INK, 30), bg, 3);
   rbox(x + 1, y + 1, w - 2, h - 2, R_CTRL - 1, INK, INK, 3);
@@ -690,7 +660,6 @@ static int title_glyph(const GeistFont *f, unsigned cp) {
 }
 /* Largeur en pixels, ou -1 si un caractère manque dans Geist (on prend alors la police NumWorks). */
 static int geist_width(const GeistFont *f, const char *s, int len) {
-  if (native_titles) return -1; /* style Terminal : tout en police de la calculatrice */
   if (len < 0) len = (int)strlen(s);
   const char *end = s + len;
   int w = 0;
@@ -722,7 +691,7 @@ static int geist_text(const GeistFont *f, const char *s, int len, int x, int y, 
   if (len < 0) len = (int)strlen(s);
   int w = geist_width(f, s, len);
   if (w < 0) { /* repli : police de la calculatrice, avec exposants dessinés */
-    int large = f == F_TITLE || f == F_HERO || (f == F_CARD && !native_titles), cw = large ? LARGE_W : SMALL_W, maxc = maxw / cw;
+    int large = f == F_TITLE || f == F_HERO || f == F_CARD, cw = large ? LARGE_W : SMALL_W, maxc = maxw / cw;
     if (!large) y += 3; /* petite police (base à 11 px) : même ligne de base */
     if (width_n(s, len) <= maxc) { text_rich(s, len, x, y, large, fg, bg); return width_n(s, len) * cw; }
     text(s, len, maxc, x, y, large, fg, bg);
@@ -794,6 +763,23 @@ static int cur_node; /* (définis avec les favoris, plus bas) */
 static int fav_index(int idx);
 static void fav_toggle(int idx);
 static void top_bar(const char *title, const char *right) {
+  if (paper_on && ART_ON) { /* le tableau en bandeau, assombri, et un liseré de sa couleur */
+    for (int i = 0; i < 32; i++) hdr_pc[i] = art_pal[ART_I][i];
+    eadk_color_t row[320];
+    for (int y = 0; y < HEADER_H - 2; y++) {
+      for (int x = 0; x < 320; x++) row[x] = C(hdr_rgb(x, y));
+      eadk_display_push_rect((eadk_rect_t){0, y, 320, 1}, row);
+    }
+    fill(0, HEADER_H - 2, 320, 2, BLUE);
+    hdr_on = 1;
+    chevron(10, 8, -1, 0xFFFFFF);
+    int rw = right ? width_chars(right) * SMALL_W + 10 : 0, sw = bar_star ? 22 : 0;
+    title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, 0xFFFFFF, BG);
+    hdr_on = 0;
+    if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, mix(0x000000, art_pal[ART_I][0], 52));
+    if (right) pill(right, 312 - rw, 5, 0x16181D, 0xF4F6FA, mix(0x000000, art_pal[ART_I][0], 52));
+    return;
+  }
   fill(0, 0, 320, HEADER_H - 2, BG);
   fill(0, HEADER_H - 2, 320, 1, SH2);
   fill(0, HEADER_H - 1, 320, 1, HI);
@@ -820,7 +806,7 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
     const char *act = primary, *key = NULL;
     if (!strncmp(primary, "EXE ", 4)) { key = "EXE"; act = primary + 4; }
     int kw = key ? ui_width(key) + 5 : 0, tw = geist_width(F_CARD, act, -1);
-    int w = kw + (tw > 0 ? tw : width_chars(act) * (native_titles ? SMALL_W : LARGE_W)) + 16;
+    int w = kw + (tw > 0 ? tw : width_chars(act) * LARGE_W) + 16;
     button(317 - w, y + 2, w, 18, BG);
     if (key) geist_text(F_UI, key, -1, 325 - w, y + 1, kw, mix(ON, BTN, 62), BTN);
     geist_text(F_CARD, act, -1, 325 - w + kw, y + 2, w - 16 - kw, ON, BTN);
@@ -863,7 +849,7 @@ static const struct { const char *label, *desc, *node; unsigned char icon; } sec
 #define NSEC 5
 #define SEC_GAMES 3
 #define SEC_SETTINGS (NSEC - 1) /* Paramètres : dernière rubrique */
-static int sec_node[NSEC], games_node = -1, rail_sel;
+static int sec_node[NSEC], games_node = -1;
 static int root_child(const char *title) {
   for (int i = 0; i < nodes[0].count; i++)
     if (!strcmp(nodes[nodes[0].first + i].title, title)) return nodes[0].first + i;
@@ -978,14 +964,14 @@ static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /*
   return x - x0;
 }
 /* Les couleurs du verre, selon le thème : verre sombre (ou blanc en Néo-brutal) au repos, clair pour l'élément choisi. */
-static rgb glass_tint(void) { return style == ST_BRUTAL ? 0xFFFFFF : mix(BLUE, mix(BG, 0x000000, 70), 30); } /* teinté par l'accent du tableau */
-static int glass_k(void) { return style == ST_BRUTAL ? 60 : 40; } /* (assez transparent pour voir l'œuvre, assez teinté pour lire) */
+static rgb glass_tint(void) { return mix(BLUE, mix(BG, 0x000000, 70), 30); } /* teinté par l'accent du tableau */
+static int glass_k(void) { return 40; } /* (assez transparent pour voir l'œuvre, assez teinté pour lire) */
 static rgb glass_fg(void) { return TEXT; }
 static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
-static rgb glass_sel_tint(void) { return style == ST_BRUTAL ? ICE : BLUE; } /* l'élément choisi : un aplat plein, pas du verre */
+static rgb glass_sel_tint(void) { return BLUE; } /* l'élément choisi : un aplat plein, pas du verre */
 static int rgb_lum(rgb c) { return ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8; }
-static rgb glass_sel_fg(void) { return style == ST_BRUTAL ? TEXT : rgb_lum(glass_sel_tint()) > 150 ? mix(BG, 0x000000, 50) : 0xFFFFFF; }
-static rgb glass_rim(int sel) { return sel ? (style == ST_BRUTAL ? 0x111111 : mix(0xFFFFFF, BLUE, 55)) : style == ST_BRUTAL ? 0x111111 : 0xFFFFFF; }
+static rgb glass_sel_fg(void) { return rgb_lum(glass_sel_tint()) > 150 ? mix(BG, 0x000000, 50) : 0xFFFFFF; }
+static rgb glass_rim(int sel) { return sel ? mix(0xFFFFFF, BLUE, 55) : 0xFFFFFF; }
 #define GLASS_DARK (glass_tint())
 /* Du texte de la calculatrice sur le verre : on l'écrit en blanc sur noir à sa place, on relit l'écran pour en tirer la
    transparence de chaque pixel, puis on le mélange au tampon (qui recouvre aussitôt l'écran). */
@@ -1078,7 +1064,7 @@ static void glass_say(int x, int y, const char *title, const char *msg) {
 static int glass_item_y(int i) { return GLASS_Y0 + (224 - NSEC * GLASS_STEP) / 2 + i * GLASS_STEP; }
 static void glass_rail(int sel, int focus) {
   cv_begin(0, 0, RAIL_W, 240);
-  cv_glass(5, GLASS_Y0, 34, 224, 16, style == ST_BRUTAL ? glass_tint() : mix(0xFFFFFF, glass_tint(), 12), glass_k() + 12, glass_rim(0)); /* (bien visible sur tous les tableaux) */
+  cv_glass(5, GLASS_Y0, 34, 224, 16, mix(0xFFFFFF, glass_tint(), 12), glass_k() + 12, glass_rim(0)); /* (bien visible sur tous les tableaux) */
   for (int i = 0; i < NSEC; i++) {
     int y = glass_item_y(i);
     if (i == sel) cv_glass(8, y, 28, 28, 14, glass_sel_tint(), focus ? 100 : 45, glass_rim(focus));
@@ -1098,19 +1084,7 @@ static void rail_item(int i, int sel, int focus) {
     fg = focus ? BLUE : TEXT;
     soft(6, y + 1, 31, 26, R_CTRL, focus ? 2 : 1, bg, RAIL);
   }
-  icon(sections[i].icon, 13, y + 5 + (sel && style != ST_BRUTAL ? 1 : 0), fg, bg); /* (Néo-brutal : l'ombre prend la place) */
-}
-/* Animation : la pastille glisse de la rubrique from à to (3 étapes de 12 ms ; pas quand on fait le tour) */
-static void rail_slide(int from, int to) {
-  if (glass_home) { glass_rail(to, 1); return; }
-  if (to - from > 1 || from - to > 1) return;
-  for (int f = 1; f <= 3; f++) {
-    int y = 40 + from * 28 + (to - from) * 28 * f / 4;
-    rail_item(from, 0, 1);
-    rail_item(to, 0, 1);
-    soft(6, y + 1, 31, 26, R_CTRL, 2, ICE, RAIL);
-    eadk_timing_msleep(12);
-  }
+  icon(sections[i].icon, 13, y + 5 + (sel ? 1 : 0), fg, bg);
 }
 static void rail(int sel, int focus) {
   if (glass_home) { glass_rail(sel, focus); return; }
@@ -1671,12 +1645,15 @@ static void solver_screen(const Solver *sv) {
     else { /* calcul formel : x (ou q), puissances, fonctions */
       static const struct { eadk_event_t e; const char *s; } k[] = {
         {eadk_event_xnt, "x"}, {eadk_event_lower_x, "x"}, {eadk_event_lower_q, "q"}, {eadk_event_upper_q, "q"},
+        {eadk_event_lower_n, "n"}, {eadk_event_upper_n, "n"},
         {eadk_event_power, "^"}, {eadk_event_square, "^2"}, {eadk_event_left_parenthesis, "("},
         {eadk_event_right_parenthesis, ")"}, {eadk_event_exp, "e^("}, {eadk_event_ln, "ln("}, {eadk_event_sine, "sin("},
         {eadk_event_cosine, "cos("}, {eadk_event_tangent, "tan("}, {eadk_event_sqrt, "√("}, {eadk_event_pi, "π"},
         {eadk_event_greater, ">"}, {eadk_event_lower, "<"}, {eadk_event_equal, "="}};
       add = NULL;
       for (unsigned i = 0; i < sizeof k / sizeof k[0]; i++) if (k[i].e == e) add = k[i].s;
+      /* x,n,t dans une suite : n (le champ d'exemple s'écrit avec n et sans x) */
+      if (e == eadk_event_xnt && sv->defaults[cur] && strchr(sv->defaults[cur], 'n') && !strchr(sv->defaults[cur], 'x')) add = "n";
     }
     if (add && *add) {
       if (fresh) { f[0] = 0; L = 0; } /* on tape une nouvelle valeur : l'ancienne s'efface */
@@ -2356,25 +2333,23 @@ static const char about_text[] =
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Tableau", "Pages", "Fond", "Niveau", "Chapitres", "Intro", "Mémoire", "À propos", "Réinitialiser"};
-#define SET_NV 6 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. La couleur d'accent suit le thème. */
-static const char *const set_opts[SET_NV][9] = {{0}, {0}, {"Oui", "Non"}, {"Tous", "Seconde", "Première", "Terminale"},
-                                                {"Au choix", "Cours", "Méthode"},
+static const char *const set_labels[] = {"Tableau", "Niveau", "Intro", "Mémoire", "À propos", "Réinitialiser"};
+#define SET_NV 3 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. Les couleurs suivent le tableau. */
+static const char *const set_opts[SET_NV][6] = {{0}, {"Tous", "Seconde", "Première", "Terminale"},
                                                 {"Au hasard", "Non", "Papillon", "Cœur", "Planète", "Carpe koï"}};
 /* l'ordre de défilement de l'intro : Au hasard, les sept animations, Non (les valeurs 0 et 1 sont celles d'avant : oui, non) */
 static const int intro_order[6] = {0, 2, 3, 4, 5, 1};
 /* le texte d'une valeur : le thème et la palette viennent de leurs tables */
 static const char *set_value(int i, int v) {
   if (i == 0) return art_names[v];
-  if (i == 1) return page_names[v];
   return set_opts[i][v];
 }
-#define SET_N 9
-#define SET_ROWS 8 /* (la liste défile pour les suivants) */
+#define SET_N 6
+#define SET_ROWS SET_N /* (tout tient : pas de défilement) */
 #define SET_Y0 32
 #define SET_RH 22
 static void settings_row(int i, int r, int act) {
-  int *val[SET_NV] = {&S.dark, &S.accent, &S.art, &S.level, &S.open, &S.spare};
+  int *val[SET_NV] = {&S.dark, &S.level, &S.spare};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
   if (glass_home) { /* une plaque de verre par réglage : nom, valeur à droite, flèches quand elle est choisie */
     rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? glass_sel_fg() : glass_muted();
@@ -2505,15 +2480,14 @@ static void memory_screen(void) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {ART_N, 2, 2, 4, 3, 6};
-  static const char *const hints[] = {"L'œuvre de l'accueil, ses couleurs.", "Fiches et calculs : cahier ou brutal.", "L'œuvre en fond de l'accueil.",
-                                      "Ouvre direct ton niveau.", "Chapitre : menu, cours ou méthode.",
+  static const int nopt[SET_NV] = {ART_N, 4, 6};
+  static const char *const hints[] = {"L'œuvre de l'accueil, ses couleurs.", "Ouvre direct ton niveau.",
                                       "L'animation au lancement.", "Voir et libérer la place.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
   for (;;) {
-    int *val[SET_NV] = {&S.dark, &S.accent, &S.art, &S.level, &S.open, &S.spare};
+    int *val[SET_NV] = {&S.dark, &S.level, &S.spare};
     int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
     if (full || top != ptop) { rail(SEC_SETTINGS, 0); settings_page(sel, 1); if (!glass_home) footer_at(CX, keys, 2, NULL); }
     else if (psel != sel) {
@@ -2547,11 +2521,11 @@ static void settings_screen(void) {
     else if (e == eadk_event_back) return;
     else if (dir && sel == SET_NV - 1) { int k = 0; while (k < 5 && intro_order[k] != S.spare) k++;
       S.spare = intro_order[(k + dir + 6) % 6]; saved = settings_save(); full = 0; }
-    else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel <= 1;
+    else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel == 0;
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { memory_screen(); saved = settings_save(); full = 1; }
     else if (dir > 0 && sel == SET_NV + 1) { int g = glass_home; set_home(0); reader("À propos", about_text); set_home(g); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 2) { S.dark = S.accent = S.level = S.open = S.spare = S.art = 0; apply_theme(); done = full = 1; saved = settings_save(); }
+    else if (dir > 0 && sel == SET_NV + 2) { S.dark = S.level = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
 }
@@ -2589,37 +2563,20 @@ static void fav_screen(void) {
 
 /* ---------- Accueil : 4 boutons d'accès rapide ---------- */
 
-/* L'accueil : « Nova » au centre, la recherche (élément 0) et 4 boutons (1 à 4). Plusieurs dispositions (home_layout) :
-   0 Dock : recherche en haut, boutons en rangée en bas ; 1 Colonne : boutons empilés à droite ;
-   2 Grille : boutons 2 x 2 sous le nom ; 3 Coins : un bouton dans chaque coin, recherche sous le nom. */
-static int home_layout = 2; /* C+ : la grille (choix de l'utilisateur) */
+/* ---------- L'accueil : le tableau en plein écran, la recherche (élément 0), 4 tuiles en grille 2 x 2 (1 à 4),
+   la roue des réglages (5). Marges de 8 px partout ; le haut reste libre pour le sujet du tableau. ---------- */
 static int dash_anim = 100; /* < 100 : l'élément choisi est en train d'apparaître (animation de sélection) */
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
-  switch (home_layout) {
-  default: /* dock */
-    if (i == 0) { *x = 50, *y = 8, *w = 264, *h = 30; return; }
-    *w = 60, *h = 62, *x = 50 + (i - 1) * 68, *y = 170; return;
-  case 1: /* colonne */
-    if (i == 0) { *x = 50, *y = 8, *w = 264, *h = 30; return; }
-    *w = 104, *h = 40, *x = 210, *y = 50 + (i - 1) * 46; return;
-  case 2: /* grille */
-    /* sans barre latérale : marges de 8 px partout ; le haut reste libre pour le tableau */
-    if (i == 0) { *x = 8, *y = 8, *w = 264, *h = 30; return; }   /* la recherche */
-    if (i == 5) { *x = 280, *y = 8, *w = 32, *h = 30; return; }  /* les réglages */
-    *w = 148, *h = 52, *x = 8 + ((i - 1) % 2) * 156, *y = 120 + ((i - 1) / 2) * 60; return;
-  case 3: /* coins */
-    if (i == 0) { *x = 106, *y = 150, *w = 152, *h = 30; return; }
-    *w = 70, *h = 62, *x = (i - 1) % 2 ? 244 : 50, *y = (i - 1) / 2 ? 170 : 8; return;
-  }
+  if (i == 0) { *x = 8, *y = 8, *w = 264, *h = 30; return; }   /* la recherche */
+  if (i == 5) { *x = 280, *y = 8, *w = 32, *h = 30; return; }  /* les réglages */
+  *w = 148, *h = 52, *x = 8 + ((i - 1) % 2) * 156, *y = 120 + ((i - 1) / 2) * 60;
 }
-/* À l'accueil, l'élément choisi est blanc plein (texte sombre). */
-#define HOME_SEL (style == ST_BRUTAL ? ICE : 0xF4F6FA)
-#define HOME_SEL_FG (style == ST_BRUTAL ? TEXT : 0x16181D)
-/* Les tuiles au repos : verre sombre teinté de la couleur du tableau, assez opaque pour lire (même sur un tableau clair) */
-/* (plus le tableau est clair derrière les boutons, plus leur verre est sombre et opaque) */
-#define HOME_TINT (style == ST_BRUTAL ? 0xFFFFFF : mix(art_ui[ART_I][0], 0x0B0D12, 75)) /* la teinte dominante (sombre) du tableau ; l'accent reste aux icônes et au contour */
-#define HOME_K (style == ST_BRUTAL ? 70 : art_light[ART_I] > 120 ? 76 : art_light[ART_I] > 85 ? 68 : 62)
-/* Le focus, partout pareil à l'accueil : élément blanc, contour de 2 px de la couleur du tableau. */
+/* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
+#define HOME_SEL 0xF4F6FA
+#define HOME_SEL_FG 0x16181D
+/* Les tuiles au repos : verre sombre, teinté par la couleur dominante du tableau ; plus opaque sur un tableau clair. */
+#define HOME_TINT (mix(art_ui[ART_I][0], 0x0B0D12, 75))
+#define HOME_K (art_light[ART_I] > 120 ? 76 : art_light[ART_I] > 85 ? 68 : 62)
 static void focus_ring(int x, int y, int w, int h, int r) {
   for (int j = 0; j < h; j++)
     for (int q = 0; q < w; q++) {
@@ -2629,18 +2586,17 @@ static void focus_ring(int x, int y, int w, int h, int r) {
 }
 /* L'icône posée sur une pastille de la couleur du tableau : blanche, ou sombre si cette couleur est claire. */
 #define ICON_ON_ACCENT (rgb_lum(BLUE) > 150 ? 0x1A1A1A : 0xFFFFFF)
-/* À l'accueil : la recherche, une pastille de verre avec son libellé et son raccourci (taper une lettre) ;
-   choisie, elle devient blanche. Et la roue des réglages, à côté. */
-static void dash_status(int act) {
+/* La recherche : une pastille de verre, son libellé et son raccourci (taper une lettre). */
+static void dash_search(int act) {
   int x, y, w, h;
   dash_rect(0, &x, &y, &w, &h);
   cv_begin(x - 2, y - 2, w + 4, h + 4);
   rgb fg = act ? HOME_SEL_FG : 0xFFFFFF;
   cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : mix(0xFFFFFF, HOME_TINT, 60));
-  if (act && style != ST_BRUTAL) focus_ring(x, y, w, h, h / 2);
+  if (act) focus_ring(x, y, w, h, h / 2);
   cv_icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg);
   cv_label(F_CARD, act ? "Tape un mot, puis OK" : "Rechercher", x + 34, y + (h - 18) / 2, w - 90, act ? fg : mix(0xFFFFFF, HOME_TINT, 85));
-  if (!act) { /* le raccourci : une lettre ouvre la recherche (seule la police pixel, réservée aux raccourcis) */
+  if (!act) { /* le raccourci (seule la police pixel, réservée aux raccourcis) */
     cv_glass(x + w - 46, y + 6, 38, h - 12, (h - 12) / 2, 0x000000, 82, mix(BLUE, 0x000000, 70));
     cv_native("a-z", -1, 3, x + w - 37, y + (h - 14) / 2, 0, lum_fix(BLUE, 1));
   }
@@ -2651,126 +2607,64 @@ static void dash_gear(int act) {
   dash_rect(5, &x, &y, &w, &h);
   cv_begin(x - 2, y - 2, w + 4, h + 4);
   cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : mix(0xFFFFFF, HOME_TINT, 60));
-  if (act && style != ST_BRUTAL) focus_ring(x, y, w, h, h / 2);
+  if (act) focus_ring(x, y, w, h, h / 2);
   cv_icon(ICON_SETTINGS, x + (w - 18) / 2, y + (h - 18) / 2, act ? HOME_SEL_FG : 0xFFFFFF);
   cv_end();
 }
-static void dash_search(int act) {
-  if (glass_home && home_layout == 2) { dash_status(act); return; }
+/* Les tuiles, dans l'ordre d'usage : Matières et Solveur en haut, Favoris et Jeux en bas. */
+enum { DASH_MATIERES, DASH_SOLVEUR, DASH_FAVORIS, DASH_JEUX };
+static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée */
+  static const unsigned char icons_[4] = {ICON_SIGMA, ICON_CALCULATOR, ICON_STAR, ICON_GAMEPAD_2};
+  static const char *const titles[4] = {"Matières", "Solveur", "Favoris", "Jeux"};
   int x, y, w, h;
-  dash_rect(0, &x, &y, &w, &h);
-  cv_begin(x, y, w, h);
-  cv_glass(x, y, w, h, 15, act ? HOME_SEL : glass_tint(), act ? glass_k() + (100 - glass_k()) * dash_anim / 100 : glass_k(), glass_rim(act));
-  cv_icon(ICON_SEARCH, x + 12, y + (h - 18) / 2, act ? HOME_SEL_FG : glass_fg());
-  if (act) cv_native(w > 200 ? "Tape un mot, puis OK" : "Tape un mot", -1, (w - 48) / SMALL_W, x + 40, y + (h - 14) / 2, 0, HOME_SEL_FG);
-  cv_end();
-}
-static void dash_card(int i, int act) {
-  static const unsigned char icons_[4] = {ICON_STAR, ICON_CALCULATOR, ICON_SIGMA, ICON_GAMEPAD_2};
-  static const char *const titles[4] = {"Favoris", "Solveur", "Matières", "Jeux"};
-  if (glass_home) { /* bouton de verre ; choisi : un aplat plein */
-    int x, y, w, h;
-    dash_rect(i + 1, &x, &y, &w, &h);
-    int g = act ? 2 * dash_anim / 100 : 0, gx = x - 3, gy = y - 3, gw = w + 6, gh = h + 6; /* choisi : il grossit de 2 px */
-    x -= g, y -= g, w += 2 * g, h += 2 * g;
-    rgb tint = act ? HOME_SEL : home_layout == 2 ? HOME_TINT : glass_tint();
-    int k0 = home_layout == 2 ? HOME_K : glass_k(), k = act ? k0 + (100 - k0) * dash_anim / 100 : k0;
-    if (act == 2) tint = mix(0x000000, tint, 12), k = 100; /* appuyé : un peu plus sombre */
-    rgb fg = act && k > 75 ? HOME_SEL_FG : home_layout == 2 ? 0xFFFFFF : glass_fg();
-    cv_begin(gx, gy, gw, gh); /* (toujours la zone agrandie : le tableau revient autour quand il rétrécit) */
-    if (home_layout == 2 && style != ST_BRUTAL) { /* un halo doux autour du bouton choisi (comme le XMB de la PSP) */
-      for (int j = 0; j < gh && act; j++)
-        for (int q = 0; q < gw; q++) {
-          float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)gw, (float)gh, 18);
-          if (sd > -3 && sd < 0.5f) cv_mix(gx + q, gy + j, 0xFFFFFF, (int)(22 * (3 + sd) / 3) * dash_anim / 100);
-        }
+  dash_rect(i + 1, &x, &y, &w, &h);
+  int g = act ? 2 * dash_anim / 100 : 0, gx = x - 3, gy = y - 3, gw = w + 6, gh = h + 6; /* choisie : elle grossit de 2 px */
+  x -= g, y -= g, w += 2 * g, h += 2 * g;
+  rgb tint = act ? HOME_SEL : HOME_TINT;
+  int k = act ? HOME_K + (100 - HOME_K) * dash_anim / 100 : HOME_K;
+  if (act == 2) tint = mix(0x000000, tint, 12), k = 100; /* appuyée : un peu plus sombre */
+  rgb fg = act && k > 75 ? HOME_SEL_FG : 0xFFFFFF;
+  cv_begin(gx, gy, gw, gh); /* (toujours la zone agrandie : le tableau revient autour quand elle rétrécit) */
+  for (int j = 0; j < gh && act; j++) /* un halo doux autour de la tuile choisie */
+    for (int q = 0; q < gw; q++) {
+      float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)gw, (float)gh, 18);
+      if (sd > -3 && sd < 0.5f) cv_mix(gx + q, gy + j, 0xFFFFFF, (int)(22 * (3 + sd) / 3) * dash_anim / 100);
     }
-    cv_glass(x, y, w, h, 16, tint, k, act ? 0xFFFFFF : home_layout == 2 ? mix(0xFFFFFF, HOME_TINT, 60) : glass_rim(act));
-    if (act && home_layout == 2 && style != ST_BRUTAL) focus_ring(x, y, w, h, 16); /* choisie : contour de la couleur du tableau */
-    if (home_layout == 2) { /* une pastille d'icône colorée, comme une appli sur un téléphone ; le nom à côté */
-      static const unsigned char ic2[4] = {ICON_STAR, ICON_CALCULATOR, ICON_SIGMA, ICON_GAMEPAD_2};
-      int ts = 32, tx = x + 9, ty = y + (h - ts) / 2;
-      cv_glass(tx, ty, ts, ts, 9, BLUE, 100, mix(0xFFFFFF, BLUE, 45)); /* (toutes de la couleur du tableau) */
-      int sz = icon_info[ic2[i]].size;
-      cv_icon(ic2[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, ICON_ON_ACCENT);
-      int tw = geist_width(F_CARD, titles[i], -1);
-      if (tw > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
-      else cv_native(titles[i], -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
-      if (i == 0 && nfav) { /* le nombre de favoris : une pastille, comme un badge */
-        char nb[8]; fmt(nb, sizeof nb, "%d", nfav);
-        int bw = width_chars(nb) * SMALL_W + 8;
-        cv_glass(tx + ts - bw / 2 - 2, ty - 5, bw, 15, 7, 0xFF3B30, 100, 0xFF8A80);
-        cv_native(nb, -1, 3, tx + ts - bw / 2 + 2, ty - 5, 0, 0xFFFFFF);
-      }
-      cv_end();
-      return;
-    }
-    int id = icons_[i], sz = icon_info[id].size, tw = geist_width(F_UI, titles[i], -1);
-    if (h > 50) { /* tuile : icône, nom dessous */
-      cv_icon(id, x + (w - sz) / 2, y + 12, fg);
-      if (tw > 0) cv_text(F_UI, titles[i], x + (w - tw) / 2, y + 32, fg);
-      else cv_native(titles[i], -1, 8, x + (w - width_chars(titles[i]) * SMALL_W) / 2, y + 40, 0, fg);
-    } else { /* pilule : icône à gauche, nom à côté */
-      cv_icon(id, x + 12, y + (h - sz) / 2, fg);
-      tw = geist_width(F_CARD, titles[i], -1);
-      if (tw > 0) cv_text(F_CARD, titles[i], x + 40, y + (h - 18) / 2, fg);
-      else cv_native(titles[i], -1, 10, x + 40, y + (h - 14) / 2, 0, fg);
-    }
-    if (i == 0 && nfav) { char nb[8]; fmt(nb, sizeof nb, "%d", nfav); cv_native(nb, -1, 3, x + w - 22, y + (h - 14) / 2, 0, fg); }
-    cv_end();
-    (void)gx; return;
-  }
-
-  int x = CX + 8 + (i % 2) * 134, y = 70 + (i / 2) * 75, w = 126, h = 70;
-  rgb in = act ? ICE : CARD;
-  int was = art_on;
-  art_on = ART_ON; /* (redessinée seule quand la sélection change : le tableau reste autour) */
-  fill(x, y, w, h, BG);
-  soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
-  /* une pastille d'icône centrée, teintée de l'accent ; le titre centré dessous */
-  rgb tile = act ? BLUE : mix(BLUE, in, 22);
-  int tx = x + (w - 32) / 2, ty = y + 9;
-  rbox(tx, ty, 32, 32, R_CTRL, tile, in, 3);
-  icon(icons_[i], tx + 7, ty + 7, act ? ON : BLUE, tile);
+  cv_glass(x, y, w, h, 16, tint, k, act ? 0xFFFFFF : mix(0xFFFFFF, HOME_TINT, 60));
+  if (act) focus_ring(x, y, w, h, 16);
+  int ts = 32, tx = x + 9, ty = y + (h - ts) / 2; /* la pastille d'icône, de la couleur du tableau ; le nom à côté */
+  cv_glass(tx, ty, ts, ts, 9, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
+  int sz = icon_info[icons_[i]].size;
+  cv_icon(icons_[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, ICON_ON_ACCENT);
   int tw = geist_width(F_CARD, titles[i], -1);
-  if (tw < 0) tw = width_chars(titles[i]) * SMALL_W; /* (police de la calculatrice, thème Terminal) */
-  geist_text(F_CARD, titles[i], -1, x + (w - tw) / 2, y + 46, w - 8, TEXT, in);
-  if (i == 1 && nfav) { /* le nombre de favoris, en pastille */
+  if (tw > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
+  else cv_native(titles[i], -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
+  if (i == DASH_FAVORIS && nfav) { /* le nombre de favoris : un badge */
     char nb[8];
     fmt(nb, sizeof nb, "%d", nfav);
-    pill(nb, x + w - 8 - (width_chars(nb) * SMALL_W + 10), y + 6, INK, ICE, in);
+    int bw = width_chars(nb) * SMALL_W + 8;
+    cv_glass(tx + ts - bw / 2 - 2, ty - 5, bw, 15, 7, 0xFF3B30, 100, 0xFF8A80);
+    cv_native(nb, -1, 3, tx + ts - bw / 2 + 2, ty - 5, 0, 0xFFFFFF);
   }
-  art_on = was;
+  cv_end();
 }
 static void dashboard_page(int sel) {
-  if (glass_home) { /* l'œuvre, la barre de recherche, puis les quatre boutons de verre (pas de touches en bas) */
-    art_on = art_vivid = 1;
-    if (home_layout == 2) fill(0, 0, 320, 240, BG); else fill(CX, 0, 320 - CX, 240, BG);
-    art_on = art_vivid = 0;
-    dash_search(sel == 0);
-    for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
-    if (home_layout == 2) dash_gear(sel == 5);
-    return;
-  }
-  art_on = ART_ON;
-  fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
-  guide_say(GUIDE_ENCOURAGE, CX + 6, 6, last_node >= 0 ? "Content de te revoir !" : "Bonjour !", last_node >= 0 ? "On s'y remet ?" : "Que veux-tu réviser aujourd'hui ?");
-  for (int i = 0; i < 4; i++) {
-    dash_card(i, i == sel);
-    if (sel >= 0) eadk_timing_msleep(25); /* (pas dans l'aperçu) : les cartes apparaissent l'une après l'autre */
-  }
-  art_on = 0;
+  art_on = art_vivid = 1;
+  fill(0, 0, 320, 240, BG);
+  art_on = art_vivid = 0;
+  dash_search(sel == 0);
+  for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
+  dash_gear(sel == 5);
 }
 static void enter(int s);
 static void dash_item(int i, int act) { if (i == 0) dash_search(act); else if (i == 5) dash_gear(act); else dash_card(i - 1, act); }
 static void dashboard(void) {
-  int sel = 1, full = 1, psel = 1; /* 0 : la recherche ; 1 à 4 : Favoris, Solveur, Matières, Jeux */
+  int sel = 1, full = 1, psel = 1;
   for (;;) {
-    if (full) { if (home_layout != 2) rail(0, 0); dashboard_page(sel); }
+    if (full) dashboard_page(sel);
     else if (psel != sel) {
       dash_item(psel, 0);
-      if (glass_home) for (int f = 1; f <= 3; f++) { dash_anim = f * 100 / 3; dash_item(sel, 1); } /* (léger : l'aplat se remplit, le bouton grossit) */
-      else dash_item(sel, 1);
+      for (int f = 1; f <= 3; f++) { dash_anim = f * 100 / 3; dash_item(sel, 1); } /* (léger : l'aplat se remplit, la tuile grossit) */
       dash_anim = 100;
     }
     full = 0;
@@ -2781,30 +2675,27 @@ static void dashboard(void) {
     if (ch >= 'a' && ch <= 'z') { search_first = ch; search_screen(); full = 1; continue; } /* une lettre : la recherche s'ouvre avec elle */
     if (d >= 1 && d <= 4) { dash_item(psel, 0); sel = d; dash_item(sel, 1); e = eadk_event_ok; }
     int dx = e == eadk_event_right ? 1 : e == eadk_event_left ? -1 : 0, dy = e == eadk_event_down ? 1 : e == eadk_event_up ? -1 : 0;
-    if (dx || dy) { /* l'élément le plus proche dans la direction de la flèche (toutes les dispositions) */
+    if (dx || dy) { /* l'élément le plus proche dans la direction de la flèche, sans saut en biais */
       int x, y, w, h, best = -1, bd = 1 << 30;
       dash_rect(sel, &x, &y, &w, &h);
       int cx = x + w / 2, cy = y + h / 2;
-      for (int k = 0; k < (home_layout == 2 ? 6 : 5); k++) {
+      for (int k = 0; k < 6; k++) {
         if (k == sel) continue;
         dash_rect(k, &x, &y, &w, &h);
         int ex = x + w / 2 - cx, ey = y + h / 2 - cy, along = ex * dx + ey * dy, across = dx ? ey : ex;
-        if (along <= 4 || (across < 0 ? -across : across) > 2 * along) continue; /* (pas de saut en biais : à droite de Solveur, rien) */
-        int dist = along + 3 * (across < 0 ? -across : across);
-        if (dist < bd) bd = dist, best = k;
+        if (across < 0) across = -across;
+        if (along <= 4 || across > 2 * along) continue;
+        if (along + 3 * across < bd) bd = along + 3 * across, best = k;
       }
-      if (best >= 0) { sel = best; continue; }
-      if (dx < 0 && home_layout != 2) return; /* rien à gauche : la barre latérale */
-    }
-    else if (e == eadk_event_back) { if (home_layout != 2) return; }
-    else if (e == eadk_event_ok || e == eadk_event_exe) {
+      if (best >= 0) sel = best;
+    } else if (e == eadk_event_ok || e == eadk_event_exe) {
       dash_item(sel, 2);
       eadk_timing_msleep(70);
       if (sel == 0) search_screen();
-      else if (sel == 1) fav_screen();
-      else if (sel == 2 && sec_node[1] >= 0) menu(sec_node[1], 2);
-      else if (sel == 3 && sec_node[2] >= 0) menu(sec_node[2], 3);
-      else if (sel == 4 && sec_node[SEC_GAMES] >= 0) menu(sec_node[SEC_GAMES], SEC_GAMES + 1);
+      else if (sel == 1 + DASH_MATIERES && sec_node[2] >= 0) menu(sec_node[2], 3);
+      else if (sel == 1 + DASH_SOLVEUR && sec_node[1] >= 0) menu(sec_node[1], 2);
+      else if (sel == 1 + DASH_FAVORIS) fav_screen();
+      else if (sel == 1 + DASH_JEUX && sec_node[SEC_GAMES] >= 0) menu(sec_node[SEC_GAMES], SEC_GAMES + 1);
       else if (sel == 5) enter(SEC_SETTINGS);
       set_home(1);
       full = 1;
@@ -2812,25 +2703,12 @@ static void dashboard(void) {
   }
 }
 
-/* Aperçu d'une rubrique quand la barre latérale a la main. */
-static void preview(int s) {
-  static const char *const keys[] = {"OK", "Entrer", "1-5", "Accès"};
-  unsigned char pg[MENU_CACHE];
-  memset(pg, 0, sizeof pg);
-  if (s == 0) dashboard_page(-1);
-  else if (s == SEC_SETTINGS) settings_page(0, 0);
-  else if (sec_node[s] >= 0) menu_page(sec_node[s], -1, 0, s + 1, pg);
-  if (glass_home) { if (s != 0) fill(CX, 240 - FOOTER_H, 320 - CX, FOOTER_H, BG); } /* (pas de touches en bas ; l'accueil va jusqu'en bas : « Reprendre ») */
-  else footer_at(CX, keys, 2, NULL);
-}
 static void enter(int s) {
   if (s == 0) dashboard();
   else if (s == SEC_SETTINGS) settings_screen();
   else if (sec_node[s] >= 0) menu(sec_node[s], s + 1);
 }
 
-/* Barre latérale : la rubrique suit la touche tout de suite, l'aperçu (gros à dessiner) attend que l'élève
-   s'arrête 150 ms dessus. Descendre de 4 rubriques d'un coup ne dessine donc qu'un aperçu, pas 4. */
 /* Après l'intro : chaque pas rapproche l'écran de l'œuvre (on relit l'écran : pas besoin de garder l'image de départ),
    jusqu'à l'œuvre exacte ; puis la barre et les boutons de verre apparaissent. */
 static void art_reveal(void) {
@@ -2850,38 +2728,16 @@ static void art_reveal(void) {
     }
     eadk_timing_msleep(28);
   }
-  for (cv_alpha = 25; cv_alpha < 100; cv_alpha += 25) { rail(rail_sel, 1); preview(rail_sel); eadk_timing_msleep(28); }
+  for (cv_alpha = 25; cv_alpha < 100; cv_alpha += 25) { /* les tuiles de verre apparaissent en fondu */
+    dash_search(0);
+    for (int i = 0; i < 4; i++) dash_card(i, i == 0);
+    dash_gear(0);
+    eadk_timing_msleep(28);
+  }
   cv_alpha = 100;
 }
-static void home(void) {
-  int full = 1, pending = 0;
-  set_home(1);
-  if (home_layout == 2) for (;;) { set_home(1); dashboard(); } /* l'accueil : la grille, en plein écran (la barre latérale reste dans les rubriques) */
-  for (;;) {
-    if (full) { rail(rail_sel, 1); preview(rail_sel); pending = 0; }
-    full = 0;
-    eadk_event_t e;
-    if (pending) {
-      e = wait_event(150);
-      if (e == EVENT_NONE) { preview(rail_sel); pending = 0; continue; }
-    } else e = next_event();
-    int d = event_digit(e), old = rail_sel;
-    char ch = event_letter(e);
-    if (ch >= 'a' && ch <= 'z') { search_first = ch; search_screen(); full = 1; continue; } /* taper un mot, n'importe où sur l'accueil */
-    if (e == eadk_event_down || e == eadk_event_up) {
-      rail_sel = (rail_sel + (e == eadk_event_down ? 1 : NSEC - 1)) % NSEC;
-      rail_slide(old, rail_sel);
-      rail_item(old, 0, 1);
-      rail_item(rail_sel, 1, 1);
-      pending = 1;
-    } else if (e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe || (d >= 1 && d <= NSEC)) {
-      if (d >= 1) rail_sel = d - 1;
-      set_home(1); /* (toutes les rubriques en verre ; fiches et calculateurs : fond normal, voir open_node) */
-      enter(rail_sel);
-      set_home(1);
-      full = 1;
-    }
-  }
+static void home(void) { /* l'accueil : la grille en plein écran (la barre latérale reste dans les rubriques) */
+  for (;;) { set_home(1); dashboard(); }
 }
 
 static char event_letter(eadk_event_t e) {
@@ -2925,7 +2781,6 @@ int main(int argc, char *argv[]) {
 #endif
 #ifdef REVIA_SIM
   if (getenv("REVIA_KEYS") && !getenv("REVIA_INTRO")) intro = 0; /* aperçu piloté par un script : pas d'intro */
-  if (getenv("NOVA_LAYOUT")) home_layout = atoi(getenv("NOVA_LAYOUT")); /* (aperçu : comparer les dispositions) */
 #endif
   if (intro) { /* (Paramètres : Intro) au hasard ou celle choisie, dans la zone des jeux, libre au lancement */
     intro_set_scene(S.spare >= 2 ? S.spare - 2 : (int)(eadk_random() % INTRO_NSCENES));

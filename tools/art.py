@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fonds de l'accueil de Nova : neuf œuvres du domaine public (Wikimedia Commons, art/) :
-La Nuit étoilée (Van Gogh, 1889), La Grande Vague de Kanagawa (Hokusai, vers 1831), La Joconde (Léonard de Vinci),
+La Nuit étoilée (Van Gogh, 1889), La Grande Vague de Kanagawa (Hokusai, vers 1831), Les Hasards heureux de l'escarpolette (Fragonard, 1767),
 L'Ange déchu (Cabanel, 1847), La Jeune Fille à la perle (Vermeer, vers 1665), Le Voyageur contemplant une mer de
 nuages (Friedrich, vers 1818), La Neuvième Vague (Aïvazovski, 1850), Diogène (Gérôme, 1860), Les Lutteurs (Courbet, 1853).
 Chaque œuvre : 160 x 120 points de 32 couleurs (5 bits), que l'appli agrandit en lissant (pas de rendu ASCII : moins de
@@ -17,7 +17,7 @@ W2, H2 = 160, 120  # un point de couleur pour 2 x 2 pixels
 # (fichier, point focal x, y (fraction de l'image), zoom : 1 = le plus grand cadre 4:3 dans l'image, > 1 = on recule,
 #  et en option un éclaircissement)
 # les quatre premières gardent leur numéro (réglages déjà enregistrés)
-PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5, 1), ('grande-vague.jpg', 0.5, 0.5, 1), ('joconde.jpg', 0.5, 0.4, 1),
+PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5, 1), ('grande-vague.jpg', 0.5, 0.5, 1), ('escarpolette.jpg', 0.52, 0.72, 0.85, 1.12),
              ('ange-dechu.jpg', 0.42, 0.5, 1), ('jeune-fille-perle.jpg', 0.5, 0.58, 1), ('voyageur.jpg', 0.5, 0.55, 1),
              ('neuvieme-vague.jpg', 0.5, 0.5, 1), ('diogene.jpg', 0.38, 0.56, 0.86), ('lutteurs-courbet.jpg', 0.52, 0.47, 0.82, 1.3)]
 
