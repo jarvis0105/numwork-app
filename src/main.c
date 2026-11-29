@@ -896,11 +896,10 @@ static void cv_begin(int x, int y, int w, int h) { /* le tableau tel quel (carac
   for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) CV[j * w + i] = art_rgb(x + i, y + j);
   art_vivid = 0;
 }
-static int cv_alpha = 100; /* < 100 : le verre apparaît (fondu sur l'œuvre, après l'intro) */
 static void cv_end(void) {
   eadk_color_t row[320];
   for (int j = 0; j < cvh; j++) {
-    for (int i = 0; i < cvw; i++) row[i] = C(cv_alpha < 100 ? mix(CV[j * cvw + i], art_rgb(cvx + i, cvy + j), cv_alpha) : CV[j * cvw + i]);
+    for (int i = 0; i < cvw; i++) row[i] = C(CV[j * cvw + i]);
     eadk_display_push_rect((eadk_rect_t){cvx, cvy + j, cvw, 1}, row);
   }
 }
@@ -1821,11 +1820,10 @@ static int node_icon(int k) {
 }
 
 /* Une carte de liste : icône dans un carré glace, titre en Geist, sous-titre, chevron. */
-static int card_dx; /* animation : les cartes arrivent de 8 px à droite */
 /* act : 0 normale, 1 choisie, 2 enfoncée (OK vient d'être appuyé) */
 static int card_star; /* la carte suivante est un favori : une étoile à droite */
 static void list_card(int i, int icon_id, const char *title, const char *sub, int act, int chev) {
-  int x = CX + 8 + card_dx, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
+  int x = CX + 8, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
   if (glass_home) { glass_row(CX + 8, y, w, h, icon_id, title, sub, act, chev, card_star); card_star = 0; return; }
   rgb in = act ? ICE : CARD;
   fill(CX + 8, y, w + 8, h, BG);
@@ -1860,7 +1858,6 @@ static int section_of(int idx) {
   for (int i = 0; i < NSEC; i++) if (sec_node[i] == idx) return i;
   return 0;
 }
-static int cascade; /* le prochain menu_page fait arriver ses cartes l'une après l'autre */
 static void menu_header(int idx, int sel, int num) {
   const Node *m = &nodes[idx];
   int n = m->count;
@@ -1873,14 +1870,9 @@ static void menu_header(int idx, int sel, int num) {
 static void menu_page(int idx, int sel, int top, int num, unsigned char *pg) {
   const Node *m = &nodes[idx];
   int n = m->count, shown = n - top < MENU_ROWS ? n - top : MENU_ROWS;
-  if (glass_home) cascade = 0;
   menu_header(idx, sel, num);
   fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
-  for (int i = 0; i < shown; i++) {
-    if (cascade) { card_dx = 8; menu_card(idx, top + i, i, top + i == sel, pg); eadk_timing_msleep(10); card_dx = 0; }
-    menu_card(idx, top + i, i, top + i == sel, pg);
-  }
-  cascade = 0;
+  for (int i = 0; i < shown; i++) menu_card(idx, top + i, i, top + i == sel, pg);
 }
 /* OK sur une carte : elle s'enfonce un instant avant de s'ouvrir */
 static void press_card(int idx, int k, int i, unsigned char *pg) {
@@ -1902,7 +1894,6 @@ static void menu(int idx, int num) {
     if (sel < top) top = sel;
     if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
     if (full || top != ptop) { /* écran entier seulement si la liste défile */
-      if (ptop < 0) cascade = 1; /* première fois : les cartes arrivent en cascade */
       if (full) rail(section_of(idx), 0);
       menu_page(idx, sel, top, num, pg);
       if (!glass_home) footer_at(CX, keys, 3, NULL);
@@ -2721,33 +2712,6 @@ static void enter(int s) {
   else if (sec_node[s] >= 0) menu(sec_node[s], s + 1);
 }
 
-/* Après l'intro : chaque pas rapproche l'écran de l'œuvre (on relit l'écran : pas besoin de garder l'image de départ),
-   jusqu'à l'œuvre exacte ; puis la barre et les boutons de verre apparaissent. */
-static void art_reveal(void) {
-  enum { N = 10 };
-  eadk_color_t row[320];
-  set_home(1);
-  for (int k = 1; k <= N; k++) {
-    int w = 100 / (N - k + 1); /* (1/N, 1/(N-1)... 1 : un fondu régulier de l'image de départ à l'œuvre) */
-    for (int y = 0; y < 240; y++) {
-      eadk_display_pull_rect((eadk_rect_t){0, y, 320, 1}, row);
-      for (int x = 0; x < 320; x++) {
-        eadk_color_t p = row[x];
-        rgb a = (rgb)((p >> 11 & 31) * 255 / 31) << 16 | (rgb)((p >> 5 & 63) * 255 / 63) << 8 | (rgb)((p & 31) * 255 / 31);
-        row[x] = C(k == N ? art_rgb(x, y) : mix(art_rgb(x, y), a, w));
-      }
-      eadk_display_push_rect((eadk_rect_t){0, y, 320, 1}, row);
-    }
-    eadk_timing_msleep(28);
-  }
-  for (cv_alpha = 25; cv_alpha < 100; cv_alpha += 25) { /* les tuiles de verre apparaissent en fondu */
-    dash_search(0);
-    for (int i = 0; i < 4; i++) dash_card(i, i == 0);
-    dash_gear(0);
-    eadk_timing_msleep(28);
-  }
-  cv_alpha = 100;
-}
 static void home(void) { /* l'accueil : la grille en plein écran (la barre latérale reste dans les rubriques) */
   for (;;) { set_home(1); dashboard(); }
 }
@@ -2809,7 +2773,6 @@ int main(int argc, char *argv[]) {
   glass_home = 1; apply_theme(); /* (l'accueil d'abord : ses couleurs pour l'arrivée sur l'œuvre) */
   sections_init();
   wrap_head_fits = head_fits;
-  if (intro) art_reveal();
   home();
   return 0;
 }
