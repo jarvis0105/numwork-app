@@ -30,14 +30,14 @@
 static const char RAMP[] = ".:;=+*xo%#&@";
 static const char GLITCH[] = "01<>{}[]#$%&*+=?!ABXZ";
 /* les mots que deviennent les points qui s'envolent, par scène (avec les seules lettres dessinées : a b c e h m o p r s t u) */
-static const char *const WORDS[INTRO_NSCENES] = {"become", "amour", "terre", "carpe"};
+static const char *const WORDS[INTRO_NSCENES] = {"become", "amour", "terre", "balance"};
 static int scene; /* 0 papillon, 1 cœur, 2 planète, 3 carpe koï ; toutes tournent en boucle jusqu'à une touche */
 void intro_set_scene(int s) { scene = s >= 0 && s < INTRO_NSCENES ? s : 0; }
 static const char TYPED[] = "Nova"; /* (l'original tape « metamorphose() ») */
 #define NTYPED 4
 
 /* ---------- les caractères (5 x 7) ---------- */
-static const char FCH[] = ".:;=+*x%#&@-/|\\_()<>{}[]$?!01ABXZabcehmoprstNRuv";
+static const char FCH[] = ".:;=+*x%#&@-/|\\_()<>{}[]$?!01ABXZabcehmoprstNRuvln";
 static const uint8_t FBM[][7] = {
   {0, 0, 0, 0, 0, 12, 12}, {0, 12, 12, 0, 12, 12, 0}, {0, 12, 12, 0, 12, 4, 8}, {0, 0, 31, 0, 31, 0, 0},
   {0, 4, 4, 31, 4, 4, 0}, {0, 21, 14, 31, 14, 21, 0}, {0, 0, 17, 10, 4, 10, 17}, {24, 25, 2, 4, 8, 19, 3},
@@ -52,6 +52,7 @@ static const uint8_t FBM[][7] = {
   {0, 0, 30, 17, 30, 16, 16}, {0, 0, 22, 25, 16, 16, 16}, {0, 0, 14, 16, 14, 1, 30}, {8, 8, 28, 8, 8, 9, 6},
   {17, 25, 25, 21, 19, 19, 17}, {30, 17, 17, 30, 20, 18, 17}, {0, 0, 17, 17, 17, 19, 13},
   {0, 0, 17, 17, 17, 10, 4}, /* v (pour « Nova ») */
+  {12, 4, 4, 4, 4, 4, 14}, {0, 0, 22, 25, 17, 17, 17}, /* l, n (pour « balance ») */
 };
 static const uint8_t *glyph(char c) {
   const char *p = c ? strchr(FCH, c) : 0;
@@ -126,7 +127,7 @@ static inline void apply(const Rot *R, float *v) {
 static void point(Mem *M, const float *p, const float *nrm, const float *col, float ao, float fade, int flying, uint32_t pid,
                   float glow) {
   if (fade <= 0) return;
-  flying = 0; /* (plus d'explosion en lettres : tout reste en place) */
+  if (flying != 2) flying = 0; /* (plus d'explosion en lettres : tout reste en place ; 2 = un simple point, sans bord) */
   float depth = p[2];
   if (depth >= CAM - 0.12f) return;
   float k = CAM / fmaxf(CAM - depth, 0.1f);
@@ -371,7 +372,8 @@ int intro_frame(void *mem, float tms) {
       int edge = jump > 0.28f && (jump > 1.8f || D >= mx) && !M->fly[i];
       char ch;
       float cr = M->r[i] / 255.0f, cg = M->g[i] / 255.0f, cb = M->b[i] / 255.0f;
-      if (M->fly[i]) ch = word[M->pid[i] % wl];
+      if (M->fly[i] == 2) ch = M->L[i] > 0.85f ? ':' : '.';
+      else if (M->fly[i]) ch = word[M->pid[i] % wl];
       else if (edge) {
         float gx = (nb[0] - nb[1]) / CW, gy = (nb[2] - nb[3]) / CH, a = fmodf(atan2f(-gx, -gy) * 180 / PI + 360, 180);
         ch = a < 22.5f || a >= 157.5f ? '-' : a < 67.5f ? '/' : a < 112.5f ? '|' : '\\';
