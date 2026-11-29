@@ -95,9 +95,7 @@ N'utiliser que ces trois rayons.
 
 ## 6. Composants
 
-- **Barre latérale** : compacte (44 px), d'un gris à peine plus foncé que le fond et séparée par un pli (ombre puis
-  lumière). Le logo est une pastille Deep Navy en relief, avec un N blanc et un point cyan. La rubrique choisie
-  est une touche enfoncée, dont l'icône est bleue quand la barre a le focus.
+- **Pas de barre latérale** : le contenu prend toute la largeur de l'écran ; on revient à l'accueil par Retour.
 - **Calculateurs** : toujours dans cet ordre : « Les réponses », puis « Pour la copie » (la rédaction attendue, en
   phrases, virgules décimales, théorèmes cités), puis le détail. `copie_reorder()` garantit cette place.
 - **Cartes** : surélevées, sans bordure. « Les réponses » se distingue par un fond teinté, un titre bleu et
