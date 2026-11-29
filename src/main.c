@@ -2570,18 +2570,17 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   if (i == 5) { *x = 280, *y = 8, *w = 32, *h = 30; return; }  /* les réglages */
   *w = 148, *h = 52, *x = 8 + ((i - 1) % 2) * 156, *y = 120 + ((i - 1) / 2) * 60;
 }
-/* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau, liseré sombre de 1 px autour. */
+/* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
 #define HOME_SEL 0xF4F6FA
 #define HOME_SEL_FG 0x16181D
 /* Les tuiles au repos : verre sombre, teinté par la couleur dominante du tableau ; plus opaque sur un tableau clair. */
 #define HOME_TINT (mix(art_ui[ART_I][0], 0x0B0D12, 75))
 #define HOME_K (art_light[ART_I] > 120 ? 76 : art_light[ART_I] > 85 ? 68 : 62)
 static void focus_ring(int x, int y, int w, int h, int r) {
-  for (int j = -2; j < h + 2; j++)
-    for (int q = -2; q < w + 2; q++) {
+  for (int j = 0; j < h; j++)
+    for (int q = 0; q < w; q++) {
       float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)w, (float)h, (float)r);
       if (sd > -2.4f && sd <= 0.5f) cv_mix(x + q, y + j, BLUE, sd > -0.5f ? 60 : 100);
-      else if (sd > 0.5f && sd <= 1.5f) cv_mix(x + q, y + j, 0x0B0D12, 70); /* un liseré sombre au-dehors : la tuile se détache des tableaux colorés */
     }
 }
 /* L'icône posée sur une pastille de la couleur du tableau : blanche, ou sombre si cette couleur est claire. */
