@@ -1,4 +1,4 @@
-<title>Nova</title>
+<title>Aperçu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0b1220">
 <style>
@@ -53,8 +53,8 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixe
 </style>
 
 <div class="calc">
-  <div class="screen"><div class="wrap"><canvas id="lcd" width="320" height="240" aria-label="Écran de Nova"></canvas><div id="msg">Chargement de Nova…</div></div></div>
-  <div class="brand"><b>Nova</b><span>aperçu web</span><span class="tools"><button id="power" type="button" aria-pressed="false">Éteindre</button><button id="abc" type="button" aria-label="Taper des lettres">ABC</button></span></div>
+  <div class="screen"><div class="wrap"><canvas id="lcd" width="320" height="240" aria-label="Écran"></canvas><div id="msg">Chargement…</div></div></div>
+  <div class="brand"><b>Aperçu web</b><span class="tools"><button id="power" type="button" aria-pressed="false">Éteindre</button><button id="abc" type="button" aria-label="Taper des lettres">ABC</button></span></div>
 
   <div class="top">
     <div class="side">
@@ -101,7 +101,7 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixe
   </div>
 </div>
 <p class="note">Les jeux ne tournent que sur la calculatrice. Pour la Recherche, touche <kbd>ABC</kbd> : le clavier du téléphone s'ouvre. Sur ordinateur : flèches, <kbd>Entrée</kbd> = OK, <kbd>Échap</kbd> = retour, lettres et chiffres.</p>
-<input id="type" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Lettres pour Nova">
+<input id="type" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Lettres">
 
 <script>
 /* Nova en WebAssembly. Le programme C attend des touches et fait des pauses : Asyncify (wasm-opt) lui permet de
@@ -186,9 +186,9 @@ async function boot() {
     ex.numr_run();
   }
   present();
-  msg.hidden = false; msg.textContent = 'Nova s’est fermé. Recharge la page pour le relancer.';
+  msg.hidden = false; msg.textContent = 'L’appli s’est fermée. Recharge la page pour la relancer.';
 }
-boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de lancer Nova ici : ' + e.message; });
+boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de lancer l’appli ici : ' + e.message; });
 
 /* les touches à l'écran : appui = événement, tenue = bit du clavier (l'intro se passe en appuyant) */
 function setHeld(k, on) { const w = k >> 5, b = 1 << (k & 31); held[w] = on ? held[w] | b : held[w] & ~b; }
@@ -203,7 +203,7 @@ let off = false;
 { const pb = document.getElementById('power'), wrap = document.querySelector('.wrap');
   pb.addEventListener('click', () => {
     off = !off; wrap.classList.toggle('off', off);
-    if (!off) { gen++; boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de relancer Nova : ' + e.message; }); }
+    if (!off) { gen++; boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de relancer l’appli : ' + e.message; }); }
     pb.textContent = off ? 'Allumer' : 'Éteindre'; pb.setAttribute('aria-pressed', off);
   });
 }

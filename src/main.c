@@ -49,7 +49,7 @@ static int dark_ui;
 
 static int is_game(const char *id) { return id && !strncmp(id, "g_", 2); }
 #if !defined(REVIA_SIM)
-#define GAME_MISSING "! Ce jeu n'est pas dans cette version de Nova : il s'installe à part, comme une autre appli."
+#define GAME_MISSING "! Ce jeu n'est pas dans cette version de l'appli : il s'installe à part, comme une autre appli."
 #else
 #define GAME_MISSING "! Ce jeu ne tourne que sur la calculatrice, pas dans l'aperçu PC."
 #endif
@@ -1732,7 +1732,7 @@ static void fav_load(void) {
   }
 }
 static int fav_save(void) {
-  static const char head[] = "# Nova : tes favoris (garde ce fichier)\n";
+  static const char head[] = "# Tes favoris (garde ce fichier)\n";
   char buf[1400], k[128];
   int n = 0;
   buf[n++] = 0; /* (l'octet d'état des scripts Python) */
@@ -2306,8 +2306,8 @@ static void open_node_(int idx) {
 /* ---------- Paramètres ---------- */
 
 static const char about_text[] =
-  "En bref : Nova t'aide à réviser le lycée sur ta NumWorks, sans Internet.\n"
-  "= Nova\n"
+  "En bref : cette appli t'aide à réviser le lycée sur ta NumWorks, sans Internet.\n"
+  "= L'appli\n"
   "* Créé par Ryan.\n"
   "Des fiches, des cours et des calculateurs pour réviser le lycée : Maths, NSI et SES.\n"
   "= Comment c'est écrit\n"
@@ -2329,7 +2329,7 @@ static const char about_text[] =
   "= Crédits\n"
   "- Icônes : Lucide (lucide.dev, licence ISC).\n"
   "- Titres : police Geist de Vercel (SIL Open Font License).\n"
-  "- Snake, Puissance 4, Crossy Road et Moto X3M viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Dans Nova, tous les personnages, motos et couleurs sont débloqués.\n"
+  "- Snake, Puissance 4, Crossy Road et Moto X3M viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Ici, tous les personnages, motos et couleurs sont débloqués.\n"
   "- Intro : Butterfly, d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT), porté en C.\n"
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
@@ -2402,8 +2402,8 @@ static const char *mem_kind(const char *n, int *ic) {
     if (!strncmp(n, gone[k], g) && (n[g] == '.' || n[g] == '_')) old = 1;
   }
   *ic = ICON_FILE_TEXT;
-  if (!strcmp(n, SAVE_NAME)) { *ic = ICON_SETTINGS; return "Réglages de Nova"; }
-  if (!strcmp(n, FAV_FILE)) { *ic = ICON_STAR; return "Favoris de Nova"; }
+  if (!strcmp(n, SAVE_NAME)) { *ic = ICON_SETTINGS; return "Réglages de l'appli"; }
+  if (!strcmp(n, FAV_FILE)) { *ic = ICON_STAR; return "Tes favoris"; }
   if (old) { *ic = ICON_GAMEPAD_2; return "Jeu retiré"; }
   if (L > 4 && !strcmp(n + L - 4, ".sav")) { *ic = ICON_GAMEPAD_2; return "Sauvegarde de jeu"; }
   if (L > 9 && !strcmp(n + L - 9, "_saves.py")) { *ic = ICON_GAMEPAD_2; return "Sauvegarde (copie)"; }

@@ -68,7 +68,7 @@ static void init(void) {
   RegisterClassW(&wc);
   RECT r = {0, 0, W * SCALE, H * SCALE};
   AdjustWindowRect(&r, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
-  win = CreateWindowW(L"revia", L"Nova - aperçu  (Entrée = OK, Maj+Entrée = EXE, Échap = Retour, Tab = Toolbox, F12 = capture)",
+  win = CreateWindowW(L"revia", L"Aperçu  (Entrée = OK, Maj+Entrée = EXE, Échap = Retour, Tab = Toolbox, F12 = capture)",
                       WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE, CW_USEDEFAULT, CW_USEDEFAULT,
                       r.right - r.left, r.bottom - r.top, NULL, NULL, wc.hInstance, NULL);
 }

@@ -33,8 +33,6 @@ static const char GLITCH[] = "01<>{}[]#$%&*+=?!ABXZ";
 static const char *const WORDS[INTRO_NSCENES] = {"become", "amour", "terre", "balance"};
 static int scene; /* 0 papillon, 1 cœur, 2 planète, 3 carpe koï ; toutes tournent en boucle jusqu'à une touche */
 void intro_set_scene(int s) { scene = s >= 0 && s < INTRO_NSCENES ? s : 0; }
-static const char TYPED[] = "Nova"; /* (l'original tape « metamorphose() ») */
-#define NTYPED 4
 
 /* ---------- les caractères (5 x 7) ---------- */
 static const char FCH[] = ".:;=+*x%#&@-/|\\_()<>{}[]$?!01ABXZabcehmoprstNRuvln";
@@ -405,28 +403,6 @@ int intro_frame(void *mem, float tms) {
         }
       M->halo[r * COLS + c] = rgb565(sr / 255, sg / 255, sb / 255);
     }
-  /* le texte : curseur, « metamorphose() » tapé puis brouillé */
-  int n = 0;
-  char txt[20];
-  float tf = 1;
-  int blink = fmodf(t * 2.2f, 1) < 0.55f;
-  if (t < 0.3f) {
-    if (blink) txt[n++] = '_';
-  } else if (t < 1.0f) {
-    int k = (int)((t - 0.3f) / 0.6f * NTYPED) + 1;
-    if (k > NTYPED) k = NTYPED;
-    for (int i = 0; i < k; i++) txt[n++] = TYPED[i];
-    txt[n++] = '_';
-  } else if (t < 1.4f) {
-    tf = 1 - (t - 1.0f) / 0.4f;
-    for (int i = 0; i < NTYPED; i++) {
-      uint32_t h = hash((uint32_t)i * 131 + frame * 7);
-      char c = h01(h) < 0.6f ? GLITCH[h % (sizeof GLITCH - 1)] : TYPED[i];
-      txt[n++] = h01(h + 3) < tf ? c : ' ';
-    }
-  } /* (plus de curseur seul à la fin : l'intro s'arrête avant, Nova enchaîne sur l'œuvre) */
-  int tx = t < 0.3f || t > 9.4f ? 157 : 160 - NTYPED * 3; /* centré, comme l'original */
-  uint16_t tcol = t >= 1.0f && t < 1.4f ? rgb565(0.5f * tf, 0.8f * tf, tf) : rgb565(220 / 255.0f, 230 / 255.0f, 1);
   /* les rangées, envoyées juste après le retour du balayage de l'écran : l'image ne se déchire pas */
   eadk_display_wait_for_vblank();
   for (int r = 0; r < ROWS; r++) {
@@ -440,11 +416,6 @@ int intro_frame(void *mem, float tms) {
       const uint8_t *bm = glyph((char)M->chars[i]);
       if (bm) put_glyph(M->row, c * CW, bm, M->cols[i]);
     }
-    if (r == ROWS / 2)
-      for (int i = 0; i < n; i++) {
-        const uint8_t *bm = glyph(txt[i]);
-        if (bm) put_glyph(M->row, tx + i * 6, bm, tcol);
-      }
     eadk_display_push_rect((eadk_rect_t){0, (uint16_t)(r * CH), 320, CH}, M->row);
   }
   return t < DURATION;
