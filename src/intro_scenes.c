@@ -35,11 +35,11 @@ static void heart(Mem *M, float t) {
 
 /* ---------- Planète ---------- */
 static void planet(Mem *M, float t) {
-  float form = ss(1.0f, 3.4f, t), rings = ss(3.0f, 6.2f, t);
+  float form = 1, rings = 1; /* (déjà formée dès le début : elle tourne, c'est tout) */
   Rot R = rot(0.15f * t, 0.42f, -0.28f);
   float L[3] = {M->LN[0], M->LN[1], M->LN[2]};
   uint32_t id = 0;
-  /* la poussière se rassemble en une sphère à bandes */
+  /* une sphère à bandes */
   for (int i = 0; i < 28; i++)
     for (int j = 0; j < 52; j++, id++) {
       float th = PI * (i + 0.5f) / 28, phi = 2 * PI * j / 52 + t * 0.3f;
@@ -61,7 +61,7 @@ static void planet(Mem *M, float t) {
     /* dans l'ombre si la planète est entre le point et la lumière */
     float dl = P[0] * L[0] + P[1] * L[1] + P[2] * L[2], q[3] = {P[0] - dl * L[0], P[1] - dl * L[1], P[2] - dl * L[2]};
     int shadow = dl < 0 && q[0] * q[0] + q[1] * q[1] + q[2] * q[2] < 0.72f * 0.72f;
-    float lum = shadow ? 0.18f : 1.0f, fade = ss(2.6f, 3.8f, t) * (0.5f + 0.5f * h01(id + 5));
+    float lum = shadow ? 0.18f : 1.0f, fade = 0.5f + 0.5f * h01(id + 5);
     pt(M, P[0], P[1], P[2], 0, 1, 0.2f, 0.85f * lum, 0.78f * lum, 0.62f * lum, fade, 0, id, shadow ? 0 : 0.2f);
   }
 }

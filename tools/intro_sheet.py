@@ -2,7 +2,7 @@ import subprocess, sys
 from PIL import Image
 # planches : 6 instants par scène ; et un GIF par scène
 names = ['papillon','coeur','planete','koi']
-times = [2500, 5000, 7500, 10000, 15000, 30000]
+times = [100, 1500, 4000, 8000, 15000, 30000]
 out = sys.argv[1]
 for s in range(4):
     raw = subprocess.run(['output/intro_preview', str(s)] + [str(t) for t in times], capture_output=True).stdout
