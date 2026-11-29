@@ -964,7 +964,11 @@ static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /*
 }
 /* Les couleurs du verre, selon le thème : verre sombre (ou blanc en Néo-brutal) au repos, clair pour l'élément choisi. */
 static rgb glass_tint(void) { return mix(BLUE, mix(BG, 0x000000, 70), 30); } /* teinté par l'accent du tableau */
-static int glass_k(void) { return 40; } /* (assez transparent pour voir l'œuvre, assez teinté pour lire) */
+/* La part de teinte du verre : 40 sur un tableau sombre, jusqu'à 65 sur le plus clair (Grande Vague), pour garder le texte lisible. */
+static int glass_k(void) {
+  int k = 40 + ((int)art_light[ART_I] - 70) * 25 / 62;
+  return k < 40 ? 40 : k > 65 ? 65 : k;
+}
 static rgb glass_fg(void) { return TEXT; }
 static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
 static rgb glass_sel_tint(void) { return BLUE; } /* l'élément choisi : un aplat plein, pas du verre */
@@ -2574,17 +2578,18 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   if (i == 5) { *x = 280, *y = 8, *w = 32, *h = 30; return; }  /* les réglages */
   *w = 148, *h = 52, *x = 8 + ((i - 1) % 2) * 156, *y = 120 + ((i - 1) / 2) * 60;
 }
-/* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
+/* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau, liseré sombre de 1 px autour. */
 #define HOME_SEL 0xF4F6FA
 #define HOME_SEL_FG 0x16181D
 /* Les tuiles au repos : verre sombre, teinté par la couleur dominante du tableau ; plus opaque sur un tableau clair. */
 #define HOME_TINT (mix(art_ui[ART_I][0], 0x0B0D12, 75))
 #define HOME_K (art_light[ART_I] > 120 ? 76 : art_light[ART_I] > 85 ? 68 : 62)
 static void focus_ring(int x, int y, int w, int h, int r) {
-  for (int j = 0; j < h; j++)
-    for (int q = 0; q < w; q++) {
+  for (int j = -2; j < h + 2; j++)
+    for (int q = -2; q < w + 2; q++) {
       float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)w, (float)h, (float)r);
       if (sd > -2.4f && sd <= 0.5f) cv_mix(x + q, y + j, BLUE, sd > -0.5f ? 60 : 100);
+      else if (sd > 0.5f && sd <= 1.5f) cv_mix(x + q, y + j, 0x0B0D12, 70); /* un liseré sombre au-dehors : la tuile se détache des tableaux colorés */
     }
 }
 /* L'icône posée sur une pastille de la couleur du tableau : blanche, ou sombre si cette couleur est claire. */

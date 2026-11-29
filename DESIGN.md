@@ -113,7 +113,7 @@ N'utiliser que ces trois rayons.
 
 ## 7. À éviter
 
-- glassmorphism, flous, transparences ;
+- glassmorphism, flous, transparences, **sauf sur l'accueil** : son verre flouté sur le tableau (`cv_glass`, `glass_under`) est la direction artistique de Nova. Ailleurs (pages cahier, cours, solveurs), pas de verre ;
 - grandes ombres floues ou reliefs de plus de 2 px ;
 - dégradés décoratifs (le relief n'est pas un dégradé) ;
 - gros arrondis, formes en capsule ;
