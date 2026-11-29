@@ -2,3 +2,5 @@ output/
 ryannote.py
 livrable/
 games/splash/build/
+__pycache__/
+*.pyc
