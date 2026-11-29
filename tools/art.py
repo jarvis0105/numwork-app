@@ -2,7 +2,7 @@
 """Fonds de l'accueil de Nova : neuf œuvres du domaine public (Wikimedia Commons, art/) :
 La Nuit étoilée (Van Gogh, 1889), La Grande Vague de Kanagawa (Hokusai, vers 1831), Les Hasards heureux de l'escarpolette (Fragonard, 1767),
 L'Ange déchu (Cabanel, 1847), La Jeune Fille à la perle (Vermeer, vers 1665), Le Voyageur contemplant une mer de
-nuages (Friedrich, vers 1818), La Neuvième Vague (Aïvazovski, 1850), Diogène (Gérôme, 1860), Les Lutteurs (Courbet, 1853).
+nuages (Friedrich, vers 1818), La Neuvième Vague (Aïvazovski, 1850), Diogène (Gérôme, 1860), Hercule et Achéloüs (Guido Reni, vers 1620).
 Chaque œuvre : 160 x 120 points de 32 couleurs (5 bits), que l'appli agrandit en lissant (pas de rendu ASCII : moins de
 bruit sur un écran de 320 x 240). Compressée (LZSS) : l'appli ne décompresse que celle choisie.
 Cadrage : un point focal (cx, cy) et un zoom par tableau, pour que le sujet tombe dans le haut de l'écran (les boutons
@@ -19,7 +19,7 @@ W2, H2 = 160, 120  # un point de couleur pour 2 x 2 pixels
 # les quatre premières gardent leur numéro (réglages déjà enregistrés)
 PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5, 1), ('grande-vague.jpg', 0.5, 0.5, 1), ('escarpolette.jpg', 0.52, 0.72, 0.85, 1.12),
              ('ange-dechu.jpg', 0.42, 0.5, 1), ('jeune-fille-perle.jpg', 0.5, 0.58, 1), ('voyageur.jpg', 0.5, 0.55, 1),
-             ('neuvieme-vague.jpg', 0.5, 0.5, 1), ('diogene.jpg', 0.38, 0.56, 0.86), ('lutteurs-courbet.jpg', 0.52, 0.47, 0.82, 1.3)]
+             ('neuvieme-vague.jpg', 0.5, 0.5, 1), ('diogene.jpg', 0.38, 0.56, 0.86), ('hercule-reni.jpg', 0.55, 0.34, 1, 1.2)]
 
 
 def lzss(data):

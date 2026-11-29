@@ -238,13 +238,13 @@ static void settings_load(void) {
    L'accueil : du verre sombre sur le tableau. Les cours, calculateurs et réglages : Paramètres : Pages,
    un cahier de brouillon (papier quadrillé) ou du néo-brutal (aplats, encre noire), à l'accent du tableau. */
 static const char *const art_names[ART_N] = {"Nuit étoilée", "Grande Vague", "Escarpolette", "Ange déchu", "La perle", "Voyageur",
-                                             "Neuvième vague", "Diogène", "Lutteurs"};
+                                             "Neuvième vague", "Diogène", "Hercule"};
 /* La couleur de chaque tableau, choisie à la main (une par œuvre, toutes différentes) : l'accent de toute l'appli. */
 static const rgb art_accent[ART_N] = {0xF2C14E, /* Nuit étoilée : l'or des étoiles */ 0x1E7FB8, /* Grande Vague : bleu de Prusse */
                                       0xE8577E, /* Escarpolette : le rose de la robe */ 0xC8323C, /* Ange déchu : cramoisi */
                                       0x3D5AFE, /* La perle : outremer du turban */ 0x9A86D6, /* Voyageur : lavande de la brume */
                                       0xF07B24, /* Neuvième vague : orange du couchant */ 0x22B8A8, /* Diogène : turquoise du ciel */
-                                      0x46A84B /* Lutteurs : vert de la prairie */};
+                                      0xCF8A4E /* Hercule : ocre de la chair */};
 static int glass_home; /* les rubriques en verre : l'œuvre en fond, barre, en-têtes et cartes de verre, pas de touches en bas */
 static int paper_on;   /* pages Cahier : les aplats de fond deviennent du papier quadrillé */
 static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le papier, assez clair sur la nuit */
