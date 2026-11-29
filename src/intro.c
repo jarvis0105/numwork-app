@@ -127,7 +127,7 @@ static inline void apply(const Rot *R, float *v) {
 static void point(Mem *M, const float *p, const float *nrm, const float *col, float ao, float fade, int flying, uint32_t pid,
                   float glow) {
   if (fade <= 0) return;
-  if (flying != 2) flying = 0; /* (plus d'explosion en lettres : tout reste en place ; 2 = un simple point, sans bord) */
+  flying = 0; /* (plus d'explosion en lettres : tout reste en place) */
   float depth = p[2];
   if (depth >= CAM - 0.12f) return;
   float k = CAM / fmaxf(CAM - depth, 0.1f);
@@ -372,8 +372,7 @@ int intro_frame(void *mem, float tms) {
       int edge = jump > 0.28f && (jump > 1.8f || D >= mx) && !M->fly[i];
       char ch;
       float cr = M->r[i] / 255.0f, cg = M->g[i] / 255.0f, cb = M->b[i] / 255.0f;
-      if (M->fly[i] == 2) ch = M->L[i] > 0.85f ? ':' : '.';
-      else if (M->fly[i]) ch = word[M->pid[i] % wl];
+      if (M->fly[i]) ch = word[M->pid[i] % wl];
       else if (edge) {
         float gx = (nb[0] - nb[1]) / CW, gy = (nb[2] - nb[3]) / CH, a = fmodf(atan2f(-gx, -gy) * 180 / PI + 360, 180);
         ch = a < 22.5f || a >= 157.5f ? '-' : a < 67.5f ? '/' : a < 112.5f ? '|' : '\\';

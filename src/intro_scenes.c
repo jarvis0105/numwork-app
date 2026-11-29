@@ -68,9 +68,9 @@ static void planet(Mem *M, float t) {
 
 /* ---------- Carpe koï ---------- */
 /* Deux carpes enroulées en yin-yang (une bleue, une blanche tachée d'or), chacune avec l'œil de l'autre couleur,
-   dans un cercle de points ; le tout grandit depuis un point, puis tourne sans fin. */
+   bien séparées ; le tout grandit depuis un point, puis tourne sans fin. */
 static void koi(Mem *M, float t) {
-  float grow = ss(0.3f, 2.4f, t), sc = (0.15f + 0.85f * grow) * 1.22f;
+  float grow = ss(0.3f, 2.4f, t), sc = (0.15f + 0.85f * grow) * 1.1f;
   float spin = 0.35f * t, yaw = 0.4f * sinf(t * 0.45f);
   Rot R = rot(yaw, 0.2f * sinf(t * 0.3f), 0);
   uint32_t id = 0;
@@ -78,13 +78,13 @@ static void koi(Mem *M, float t) {
     float base = spin + fish * PI;
     for (int s = 0; s < 64; s++) {
       float u = (float)s / 63; /* du nez (0) à la queue (1) : une spirale qui suit le bord du cercle */
-      float th = base + 2.0f - u * 3.6f, rc = 0.30f + 0.62f * u;
-      float th2 = th - 0.02f, rc2 = 0.30f + 0.62f * (u + 0.016f);
+      float th = base + 2.0f - u * 3.6f, rc = 0.42f + 0.62f * u;
+      float th2 = th - 0.02f, rc2 = 0.42f + 0.62f * (u + 0.016f);
       float wave = 0.06f * sinf(u * 6 - t * 4 + fish * 2) * u * u; /* la nage : la queue ondule */
       float cx = (rc + wave) * cosf(th), cy = (rc + wave) * sinf(th);
       float tx = rc2 * cosf(th2) - cx, ty = rc2 * sinf(th2) - cy, tl = sqrtf(tx * tx + ty * ty) + 1e-6f;
       float nx = -ty / tl, ny = tx / tl; /* dans le plan, perpendiculaire au corps */
-      float rad = u < 0.18f ? 0.46f * sqrtf(fmaxf(0, 1 - powf(1 - u / 0.18f, 2))) : 0.46f * powf(1 - (u - 0.18f) / 0.82f, 0.9f) + 0.02f;
+      float rad = u < 0.18f ? 0.34f * sqrtf(fmaxf(0, 1 - powf(1 - u / 0.18f, 2))) : 0.34f * powf(1 - (u - 0.18f) / 0.82f, 0.9f) + 0.02f;
       int ring = 18;
       for (int q = 0; q < ring; q++, id++) {
         float o = 2 * PI * q / ring, co = cosf(o), so = sinf(o);
@@ -92,8 +92,8 @@ static void koi(Mem *M, float t) {
         float N[3] = {nx * co, ny * co, so * 1.4f};
         apply(&R, P), apply(&R, N);
         /* l'œil : le point du yin-yang, de l'autre couleur */
-        float ex = cx + nx * co * rad - 0.45f * cosf(base + 1.14f), ey = cy + ny * co * rad - 0.45f * sinf(base + 1.14f);
-        int eye = ex * ex + ey * ey < 0.19f * 0.19f && so > -0.2f;
+        float ex = cx + nx * co * rad - 0.57f * cosf(base + 1.14f), ey = cy + ny * co * rad - 0.57f * sinf(base + 1.14f);
+        int eye = ex * ex + ey * ey < 0.14f * 0.14f && so > -0.2f;
         int gold = !fish && h01((uint32_t)(s / 7) * 7 + (uint32_t)(q / 5) + 31) < 0.35f && u > 0.25f && so > 0;
         int white = fish ? eye : !eye;
         float cr = white ? (gold ? 0.98f : 0.95f) : 0.22f, cg = white ? (gold ? 0.66f : 0.95f) : 0.42f,
@@ -104,7 +104,7 @@ static void koi(Mem *M, float t) {
     /* la queue : un éventail qui bat au bout de la spirale ; les nageoires : deux petits éventails près de la tête */
     for (int q = 0; q < 140; q++, id++) {
       int fin = q >= 100;
-      float uu = fin ? 0.2f : 1.0f, th = base + 2.0f - uu * 3.6f, rc = 0.30f + 0.62f * uu;
+      float uu = fin ? 0.2f : 1.0f, th = base + 2.0f - uu * 3.6f, rc = 0.42f + 0.62f * uu;
       float k = fin ? (q - 100) % 20 / 19.0f : (q % 14) / 13.0f, len = fin ? 0.05f + 0.15f * ((q - 100) / 20 % 2 ? 1 : 0.6f) : 0.05f + 0.25f * (q / 14) / 6.0f;
       float side = fin ? ((q - 100) / 20 % 2 ? 1.0f : -1.0f) : 0;
       float dir = th - PI / 2 + (fin ? side * 1.3f + 0.4f * (k - 0.5f) : 0.9f * (k - 0.5f) + 0.25f * sinf(t * 4 + fish));
@@ -115,13 +115,5 @@ static void koi(Mem *M, float t) {
       float w = fish ? 0.9f : 1.0f;
       pt(M, P[0], P[1], P[2], 0, 0, 1, fish ? 0.3f : 1.0f * w, fish ? 0.5f : 0.7f, fish ? 1.0f : 0.4f, grow * 0.9f, 0, id, 0.2f);
     }
-  }
-  /* le cercle : un anneau de points bleus, un peu scintillants */
-  for (int k = 0; k < 90; k++, id++) {
-    float a = 2 * PI * k / 90 - spin * 0.5f, rr = 1.2f * sc;
-    float P[3] = {rr * cosf(a), rr * sinf(a), 0};
-    apply(&R, P);
-    float tw = 0.5f + 0.5f * sinf(t * 3 + k * 0.7f);
-    pt(M, P[0], P[1], P[2], 0, 0, 1, 0.35f, 0.6f, 1.0f, grow * tw, 2, id, 0.5f);
   }
 }
