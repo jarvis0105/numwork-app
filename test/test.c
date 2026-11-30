@@ -92,6 +92,19 @@ int main(int argc, char **argv) {
   { const char *want[] = {"= Pour la copie\n", "= Le graphique\n@@G\nLa parabole.", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
   { const char *want[] = {"= Le graphique\n@@G\n", NULL}; HAS("cossin", "1/2", "-√(3)/2", "", 0, 0, 0); }
   { const char *want[] = {"Les 4 points du cercle", NULL}; HAS("anglen", "nπ/2", 0, 0, 0, 0, 0); }
+  /* annales de l'épreuve anticipée 2026 : une seule saisie donne la réponse */
+  { const char *want[] = {"! f'(x) = (-2x + 6)e^(-0.5x)", "f(3) = 8e^(-1.5) + 5", NULL}; HAS("etude", "(4x-4)*e^(-0.5x)+5", "", "", 0, 0, 0); }
+  { const char *want[] = {"! f'(x) = (2x + 3)(2x - 3)/x^2", "x = 3/2", NULL}; HAS("etude", "(4x^2+7x+9)/x", "0", "10", 0, 0, 0); }
+  { const char *want[] = {"! f'(x) = (-4x + 3)/e^x", NULL}; HAS("etude", "(4x+1)/e^x", "0", "5", 0, 0, 0); }
+  { const char *want[] = {"Factorisée : f'(x) = (3x + 2)e^x", NULL}; HAS("deriv", "(3x-1)*e^x", "", "", 0, 0, 0); }
+  { const char *want[] = {"En x = 3 : f(3) = 22, tangente y = 3x + 13", NULL}; HAS("tangente", "(4x^2+7x+9)/x", "", "3", 0, 0, 0); }
+  { const char *want[] = {"P_Ā(B) = 0.125 = 1/8 (déduite de P(B) = 0.2)", "P_B(A) = 3/4", NULL}; HAS("probacond", "0.6", "0.25", "", "0.2", 0, 0); }
+  { const char *want[] = {"P_B(A) = 7/13", NULL}; HAS("probacond", "0.7", "0.2", "0.4", "", 0, 0); }
+  { const char *want[] = {"AB·AC = 20 ; AB = 4 ; AC = 5√2 ; angle = π/4 rad", NULL}; HAS("scal", "-1", "5", "3", "5", "4", "0"); }
+  { const char *want[] = {"! u(26) = 56", NULL}; HAS("suite_auto", "u2=50 u6=51", "0", "26", "", "", 0); }
+  { const char *want[] = {"! Seuil : premier rang n = 20", NULL}; HAS("suite_auto", "1 1.4 1.8", "0", "", "9", ">=", 0); }
+  { const char *want[] = {"= 4094", NULL}; HAS("suite", "2", "2", "0", "0", "0", "10"); }
+  { const char *want[] = {"= 37/4", "rayon √37/2", NULL}; HAS("cercle", "3", "1", "√(37)/2", "", "", ""); }
   { const char *want[] = {"Un carré n'est jamais négatif", NULL}; HAS("trigeq", "sin(x)^2", "1", "-1", "1", 0, 0); }
   { const char *want[] = {"un seul sin, cos ou tan", NULL}; HAS("trigeq", "sin(x)+cos(x)", "1", "0", "1", 0, 0); }
   { const char *want[] = {"! sin(a) = 4/5 ; tan(a) = -4/3", NULL}; HAS("trigpyth", "1", "-3/5", "2", 0, 0, 0); }

@@ -680,15 +680,28 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
 }
 
 /* Recherche du premier rang tel que u(n) dépasse strictement un seuil. */
-static int threshold_matches(double u, double t, const char *op) {
-  if (!strcmp(op, ">")) return u > t;
-  if (!strcmp(op, ">=") || !strcmp(op, "≥")) return u >= t;
-  if (!strcmp(op, "<")) return u < t;
-  if (!strcmp(op, "<=") || !strcmp(op, "≤")) return u <= t;
+static int threshold_matches(double u, double t, const char *op) { /* (eps : 1 + 0,4 × 20 vaut 8,999... en machine) */
+  double eps = 1e-9 * fmax(1.0, fabs(t));
+  if (!strcmp(op, ">")) return u > t + eps;
+  if (!strcmp(op, ">=") || !strcmp(op, "≥")) return u >= t - eps;
+  if (!strcmp(op, "<")) return u < t - eps;
+  if (!strcmp(op, "<=") || !strcmp(op, "≤")) return u <= t + eps;
   if (!strcmp(op, "=") || !strcmp(op, "==")) return fabs(u-t) <= 1e-9*fmax(1.0,fabs(t));
   return 0;
 }
 
+/* le premier rang, sans rien écrire (pour « Les réponses ») ; -1 si aucun */
+static int threshold_rank(double threshold, const char *op_raw, double u0, int start_n, int kind, double p, double q, int max_steps) {
+  const char *op = op_raw && op_raw[0] ? op_raw : ">";
+  double u = u0;
+  if (!isfinite(threshold)) return -1;
+  for (int step = 0; step <= max_steps; step++) {
+    if (step) u = kind == 0 ? u0 + step * p : kind == 1 ? u * p : p * u + q;
+    if (!isfinite(u)) return -1;
+    if (threshold_matches(u, threshold, op)) return start_n + step;
+  }
+  return -1;
+}
 static int show_threshold(Out *o, const char *raw, double threshold,
                            const char *op_raw, double u0, int start_n,
                            int kind, double p, double q, int max_steps) {
@@ -877,7 +890,12 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
       else if (glob) outf(W, "Ce signe change : la suite n'est pas monotone sur N ; pour n ≥ %d, u(n+1) - u(n) %s 0, elle est %s à partir du rang %d.\n", grk, glob > 0 ? "≥" : "≤", glob > 0 ? "croissante" : "décroissante", grk);
     }
     COPIE_END
-    answers(o, "! u(%s) = %s\n%s%s\n", N(n), N(u), var, lim);
+    { /* la somme u(0) + ... + u(n), quand la suite est arithmétique ou géométrique */
+      char sum[96] = "";
+      if (c2 == 0 && c1 == 0 && a == 1) fmt(sum, sizeof sum, "\nS = u(0) + ... + u(%s) = %s × (%s + %s) / 2 = %s", N(n), N(n + 1), N(u0), N(u), N((n + 1) * (u0 + u) / 2));
+      else if (c2 == 0 && c1 == 0 && d0 == 0 && a != 1) fmt(sum, sizeof sum, "\nS = u(0) + ... + u(%s) = %s × (1 - %s^%s) / (1 - %s) %s %s", N(n), N(u0), N(a), N(n + 1), N(a), EQ(u0 * (1 - pow(a, n + 1)) / (1 - a)), N(u0 * (1 - pow(a, n + 1)) / (1 - a)));
+      answers(o, "! u(%s) = %s\n%s%s%s\n", N(n), N(u), var, lim, sum);
+    }
   }
 }
 
@@ -1952,6 +1970,177 @@ static const char *var_int(const VarSeg *g) {
   return b;
 }
 
+/* ---------- f'(x) factorisée, comme dans les sujets ----------
+   « Montrer que f'(x) = (-2x + 6)e^(-0,5x) », « f'(x) = (2x - 3)(2x + 3)/x² » : on cherche f'(x) = Q(x)·e^(ax+b),
+   Q(x)/e^(ax+b) ou Q(x)/D(x)², avec Q un polynôme ; Q se trouve en calculant f' en quelques points puis en vérifiant
+   ailleurs (coefficients rationnels). Le signe de f' est alors celui de Q, et ses zéros sont exacts. */
+static const char *kstr(double k);
+typedef struct { int kind; double q[PD], la, lb; int den; char m[60]; } DFact; /* kind 1 ×e^L, 2 /e^L, 3 /D², 4 polynôme */
+static int df_find_exp(int i) { /* l'exposant d'un e^(...) de l'expression, ou -1 */
+  if (i < 0) return -1;
+  E e = ex[i];
+  if (e.op == 'E') return e.a;
+  if (e.op == '^' && ex[e.a].op == 'e') return e.b;
+  if (strchr("+-*/^", e.op)) { int r = df_find_exp(e.a); return r >= 0 ? r : df_find_exp(e.b); }
+  if (e.op == 'm') return df_find_exp(e.a);
+  return -1;
+}
+static int df_find_den(int i) { /* un dénominateur polynôme (non constant), ou -1 */
+  if (i < 0) return -1;
+  E e = ex[i];
+  double c[PD];
+  if (e.op == '/' && poly(e.b, c) >= 1) return e.b;
+  if (e.op == '+' || e.op == '-') { int r = df_find_den(e.a); return r >= 0 ? r : df_find_den(e.b); }
+  if (e.op == 'm') return df_find_den(e.a);
+  return -1;
+}
+static double df_mult(const DFact *F, double x) {
+  if (F->kind == 1) return exp(-(F->la * x + F->lb));
+  if (F->kind == 2) return exp(F->la * x + F->lb);
+  if (F->kind == 3) { double d = ev(F->den, x); return d * d; }
+  return 1;
+}
+static int df_fit(int df, DFact *F) { /* Q(x) = f'(x) × multiplicateur : un polynôme de degré ≤ 4 à coefficients simples ? */
+  static const double xs[5] = {-2.5, -1.5, -0.5, 0.5, 1.5};
+  double A[5][6];
+  for (int i = 0; i < 5; i++) {
+    double y = ev(df, xs[i]) * df_mult(F, xs[i]);
+    if (!isfinite(y)) return 0;
+    for (int j = 0, p = 1; j < 5; j++) A[i][j] = (p == 1 && j == 0) ? 1 : pow(xs[i], j);
+    A[i][5] = y;
+  }
+  for (int c = 0; c < 5; c++) { /* Gauss */
+    int p = c;
+    for (int r = c + 1; r < 5; r++) if (fabs(A[r][c]) > fabs(A[p][c])) p = r;
+    for (int k = 0; k < 6; k++) { double t = A[c][k]; A[c][k] = A[p][k]; A[p][k] = t; }
+    if (fabs(A[c][c]) < 1e-12) return 0;
+    for (int r = 0; r < 5; r++) if (r != c) { double k = A[r][c] / A[c][c]; for (int j = c; j < 6; j++) A[r][j] -= k * A[c][j]; }
+  }
+  memset(F->q, 0, sizeof F->q);
+  for (int i = 0; i < 5; i++) {
+    double v = A[i][5] / A[i][i];
+    ll p, q;
+    if (fabs(v) < 1e-9) v = 0;
+    else if (to_frac(v, &p, &q) && q <= 100) v = (double)p / (double)q;
+    else if (fabs(v - round(v)) < 1e-7) v = round(v);
+    else return 0;
+    F->q[i] = v;
+  }
+  static const double ck[4] = {0.37, 1.73, -2.61, 2.9};
+  for (int i = 0; i < 4; i++) {
+    double y = ev(df, ck[i]) * df_mult(F, ck[i]), p = 0;
+    for (int k = 4; k >= 0; k--) p = p * ck[i] + F->q[k];
+    if (!isfinite(y) || fabs(y - p) > 1e-6 * fmax(1, fabs(y))) return 0;
+  }
+  return pdeg(F->q) >= 0 && (F->q[0] || pdeg(F->q) > 0);
+}
+static int dfact(int f, int df, DFact *F) {
+  memset(F, 0, sizeof *F);
+  int L = df_find_exp(f);
+  if (L >= 0) { /* exposant affine ax + b */
+    double l0 = ev(L, 0), l1 = ev(L, 1), l2 = ev(L, 2);
+    if (isfinite(l0) && fabs((l2 - l1) - (l1 - l0)) < 1e-9 && l1 != l0) {
+      F->la = l1 - l0, F->lb = l0;
+      double lc[PD] = {0};
+      lc[0] = F->lb, lc[1] = F->la;
+      for (int k = 1; k <= 2; k++) {
+        F->kind = k;
+        if (df_fit(df, F)) { const char *ls = pstr(lc); fmt(F->m, sizeof F->m, strcmp(ls, "x") ? "e^(%s)" : "e^%s", ls); return 1; }
+      }
+    }
+    return 0;
+  }
+  int D = df_find_den(f);
+  if (D >= 0) {
+    double dc[PD];
+    poly(D, dc);
+    F->kind = 3, F->den = D;
+    if (df_fit(df, F)) {
+      const char *ds = pstr(dc);
+      if (pdeg(dc) == 1 && fabs(dc[1] - 1) < 1e-12 && fabs(dc[0]) < 1e-12) fmt(F->m, sizeof F->m, "x²");
+      else fmt(F->m, sizeof F->m, "(%s)²", ds);
+      return 1;
+    }
+    return 0;
+  }
+  if (poly(df, F->q) >= 0 && pdeg(F->q) <= 4) { F->kind = 4; return 1; }
+  return 0;
+}
+static int df_roots(const DFact *F, double *r) { /* les zéros de Q (degré 1 ou 2), dans l'ordre */
+  const double *q = F->q;
+  int dg = pdeg(q);
+  if (dg == 1) { r[0] = -q[0] / q[1]; return 1; }
+  if (dg == 2) {
+    double D = q[1] * q[1] - 4 * q[2] * q[0];
+    if (D < -1e-12) return 0;
+    if (fabs(D) <= 1e-12) { r[0] = -q[1] / (2 * q[2]); return 1; }
+    r[0] = (-q[1] - sqrt(D)) / (2 * q[2]), r[1] = (-q[1] + sqrt(D)) / (2 * q[2]);
+    if (r[0] > r[1]) { double t = r[0]; r[0] = r[1]; r[1] = t; }
+    return 2;
+  }
+  return 0;
+}
+static const char *df_qstr(const DFact *F) { /* Q, factorisé si c'est un trinôme à racines simples */
+  char *b = tmpbuf();
+  double r[2];
+  const double *q = F->q;
+  if (pdeg(q) == 2 && df_roots(F, r) == 2) {
+    ll p0, q0, p1, q1;
+    if (to_frac(r[0], &p0, &q0) && to_frac(r[1], &p1, &q1) && q0 <= 24 && q1 <= 24) {
+      ll g0 = gcdll(p0 < 0 ? -p0 : p0, q0), g1 = gcdll(p1 < 0 ? -p1 : p1, q1);
+      if (g0 > 1) p0 /= g0, q0 /= g0;
+      if (g1 > 1) p1 /= g1, q1 /= g1;
+      if (!p0) q0 = 1;
+      if (!p1) q1 = 1;
+      double a = q[2]; /* a(x - r0)(x - r1), en entiers si possible : (2x - 3)(2x + 3) */
+      double k0 = (double)q0, k1 = (double)q1, rest = a / (k0 * k1);
+      char f0[40], f1[40];
+      fmt(f0, sizeof f0, "%sx %s %s", q0 == 1 ? "" : N(k0), p0 > 0 ? "-" : "+", N(fabs((double)p0)));
+      fmt(f1, sizeof f1, "%sx %s %s", q1 == 1 ? "" : N(k1), p1 > 0 ? "-" : "+", N(fabs((double)p1)));
+      const char *ks = fabs(rest - 1) < 1e-12 ? "" : fabs(rest + 1) < 1e-12 ? "-" : N(rest);
+      if (fabs(r[0]) < 1e-12) fmt(b, 64, "%sx(%s)", ks, f1); /* x(x - 1) : le facteur x sans parenthèses */
+      else if (fabs(r[1]) < 1e-12) fmt(b, 64, "%sx(%s)", ks, f0);
+      else fmt(b, 64, "%s(%s)(%s)", ks, f0, f1);
+      return b;
+    }
+  }
+  fmt(b, 64, "%s", pstr(q));
+  return b;
+}
+/* « (-2x + 6)e^(-0,5x) », « (2x - 3)(2x + 3)/x² » ; vide si rien de simple */
+static void df_text(const DFact *F, char *out, size_t cap) {
+  const char *qs = df_qstr(F);
+  int single = pdeg(F->q) == 0 || (qs[0] != '-' && !strchr(qs + 1, ' ')) || (qs[0] == '(' || strchr(qs, ')') == qs + strlen(qs) - 1);
+  char qq[80];
+  fmt(qq, sizeof qq, single || F->kind == 4 ? "%s" : "(%s)", qs);
+  if (F->kind == 1) fmt(out, cap, "%s%s", pdeg(F->q) == 0 && fabs(F->q[0] - 1) < 1e-12 ? "" : qq, F->m);
+  else if (F->kind == 2 || F->kind == 3) fmt(out, cap, "%s/%s", qq, F->m);
+  else fmt(out, cap, "%s", qs);
+}
+static void df_sign_text(const DFact *F, char *out, size_t cap) { /* la phrase qui justifie le signe de f' */
+  const char *qs = df_qstr(F);
+  if (F->kind == 1 || F->kind == 2) fmt(out, cap, "Comme %s > 0 pour tout x, f'(x) est du signe de %s", F->m, qs);
+  else if (F->kind == 3) fmt(out, cap, "Comme %s > 0 là où f est définie, f'(x) est du signe de %s", F->m, qs);
+  else out[0] = 0;
+}
+static int df_fval(int f, const DFact *F, double x, char *out, size_t cap) { /* « 8e^(-1.5) + 5 » ; 0 si pas de forme simple */
+  if (F->kind != 1 && F->kind != 2) return 0;
+  E e = ex[f];
+  double C = 0;
+  int part = f;
+  if ((e.op == '+' || e.op == '-') && ex[e.b].op == 'n') C = e.op == '+' ? ex[e.b].v : -ex[e.b].v, part = e.a;
+  else if (e.op == '+' && ex[e.a].op == 'n') C = ex[e.a].v, part = e.b;
+  double L = F->la * x + F->lb, P = ev(part, x) / (F->kind == 1 ? exp(L) : exp(-L));
+  ll p, q;
+  if (!isfinite(P) || !(fabs(P - round(P)) < 1e-9 || (to_frac(P, &p, &q) && q <= 100))) return 0;
+  if (fabs(L) < 1e-12 || fabs(P) < 1e-12) return 0; /* (e^0 = 1, ou 0 : la valeur seule suffit) */
+  char Ls[24];
+  double Le = F->kind == 1 ? L : -L;
+  if (fabs(Le - 1) < 1e-12) Ls[0] = 0; /* e^1 = e */
+  else fmt(Ls, sizeof Ls, "^(%s)", N(Le));
+  fmt(out, cap, "%se%s%s%s", fabs(P - 1) < 1e-12 ? "" : fabs(P + 1) < 1e-12 ? "-" : N(P), Ls, C ? (C > 0 ? " + " : " - ") : "", C ? N(fabs(C)) : "");
+  return 1;
+}
 static void run_deriv(const double *v, const char *const *s, Out *o) {
   cas_reset();
   int f = cas_parse(s[0]);
@@ -1975,6 +2164,12 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
         pr(&w, df0);
         if (strcmp(t, pstr(pc))) outf(o, "Développé : f'(x) = %s\n", pstr(pc));
       }
+      DFact F;
+      char dtx[120] = "", sgt[200] = "";
+      if (dfact(f, df0, &F) && F.kind != 4) {
+        df_text(&F, dtx, sizeof dtx), df_sign_text(&F, sgt, sizeof sgt);
+        outf(o, "! Factorisée : f'(x) = %s\n%s.\n", dtx, sgt);
+      }
       int said = 0; /* le sens de variation, en une phrase (sans les morceaux où f n'existe pas) */
       for (int i = 0; i < nsg; i++)
         if (sg[i].s) outf(o, "%s%s sur %s", said++ ? ", " : "f ", var_word(sg[i].s), var_int(&sg[i]));
@@ -1982,6 +2177,7 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
       outf(o, "= Pour la copie\nf est dérivable sur son ensemble de définition et, pour tout x, f'(x) = ");
       prv(o, df0);
       outf(o, ".\n");
+      if (dtx[0]) outf(o, "Donc f'(x) = %s.\n%s.\n", VS(dtx), VS(sgt));
       for (int i = 0; i < nsg; i++) {
         if (!sg[i].s) continue;
         if (sg[i].s == 2) outf(o, "Sur %s, f'(x) = 0, donc f est constante.\n", VS(var_int(&sg[i])));
@@ -4896,7 +5092,49 @@ static void suitevar(const double *v, const char *const *s, Out *o) {
 static void run_suitevar(const double *v, const char *const *s, Out *o) { VAR = 'n'; suitevar(v, s, o); VAR = 'x'; }
 
 /* Suite : on donne les premiers termes, le solveur trouve tout seul le type (on ajoute ? on multiplie ? les deux ?). */
+/* Deux termes éloignés, « u2=50 u6=51 » : la raison (arithmétique) ou la raison (géométrique), puis le terme demandé. */
+static int suite_two_terms(const double *v, const char *const *s, Out *o) {
+  int k[4], n = 0;
+  double val[4];
+  for (const char *p = s[0]; *p && n < 4;) {
+    while (*p && !isdigit((unsigned char)*p)) p++;
+    if (!*p) break;
+    char *e;
+    long r = strtol(p, &e, 10);
+    const char *q = e;
+    while (*q == ')' || *q == ' ') q++;
+    if (*q != '=') return 0;
+    val[n] = strtod(q + 1, &e), k[n++] = (int)r;
+    if (e == q + 1) return 0;
+    p = e;
+  }
+  if (n != 2 || k[0] == k[1]) return -1;
+  if (k[0] > k[1]) { int ti = k[0]; k[0] = k[1]; k[1] = ti; double tv = val[0]; val[0] = val[1]; val[1] = tv; }
+  int gap = k[1] - k[0], want = is_int(v[2]) ? (int)v[2] : -1;
+  double r = (val[1] - val[0]) / gap, u0 = val[0] - k[0] * r;
+  outf(o, "= Les réponses\n! Si la suite est arithmétique : r = (u(%d) - u(%d)) / (%d - %d) = %s\n", k[1], k[0], k[1], k[0], N(r));
+  outf(o, "u(n) = u(%d) + (n - %d) × r = %s\n", k[0], k[0], lin3(u0, r, 0, "", "n", NULL));
+  if (want >= 0) outf(o, "! u(%d) = %s\n", want, N(u0 + want * r));
+  int geo = val[0] != 0 && val[1] / val[0] > 0;
+  double q = geo ? pow(val[1] / val[0], 1.0 / gap) : NAN;
+  if (geo) {
+    outf(o, "Si elle est géométrique : q^%d = u(%d) / u(%d) = %s, donc q = %s", gap, k[1], k[0], N(val[1] / val[0]), N(q));
+    if (gap % 2 == 0) outf(o, " (ou %s)", N(-q));
+    outf(o, "\n");
+    if (want >= 0) outf(o, "u(%d) = %s\n", want, N(val[0] * pow(q, want - k[0])));
+  }
+  COPIE_BEGIN
+  outf(W, "(u(n)) est arithmétique de raison r : u(%d) = u(%d) + %d r, soit %s = %s + %d r, donc r = %s.\n", k[1], k[0], gap, CP(val[1]), CP(val[0]), gap, CP(r));
+  if (want >= 0) outf(W, "Alors u(%d) = u(%d) + (%d - %d) r = %s + %d × %s = %s.\n", want, k[0], want, k[0], CP(val[0]), want - k[0], CPP(r), CP(u0 + want * r));
+  COPIE_END
+  return 1;
+}
 static void run_suite_auto(const double *v, const char *const *s, Out *o) {
+  if (strchr(s[0], '=')) { /* deux termes éloignés */
+    int r = suite_two_terms(v, s, o);
+    NEED(r != 0 && r != -1, "Deux termes avec leur rang, ex : u2=50 u6=51 (puis le rang n voulu).");
+    return;
+  }
   double t[12];
   int n = parse_list(s[0], t, 12), p = isfinite(v[1]) ? (int)v[1] : 0;
   NEED(n >= 3, "Écris au moins 3 termes qui se suivent, séparés par des espaces. Ex : 5 8 11 14");
@@ -4918,6 +5156,7 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
       outf(o, "= Les réponses\n! On ajoute toujours %s (suite arithmétique)\nu(n) = %s\n", N(r), p ? lin3(t[0] - p * r, r, 0, "", "n", NULL) : lin3(t[0], r, 0, "", "n", NULL));
       if (is_int(want) && want >= p) outf(o, "u(%s) = %s\n", N(want), N(t[0] + (want - p) * r));
       outf(o, "%s\n", r > 0 ? "Suite croissante (r > 0)" : r < 0 ? "Suite décroissante (r < 0)" : "Suite constante (r = 0)");
+      if (s[3][0]) { int k = threshold_rank(v[3], s[4], t[0], p, 0, r, 0, 10000); if (k >= 0) outf(o, "! Seuil : premier rang n = %d (u(%d) = %s)\n", k, k, N(t[0] + (k - p) * r)); }
     } else if (geo) {
       outf(o, "= Les réponses\n! On multiplie toujours par %s (suite géométrique)\n", N(q));
       if (p) outf(o, "u(n) = %s × %s^(n - %d)\n", N(t[0]), N(q), p); else outf(o, "u(n) = %s × %s^n\n", N(t[0]), N(q));
@@ -4925,6 +5164,7 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
       if (q == 1 || t[0] == 0) outf(o, "Suite constante\n");
       else if (q < 0) outf(o, "Ni croissante ni décroissante : le signe change à chaque terme (q < 0)\n");
       else if (q > 0 && q != 1) outf(o, "Suite %s (q %s 1 et u(%d) %s 0)\n", (q > 1) == (t[0] > 0) ? "croissante" : "décroissante", q > 1 ? ">" : "<", p, t[0] > 0 ? ">" : "<");
+      if (s[3][0]) { int k = threshold_rank(v[3], s[4], t[0], p, 1, q, 0, 10000); if (k >= 0) outf(o, "! Seuil : premier rang n = %d (u(%d) %s %s)\n", k, k, EQ(t[0] * pow(q, k - p)), N(t[0] * pow(q, k - p))); }
     } else if (aff) {
       outf(o, "= Les réponses\n! u(n+1) = %s\n", affine(aa, bb, "u(n)", " × "));
       if (aa > 0) outf(o, "Suite %s : u(n+1) - u(n) garde le signe de u(%d) - u(%d)\n", t[1] > t[0] ? "croissante" : "décroissante", p + 1, p);
@@ -5016,9 +5256,26 @@ static void run_etude(const double *v, const char *const *s, Out *o) {
     for (int i = 0; i < nz0; i++) if (zz[i] > a && zz[i] < b) pp[np0++] = zz[i];
     pp[np0++] = b;
     outf(o, "= Les réponses\n");
+    DFact F;
+    double rr[2];
+    int fok = dfact(f, df, &F), nrr = fok ? df_roots(&F, rr) : 0;
+    char dtx[120] = "", sgt[200] = "";
+    if (fok) { /* f'(x) factorisée, et pourquoi son signe est celui de Q */
+      df_text(&F, dtx, sizeof dtx);
+      df_sign_text(&F, sgt, sizeof sgt);
+      outf(o, "! f'(x) = %s\n", dtx);
+      if (sgt[0]) outf(o, "%s.\n", sgt);
+    }
     for (int i = 0; i + 1 < np0; i++) {
       int up = ev(df, (pp[i] + pp[i + 1]) / 2) > 0;
-      if (i > 0 && up != prev0) outf(o, "! %s local en x ≈ %s : f ≈ %s\n", prev0 ? "Maximum" : "Minimum", M(pp[i]), M(ev(f, pp[i])));
+      if (i > 0 && up != prev0) {
+        const char *xs = NULL;
+        char fv[80];
+        for (int k = 0; k < nrr; k++) if (fabs(rr[k] - pp[i]) < 1e-6) xs = kstr(rr[k]), pp[i] = rr[k];
+        if (xs && df_fval(f, &F, pp[i], fv, sizeof fv)) outf(o, "! %s local en x = %s : f(%s) = %s ≈ %s\n", prev0 ? "Maximum" : "Minimum", xs, xs, fv, M(ev(f, pp[i])));
+        else if (xs) outf(o, "! %s local en x = %s : f(%s) %s %s\n", prev0 ? "Maximum" : "Minimum", xs, xs, EQ(ev(f, pp[i])), M(ev(f, pp[i])));
+        else outf(o, "! %s local en x ≈ %s : f ≈ %s\n", prev0 ? "Maximum" : "Minimum", M(pp[i]), M(ev(f, pp[i])));
+      }
       prev0 = up;
     }
     if (np0 == 2) outf(o, "! f est %s sur [%s ; %s]\n", ev(df, (a + b) / 2) > 0 ? "croissante" : "décroissante", N(a), N(b));
@@ -5029,6 +5286,7 @@ static void run_etude(const double *v, const char *const *s, Out *o) {
       outf(o, "= Pour la copie\nf est dérivable sur [%s ; %s] et f'(x) = ", CP(a), CP(b));
       prv(o, df);
       outf(o, ".\n");
+      if (fok && F.kind != 4) outf(o, "Donc f'(x) = %s.\n%s.\n", VS(dtx), VS(sgt));
       for (int i = 0; i < ns; i++) {
         if (!sg[i].s) continue;
         if (sg[i].s == 2) outf(o, "Sur %s, f'(x) = 0 : f est constante.\n", VS(var_int(&sg[i])));
@@ -5082,8 +5340,50 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
   int f = cas_parse(s[0]);
   NEED(f >= 0, "Je ne comprends pas f(x). Exemple : x^2 + 1.");
   double a = v[1];
-  NEED(isfinite(a), "Donne le nombre a (l'abscisse du point).");
   int df = d(f);
+  if (!isfinite(a) && isfinite(v[2])) { /* une pente m donnée : où la tangente a-t-elle cette pente ? (parallèle à y = mx + p, horizontale si m = 0) */
+    double m = v[2], xs[6];
+    int nx = 0;
+    double pg = ev(df, -10) - m;
+    for (int k = 1; k <= 4000 && nx < 6; k++) {
+      double x1 = -10 + k * 0.005, g = ev(df, x1) - m, x0 = x1 - 0.005;
+      if (isfinite(g) && isfinite(pg) && (g == 0 || (g > 0) != (pg > 0))) {
+        double lo = x0, hi = x1, glo = pg;
+        for (int it = 0; it < 60; it++) { double md = (lo + hi) / 2, gm = ev(df, md) - m; if ((gm > 0) == (glo > 0)) lo = md, glo = gm; else hi = md; }
+        double r = (lo + hi) / 2;
+        ll pp, qq;
+        if (fabs(r - round(r)) < 1e-7) r = round(r);
+        else if (to_frac(r, &pp, &qq) && qq <= 100 && fabs(r - (double)pp / qq) < 1e-7) r = (double)pp / qq;
+        if (isfinite(ev(f, r)) && (!nx || fabs(xs[nx - 1] - r) > 1e-6)) xs[nx++] = r;
+      }
+      pg = g;
+    }
+    prl(o, "= La fonction\nf(x) = ", f, "\n");
+    prl(o, "f'(x) = ", df, "\n");
+    outf(o, "= Pente %s\nUne tangente de pente %s est parallèle à toute droite y = %sx + p. On résout f'(x) = %s.\n", N(m), N(m), N(m), N(m));
+    char ans[400];
+    size_t L = 0;
+    if (!nx) L = fmt(ans, sizeof ans, "! Aucun point (entre -10 et 10) : f'(x) = %s n'a pas de solution.\n", N(m));
+    for (int i = 0; i < nx; i++) {
+      double x0 = xs[i], y0 = ev(f, x0);
+      DFact F;
+      char fv[80];
+      if (m == 0 && dfact(f, df, &F) && df_fval(f, &F, x0, fv, sizeof fv)) /* tangente horizontale, valeur exacte : 8e^(-1.5) + 5 */
+        L += fmt(ans + L, sizeof ans - L, "! En x = %s : f(%s) = %s ≈ %s, tangente horizontale y = %s\n", kstr(x0), kstr(x0), fv, G(y0), fv);
+      else L += fmt(ans + L, sizeof ans - L, "! En x = %s : f(%s) %s %s, tangente y = %s\n", kstr(x0), kstr(x0), EQ(y0), N(y0), lin3(m, y0 - m * x0, 0, "x", "", NULL));
+      outf(o, "f'(%s) = %s : au point (%s ; %s), y = %s(x - %s) + %s\n", kstr(x0), N(m), kstr(x0), N(y0), N(m), N(x0), N(y0));
+    }
+    if (nx) L += fmt(ans + L, sizeof ans - L, "Garde seulement les x de l'ensemble de définition de f.\n");
+    COPIE_BEGIN
+    outf(W, "La tangente au point d'abscisse a a pour coefficient directeur f'(a). Elle est %s si f'(a) = %s.\n", m == 0 ? "horizontale" : "parallèle à une droite de pente m", CP(m));
+    outf(W, "f'(x) = "); prv(W, df); outf(W, ".\n");
+    if (!nx) outf(W, "L'équation f'(x) = %s n'a pas de solution : il n'existe pas de telle tangente.\n", CP(m));
+    for (int i = 0; i < nx; i++) outf(W, "f'(x) = %s pour x = %s : la tangente en ce point a pour équation y = %s.\n", CP(m), VS(kstr(xs[i])), VS(lin3(m, ev(f, xs[i]) - m * xs[i], 0, "x", "", NULL)));
+    COPIE_END
+    answers(o, "%s", ans);
+    return;
+  }
+  NEED(isfinite(a), "Donne le nombre a (l'abscisse du point), ou une pente m.");
   double fa = ev(f, a), dfa = ev(df, a);
   NEED(isfinite(fa) && isfinite(dfa), "f n'est pas dérivable (ou pas définie) en ce point.");
   prl(o, "= La fonction\nf(x) = ", f, "\n");
@@ -5108,6 +5408,14 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
   (void)s;
   double x = v[0], y = v[1], x2 = v[2], y2 = v[3];
   NEED(isfinite(x) && isfinite(y) && isfinite(x2) && isfinite(y2), "Remplis les coordonnées des deux vecteurs.");
+  int pts = isfinite(v[4]) && isfinite(v[5]); /* trois points A, B, C : u = AB et v = AC */
+  const char *U = pts ? "AB" : "u", *V = pts ? "AC" : "v";
+  if (pts) {
+    double ax = v[0], ay = v[1], bx = v[2], by = v[3], cx = v[4], cy = v[5];
+    x = bx - ax, y = by - ay, x2 = cx - ax, y2 = cy - ay;
+    outf(o, "= Les vecteurs\nAB(%s - %s ; %s - %s) = AB(%s ; %s)\nAC(%s - %s ; %s - %s) = AC(%s ; %s)\nOn note u = AB et v = AC.\n",
+         N(bx), NP(ax), N(by), NP(ay), N(x), N(y), N(cx), NP(ax), N(cy), NP(ay), N(x2), N(y2));
+  }
   double ps = x * x2 + y * y2, n1 = sqrt(x * x + y * y), n2 = sqrt(x2 * x2 + y2 * y2);
   outf(o, "= Produit scalaire\n! u·v = xx' + yy'\n  = %s × %s + %s × %s = %s\n", NP(x), NP(x2), NP(y), NP(y2), N(ps));
   outf(o, "= Longueurs (normes)\n‖u‖ = √(%s) = %s\n‖v‖ = √(%s) = %s\n", N(x * x + y * y), root_str(x * x + y * y), N(x2 * x2 + y2 * y2), root_str(x2 * x2 + y2 * y2));
@@ -5121,10 +5429,16 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
   else outf(o, ps > 0 ? "u·v > 0 : l'angle est aigu (moins de 90°).\n" : "u·v < 0 : l'angle est obtus (plus de 90°).\n");
   if (fabs(x * y2 - y * x2) < 1e-12) outf(o, "xy' - yx' = 0 : les vecteurs sont colinéaires.\n");
   {
-    char an[32] = "";
-    if (n1 > 0 && n2 > 0) { double ang = acos(fmax(-1, fmin(1, ps / (n1 * n2)))) * 180 / PI; fmt(an, sizeof an, " ; angle %s %s°", EQ(ang), G(ang)); }
+    char an[64] = "";
+    double rad = n1 > 0 && n2 > 0 ? acos(fmax(-1, fmin(1, ps / (n1 * n2)))) : 0;
+    if (n1 > 0 && n2 > 0) {
+      double ang = rad * 180 / PI;
+      if (is_pi_frac(rad)) fmt(an, sizeof an, " ; angle = %s rad = %s°", pi_frac(rad), G(ang));
+      else fmt(an, sizeof an, " ; angle %s %s° %s %s rad", EQ(ang), G(ang), EQ(rad), G(rad));
+    }
     COPIE_BEGIN
-    outf(W, "Dans un repère orthonormé, u·v = xx' + yy' = %s × %s + %s × %s = %s.\n", CPP(x), CPP(x2), CPP(y), CPP(y2), CP(ps));
+    if (pts) outf(W, "AB(%s ; %s) et AC(%s ; %s).\n", CP(x), CP(y), CP(x2), CP(y2));
+    outf(W, "Dans un repère orthonormé, %s·%s = xx' + yy' = %s × %s + %s × %s = %s.\n", U, V, CPP(x), CPP(x2), CPP(y), CPP(y2), CP(ps));
     if (fabs(ps) < 1e-12) outf(W, "u·v = 0, donc les vecteurs u et v sont orthogonaux.\n");
     else if (n1 > 0 && n2 > 0) {
       outf(W, "‖u‖ = √(%s) = %s et ‖v‖ = √(%s) = %s.\n", CP(x * x + y * y), VS(root_str(x * x + y * y)), CP(x2 * x2 + y2 * y2), VS(root_str(x2 * x2 + y2 * y2)));
@@ -5132,13 +5446,18 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
       outf(W, "cos(u, v) = u·v / (‖u‖ × ‖v‖) %s %s, donc l'angle (u, v) mesure environ %s°.\n", EQ(cc), VIRG(G(cc)), VIRG(M(acos(cc) * 180 / PI)));
     }
     COPIE_END
-    answers(o, "! u·v = %s%s\n%s\n", N(ps), an, fabs(ps) < 1e-12 ? "Les vecteurs sont orthogonaux." : fabs(x * y2 - y * x2) < 1e-12 ? "Les vecteurs sont colinéaires." : ps > 0 ? "L'angle est aigu." : "L'angle est obtus.");
+    if (pts && n1 > 0 && n2 > 0) answers(o, "! AB·AC = %s ; AB = %s ; AC = %s%s\n%s\n", N(ps), root_str(x * x + y * y), root_str(x2 * x2 + y2 * y2), an,
+                                         fabs(ps) < 1e-12 ? "(AB) et (AC) sont perpendiculaires : l'angle BAC est droit." : ps > 0 ? "L'angle BAC est aigu." : "L'angle BAC est obtus.");
+    else answers(o, "! u·v = %s%s\n%s\n", N(ps), an, fabs(ps) < 1e-12 ? "Les vecteurs sont orthogonaux." : fabs(x * y2 - y * x2) < 1e-12 ? "Les vecteurs sont colinéaires." : ps > 0 ? "L'angle est aigu." : "L'angle est obtus.");
   }
 }
 
 /* Cercle : centre et rayon -> équation, ou équation x² + y² + ax + by + c = 0 -> centre et rayon. */
+static const char *frac_or(double x);
 static void run_cercle(const double *v, const char *const *s, Out *o) {
-  (void)s;
+  double w_[6]; /* (√ et fractions acceptés : rayon √(37)/2) */
+  for (int i = 0; i < 6; i++) w_[i] = s[i][0] ? cval(s[i]) : NAN;
+  v = w_;
   if (isfinite(v[0]) && isfinite(v[1]) && isfinite(v[2])) {
     double xo = v[0], yo = v[1], R = v[2];
     NEED(R > 0, "Le rayon doit être positif.");
@@ -5153,7 +5472,8 @@ static void run_cercle(const double *v, const char *const *s, Out *o) {
     outf(W, "M(x ; y) appartient au cercle de centre Ω(%s ; %s) et de rayon %s\n⇔ ΩM = %s ⇔ ΩM² = %s\n", CP(xo), CP(yo), CP(R), CP(R), CP(R * R));
     outf(W, "⇔ (%s)² + (%s)² = %s.\n", VS(lin3(1, -xo, 0, "x", "", NULL)), VS(lin3(0, 1, -yo, NULL, "y", "")), CP(R * R));
     COPIE_END
-    answers(o, "! (%s)² + (%s)² = %s\nCentre Ω(%s ; %s), rayon %s.\n", lin3(1, -xo, 0, "x", "", NULL), lin3(0, 1, -yo, NULL, "y", ""), N(R * R), N(xo), N(yo), N(R));
+    { const char *fr = frac_or(R * R), *rs = kstr(R);
+      answers(o, "! (%s)² + (%s)² = %s\nCentre Ω(%s ; %s), rayon %s.\n", lin3(1, -xo, 0, "x", "", NULL), lin3(0, 1, -yo, NULL, "y", ""), fr[0] ? fr : N(R * R), N(xo), N(yo), rs); }
     return;
   }
   NEED(isfinite(v[3]) && isfinite(v[4]) && isfinite(v[5]), "Remplis le centre et le rayon, OU les nombres a, b, c de x² + y² + ax + by + c = 0.");
@@ -5223,19 +5543,49 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
 }
 
 /* Arbre de probabilités : P(A), P_A(B), P_Ā(B) -> probabilités totales, Bayes, indépendance. */
+static const char *cpw(const char *f, ...) { /* un petit texte formaté (tampon tournant) */
+  char *b = tmpbuf();
+  va_list ap;
+  va_start(ap, f);
+  vfmt(b, 64, f, ap);
+  va_end(ap);
+  return b;
+}
+static const char *frac_or(double x) { /* « 7/13 » si x est une fraction simple, sinon vide */
+  char *b = tmpbuf();
+  ll p, q;
+  b[0] = 0;
+  if (fabs(x - round(x)) > 1e-12 && to_frac(x, &p, &q) && q <= 1000) { ll g = gcdll(p < 0 ? -p : p, q); fmt(b, 64, "%lld/%lld", p / g, q / g); }
+  return b;
+}
 static void run_probacond(const double *v, const char *const *s, Out *o) {
   (void)s;
-  double pa = v[0], pba = v[1], pbna = v[2];
+  double pa = v[0], pba = v[1], pbna = v[2], pbk = v[3];
+  int ded = 0; /* une branche manquante, déduite de P(B) (« 20 % des clients ont pris une assurance ») */
+  if (isfinite(pbk) && isfinite(pa) && pa > 0 && pa < 1) {
+    if (!isfinite(pbna) && isfinite(pba)) pbna = (pbk - pa * pba) / (1 - pa), ded = 2;
+    else if (!isfinite(pba) && isfinite(pbna)) pba = (pbk - (1 - pa) * pbna) / pa, ded = 1;
+  }
   NEED(isfinite(pa) && isfinite(pba) && isfinite(pbna) && pa >= 0 && pa <= 1 && pba >= 0 && pba <= 1 && pbna >= 0 && pbna <= 1,
        "Trois probabilités entre 0 et 1 : P(A), P_A(B) et P_Ā(B) (fractions acceptées, ex : 1/3).");
   double pab = pa * pba, pnab = (1 - pa) * pbna, pb = pab + pnab;
-  outf(o, "= Les réponses\n! P(B) = %s\n", N(pb));
-  if (pb > 0) outf(o, "P_B(A) ≈ %s (la chance que A soit arrivé, sachant B)\n", N(round(pab / pb * 10000) / 10000));
+  outf(o, "= Les réponses\n");
+  if (ded) { const char *fr = frac_or(ded == 1 ? pba : pbna); outf(o, "! %s = %s%s%s (déduite de P(B) = %s)\n", ded == 1 ? "P_A(B)" : "P_Ā(B)", N(ded == 1 ? pba : pbna), fr[0] ? " = " : "", fr, N(pbk)); }
+  outf(o, "! P(B) = %s\nP(A ∩ B) = %s ; P(Ā ∩ B) = %s\n", N(pb), N(pab), N(pnab));
+  if (pb > 0) {
+    const char *fr = frac_or(pab / pb);
+    outf(o, "! P_B(A) %s%s%s %s (la chance que A soit arrivé, sachant B)\n", fr[0] ? "= " : "", fr, fr[0] ? " ≈" : "≈", N(round(pab / pb * 10000) / 10000));
+    if (pb < 1) { const char *f2 = frac_or(1 - pab / pb); outf(o, "P_B(Ā) %s%s%s %s\n", f2[0] ? "= " : "", f2, f2[0] ? " ≈" : "≈", N(round((1 - pab / pb) * 10000) / 10000)); }
+  }
   outf(o, fabs(pba - pb) < 1e-12 ? "A et B sont indépendants.\n" : "A et B ne sont pas indépendants.\n");
-  outf(o, "= Pour la copie\nA et Ā forment une partition de l'univers, donc d'après la formule des probabilités totales :\n");
+  outf(o, "= Pour la copie\n");
+  if (ded) outf(o, "D'après la formule des probabilités totales, P(B) = P(A) × P_A(B) + P(Ā) × P_Ā(B), soit %s = %s ; on en déduit %s = %s.\n",
+                CP(pbk), ded == 1 ? VS(cpw("%s × P_A(B) + %s × %s", CP(pa), CP(1 - pa), CP(pbna))) : VS(cpw("%s × %s + %s × P_Ā(B)", CP(pa), CP(pba), CP(1 - pa))),
+                ded == 1 ? "P_A(B)" : "P_Ā(B)", CP(ded == 1 ? pba : pbna));
+  outf(o, "A et Ā forment une partition de l'univers, donc d'après la formule des probabilités totales :\n");
   outf(o, "P(B) = P(A ∩ B) + P(Ā ∩ B) = P(A) × P_A(B) + P(Ā) × P_Ā(B)\n");
   outf(o, "P(B) = %s × %s + %s × %s = %s.\n", CP(pa), CP(pba), CP(1 - pa), CP(pbna), CP(pb));
-  if (pb > 0) outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s ≈ %s.\n", CP(pab), CP(pb), VIRG(G(pab / pb)));
+  if (pb > 0) { const char *fr = frac_or(pab / pb); if (fr[0]) outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s = %s.\n", CP(pab), CP(pb), fr); else outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s ≈ %s.\n", CP(pab), CP(pb), VIRG(G(pab / pb))); }
   outf(o, fabs(pba - pb) < 1e-12 ? "P_A(B) = P(B), donc les événements A et B sont indépendants.\n" : "P_A(B) ≠ P(B), donc les événements A et B ne sont pas indépendants.\n");
   outf(o, "= L'arbre\nP(A) = %s ; P(Ā) = 1 - P(A) = %s\nP_A(B) = %s ; P_A(B̄) = %s\nP_Ā(B) = %s ; P_Ā(B̄) = %s\n", N(pa), N(1 - pa), N(pba), N(1 - pba), N(pbna), N(1 - pbna));
   outf(o, "= Chemins (on multiplie le long des branches)\nP(A ∩ B) = %s × %s = %s\nP(Ā ∩ B) = %s × %s = %s\n", N(pa), N(pba), N(pab), N(1 - pa), N(pbna), N(pnab));
@@ -5426,19 +5776,21 @@ const Solver solvers[] = {
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, écart-type.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Séparer par espace (touche virgule ok)", "Facultatif : combien de fois chacune"}, run_stats},
   {"suite_auto", "Suite : je trouve le type", "Donne 3 termes ou plus : je trouve la règle.", 5, {"termes", "1er rang", "rang n", "seuil", "signe"}, {"5 8 11 14", "0", "10", "", ">"},
-   {"Au moins 3 termes, séparés par des espaces", "Rang du 1er terme : 0 ou 1", "Facultatif : terme à calculer", "Facultatif : seuil à dépasser", ">, >=, <, <= ou ="}, run_suite_auto},
+   {"3 termes ou plus ; ou u2=50 u6=51", "Rang du 1er terme : 0 ou 1", "Facultatif : terme à calculer", "Facultatif : seuil à dépasser", ">, >=, <, <= ou ="}, run_suite_auto},
   {"etude", "Étude de fonction", "Dérivée, variations, maximum, minimum.", 3, {"f(x)", "de", "à"}, {"x^3-3x+1", "-3", "3"},
    {"x : touche x,n,t", "Borne de gauche (vide : -10)", "Borne de droite (vide : 10)"}, run_etude},
-  {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a)", 2, {"f(x)", "a"}, {"x^2+1", "2"},
-   {"x : touche x,n,t", "Abscisse du point de contact"}, run_tangente},
-  {"scal", "Produit scalaire", "u·v, longueurs, angle, orthogonalité.", 4, {"x de u", "y de u", "x de v", "y de v"}, {"3", "4", "-4", "3"},
-   {"1re coordonnée du vecteur u", "2e coordonnée du vecteur u", "1re coordonnée du vecteur v", "2e coordonnée du vecteur v"}, run_scal},
+  {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a), ou de pente m", 3, {"f(x)", "a", "ou pente m"}, {"x^2+1", "2", ""},
+   {"x : touche x,n,t", "Abscisse du point (vide si pente m)", "Parallèle à y = mx + p ; 0 : horizontale"}, run_tangente},
+  {"scal", "Produit scalaire", "u·v ou AB·AC : longueurs, angle.", 6, {"x de u ou xA", "y de u ou yA", "x de v ou xB", "y de v ou yB", "xC", "yC"}, {"3", "4", "-4", "3", "", ""},
+   {"Vecteur u (ou le point A si C est rempli)", "Vecteur u (ou le point A)", "Vecteur v (ou le point B)", "Vecteur v (ou le point B)",
+    "Facultatif : avec C, calcule AB·AC", "Facultatif : ordonnée de C"}, run_scal},
   {"cercle", "Équation de cercle", "Centre et rayon <-> équation.", 6, {"xΩ", "yΩ", "R", "a", "b", "c"}, {"2", "-1", "3", "", "", ""},
    {"Centre : abscisse (ou vide)", "Centre : ordonnée", "Rayon", "Ou bien : x² + y² + ax + by + c = 0, a", "b", "c"}, run_cercle},
   {"alkashi", "Al-Kashi", "Côté ou angles d'un triangle quelconque.", 4, {"a", "b", "c", "Â (°)"}, {"", "5", "7", "60"},
    {"Côté en face de Â (vide si inconnu)", "Côté b", "Côté c", "Angle Â en degrés (vide si inconnu)"}, run_alkashi},
-  {"probacond", "Arbre de probabilités", "Probabilités totales, Bayes, indépendance.", 3, {"P(A)", "P_A(B)", "P_Ā(B)"}, {"0.01", "0.95", "0.02"},
-   {"Probabilité de A (ex : 0.3 ou 3/10)", "Probabilité de B quand A est arrivé", "Probabilité de B quand A n'est pas arrivé"}, run_probacond},
+  {"probacond", "Arbre de probabilités", "Probabilités totales, Bayes, indépendance.", 4, {"P(A)", "P_A(B)", "P_Ā(B)", "P(B)"}, {"0.01", "0.95", "0.02", ""},
+   {"Probabilité de A (ex : 0.3 ou 3/10)", "Probabilité de B quand A est arrivé", "B si A n'est pas arrivé (vide : inconnue)",
+    "Facultatif : P(B), trouve la branche vide"}, run_probacond},
   {"va", "Variable aléatoire", "Espérance, variance, écart-type.", 2, {"valeurs", "probas"}, {"-2 0 5", "0.5 0.3 0.2"},
    {"Valeurs de X, séparées par des espaces", "Leurs probabilités, dans le même ordre"}, run_va},
   {"droite_cart", "Droite ax + by + c = 0", "Vecteurs directeur et normal, pente.", 3, {"a", "b", "c"}, {"2", "-1", "3"},
@@ -5622,6 +5974,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     gr_begin(GR_SUITE, 0, 1);
     if (!strcmp(id, "suite_auto")) {
       const char *p = s[0];
+      if (strchr(p, '=')) { g->on = 0; return; } /* (deux termes éloignés : pas de points à dessiner) */
       char *e;
       g->u.s.n0 = isfinite(v[1]) ? (int)v[1] : 0;
       while (*p && g->u.s.n < 64) { double x = strtod(p, &e); if (e == p) { p++; continue; } g->u.s.u[g->u.s.n++] = (float)x; p = e; }

@@ -450,6 +450,42 @@ X = gain net : 8 (p = 1/6) ou -2 (p = 5/6).
 E(X) = 8/6 - 10/6 = -1/3 ≈ -0,33 : jeu défavorable.
 E(X²) = 64/6 + 20/6 = 14 ; V(X) = 14 - 1/9 = 125/9 ≈ 13,9 ; σ(X) ≈ 3,73.
 Calculateur : {{va}}.
+#### Épreuve anticipée : quel calculateur ?
+En bref : les questions qui reviennent dans les sujets 2026 (et les E3C), et le calculateur qui y répond en une seule saisie.
+
+= Arbre de probabilités
+Remplir P(A), P_A(B), P_Ā(B). Une branche inconnue ? La laisser vide et donner P(B).
+Il donne P(B), P(A ∩ B), P_B(A) en fraction irréductible et l'indépendance.
+Ex : 60 % traditionnelles, 25 % assurés parmi elles, 20 % assurés en tout : 0.6 ; 0.25 ; vide ; 0.2.
+Calculateur : {{probacond}}.
+= Variable aléatoire, espérance
+Les valeurs (gains nets : gain - mise) puis leurs probabilités.
+Calculateur : {{va}}.
+= Suite donnée par l'énoncé (pourcentage, ajout)
+Ex : baisse de 10 % par an : u0 = 10000, évol. -10 ; rang et année voulus.
+Calculateur : {{enonce}}.
+= Suite arithmétique ou géométrique, seuil, somme
+Trois termes qui se suivent (1 1.4 1.8), ou deux termes éloignés (u2=50 u6=51).
+Il donne la raison, u(n), le terme demandé et le premier rang qui dépasse un seuil.
+Calculateur : {{suite_auto}}.
+= u(n+1) = a u(n) + b, programme Python
+Il donne u(n), la limite, la somme (si géométrique) et le premier rang avec le programme while.
+Calculateurs : {{suite}} ; {{algo_suite}}.
+= Dérivée, variations, extremums
+Taper f(x) tel quel, ex : (4x-4)*e^(-0.5x)+5.
+Il écrit f'(x) factorisée comme dans le sujet, (-2x + 6)e^(-0.5x), dit pourquoi son signe est celui de -2x + 6,
+puis donne les extremums avec leur valeur exacte : f(3) = 8e^(-1.5) + 5.
+Calculateur : {{etude}}.
+= Tangente
+En un point : f(x) et a. Parallèle à y = 3x + 5 : laisser a vide, pente 3. Horizontale : pente 0.
+Calculateur : {{tangente}}.
+= Produit scalaire, angle, perpendiculaires
+Avec trois points A, B, C : il calcule AB, AC, AB·AC et l'angle BAC (en radians exacts si possible).
+Calculateur : {{scal}}.
+= Second degré, position de deux courbes, cercle
+Calculateurs : {{trinome}} ; {{relative}} ; {{cercle}} (rayon √(37)/2 accepté).
+= Ce qui reste à la main
+Lire un graphique, recopier un arbre, interpréter dans le contexte, compléter un programme à trous.
 #### Python et automatismes
 ##### L'essentiel
 En bref : toute l'année, on manipule des listes en Python et on garde des réflexes de calcul.
