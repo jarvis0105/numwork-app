@@ -18,18 +18,14 @@
 #ifdef RN_DISCRET /* ./build.sh discret : pas de nom sous l'icône (une espace : rien de visible) */
 const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = " ";
 #else
-const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "Nova";
+const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "Révisions";
 #endif
 const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
 
 /* Couleurs en 0xRRGGBB, converties en RGB565 à l'affichage. */
 typedef unsigned int rgb;
-static int mono; /* thème NumWorks : tout en gris et blanc */
 static int art_cached = -1; /* l'œuvre décompressée dans le cache (-1 : aucune ; un jeu ou l'intro l'efface) */
-static int fade = 100; /* < 100 : tout est assombri vers le noir (fondu à la sortie de l'intro) */
 static eadk_color_t C(rgb c) {
-  if (mono) c = (((c >> 16 & 0xFF) * 77 + (c >> 8 & 0xFF) * 150 + (c & 0xFF) * 29) >> 8) * 0x010101u;
-  if (fade < 100) { rgb r = 0; for (int s = 0; s < 24; s += 8) r |= (((c >> s) & 0xFF) * (unsigned)fade / 100) << s; c = r; }
   return (eadk_color_t)(((c >> 19) & 0x1F) << 11 | ((c >> 10) & 0x3F) << 5 | ((c >> 3) & 0x1F)); }
 static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
   rgb r = 0;
@@ -41,8 +37,6 @@ static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
 static rgb BG, CARD, LINE, TEXT, MUTED, RED, ICE, CYAN, BLUE, HOME, HI, SH, SH2, INK, ON; /* ON : texte posé sur le bleu */
 static rgb BTN; /* fond du bouton principal (EXE) */
 /* Style : forme des cartes et des touches. Doux = relief (DESIGN.md) ; les autres dessinent des aplats (flat_c). */
-enum { ST_SOFT };
-static int style; /* (un seul style : le relief doux ; le verre à l'accueil) */
 static int dark_ui;
 #define WHITE 0xFFFFFF
 #define CALC BLUE
@@ -225,7 +219,7 @@ static void settings_load(void) {
   }
   if (n >= h + 6 && d[h + 5] != '"') S.art = d[h + 5] == 'n' || d[h + 5] == '2'; /* 'o'/'n' ; avant : 0 Nuit, 1 Ange, 2 aucun */
   else S.art = 0;
-  S.accent = S.open = S.art = 0; /* (pages, chapitres et fond : réglages retirés, toujours cahier, menu, tableau) */
+  S.accent = S.open = S.art = S.level = 0; /* (pages, chapitres, fond et niveau : réglages retirés) */
   char t = d[h];
   if (t >= 'a' && t < 'a' + ART_N) S.dark = t - 'a';
   else { /* ancien fichier (11 thèmes en chiffres) : Néo-brutal, Terminal et Néon restent, le reste devient Sombre */
@@ -256,14 +250,13 @@ static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le
 static void apply_theme(void) {
   int i = S.dark < ART_N ? S.dark : 0;
   rgb dk = art_ui[i][0], acc = art_accent[i], li = art_ui[i][2], acc2;
-  mono = 0;
   paper_on = 0;
   if (glass_home) { /* l'accueil : la nuit du tableau, son accent */
-    style = ST_SOFT; dark_ui = 1;
+    dark_ui = 1;
     BG = dk; CARD = mix(0xFFFFFF, dk, 8); LINE = mix(0xFFFFFF, dk, 20); TEXT = mix(li, 0xFFFFFF, 18); MUTED = mix(TEXT, dk, 62);
     RED = 0xF08A84; ICE = mix(acc, dk, 22); acc = lum_fix(acc, 1); acc2 = mix(acc, li, 50);
   } else { /* cahier de brouillon : papier crème, carreaux bleus, encre bleu nuit */
-    style = ST_SOFT; dark_ui = 0; paper_on = 1;
+    dark_ui = 0; paper_on = 1;
     BG = 0xFBF8F0; CARD = 0xFFFFFF; LINE = 0xC8D4E6; TEXT = 0x1E2740; MUTED = 0x5F6880; RED = 0xD23C3C;
     acc = lum_fix(acc, 0); ICE = mix(acc, BG, 16); acc2 = mix(acc, 0x1E2740, 55);
   }
@@ -375,9 +368,11 @@ static void art_fill(int x0, int y0, int w, int h) {
 static int hdr_on; /* pendant le dessin de l'en-tête : sous le texte, c'est le tableau */
 static rgb hdr_pc[32];
 static rgb hdr_rgb(int x, int y) { return mix(0x000000, art_smooth(art_data(), hdr_pc, x, y), 52); }
+static int paper_off; /* dans une fiche : le quadrillage défile avec le texte (décalage en pixels, sous l'en-tête) */
+static int paper_hline(int y) { return (y >= HEADER_H + 2 ? y + paper_off : y) % PAPER_SQ == 0; }
 static rgb paper_rgb(int x, int y) {
   if (hdr_on && y < HEADER_H - 2) return hdr_rgb(x, y);
-  return (x % PAPER_SQ == 0 || y % PAPER_SQ == 0) ? mix(LINE, BG, 62) : BG;
+  return (x % PAPER_SQ == 0 || paper_hline(y)) ? mix(LINE, BG, 62) : BG;
 }
 static void paper_fill(int x0, int y0, int w, int h) {
   eadk_color_t row[320], bg = C(BG), ln = C(mix(LINE, BG, 62));
@@ -385,7 +380,7 @@ static void paper_fill(int x0, int y0, int w, int h) {
   if (x0 + w > 320) w = 320 - x0;
   if (w <= 0) return;
   for (int y = y0 < 0 ? 0 : y0; y < y0 + h && y < 240; y++) {
-    if (y % PAPER_SQ == 0) for (int x = 0; x < w; x++) row[x] = ln;
+    if (paper_hline(y)) for (int x = 0; x < w; x++) row[x] = ln;
     else for (int x = 0; x < w; x++) row[x] = (x0 + x) % PAPER_SQ ? bg : ln;
     eadk_display_push_rect((eadk_rect_t){x0, y, w, 1}, row);
   }
@@ -828,7 +823,9 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
 #define EVENT_NONE ((eadk_event_t)216) /* Ion::Events::None : délai écoulé sans touche */
 #define EVENT_HOME ((eadk_event_t)6)   /* Ion::Events::Home, quand Epsilon la retient pour Nova */
 #define EVENT_ONOFF ((eadk_event_t)8)  /* Ion::Events::OnOff : on quitte proprement avant que la calculatrice s'éteigne */
+#ifndef REVIA_WEB
 static void *quit_jmp[5]; /* Home : retour direct dans main, qui quitte proprement (setjmp de GCC, sans libc) */
+#endif
 /* Attend une touche ; Home (retenue par Epsilon) fait quitter Nova. timeout < 0 : sans limite. */
 static eadk_event_t wait_event(int32_t timeout) {
   for (;;) {
@@ -994,10 +991,8 @@ static void cv_native(const char *s, int len, int maxc, int x, int y, int large,
   int cw = large ? LARGE_W : SMALL_W, chh = large ? 18 : 14, n = width_n(s, len);
   if (n > maxc) n = maxc;
   if (n <= 0) return;
-  int w = n * cw, f = fade;
-  fade = 100;
+  int w = n * cw;
   text(s, len, maxc, x, y, large, 0xFFFFFF, 0x000000);
-  fade = f;
   eadk_color_t row[320];
   if (w > 320) w = 320;
   for (int j = 0; j < chh; j++) {
@@ -1264,6 +1259,13 @@ static void plot_draw(int y, int h, rgb bg) {
   #undef SY
 }
 
+/* Décale les lignes [y0, y1) de dy pixels (zone du texte, sans la barre de défilement) : défiler d'une ligne ne redessine
+   que la ligne qui apparaît. */
+static void shift_rows(int y0, int y1, int dy) {
+  eadk_color_t row[312];
+  if (dy < 0) for (int y = y0; y < y1; y++) { eadk_display_pull_rect((eadk_rect_t){0, y, 312, 1}, row); eadk_display_push_rect((eadk_rect_t){0, y + dy, 312, 1}, row); }
+  else for (int y = y1 - 1; y >= y0; y--) { eadk_display_pull_rect((eadk_rect_t){0, y, 312, 1}, row); eadk_display_push_rect((eadk_rect_t){0, y + dy, 312, 1}, row); }
+}
 static eadk_event_t reader(const char *title, const char *body) {
   const char *src = body ? body : "(fiche vide)";
   int n = layout(src);
@@ -1271,6 +1273,7 @@ static eadk_event_t reader(const char *title, const char *body) {
   if (g_jump >= 0) { top = jump_line(g_jump, n); if (top > maxtop) top = maxtop; g_jump = -1; }
   int total = pages(n, 0, NULL);
   char bar_pos[16] = "";
+  int ptop = -1, pend = 0; /* l'écran d'avant : sa première ligne, la fin de son texte */
   int bar_fav = -1; /* la barre du haut n'est redessinée que si elle change (page, favori) : défiler va plus vite */
   for (;;) {
     char pos[16];
@@ -1281,7 +1284,17 @@ static eadk_event_t reader(const char *title, const char *body) {
     bar_fav = bar_star;
     memcpy(bar_pos, pos, sizeof pos);
     bar_star = 0;
-    fill(0, HEADER_H, 320, TEXT_TOP - HEADER_H, BG);
+    { int off = 0; for (int k = 0; k < top; k++) off += lh(k); paper_off = off % PAPER_SQ; }
+    int lo = 0, hi = 240; /* les lignes à dessiner : toutes, ou seulement celles qui apparaissent */
+    if (ptop >= 0 && top == ptop + 1 && pend - lh(ptop) > TEXT_TOP) {
+      int dy = lh(ptop);
+      shift_rows(TEXT_TOP + dy, pend, -dy);
+      lo = pend - dy;
+    } else if (ptop >= 0 && top == ptop - 1 && lh(top) < TEXT_H) {
+      int dy = lh(top), end = pend < 240 - dy ? pend : 240 - dy;
+      shift_rows(TEXT_TOP, end, dy);
+      hi = TEXT_TOP + dy;
+    } else fill(0, HEADER_H, 320, TEXT_TOP - HEADER_H, BG);
     int shown = fit(top, n), y = TEXT_TOP;
     /* « En bref » du début : on remonte au début de sa phrase si la page commence au milieu */
     int brief = 0;
@@ -1294,6 +1307,7 @@ static eadk_event_t reader(const char *title, const char *body) {
       rgb bg = CARD, fg = TEXT;
       int ans = 0;
       if (!continues(src, k)) brief = k < first_head && starts(l, "En bref");
+      if (y + h <= lo || y >= hi) { y += h; continue; } /* (déjà à l'écran, décalée) */
       if (k < first_head) { /* avant le premier titre : texte libre sur le fond, « En bref » dans un encadré glace */
         fill(0, y, 312, h, BG);
         if (brief) {
@@ -1362,6 +1376,7 @@ static eadk_event_t reader(const char *title, const char *body) {
       y += h;
     }
     fill(0, y, 312, 240 - y, BG);
+    ptop = top, pend = y;
     fill(312, TEXT_TOP, 8, TEXT_H, BG);
     if (total > 1) { /* barre de défilement fine */
       int hh = TEXT_H - 4, bh = hh * shown / n;
@@ -1378,8 +1393,8 @@ static eadk_event_t reader(const char *title, const char *body) {
       else if (e == eadk_event_left || e == eadk_event_shift_up) { /* recule d'un écran */
         int h = 0;
         while (top > 0 && h + lh(top - 1) <= TEXT_H - LINE_H) h += lh(--top);
-      } else if (e == eadk_event_back || e == eadk_event_ok || e == eadk_event_exe) return e;
-      else if (e == eadk_event_plus && cur_node >= 0) { fav_toggle(cur_node); break; } /* (puis on redessine) */
+      } else if (e == eadk_event_back || e == eadk_event_ok || e == eadk_event_exe) { paper_off = 0; return e; }
+      else if (e == eadk_event_plus && cur_node >= 0) { fav_toggle(cur_node); ptop = -1; break; } /* (puis on redessine tout) */
       else continue;
       if (top > maxtop) top = maxtop;
       if (top < 0) top = 0;
@@ -1887,10 +1902,6 @@ static void menu(int idx, int num) {
   unsigned char pg[MENU_CACHE];
   memset(pg, 0, sizeof pg);
   static const char *const keys[] = {"OK", "Ouvrir", "+", "Favori", "Retour", "Revenir"};
-  static const char *const level_names[] = {"", "Seconde", "Première", "Terminale"};
-  if (S.level) /* niveau choisi dans Paramètres : on ouvre directement le menu de ce niveau */
-    for (int k = 0; k < n; k++)
-      if (nodes[m->first + k].count && strstr(nodes[m->first + k].title, level_names[S.level])) { sel = k; open_node(m->first + k); break; }
   for (;;) {
     if (sel < top) top = sel;
     if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
@@ -2334,9 +2345,9 @@ static const char about_text[] =
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Tableau", "Niveau", "Intro", "Mémoire", "À propos", "Réinitialiser"};
-#define SET_NV 3 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. Les couleurs suivent le tableau. */
-static const char *const set_opts[SET_NV][6] = {{0}, {"Tous", "Seconde", "Première", "Terminale"},
+static const char *const set_labels[] = {"Tableau", "Intro", "Mémoire", "À propos", "Réinitialiser"};
+#define SET_NV 2 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. Les couleurs suivent le tableau. */
+static const char *const set_opts[SET_NV][6] = {{0},
                                                 {"Au hasard", "Non", "Papillon", "Cœur", "Planète", "Carpe koï"}};
 /* l'ordre de défilement de l'intro : Au hasard, les sept animations, Non (les valeurs 0 et 1 sont celles d'avant : oui, non) */
 static const int intro_order[6] = {0, 2, 3, 4, 5, 1};
@@ -2345,12 +2356,12 @@ static const char *set_value(int i, int v) {
   if (i == 0) return art_names[v];
   return set_opts[i][v];
 }
-#define SET_N 6
+#define SET_N 5
 #define SET_ROWS SET_N /* (tout tient : pas de défilement) */
 #define SET_Y0 32
 #define SET_RH 22
 static void settings_row(int i, int r, int act) {
-  int *val[SET_NV] = {&S.dark, &S.level, &S.spare};
+  int *val[SET_NV] = {&S.dark, &S.spare};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
   if (glass_home) { /* une plaque de verre par réglage : nom, valeur à droite, flèches quand elle est choisie */
     rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? glass_sel_fg() : glass_muted();
@@ -2480,14 +2491,14 @@ static void memory_screen(void) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {ART_N, 4, 6};
-  static const char *const hints[] = {"L'œuvre de l'accueil, ses couleurs.", "Ouvre direct ton niveau.",
+  static const int nopt[SET_NV] = {ART_N, 6};
+  static const char *const hints[] = {"L'œuvre de l'accueil, ses couleurs.",
                                       "L'animation au lancement.", "Voir et libérer la place.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
   for (;;) {
-    int *val[SET_NV] = {&S.dark, &S.level, &S.spare};
+    int *val[SET_NV] = {&S.dark, &S.spare};
     int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
     if (full || top != ptop) { settings_page(sel, 1); if (!glass_home) footer_at(CX, keys, 2, NULL); }
     else if (psel != sel) {
@@ -2525,7 +2536,7 @@ static void settings_screen(void) {
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { memory_screen(); saved = settings_save(); full = 1; }
     else if (dir > 0 && sel == SET_NV + 1) { int g = glass_home; set_home(0); reader("À propos", about_text); set_home(g); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 2) { S.dark = S.level = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
+    else if (dir > 0 && sel == SET_NV + 2) { S.dark = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
 }

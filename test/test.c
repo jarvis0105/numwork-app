@@ -330,6 +330,14 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! 50 représente 250 % de 20", NULL}; HAS("pourc", "20", "", "50", 0, 0, 0); }
   { const char *want[] = {"! A(x) = -2cos(x) - sin(x)", "cos(π - x) = -cos(x)", "sin(π + x) = -sin(x)", "cos(-x) = cos(x)", NULL}; HAS("angles", "cos(π-x)+sin(π+x)-cos(-x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A(x) = 2cos(x)", NULL}; HAS("angles", "sin(π/2-x)+cos(-x)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! Signes : 0 (-) π/6 (+) 2π/3 (-) 4π/3 (+) 11π/6 (-) 2π", "-4(cos(x) + 1/2)(cos(x) - √3/2)", NULL}; HAS("trigsigne", "-4", "2√(3)-2", "√(3)", "1", "[0 ; 2π]", 0); }
+  { const char *want[] = {"! Signes : 0 (+) 2π/3 (-) 4π/3 (+) 2π", NULL}; HAS("trigsigne", "0", "2", "1", "1", "", 0); }
+  { const char *want[] = {"! x = -π/3", NULL}; HAS("cossin", "1/2", "-√(3)/2", "", 0, 0, 0); }
+  { const char *want[] = {"x = -π/2 ou x = 3π/2", NULL}; HAS("cossin", "0", "-1", "[-2π ; 3π]", 0, 0, 0); }
+  { const char *want[] = {"Aucune solution", NULL}; HAS("cossin", "1", "1", "", 0, 0, 0); }
+  { const char *want[] = {"! cos(θ) = (-1)ⁿ ; sin(θ) = 0", NULL}; HAS("anglen", "nπ", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"cos(θ) = 0 et sin(θ) = 1, pour tout n", NULL}; HAS("anglen", "-π/2+(2n+1)π", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"n = 4k + 3 : cos = 0, sin = -1", NULL}; HAS("anglen", "nπ/2", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A = 2 + √3", NULL}; HAS("angles", "sin(π/6)+sin(π/3)+sin(π/2)+sin(2π/3)+sin(5π/6)+sin(π)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A = 0", NULL}; HAS("angles", "cos(0)+cos(π/4)+cos(π/2)+cos(3π/4)+cos(π)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A(x) = sin(x)", NULL}; HAS("angles", "cos(5π/2-x)", 0, 0, 0, 0, 0); }

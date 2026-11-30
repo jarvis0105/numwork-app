@@ -28,7 +28,6 @@
 #define PI 3.14159265f
 
 static const char RAMP[] = ".:;=+*xo%#&@";
-static const char GLITCH[] = "01<>{}[]#$%&*+=?!ABXZ";
 /* les mots que deviennent les points qui s'envolent, par scène (avec les seules lettres dessinées : a b c e h m o p r s t u) */
 static const char *const WORDS[INTRO_NSCENES] = {"become", "amour", "terre", "balance"};
 static int scene; /* 0 papillon, 1 cœur, 2 planète, 3 carpe koï ; toutes tournent en boucle jusqu'à une touche */
@@ -62,7 +61,7 @@ const uint8_t *intro_glyph(char c) { return glyph(c); } /* (les fonds de l'accue
 typedef struct {
   float L[NCELL], z[NCELL];                          /* la lumière et la profondeur du point gagnant */
   uint8_t r[NCELL], g[NCELL], b[NCELL], fly[NCELL];  /* sa couleur ; il part en lettres */
-  uint16_t pid[NCELL], first_on[NCELL];              /* un nombre à lui ; depuis quand la case est allumée (ms) */
+  uint16_t pid[NCELL]; /* un nombre à lui */
   uint8_t chars[NCELL];                              /* ce qu'on dessine */
   uint16_t cols[NCELL], halo[NCELL];
   uint16_t row[320 * CH];                            /* une rangée de cases, en pixels */
@@ -344,7 +343,6 @@ static void put_glyph(uint16_t *row, int x, const uint8_t *bm, uint16_t col) {
 int intro_frame(void *mem, float tms) {
   Mem *M = (Mem *)mem;
   float t = tms / 1000;
-  uint32_t frame = (uint32_t)(tms / 33);
   for (int i = 0; i < NCELL; i++) M->L[i] = 0, M->z[i] = -1e9f;
   switch (scene) {
   case 1: heart(M, t); break;
@@ -359,7 +357,7 @@ int intro_frame(void *mem, float tms) {
     for (int c = 0; c < COLS; c++) {
       int i = r * COLS + c;
       M->chars[i] = 0, M->cols[i] = 0;
-      if (M->L[i] <= 0.03f) { M->first_on[i] = 0xFFFF; continue; }
+      if (M->L[i] <= 0.03f) continue;
       float D = M->z[i], nb[4];
       int ok[4] = {c + 1 < COLS, c > 0, r + 1 < ROWS, r > 0}, ni[4] = {i + 1, i - 1, i + COLS, i - COLS};
       float jump = 0, mx = -3;
@@ -377,15 +375,6 @@ int intro_frame(void *mem, float tms) {
         cr = cr * 1.25f + 0.06f, cg = cg * 1.25f + 0.12f, cb = cb * 1.25f + 0.22f;
       } else if (M->L[i] > 0.80f) ch = (i % (wl + 1)) < wl ? word[i % (wl + 1)] : ' ';
       else ch = RAMP[(int)clampf(M->L[i] * 11, 0, 11)];
-      if (0) { /* (le scintillement d'apparition est retiré) */ /* (les scènes bougent : le scintillement s'arrête plus tôt) une case qui s'allume scintille un instant */
-        uint16_t now = (uint16_t)tms;
-        if (M->first_on[i] == 0xFFFF) M->first_on[i] = now;
-        float settle = 0.12f + 0.5f * h01((uint32_t)i * 31 + 5);
-        if (!M->fly[i] && (uint16_t)(now - M->first_on[i]) / 1000.0f < settle) {
-          ch = GLITCH[hash((uint32_t)i * 977 + frame) % (sizeof GLITCH - 1)];
-          cr = cr * 0.5f + 0.45f, cg = cg * 0.5f + 0.45f, cb = cb * 0.5f + 0.45f;
-        }
-      }
       if (ch == ' ') continue;
       M->chars[i] = (uint8_t)ch, M->cols[i] = rgb565(cr, cg, cb);
     }
@@ -423,7 +412,6 @@ int intro_frame(void *mem, float tms) {
 
 void intro_init(void *mem) {
   Mem *M = (Mem *)mem;
-  for (int i = 0; i < NCELL; i++) M->first_on[i] = 0xFFFF;
   float l[3] = {-0.5f, 0.6f, 0.75f}, ll = sqrtf(l[0] * l[0] + l[1] * l[1] + l[2] * l[2]);
   for (int k = 0; k < 3; k++) M->LN[k] = l[k] / ll;
   float h[3] = {M->LN[0], M->LN[1], M->LN[2] + 1}, hl = sqrtf(h[0] * h[0] + h[1] * h[1] + h[2] * h[2]);

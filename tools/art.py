@@ -18,7 +18,7 @@ W2, H2 = 160, 120  # un point de couleur pour 2 x 2 pixels
 #  et en option un éclaircissement)
 # les quatre premières gardent leur numéro (réglages déjà enregistrés)
 PAINTINGS = [('nuit-etoilee.jpg', 0.5, 0.5, 1), ('grande-vague.jpg', 0.5, 0.5, 1), ('escarpolette.jpg', 0.52, 0.72, 0.85, 1.12),
-             ('ange-dechu.jpg', 0.42, 0.5, 1), ('jeune-fille-perle.jpg', 0.5, 0.58, 1), ('voyageur.jpg', 0.5, 0.55, 1),
+             ('ange-dechu.jpg', 0.42, 0.5, 1), ('jeune-fille-perle.jpg', 0.5, 0.46, 1), ('voyageur.jpg', 0.5, 0.55, 1),
              ('neuvieme-vague.jpg', 0.5, 0.5, 1), ('diogene.jpg', 0.38, 0.56, 0.86), ('hercule-reni.jpg', 0.55, 0.34, 1, 1.2)]
 
 

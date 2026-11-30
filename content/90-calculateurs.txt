@@ -30,6 +30,9 @@
 #### !trigeq Équation, inéquation trigo
 #### !angles Angles associés
 #### !trigquad a cos²x + b cos x + c = 0
+#### !trigsigne Signe en cos x ou sin x
+#### !cossin cos x = … et sin x = …
+#### !anglen cos et sin d'un angle en n
 #### !trigo1 Angle : cos, sin, tan
 #### !trigpyth cos² + sin² = 1
 #### !trigconv Radians, mesure principale
