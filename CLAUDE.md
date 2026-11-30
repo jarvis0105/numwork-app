@@ -19,7 +19,7 @@ C en C99 pour l'ARM de la calculatrice, contenu en `.txt` transformé en C par `
 
 - `src/` : code de l'app. `solvers.c` = calculateurs (maths, SES, NSI), `main.c` = interface et navigation,
   `fmt.c` = formatage des nombres, `wrap.c` = retour à la ligne, `save.c` = sauvegarde (favoris, réglages),
-  `intro*.c` = animation papillon, `art.c`/`assets.c` = images, `unpack.c` = décompression.
+  `assets.c` = icônes et police des titres, `unpack.c` = décompression ; le fond animé de l'accueil est calculé dans `main.c`.
 - `content/*.txt` : fiches et menus par matière (10 seconde, 11 première, 12 terminale, 20 NSI, 30 SES,
   90 calculateurs, 95 jeux, 99 réglages). `cours/*.txt` : cours détaillés.
 - `tools/gen.js` : génère `output/src/content.c` et les assets depuis `content/`, `cours/`, `art/`. Les autres

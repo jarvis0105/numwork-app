@@ -8,8 +8,6 @@
 #include "content.h"
 #include "solvers.h"
 #include <stdlib.h>
-#include "intro.h"
-#include "art.h"
 #include "wrap.h"
 #include "save.h"
 #include "assets.h"
@@ -24,7 +22,6 @@ const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level")))
 
 /* Couleurs en 0xRRGGBB, converties en RGB565 à l'affichage. */
 typedef unsigned int rgb;
-static int art_cached = -1; /* l'œuvre décompressée dans le cache (-1 : aucune ; un jeu ou l'intro l'efface) */
 static eadk_color_t C(rgb c) {
   return (eadk_color_t)(((c >> 19) & 0x1F) << 11 | ((c >> 10) & 0x3F) << 5 | ((c >> 3) & 0x1F)); }
 static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
@@ -181,7 +178,6 @@ static int game_run(const char *id) {
       memcpy(g[i].data, init + off[i], g[i].data_end - g[i].data); /* comme le lanceur NumPlay : chaque partie part de zéro */
       memset(rn_arena, 0, g[i].bss);
       g[i].run();
-      art_cached = -1; /* (le jeu a écrasé la zone commune, et le cache de l'œuvre avec) */
       for (int k = 0; k < 200 && eadk_keyboard_scan(); k++) eadk_timing_msleep(10); /* OK de "Quitter" ne rouvre pas le jeu */
       return 1;
     }
@@ -190,19 +186,20 @@ static int game_run(const char *id) {
 #endif
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
-static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* spare : l'intro au lancement (0 au hasard, 1 non, 2 à 5 : papillon, cœur, planète, carpe koï) ; art : le fond de l'accueil (0 Nuit étoilée, 1 Ange déchu, 2 aucun) */
+static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* dark : la couleur du fond (Paramètres : Couleur) ; les autres : réglages retirés, gardés pour la taille du fichier */
+#define FOND_N 9 /* les couleurs du fond (Paramètres : Couleur) */
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static int last_node = -1; /* dernière fiche lue */
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
-static const int save_max[6] = {ART_N, 2, 4, 3, 6, 3}; /* (fond : 0 oui ; 1 et 2, anciennes valeurs, deviennent 0 et 1) */
+static const int save_max[6] = {FOND_N, 2, 4, 3, 6, 3}; /* (fond : 0 oui ; 1 et 2, anciennes valeurs, deviennent 0 et 1) */
 static int settings_save(void) {
   char d[sizeof save_head + 16];
   int n = sizeof save_head - 1, v[6] = {S.dark, S.accent, S.level, S.open, S.spare, S.art};
   memcpy(d, save_head, n);
-  for (int i = 0; i < 6; i++) d[n++] = i == 5 ? (v[i] ? 'n' : 'o') : (char)((i ? '0' : 'a') + v[i]); /* fond : o (oui) ou n (non) */ /* le tableau en lettre (a-k) : les anciens thèmes étaient en chiffres */
+  for (int i = 0; i < 6; i++) d[n++] = i == 5 ? (v[i] ? 'n' : 'o') : (char)((i ? '0' : 'a') + v[i]); /* fond : o (oui) ou n (non) */ /* la couleur en lettre (a-i) */
   d[n++] = '"';
   d[n++] = '\n';
   d[n++] = 0;
@@ -221,25 +218,20 @@ static void settings_load(void) {
   else S.art = 0;
   S.accent = S.open = S.art = S.level = 0; /* (pages, chapitres, fond et niveau : réglages retirés) */
   char t = d[h];
-  if (t >= 'a' && t < 'a' + ART_N) S.dark = t - 'a';
+  if (t >= 'a' && t < 'a' + FOND_N) S.dark = t - 'a';
   else { /* ancien fichier (11 thèmes en chiffres) : Néo-brutal, Terminal et Néon restent, le reste devient Sombre */
     S.dark = t == '7' ? 1 : t == '8' ? 2 : t == ':' ? 3 : 0;
     S.accent = 0;
   }
 }
 
-/* Plus de thèmes ni de palettes : les couleurs viennent du tableau choisi (Paramètres : Tableau ; art_ui, tools/art.py).
-   L'accueil : du verre sombre sur le tableau. Les cours, calculateurs et réglages : Paramètres : Pages,
-   un cahier de brouillon (papier quadrillé) ou du néo-brutal (aplats, encre noire), à l'accent du tableau. */
-static const char *const art_names[ART_N] = {"Nuit étoilée", "Grande Vague", "Escarpolette", "Ange déchu", "La perle", "Voyageur",
-                                             "Neuvième vague", "Diogène", "Hercule"};
-/* La couleur de chaque tableau, choisie à la main (une par œuvre, toutes différentes) : l'accent de toute l'appli. */
-static const rgb art_accent[ART_N] = {0xF2C14E, /* Nuit étoilée : l'or des étoiles */ 0x1E7FB8, /* Grande Vague : bleu de Prusse */
-                                      0xE8577E, /* Escarpolette : le rose de la robe */ 0xC8323C, /* Ange déchu : cramoisi */
-                                      0x3D5AFE, /* La perle : outremer du turban */ 0x9A86D6, /* Voyageur : lavande de la brume */
-                                      0xF07B24, /* Neuvième vague : orange du couchant */ 0x22B8A8, /* Diogène : turquoise du ciel */
-                                      0xCF8A4E /* Hercule : ocre de la chair */};
-static int glass_home; /* les rubriques en verre : l'œuvre en fond, barre, en-têtes et cartes de verre, pas de touches en bas */
+/* Les couleurs : une par fond (Paramètres : Couleur). L'accueil : du verre sombre sur le fond animé. Les cours,
+   calculateurs et réglages : un cahier de brouillon (papier quadrillé), à l'accent de la couleur choisie. */
+static const char *const fond_names[FOND_N] = {"Or", "Bleu", "Rose", "Rubis", "Outremer", "Lavande", "Orange", "Turquoise", "Ocre"};
+static const rgb fond_accent[FOND_N] = {0xF2C14E, 0x1E7FB8, 0xE8577E, 0xC8323C, 0x3D5AFE, 0x9A86D6, 0xF07B24, 0x22B8A8, 0xCF8A4E};
+#define FOND_I (S.dark < FOND_N ? S.dark : 0)
+static rgb fond_dark(void) { return mix(fond_accent[FOND_I], 0x06080E, 16); } /* le fond, presque noir, teinté */
+static int glass_home; /* les rubriques en verre : le fond animé, barre, en-têtes et cartes de verre, pas de touches en bas */
 static int paper_on;   /* pages Cahier : les aplats de fond deviennent du papier quadrillé */
 static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le papier, assez clair sur la nuit */
   int l = ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8;
@@ -248,10 +240,9 @@ static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le
   return c;
 }
 static void apply_theme(void) {
-  int i = S.dark < ART_N ? S.dark : 0;
-  rgb dk = art_ui[i][0], acc = art_accent[i], li = art_ui[i][2], acc2;
+  rgb dk = fond_dark(), acc = fond_accent[FOND_I], li = mix(acc, 0xFFFFFF, 30), acc2;
   paper_on = 0;
-  if (glass_home) { /* l'accueil : la nuit du tableau, son accent */
+  if (glass_home) { /* l'accueil : le fond sombre, son accent */
     dark_ui = 1;
     BG = dk; CARD = mix(0xFFFFFF, dk, 8); LINE = mix(0xFFFFFF, dk, 20); TEXT = mix(li, 0xFFFFFF, 18); MUTED = mix(TEXT, dk, 62);
     RED = 0xF08A84; ICE = mix(acc, dk, 22); acc = lum_fix(acc, 1); acc2 = mix(acc, li, 50);
@@ -284,90 +275,66 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 #define R_CTRL 5  /* champs, boutons, éléments de liste */
 #define R_PILL 4  /* petites étiquettes (touches, pages, En clair) */
 
-/* ---------- Fond de l'accueil : un tableau (tools/art.py) ----------
-   160 x 120 points de 32 couleurs, agrandis en lissant (bilinéaire) : pas de rendu ASCII, pas de motifs parasites.
-   Pendant que l'accueil se dessine (art_on), les aplats de fond deviennent le tableau. */
-static int art_on, art_vivid; /* art_vivid : en grand, au lancement (sinon discret, derrière les cartes) */
-#define ART_I (S.dark < ART_N ? S.dark : 0) /* l'œuvre choisie */
-#define ART_ON (S.art == 0)                   /* Paramètres > Fond : Oui */
-static rgb art_col(int i) { return art_pal[ART_I][i]; }
-static rgb art_wash_c(int i) { int v = art_vivid || glass_home; return mix(art_col(i), BG, v ? 100 : 20); }
-static const rgb *wash_pal(void) { /* les 32 couleurs ci-dessus, recalculées seulement quand l'œuvre, le mode ou le fond changent */
-  static rgb pc[32], bg;
-  static int key = -1;
-  int k = ART_I * 2 + (art_vivid || glass_home);
-  if (k != key || bg != BG) { for (int i = 0; i < 32; i++) pc[i] = art_wash_c(i); key = k, bg = BG; }
-  return pc;
+/* ---------- Fond de l'accueil : des rubans de lumière (façon menu de console) ----------
+   Un dégradé de la couleur choisie, et trois rubans lumineux qui ondulent dans la bande libre entre la recherche et les
+   tuiles (y de 41 à 116) : rien d'autre ne bouge, seule cette bande est redessinée à chaque image. Tout est calculé :
+   pas d'image stockée. fond_t : le temps de l'animation (en secondes), figé hors de l'accueil. */
+#define WAVE_Y0 41
+#define WAVE_Y1 117
+static float fond_t;
+static rgb fond_base(int x, int y) { /* le dégradé : plus clair en haut à gauche, sombre en bas */
+  rgb dk = fond_dark(), hi = mix(fond_accent[FOND_I], dk, 55);
+  int k = 46 - y * 40 / 240 - x * 10 / 320; /* % de couleur claire */
+  return mix(hi, dk, k < 0 ? 0 : k);
 }
-/* Le cache : une seule œuvre décompressée à la fois (12 000 octets), au bout de la zone commune des jeux, après le
-   tampon du verre. Les autres restent compressées (LZSS) ; un jeu ou l'intro écrasent le cache, on le refait alors. */
-#ifdef RN_ARENA
-#define art_buf ((unsigned char *)rn_arena + RN_ARENA - ART_RAW)
-#else
-static unsigned char art_buf[ART_RAW];
-#endif
-static void art_unpack(int k) {
-  const unsigned char *z = art_z + art_off[k], *e = art_z + art_off[k + 1];
-  unsigned char *o = art_buf, *oe = art_buf + ART_RAW;
-  while (z < e && o < oe) {
-    unsigned f = *z++;
-    for (int b = 0; b < 8 && z < e && o < oe; b++)
-      if (f >> b & 1) *o++ = *z++;
-      else {
-        unsigned v = (unsigned)z[0] << 8 | z[1], d = (v >> 4) + 1, n = (v & 15) + 3;
-        z += 2;
-        while (n-- && o < oe) { *o = o[-(int)d]; o++; }
-      }
+static float wv_c[3], wv_w[3]; /* les rubans à la colonne wv_x : centre et demi-largeur */
+static int wv_x = -1;
+static float wv_tx = -1;
+static void wave_col(int x) {
+  if (x == wv_x && wv_tx == fond_t) return;
+  float t = fond_t, X = (float)x;
+  wv_c[0] = 80 + 15 * sinf(0.017f * X + 0.55f * t) + 6 * sinf(0.043f * X - 0.35f * t + 1.0f);
+  wv_c[1] = 76 + 12 * sinf(0.021f * X - 0.45f * t + 2.1f) + 5 * sinf(0.037f * X + 0.6f * t);
+  wv_c[2] = 82 + 9 * sinf(0.013f * X + 0.3f * t + 4.0f) + 7 * sinf(0.051f * X - 0.5f * t + 0.5f);
+  wv_w[0] = 11 + 4 * sinf(0.011f * X + 0.4f * t);
+  wv_w[1] = 7 + 3 * sinf(0.019f * X - 0.3f * t + 1.3f);
+  wv_w[2] = 15 + 5 * sinf(0.009f * X + 0.25f * t + 2.6f);
+  wv_x = x, wv_tx = t;
+}
+static rgb fond_rgb(int x, int y) { /* la couleur du fond en un pixel */
+  if (x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
+  rgb c = fond_base(x, y);
+  if (y < WAVE_Y0 || y >= WAVE_Y1) return c;
+  wave_col(x);
+  static const float amp[3] = {0.30f, 0.42f, 0.16f};
+  float g = 0, edge = fminf(1.0f, fminf((y - WAVE_Y0) / 10.0f, (WAVE_Y1 - 1 - y) / 10.0f));
+  for (int i = 0; i < 3; i++) {
+    float d = fabsf(y - wv_c[i]) / wv_w[i];
+    if (d < 1) { float q = 1 - d * d; g += amp[i] * q * q; }
+    if (fabsf(y - wv_c[i]) < 0.9f) g += 0.35f; /* le fil lumineux au milieu du ruban */
   }
-  art_cached = k;
+  g *= edge;
+  if (g <= 0) return c;
+  int k = (int)(g * 100);
+  return mix(mix(0xFFFFFF, fond_accent[FOND_I], 70), c, k > 85 ? 85 : k);
 }
-static inline const unsigned char *art_data(void) { if (art_cached != ART_I) art_unpack(ART_I); return art_buf; }
-static inline int art_at(const unsigned char *a, int u, int v) { /* l'indice de couleur (5 bits) du point (u, v), bornes comprises */
-  if (u < 0) u = 0; else if (u >= ART_W2) u = ART_W2 - 1;
-  if (v < 0) v = 0; else if (v >= ART_H2) v = ART_H2 - 1;
-  unsigned bit = (unsigned)(v * ART_W2 + u) * 5, i = bit >> 3, w = (unsigned)a[i] << 8 | (i + 1 < ART_RAW ? a[i + 1] : 0);
-  return (int)(w >> (11 - (bit & 7)) & 31);
-}
-/* À l'accueil, le bas de l'écran s'assombrit en douceur : les boutons y restent lisibles sur tous les tableaux. */
-static int art_shade(int y) { return glass_home && y > 100 ? (y - 100) * 50 / 140 : 0; } /* % de noir */
-/* Un pixel lissé : les 4 points voisins, pondérés (en 1/4 : un point couvre 2 x 2 pixels). */
-static rgb art_smooth(const unsigned char *a, const rgb *pc, int x, int y) {
-  int u0 = (x - 1) >> 1, v0 = (y - 1) >> 1, fx = (x - 1) & 1 ? 3 : 1, fy = (y - 1) & 1 ? 3 : 1; /* poids en quarts */
-  rgb c00 = pc[art_at(a, u0, v0)], c10 = pc[art_at(a, u0 + 1, v0)], c01 = pc[art_at(a, u0, v0 + 1)], c11 = pc[art_at(a, u0 + 1, v0 + 1)];
-  int w00 = (4 - fx) * (4 - fy), w10 = fx * (4 - fy), w01 = (4 - fx) * fy, w11 = fx * fy, r = 0, g = 0, b = 0;
-  r = ((c00 >> 16 & 255) * w00 + (c10 >> 16 & 255) * w10 + (c01 >> 16 & 255) * w01 + (c11 >> 16 & 255) * w11) >> 4;
-  g = ((c00 >> 8 & 255) * w00 + (c10 >> 8 & 255) * w10 + (c01 >> 8 & 255) * w01 + (c11 >> 8 & 255) * w11) >> 4;
-  b = ((c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11) >> 4;
-  return (rgb)r << 16 | (rgb)g << 8 | (rgb)b;
-}
-static rgb art_rgb(int x, int y) { /* la couleur du tableau en un pixel */
-  if (!ART_ON || x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
-  rgb c = art_smooth(art_data(), wash_pal(), x, y);
-  int sh = art_shade(y);
-  return sh ? mix(0x000000, c, sh) : c;
-}
-static void art_fill(int x0, int y0, int w, int h) {
-  eadk_color_t row[320];
-  const rgb *pc = wash_pal();
+static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond (colonne par colonne : les rubans se calculent une fois) */
   if (x0 < 0) w += x0, x0 = 0;
   if (x0 + w > 320) w = 320 - x0;
-  if (w <= 0) return;
-  const unsigned char *a = art_data();
-  for (int y = y0 < 0 ? 0 : y0; y < y0 + h && y < 240; y++) {
-    int sh = art_shade(y);
-    for (int x = x0; x < x0 + w; x++) {
-      rgb c = ART_ON ? art_smooth(a, pc, x, y) : BG;
-      row[x - x0] = C(sh ? mix(0x000000, c, sh) : c);
-    }
-    eadk_display_push_rect((eadk_rect_t){x0, y, w, 1}, row);
+  if (y0 < 0) h += y0, y0 = 0;
+  if (y0 + h > 240) h = 240 - y0;
+  if (w <= 0 || h <= 0) return;
+  eadk_color_t col[240];
+  for (int x = x0; x < x0 + w; x++) {
+    for (int y = y0; y < y0 + h; y++) col[y - y0] = C(fond_rgb(x, y));
+    eadk_display_push_rect((eadk_rect_t){x, y0, 1, h}, col);
   }
 }
 /* Le cahier de brouillon : papier crème, un carreau de 12 px. */
 #define PAPER_SQ 12
-/* L'en-tête des fiches et calculateurs : le haut du tableau de l'accueil, assombri (le lien avec l'accueil). */
-static int hdr_on; /* pendant le dessin de l'en-tête : sous le texte, c'est le tableau */
-static rgb hdr_pc[32];
-static rgb hdr_rgb(int x, int y) { return mix(0x000000, art_smooth(art_data(), hdr_pc, x, y), 52); }
+/* L'en-tête des fiches et calculateurs : une tranche des rubans de l'accueil, assombrie (le lien avec l'accueil). */
+static int hdr_on; /* pendant le dessin de l'en-tête : sous le texte, c'est le fond */
+static rgb hdr_rgb(int x, int y) { return mix(0x000000, fond_rgb(x, y + 66), 30); }
 static int paper_off; /* dans une fiche : le quadrillage défile avec le texte (décalage en pixels, sous l'en-tête) */
 static int paper_hline(int y) { return (y >= HEADER_H + 2 ? y + paper_off : y) % PAPER_SQ == 0; }
 static rgb paper_rgb(int x, int y) {
@@ -387,7 +354,7 @@ static void paper_fill(int x0, int y0, int w, int h) {
 }
 static void fill(int x, int y, int w, int h, rgb c) {
   if (w <= 0 || h <= 0) return;
-  if ((art_on || glass_home) && c == BG) { art_fill(x, y, w, h); return; }
+  if (glass_home && c == BG) { art_fill(x, y, w, h); return; }
   if (paper_on && c == BG) { paper_fill(x, y, w, h); return; }
   eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
 }
@@ -770,8 +737,7 @@ static int cur_node; /* (définis avec les favoris, plus bas) */
 static int fav_index(int idx);
 static void fav_toggle(int idx);
 static void top_bar(const char *title, const char *right) {
-  if (paper_on && ART_ON) { /* le tableau en bandeau, assombri, et un liseré de sa couleur */
-    for (int i = 0; i < 32; i++) hdr_pc[i] = art_pal[ART_I][i];
+  if (paper_on) { /* les rubans en bandeau, assombris, et un liseré de la couleur */
     eadk_color_t row[320];
     for (int y = 0; y < HEADER_H - 2; y++) {
       for (int x = 0; x < 320; x++) row[x] = C(hdr_rgb(x, y));
@@ -783,8 +749,8 @@ static void top_bar(const char *title, const char *right) {
     int rw = right ? width_chars(right) * SMALL_W + 10 : 0, sw = bar_star ? 22 : 0;
     title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, 0xFFFFFF, BG);
     hdr_on = 0;
-    if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, mix(0x000000, art_pal[ART_I][0], 52));
-    if (right) pill(right, 312 - rw, 5, 0x16181D, 0xF4F6FA, mix(0x000000, art_pal[ART_I][0], 52));
+    if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, hdr_rgb(312 - rw - 12, 12));
+    if (right) pill(right, 312 - rw, 5, 0x16181D, 0xF4F6FA, hdr_rgb(312 - rw, 12));
     return;
   }
   fill(0, 0, 320, HEADER_H - 2, BG);
@@ -870,8 +836,8 @@ static void sections_init(void) {
 }
 
 /* Barre latérale : gris très clair, séparée par un pli (ombre + lumière) ; rubrique choisie : touche enfoncée. */
-/* ---------- Verre (« liquid glass ») sur le tableau de l'accueil ----------
-   Un élément (la barre, un bouton) se compose dans un tampon : le tableau flouté dessous, une teinte sombre, un reflet
+/* ---------- Verre (« liquid glass ») sur le fond animé de l'accueil ----------
+   Un élément (la barre, un bouton) se compose dans un tampon : le fond dessous, une teinte sombre, un reflet
    plus clair en haut, des bords lumineux ; puis icônes et texte, mélangés pixel par pixel ; puis il part à l'écran.
    Sur la calculatrice, le tampon est la zone des jeux (libre à l'accueil). */
 #define CV_MAX 27500 /* le plus grand élément : le cadre des idées de la recherche (260 x 100 = 26 000) */
@@ -880,29 +846,16 @@ static rgb cv_buf[CV_MAX];
 #define CV ((rgb *)cv_buf)
 #else
 #define CV ((rgb *)(void *)rn_arena)
-_Static_assert(CV_MAX * 4 + ART_RAW <= RN_ARENA, "le tampon du verre et le cache de l'œuvre doivent tenir dans rn_arena");
+_Static_assert(CV_MAX * 4 <= RN_ARENA, "le tampon du verre doit tenir dans rn_arena");
 #endif
 static int cvx, cvy, cvw, cvh;
-static rgb glass_pc[32]; /* les couleurs du tableau, préparées au début de chaque plaque de verre */
-static rgb glass_under(int x, int y) { /* le tableau flouté : moyenne de 3 x 3 points du tableau, à 5 px d'écart */
-  if (!ART_ON) return BG;
-  const unsigned char *a = art_data();
-  int sr = 0, sg = 0, sb = 0, u = x >> 1, v = y >> 1;
-  for (int dv = -2; dv <= 3; dv += 2 + (dv == 0)) /* (-2, 0, 3 : des pas de 2,5 points en moyenne) */
-    for (int du = -2; du <= 3; du += 2 + (du == 0)) {
-      rgb c = glass_pc[art_at(a, u + du, v + dv)];
-      sr += c >> 16 & 255, sg += c >> 8 & 255, sb += c & 255;
-    }
-  rgb c = (rgb)(sr / 9) << 16 | (rgb)(sg / 9) << 8 | (rgb)(sb / 9);
-  int sh = art_shade(y);
-  return sh ? mix(0x000000, c, sh) : c;
+static rgb glass_under(int x, int y) { /* le fond sous le verre (déjà doux : pas besoin de flou) */
+  return fond_rgb(x, y);
 }
-static void cv_begin(int x, int y, int w, int h) { /* le tableau tel quel (caractères compris) sous l'élément */
+static void cv_begin(int x, int y, int w, int h) { /* le fond sous l'élément (colonne par colonne : les rubans une fois par colonne) */
   if (w * h > CV_MAX) h = CV_MAX / w;
   cvx = x, cvy = y, cvw = w, cvh = h;
-  art_vivid = 1;
-  for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) CV[j * w + i] = art_rgb(x + i, y + j);
-  art_vivid = 0;
+  for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) CV[j * w + i] = fond_rgb(x + i, y + j);
 }
 static void cv_end(void) {
   eadk_color_t row[320];
@@ -918,8 +871,8 @@ static void cv_mix(int x, int y, rgb c, int pct) { /* pct % de c sur le pixel */
   *p = pct >= 100 ? c : mix(c, *p, pct);
 }
 /* Une plaque de verre arrondie, façon « liquid glass ». tint : sa teinte, k : la force de la teinte (en %), rim : le bord.
-   - réfraction : près des bords, on voit l'œuvre décalée vers l'intérieur (une lentille) ;
-   - flou : l'œuvre derrière est adoucie (glass_under) ;
+   - réfraction : près des bords, (retirée : le fond est déjà doux) ;
+   - flou : inutile, le fond est déjà doux (glass_under) ;
    - reflets : un dégradé clair en haut, une traînée lumineuse en diagonale, un liseré vif en haut à gauche ;
    - profondeur : le bas de la plaque s'assombrit un peu, son bord du bas est plus sombre que celui du haut. */
 static float sd_rrect(float px, float py, float w, float h, float r) { /* distance signée au rectangle arrondi */
@@ -928,7 +881,6 @@ static float sd_rrect(float px, float py, float w, float h, float r) { /* distan
   return sqrtf(ox * ox + oy * oy) + (in < 0 ? in : 0) - r;
 }
 static void cv_glass(int x, int y, int w, int h, int r, rgb tint, int k, rgb rim) {
-  memcpy(glass_pc, wash_pal(), sizeof glass_pc);
   for (int j = 0; j < h; j++)
     for (int i = 0; i < w; i++) {
       float sd = sd_rrect(i + 0.5f, j + 0.5f, (float)w, (float)h, (float)r);
@@ -971,12 +923,8 @@ static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /*
   return x - x0;
 }
 /* Les couleurs du verre, selon le thème : verre sombre (ou blanc en Néo-brutal) au repos, clair pour l'élément choisi. */
-static rgb glass_tint(void) { return mix(BLUE, mix(BG, 0x000000, 70), 30); } /* teinté par l'accent du tableau */
-/* La part de teinte du verre : 40 sur un tableau sombre, jusqu'à 65 sur le plus clair (Grande Vague), pour garder le texte lisible. */
-static int glass_k(void) {
-  int k = 40 + ((int)art_light[ART_I] - 70) * 25 / 62;
-  return k < 40 ? 40 : k > 65 ? 65 : k;
-}
+static rgb glass_tint(void) { return mix(BLUE, mix(BG, 0x000000, 70), 30); } /* teinté par l'accent */
+static int glass_k(void) { return 45; } /* la part de teinte du verre (le fond est sombre : le texte reste lisible) */
 static rgb glass_fg(void) { return TEXT; }
 static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
 static rgb glass_sel_tint(void) { return BLUE; } /* l'élément choisi : un aplat plein, pas du verre */
@@ -2372,7 +2320,7 @@ static void clock_screen(void) {
   for (;;) {
     top_bar("Horloge", NULL);
     fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
-    text("Tape l'heure en 4 chiffres : 1405 pour 14:05.", -1, 44, 10, HEADER_H + 10, 0, MUTED, BG);
+    text("Tape 4 chiffres : 1405 pour 14:05.", -1, 44, 10, HEADER_H + 10, 0, MUTED, BG);
     char show[8] = "__:__";
     for (int i = 0; i < n; i++) show[i < 2 ? i : i + 1] = t[i];
     soft(90, 86, 140, 52, R_CARD, 1, ICE, BG);
@@ -2424,27 +2372,18 @@ static const char about_text[] =
   "- Icônes : Lucide (lucide.dev, licence ISC).\n"
   "- Titres : police Geist de Vercel (SIL Open Font License).\n"
   "- Snake, Puissance 4, Crossy Road et Moto X3M viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Ici, tous les personnages, motos et couleurs sont débloqués.\n"
-  "- Intro : Butterfly, d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT), porté en C.\n"
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Tableau", "Intro", "Horloge", "Mémoire", "À propos", "Réinitialiser"};
-#define SET_NV 2 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. Les couleurs suivent le tableau. */
-static const char *const set_opts[SET_NV][6] = {{0},
-                                                {"Au hasard", "Non", "Papillon", "Cœur", "Planète", "Carpe koï"}};
-/* l'ordre de défilement de l'intro : Au hasard, les sept animations, Non (les valeurs 0 et 1 sont celles d'avant : oui, non) */
-static const int intro_order[6] = {0, 2, 3, 4, 5, 1};
-/* le texte d'une valeur : le thème et la palette viennent de leurs tables */
-static const char *set_value(int i, int v) {
-  if (i == 0) return art_names[v];
-  return set_opts[i][v];
-}
-#define SET_N 6
+static const char *const set_labels[] = {"Couleur", "Horloge", "Mémoire", "À propos", "Réinitialiser"};
+#define SET_NV 1 /* réglage à valeurs (la couleur) ; puis Horloge, Mémoire, À propos et Réinitialiser */
+static const char *set_value(int i, int v) { (void)i; return fond_names[v]; }
+#define SET_N 5
 #define SET_ROWS SET_N /* (tout tient : pas de défilement) */
 #define SET_Y0 32
 #define SET_RH 22
 static void settings_row(int i, int r, int act) {
-  int *val[SET_NV] = {&S.dark, &S.spare};
+  int *val[SET_NV] = {&S.dark};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
   if (glass_home) { /* une plaque de verre par réglage : nom, valeur à droite, flèches quand elle est choisie */
     rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? glass_sel_fg() : glass_muted();
@@ -2574,14 +2513,14 @@ static void memory_screen(void) {
 }
 
 static void settings_screen(void) {
-  static const int nopt[SET_NV] = {ART_N, 6};
-  static const char *const hints[] = {"L'œuvre de l'accueil, ses couleurs.",
-                                      "L'animation au lancement.", "L'heure, en haut de l'accueil.", "Voir et libérer la place.",
+  static const int nopt[SET_NV] = {FOND_N};
+  static const char *const hints[] = {"La couleur du fond et des boutons.",
+                                      "L'heure, en haut de l'accueil.", "Voir et libérer la place.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
   for (;;) {
-    int *val[SET_NV] = {&S.dark, &S.spare};
+    int *val[SET_NV] = {&S.dark};
     int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
     if (full || top != ptop) { settings_page(sel, 1); if (!glass_home) footer_at(CX, keys, 2, NULL); }
     else if (psel != sel) {
@@ -2613,14 +2552,12 @@ static void settings_screen(void) {
     if (e == eadk_event_down) sel = (sel + 1) % SET_N;
     else if (e == eadk_event_up) sel = (sel + SET_N - 1) % SET_N;
     else if (e == eadk_event_back) return;
-    else if (dir && sel == SET_NV - 1) { int k = 0; while (k < 5 && intro_order[k] != S.spare) k++;
-      S.spare = intro_order[(k + dir + 6) % 6]; saved = settings_save(); full = 0; }
     else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel == 0;
       apply_theme(); saved = settings_save(); full = th; }
     else if (dir > 0 && sel == SET_NV) { int g = glass_home; set_home(0); clock_screen(); set_home(g); full = 1; }
     else if (dir > 0 && sel == SET_NV + 1) { memory_screen(); saved = settings_save(); full = 1; }
     else if (dir > 0 && sel == SET_NV + 2) { int g = glass_home; set_home(0); reader("À propos", about_text); set_home(g); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 3) { S.dark = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
+    else if (dir > 0 && sel == SET_NV + 3) { S.dark = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
 }
@@ -2767,8 +2704,8 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
 #define HOME_SEL 0xF4F6FA
 #define HOME_SEL_FG 0x16181D
 /* Les tuiles au repos : verre sombre, teinté par la couleur dominante du tableau ; plus opaque sur un tableau clair. */
-#define HOME_TINT (mix(art_ui[ART_I][0], 0x0B0D12, 75))
-#define HOME_K (art_light[ART_I] > 120 ? 76 : art_light[ART_I] > 85 ? 68 : 62)
+#define HOME_TINT (mix(fond_dark(), 0x0B0D12, 75))
+#define HOME_K 62
 static void focus_ring(int x, int y, int w, int h, int r) {
   for (int j = 0; j < h; j++)
     for (int q = 0; q < w; q++) {
@@ -2790,6 +2727,10 @@ static void dash_search(int act) { /* choisie : la même barre que la Recherche 
   cv_end();
 }
 static int clk_shown = -1; /* la minute affichée à l'accueil */
+static void fond_frame(void) { /* une image de l'animation : seule la bande des rubans change */
+  fond_t = (float)(eadk_timing_millis() % 3600000) / 1000.0f;
+  art_fill(0, WAVE_Y0, 320, WAVE_Y1 - WAVE_Y0);
+}
 static void dash_clock(void) {
   int x, y, w, h, m = clock_now();
   dash_rect(6, &x, &y, &w, &h);
@@ -2850,23 +2791,22 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
 }
 static void dash_rect(int i, int *x, int *y, int *w, int *h);
 static void dashboard_page(int sel) {
-  art_vivid = 1;
-  for (int y = 0; y < 240; y++) { /* le tableau, ligne par ligne, sauf sous les 6 éléments (leur dessin le contient) */
-    unsigned char cov[320] = {0};
+  for (int x = 0; x < 320; x++) { /* le fond, colonne par colonne, sauf sous les éléments (leur dessin le contient) */
+    unsigned char cov[240] = {0};
     for (int i = 0; i < 7; i++) {
-      int x, yy, w, h, m = i == 0 || i >= 5 ? 2 : 3;
-      dash_rect(i, &x, &yy, &w, &h);
-      if (y >= yy - m && y < yy + h + m) for (int q = x - m; q < x + w + m; q++) if (q >= 0 && q < 320) cov[q] = 1;
+      int ix, iy, w, h, m = i == 0 || i >= 5 ? 2 : 3;
+      dash_rect(i, &ix, &iy, &w, &h);
+      if (!w || x < ix - m || x >= ix + w + m) continue;
+      for (int q = iy - m; q < iy + h + m; q++) if (q >= 0 && q < 240) cov[q] = 1;
     }
-    for (int x0 = 0; x0 < 320;) {
-      if (cov[x0]) { x0++; continue; }
-      int x1 = x0;
-      while (x1 < 320 && !cov[x1]) x1++;
-      art_fill(x0, y, x1 - x0, 1);
-      x0 = x1;
+    for (int y0 = 0; y0 < 240;) {
+      if (cov[y0]) { y0++; continue; }
+      int y1 = y0;
+      while (y1 < 240 && !cov[y1]) y1++;
+      art_fill(x, y0, 1, y1 - y0);
+      y0 = y1;
     }
   }
-  art_vivid = 0;
   dash_search(sel == 0);
   for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
   dash_gear(sel == 5);
@@ -2884,8 +2824,8 @@ static void dashboard(void) {
     }
     full = 0;
     psel = sel;
-    eadk_event_t e = wait_event(clk_on ? 1000 : -1); /* (avec l'horloge : un coup d'œil chaque seconde) */
-    if (e == EVENT_NONE) { if (clock_now() != clk_shown) dash_clock(); continue; }
+    eadk_event_t e = wait_event(40); /* (sans touche : une image des rubans, et l'horloge) */
+    if (e == EVENT_NONE) { fond_frame(); if (clock_now() != clk_shown) dash_clock(); continue; }
     int d = event_digit(e);
     char ch = event_letter(e);
     if (ch >= 'a' && ch <= 'z') { search_first = ch; search_screen(); full = 1; continue; } /* une lettre : la recherche s'ouvre avec elle */
@@ -2965,26 +2905,7 @@ int main(int argc, char *argv[]) {
   settings_load();
   fav_load();
   clock_load();
-  int intro = S.spare != 1;
-#ifdef REVIA_WEB
-  { extern int web_force_intro; if (web_force_intro) intro = 1; }
-#endif
-#ifdef REVIA_SIM
-  if (getenv("REVIA_KEYS") && !getenv("REVIA_INTRO")) intro = 0; /* aperçu piloté par un script : pas d'intro */
-#endif
-  if (intro) { /* (Paramètres : Intro) au hasard ou celle choisie, dans la zone des jeux, libre au lancement */
-    intro_set_scene(S.spare >= 2 ? S.spare - 2 : (int)(eadk_random() % INTRO_NSCENES));
-#ifdef RN_ARENA
-    if (sizeof rn_arena >= intro_scratch_size()) intro_play(rn_arena);
-#else
-    void *m = malloc(intro_scratch_size());
-    if (m) intro_play(m), free(m);
-#ifdef REVIA_WEB
-    { void web_intro_done(void); web_intro_done(); }
-#endif
-#endif
-  }
-  glass_home = 1; apply_theme(); /* (l'accueil d'abord : ses couleurs pour l'arrivée sur l'œuvre) */
+  glass_home = 1; apply_theme(); /* (l'accueil d'abord : ses couleurs) */
   sections_init();
   wrap_head_fits = head_fits;
   home();

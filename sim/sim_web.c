@@ -18,8 +18,6 @@ IMPORT(js_held_hi) uint32_t js_held_hi(void);
 IMPORT(js_now) double js_now(void);
 IMPORT(js_present) void js_present(void);
 IMPORT(js_flush) void js_flush(void);
-/* l'intro se passe d'un appui : cet appui ne doit pas compter ensuite dans Nova */
-void web_intro_done(void) { js_flush(); }
 
 static uint16_t numr_fb[H * W];
 __attribute__((export_name("numr_fb"))) void *numr_fb_addr(void) { return numr_fb; }
@@ -111,6 +109,4 @@ eadk_event_t eadk_event_get(int32_t *timeout) {
 }
 
 int numr_main(int argc, char *argv[]);
-int web_force_intro; /* « Allumer » sur la page : l'intro joue toujours, même réglée sur Non */
-__attribute__((export_name("numr_force_intro"))) void numr_force_intro(void) { web_force_intro = 1; }
 __attribute__((export_name("numr_run"))) int numr_run(void) { return numr_main(0, 0); }

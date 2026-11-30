@@ -157,7 +157,7 @@ const wasi = {
   proc_exit() { throw new Error('exit'); },
 };
 
-let gen = 0, modP = null; // gen : chaque allumage relance Nova (avec l'intro) ; l'ancienne partie s'arrête
+let gen = 0, modP = null; // gen : chaque allumage relance l'appli ; l'ancienne partie s'arrête
 async function boot() {
   if (!('DecompressionStream' in window)) { msg.textContent = 'Navigateur trop ancien pour cet aperçu.'; return; }
   const my = ++gen;
@@ -174,7 +174,6 @@ async function boot() {
   ex = inst.exports; mem = ex.memory;
   ex._initialize();
   fbAddr = ex.numr_fb(); asyncAddr = ex.numr_async_buf();
-  if (my > 1) ex.numr_force_intro(); // rallumée : toujours l'animation
   msg.hidden = true;
   ex.numr_run();
   while (state === 1) {
@@ -190,7 +189,7 @@ async function boot() {
 }
 boot().catch(e => { msg.hidden = false; msg.textContent = 'Impossible de lancer l’appli ici : ' + e.message; });
 
-/* les touches à l'écran : appui = événement, tenue = bit du clavier (l'intro se passe en appuyant) */
+/* les touches à l'écran : appui = événement, tenue = bit du clavier  */
 function setHeld(k, on) { const w = k >> 5, b = 1 << (k & 31); held[w] = on ? held[w] | b : held[w] & ~b; }
 for (const b of document.querySelectorAll('[data-ev]')) {
   const ev = +b.dataset.ev, k = +b.dataset.key;

@@ -28,7 +28,7 @@ fi
 if [ "${1:-}" = apercu ] && [ -z "$EXE" ]; then # Linux : aperçu sans fenêtre, captures PNG (REVIA_KEYS=...)
   python3 tools/simfont.py output/simfont.h
   gcc -std=c99 -O1 -Wall -Wextra -DPLATFORM_DEVICE=1 -DREVIA_SIM -I$TOOLS/node_modules/nwlink/dist/eadk -Ioutput/src -Ioutput \
-    output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/intro.c output/src/art.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_linux.c \
+    output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_linux.c \
     -lm -o output/RyanNote-apercu
   echo "OK : output/RyanNote-apercu   (ex. : REVIA_KEYS=right,ok,shot ./output/RyanNote-apercu)"
   exit
@@ -40,7 +40,7 @@ if [ "${1:-}" = web ]; then
   python3 tools/simfont.py output/simfont.h
   clang --target=wasm32-wasi --sysroot=/usr -std=c99 -O2 -Wall -mexec-model=reactor -DPLATFORM_DEVICE=1 -DREVIA_SIM -DREVIA_WEB -Dmain=numr_main \
     -I$TOOLS/node_modules/nwlink/dist/eadk -Ioutput/src -Ioutput \
-    output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/intro.c output/src/art.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_web.c \
+    output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_web.c \
     -Wl,--allow-undefined -o output/numr-raw.wasm
   wasm-opt --asyncify --pass-arg=asyncify-imports@env.js_wait -O2 output/numr-raw.wasm -o output/numr.wasm
   python3 web/pack.py output/numr.wasm web/numr.html output/appli-web.html
@@ -54,7 +54,7 @@ if [ "${1:-}" = apercu ] || [ "${1:-}" = apercu-win ]; then
   if [ "$1" = apercu-win ]; then WINCC=x86_64-w64-mingw32-gcc; else WINCC=$TOOLS/w64devkit/bin/gcc; fi
   python3 tools/simfont.py output/simfont.h 2>/dev/null || rm -f output/simfont.h # sans python : police Consolas
   $WINCC -std=c99 -O2 -Wall -DPLATFORM_DEVICE=1 -DREVIA_SIM -D_WIN32_WINNT=0x0601 -I$TOOLS/node_modules/nwlink/dist/eadk -Ioutput/src -Ioutput \
-    output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/intro.c output/src/art.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_win32.c \
+    output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c sim/sim_win32.c \
     -static -mwindows -lgdi32 -luser32 -lm -o output/appli-apercu.exe
   echo "OK : output/appli-apercu.exe"
   exit
@@ -72,7 +72,7 @@ $NWLINK png-icon-o $ICON output/icon.o
 # jeux NumPlay : recompilés si absents ou si l'on change de version
 [ -f output/games/arena.h ] || bash tools/games.sh
 # shellcheck disable=SC2086
-$GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/intro.c output/src/art.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o output/games/*.o -lm -o output/$OUT.nwa
+$GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o output/games/*.o -lm -o output/$OUT.nwa
 # Allège le fichier : retire debug et symboles inutiles ; le binaire installé (nwlink nwa-bin) reste identique octet pour octet.
 [ -n "${KEEP_SYMS:-}" ] && cp output/$OUT.nwa output/$OUT.elf
 ${ARM}objcopy --strip-debug --strip-unneeded -R .comment   --keep-symbol=main --keep-symbol=eadk_app_name --keep-symbol=eadk_app_icon --keep-symbol=eadk_api_level output/$OUT.nwa

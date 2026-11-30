@@ -40,13 +40,8 @@ Règles de design : voir [DESIGN.md](DESIGN.md).
   Néo-brutal, Terminal et Néon, le reste passe en Sombre (le thème s'enregistre maintenant en lettre, a à d).
 - **Accueil** : cartes avec une pastille d'icône centrée, teintée de l'accent, le titre centré dessous ; la carte
   Favoris montre le nombre de favoris.
-- **Intro au lancement** (src/intro.c) : « Butterfly » d'Edward Jones (github.com/edwardjones7/ascii-art, licence MIT,
-  texte de la licence en bas du fichier) porté de Python en C, même scénario et mêmes temps, mais c'est « NumR » qui se
-  tape au début (au lieu de « metamorphose() ») : curseur, NumR tapé puis brouillé, chrysalide qui scintille, tourne,
-  frissonne et se fend, éclats au vent, papillon qui se déplie, bat des ailes, vient vers nous et se défait en lettres
-  (10 s ; une touche passe ; Paramètres → Intro : Oui/Non). Environ 5 300 points 3D par image sur une grille de
-  64 x 30 caractères 5 x 8 ; images envoyées après le retour de balayage de l'écran (pas de déchirure) ; 45 Ko pris
-  dans la zone des jeux (libre au lancement) ; 8,7 ms de calcul par image au rythme d'une N0110 (émulateur).
+- **Fond de l'accueil** : un dégradé de la couleur choisie (Paramètres → Couleur) et trois rubans de lumière qui
+  ondulent entre la recherche et les tuiles, façon menu de console ; tout est calculé, sans image ni intro.
 - **Moto X3M plus facile à prendre en main** (MX_EASY) : il démarre directement sur le premier niveau pas encore fini
   (avant, PLAY ouvrait la carte sur le niveau 50, puisque tout est débloqué) ; après une chute, on repart tout seul
   au point de reprise au bout d'une seconde. La carte reste accessible par Retour (pause), puis Carte.
