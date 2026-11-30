@@ -262,6 +262,22 @@ static void rot3(char *lo, char *mid, char *hi) { /* [lo, mid)[mid, hi) -> [mid,
   for (char *x = mid, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
   for (char *x = lo, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
 }
+static void rot_front(char *lo, char *mid, char *hi) { /* [mid, hi) passe devant [lo, mid) */
+  for (char *x = lo, *y = mid - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+  for (char *x = mid, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+  for (char *x = lo, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+}
+static void graph_after_copie(Out *o) { /* « Le graphique » juste après « Pour la copie » (avant le détail, qui est replié) */
+  char *b = o->buf, *cp = strstr(b, "= Pour la copie\n"), *gr = strstr(b, "\n= Le graphique\n");
+  if (!cp || !gr || gr < cp) return;
+  char *cp_end = strstr(cp + 1, "\n= ");
+  if (!cp_end || cp_end == gr) return;
+  gr++;
+  char *gr_end = strstr(gr + 1, "\n= ");
+  char *hi = gr_end ? gr_end + 1 : b + strlen(b);
+  if (!gr_end && hi[-1] != '\n') return;
+  rot_front(cp_end + 1, gr, hi);
+}
 void copie_reorder(Out *o) {
   /* d'abord « Les réponses » tout en haut (certains calculateurs écrivent une présentation avant) */
   if (strncmp(o->buf, "= Les réponses\n", 15)) {
@@ -277,7 +293,7 @@ void copie_reorder(Out *o) {
   if (!ans || !cp) return;
   if (ans != b) ans++;
   char *ans_end = strstr(ans + 1, "\n= "); /* fin de la section des réponses */
-  if (!ans_end || ans_end >= cp) return; /* déjà juste après les réponses */
+  if (!ans_end || ans_end >= cp) { graph_after_copie(o); return; } /* déjà juste après les réponses */
   cp++; /* début de la section « Pour la copie » */
   char *cp_end = strstr(cp + 1, "\n= ");
   size_t len = cp_end ? (size_t)(cp_end + 1 - cp) : strlen(cp), dst = (size_t)(ans_end + 1 - b);
@@ -287,6 +303,7 @@ void copie_reorder(Out *o) {
   for (char *x = lo, *y = mid - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
   for (char *x = mid, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
   for (char *x = lo, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
+  graph_after_copie(o);
 }
 static void copie_flush(Out *o, Out *w) {
   size_t n = w->len;
@@ -3050,10 +3067,10 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
   {
     TrigGraph *g = &trig_graph;
     memset(g, 0, sizeof *g);
-    g->on = 1, g->f = f, g->p = T.p, g->A = T.A, g->a = T.a, g->b = T.b, g->B = T.B, g->K = K, g->rel = rel;
+    g->on = 1, g->kind = GR_TRIG, g->f = f, g->p = T.p, g->A = T.A, g->a = T.a, g->b = T.b, g->B = T.B, g->K = K, g->rel = rel;
     g->lo = lo, g->hi = hi;
-    for (int i = 0; i < nr && i < 48; i++) g->r[g->nr++] = r[i];
-    for (int i = 0; i < np && i < 32; i++) g->plo[g->np] = Pc[i].lo, g->phi[g->np++] = Pc[i].hi;
+    for (int i = 0; i < nr && i < 48; i++) g->u.t.r[g->nr++] = r[i];
+    for (int i = 0; i < np && i < 32; i++) g->u.t.plo[g->np] = Pc[i].lo, g->u.t.phi[g->np++] = Pc[i].hi;
     double y0 = fmin(K, 0), y1 = fmax(K, 0);
     for (int i = 0; i <= 200; i++) {
       double y = tx_eval(&T, lo + (hi - lo) * i / 200);
@@ -3069,7 +3086,7 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
     for (int i = 0; i < 9; i++) if ((hi - lo) / (xst[i] * PI) <= 8) { g->xstep = xst[i] * PI; break; }
     g->ystep = 50;
     for (int i = 0; i < 9; i++) if ((g->yhi - g->ylo) / yst[i] <= 5) { g->ystep = yst[i]; break; }
-    outf(o, "= Le graphique\n@@G\nRepère non orthonormé : une graduation vaut %s en x et %s en y. En bleu la courbe, en cyan y = %s.\n",
+    outf(o, "= Le graphique\n@@G\nRepère non orthonormé : une graduation vaut %s en x et %s en y. En couleur la courbe, en pointillés y = %s.\n",
          pi_frac(g->xstep), N(g->ystep), ks);
   }
 
@@ -3839,10 +3856,9 @@ static void run_cossin(const double *v, const char *const *s, Out *o) {
 
 /* cos et sin d'un angle qui dépend d'un entier n (2nπ, (2n+1)π, nπ/2...) : on remplace n par 0, 1, 2 pour lire
    θ = aπ + b·nπ, puis on regarde les cas selon le reste de n (le cercle ne tourne que par demi-tours ou quarts de tour). */
-static void run_anglen(const double *v, const char *const *s, Out *o) {
-  (void)v;
-  const char *e = s[0];
-  NEED(strchr(e, 'n'), "Écris l'angle avec n, ex : (2n+1)π, nπ/2, -π/2 + 2nπ.");
+/* θ = aπ + b·nπ lu dans le texte (n remplacé par 0, 1, 2) ; renvoie la période P en n (le point revient au même endroit
+   tous les P pas), -1 si mal écrit, -2 si n n'est pas au premier degré, 0 si b n'est pas une fraction simple. */
+static int anglen_parse(const char *e, double *a_, double *bq_) {
   double f[3];
   for (int k = 0; k < 3; k++) {
     char b[160];
@@ -3856,13 +3872,23 @@ static void run_anglen(const double *v, const char *const *s, Out *o) {
     }
     b[L] = 0;
     f[k] = cval(b);
-    NEED(isfinite(f[k]), "Angle mal écrit, ex : (2n+1)π, nπ/2, -π/2 + (2n+1)π.");
+    if (!isfinite(f[k])) return -1;
   }
-  double a = f[0] / PI, bq = (f[1] - f[0]) / PI;
-  NEED(fabs((f[2] - f[1]) - (f[1] - f[0])) < 1e-9, "L'angle doit être de la forme aπ + b·nπ (n au premier degré).");
-  int P = 0;
-  for (int q = 1; q <= 24 && !P; q++) { double t = bq * q / 2; if (fabs(t - floor(t + 0.5)) < 1e-9) P = q; }
-  NEED(P, "Le coefficient de nπ doit être une fraction simple (ex : 2, 1, 1/2, 2/3).");
+  if (fabs((f[2] - f[1]) - (f[1] - f[0])) >= 1e-9) return -2;
+  double bq = (f[1] - f[0]) / PI;
+  *a_ = f[0] / PI, *bq_ = bq;
+  for (int q = 1; q <= 24; q++) { double t = bq * q / 2; if (fabs(t - floor(t + 0.5)) < 1e-9) return q; }
+  return 0;
+}
+static void run_anglen(const double *v, const char *const *s, Out *o) {
+  (void)v;
+  const char *e = s[0];
+  NEED(strchr(e, 'n'), "Écris l'angle avec n, ex : (2n+1)π, nπ/2, -π/2 + 2nπ.");
+  double a, bq;
+  int P = anglen_parse(e, &a, &bq);
+  NEED(P != -1, "Angle mal écrit, ex : (2n+1)π, nπ/2, -π/2 + (2n+1)π.");
+  NEED(P != -2, "L'angle doit être de la forme aπ + b·nπ (n au premier degré).");
+  NEED(P > 0, "Le coefficient de nπ doit être une fraction simple (ex : 2, 1, 1/2, 2/3).");
   char aa[24], bb[24];
   fmt(aa, sizeof aa, "%s", pi_frac(a * PI)), fmt(bb, sizeof bb, "%s", pi_frac(bq * PI));
   outf(o, "= L'angle\nθ = %s + n × %s (n entier)\n", aa, bb);
@@ -5444,4 +5470,236 @@ const Solver *solver_find(const char *id) {
   for (int i = 0; i < solver_count; i++)
     if (strcmp(solvers[i].id, id) == 0) return &solvers[i];
   return NULL;
+}
+
+/* ---------- Le graphique de la réponse ----------
+   Après un calcul réussi, un dessin quand il aide à comprendre : la parabole, la courbe (et sa tangente, ou l'autre
+   courbe), les termes d'une suite, le cercle trigonométrique avec ses points, le cercle d'une équation de cercle.
+   Il est fait à partir des valeurs tapées (pas du texte de la réponse) et rangé dans trig_graph ; la ligne « @@G » de
+   la sortie marque sa place. */
+static void gr_begin(int kind, double lo, double hi) {
+  memset(&trig_graph, 0, sizeof trig_graph);
+  trig_graph.on = 1, trig_graph.kind = kind, trig_graph.lo = lo, trig_graph.hi = hi;
+}
+static double gr_x(int k) { return trig_graph.lo + (trig_graph.hi - trig_graph.lo) * k / (GR_N - 1); }
+static int gr_expr(int c, const char *e) { /* échantillonne f(x) (texte) dans la courbe c */
+  cas_reset();
+  int i = cas_parse(e);
+  if (i < 0) return 0;
+  int ok = 0;
+  for (int k = 0; k < GR_N; k++) { double y = ev(i, gr_x(k)); trig_graph.u.c.y[c][k] = (float)y; ok += isfinite(y); }
+  if (trig_graph.u.c.nc <= c) trig_graph.u.c.nc = c + 1;
+  return ok > GR_N / 3;
+}
+static double gr_eval(const char *e, double x) { cas_reset(); int i = cas_parse(e); return i < 0 ? NAN : ev(i, x); }
+static void gr_mark(double x, double y) {
+  TrigGraph *g = &trig_graph;
+  if (g->u.c.nm < 8 && isfinite(x) && isfinite(y)) g->u.c.mx[g->u.c.nm] = (float)x, g->u.c.my[g->u.c.nm++] = (float)y;
+}
+static double gr_nice(double span, int maxn) { /* un pas 1, 2 ou 5 × 10^k : au plus maxn graduations */
+  double p = pow(10, floor(log10(span / maxn)));
+  static const double m[] = {1, 2, 5, 10};
+  for (int i = 0; i < 4; i++) if (span / (m[i] * p) <= maxn) return m[i] * p;
+  return 10 * p;
+}
+static void gr_fit(int pi_x) { /* la hauteur : les valeurs de la courbe (sans les envolées), les points, et 0 */
+  TrigGraph *g = &trig_graph;
+  float v[2 * GR_N + 72];
+  int n = 0;
+  if (g->kind == GR_COURBES) {
+    for (int c = 0; c < g->u.c.nc; c++) for (int k = 0; k < GR_N; k++) if (isfinite(g->u.c.y[c][k])) v[n++] = g->u.c.y[c][k];
+  } else for (int k = 0; k < g->u.s.n; k++) v[n++] = g->u.s.u[k];
+  for (int i = 1; i < n; i++) for (int j = i; j > 0 && v[j] < v[j - 1]; j--) { float t = v[j]; v[j] = v[j - 1]; v[j - 1] = t; }
+  double lo = n ? v[n / 20] : -1, hi = n ? v[n - 1 - n / 20] : 1;
+  if (g->kind == GR_COURBES) for (int i = 0; i < g->u.c.nm; i++) lo = fmin(lo, g->u.c.my[i]), hi = fmax(hi, g->u.c.my[i]);
+  if (g->kind == GR_SUITE && g->u.s.hasL) lo = fmin(lo, g->u.s.L), hi = fmax(hi, g->u.s.L);
+  lo = fmin(lo, 0), hi = fmax(hi, 0);
+  if (hi - lo < 1e-9) lo -= 1, hi += 1;
+  double pad = (hi - lo) * 0.08;
+  g->ylo = lo - pad, g->yhi = hi + pad;
+  g->ystep = gr_nice(g->yhi - g->ylo, 5);
+  if (pi_x) {
+    static const double xst[] = {1.0 / 12, 1.0 / 6, 1.0 / 4, 1.0 / 3, 1.0 / 2, 1, 2, 4, 8};
+    g->xstep = 8 * PI;
+    for (int i = 0; i < 9; i++) if ((g->hi - g->lo) / (xst[i] * PI) <= 8) { g->xstep = xst[i] * PI; break; }
+  } else g->xstep = gr_nice(g->hi - g->lo, 8);
+}
+static void gr_out(Out *o, const char *legend) { outf(o, "= Le graphique\n@@G\n%s\n", legend); }
+static void gr_angle(double a) { /* un point du cercle trigonométrique, repéré par son angle */
+  TrigGraph *g = &trig_graph;
+  for (int i = 0; i < g->u.k.np; i++) if (fabs(remainder(g->u.k.ang[i] - a, 2 * PI)) < 1e-6) return;
+  if (g->u.k.np < 12) g->u.k.px[g->u.k.np] = (float)cos(a), g->u.k.py[g->u.k.np] = (float)sin(a), g->u.k.ang[g->u.k.np++] = a;
+}
+static void gr_trig_circle(void) { gr_begin(GR_CERCLE, -1, 1); trig_graph.u.k.trig = 1, trig_graph.u.k.R = 1; }
+
+void solver_graph(const char *id, const double *v, const char *const *s, Out *o) {
+  if (trig_graph.on || !o->len || (o->buf[0] == '!' && !strchr(o->buf, '='))) return; /* (déjà fait, ou saisie à corriger) */
+  char leg[160];
+  if (!strcmp(id, "trinome")) {
+    double a = cval(s[0]), b = cval(s[1]), c = cval(s[2]);
+    if (!isfinite(a) || !isfinite(b) || !isfinite(c) || a == 0) return;
+    double al = -b / (2 * a), be = a * al * al + b * al + c, D = b * b - 4 * a * c, w = 3;
+    if (D > 0) w = fmax(w, 1.4 * sqrt(D) / (2 * fabs(a)) + 1);
+    gr_begin(GR_COURBES, al - w, al + w);
+    for (int k = 0; k < GR_N; k++) { double x = gr_x(k); trig_graph.u.c.y[0][k] = (float)(a * x * x + b * x + c); }
+    trig_graph.u.c.nc = 1;
+    gr_mark(al, be);
+    if (D > 1e-12) gr_mark((-b - sqrt(D)) / (2 * a), 0), gr_mark((-b + sqrt(D)) / (2 * a), 0);
+    else if (fabs(D) <= 1e-12) gr_mark(al, 0);
+    gr_fit(0);
+    fmt(leg, sizeof leg, "La parabole. Les points : le sommet S(%s ; %s)%s.", G(al), G(be), D >= -1e-12 ? " et les racines" : " (pas de racine : elle ne coupe pas l'axe)");
+    gr_out(o, leg);
+  } else if (!strcmp(id, "tangente") || !strcmp(id, "deriv") || !strcmp(id, "etude")) {
+    double lo = -5, hi = 5, a = 0;
+    int tg = !strcmp(id, "tangente");
+    if (tg) { a = cval(s[1]); if (!isfinite(a)) return; lo = a - 4, hi = a + 4; }
+    else {
+      double l = s[1][0] ? cval(s[1]) : (!strcmp(id, "etude") ? -10 : -5), h = s[2][0] ? cval(s[2]) : (!strcmp(id, "etude") ? 10 : 5);
+      if (isfinite(l) && isfinite(h) && l < h) lo = l, hi = h;
+    }
+    gr_begin(GR_COURBES, lo, hi);
+    if (!gr_expr(0, s[0])) { trig_graph.on = 0; return; }
+    double fa = gr_eval(s[0], a), d = (gr_eval(s[0], a + 1e-5) - gr_eval(s[0], a - 1e-5)) / 2e-5;
+    if (tg) {
+      if (!isfinite(fa) || !isfinite(d)) { trig_graph.on = 0; return; }
+      for (int k = 0; k < GR_N; k++) trig_graph.u.c.y[1][k] = (float)(d * (gr_x(k) - a) + fa);
+      trig_graph.u.c.nc = 2;
+      gr_mark(a, fa);
+      fmt(leg, sizeof leg, "En couleur la courbe de f, en vert sa tangente au point (%s ; %s).", G(a), G(fa));
+    } else if (!strcmp(id, "deriv")) {
+      cas_reset();
+      int i = cas_parse(s[0]);
+      for (int k = 0; k < GR_N && i >= 0; k++) { double x = gr_x(k); trig_graph.u.c.y[1][k] = (float)((ev(i, x + 1e-5) - ev(i, x - 1e-5)) / 2e-5); }
+      trig_graph.u.c.nc = 2;
+      fmt(leg, sizeof leg, "En couleur f, en vert sa dérivée f' : f monte là où f' est au-dessus de l'axe.");
+    } else {
+      const float *y = trig_graph.u.c.y[0];
+      for (int k = 1; k + 1 < GR_N; k++) /* les extremums : là où la courbe change de sens */
+        if (isfinite(y[k - 1]) && isfinite(y[k + 1]) && ((y[k] > y[k - 1] && y[k] >= y[k + 1]) || (y[k] < y[k - 1] && y[k] <= y[k + 1]))) gr_mark(gr_x(k), y[k]);
+      fmt(leg, sizeof leg, "La courbe de f sur [%s ; %s] ; les points : ses maximums et minimums.", G(lo), G(hi));
+    }
+    gr_fit(0);
+    gr_out(o, leg);
+  } else if (!strcmp(id, "relative")) {
+    double z[8];
+    int nz = 0;
+    double pf = gr_eval(s[0], -10) - gr_eval(s[1], -10);
+    for (int k = 1; k <= 400 && nz < 8; k++) { /* les points d'intersection, entre -10 et 10 */
+      double x = -10 + k * 0.05, q = gr_eval(s[0], x) - gr_eval(s[1], x);
+      if (isfinite(q) && isfinite(pf) && ((q == 0) || (q > 0) != (pf > 0))) z[nz++] = x - (pf == q ? 0 : 0.05 * q / (q - pf));
+      pf = q;
+    }
+    double lo = -5, hi = 5;
+    if (nz) { lo = z[0] - 2, hi = z[nz - 1] + 2; if (hi - lo < 6) lo -= (6 - (hi - lo)) / 2, hi = lo + 6; }
+    gr_begin(GR_COURBES, lo, hi);
+    if (!gr_expr(0, s[0]) || !gr_expr(1, s[1])) { trig_graph.on = 0; return; }
+    for (int i = 0; i < nz; i++) gr_mark(z[i], gr_eval(s[0], z[i]));
+    gr_fit(0);
+    gr_out(o, "En couleur Cf, en vert Cg ; les points : là où elles se coupent.");
+  } else if (!strcmp(id, "trigsigne")) {
+    double lo = 0, hi = 2 * PI, a = cval(s[0]), b = cval(s[1]), c = cval(s[2]);
+    int lc, hc;
+    if (iv_parse(s[4], &lo, &hi, &lc, &hc) != 1) lo = 0, hi = 2 * PI;
+    gr_begin(GR_COURBES, lo, hi);
+    for (int k = 0; k < GR_N; k++) { double X = v[3] == 2 ? sin(gr_x(k)) : cos(gr_x(k)); trig_graph.u.c.y[0][k] = (float)(a * X * X + b * X + c); }
+    trig_graph.u.c.nc = 1;
+    const float *y = trig_graph.u.c.y[0];
+    for (int k = 1; k < GR_N; k++) if ((y[k - 1] > 0) != (y[k] > 0)) gr_mark(gr_x(k - 1) + (gr_x(k) - gr_x(k - 1)) * y[k - 1] / (y[k - 1] - y[k]), 0);
+    trig_graph.f = 1; /* (graduations en π) */
+    gr_fit(1);
+    gr_out(o, "La courbe de E(x) : positif au-dessus de l'axe, négatif en dessous ; les points : les zéros.");
+  } else if (!strcmp(id, "trigfn")) {
+    double A = cval(s[1]), B = cval(s[2]), C = cval(s[3]), D = cval(s[4]);
+    if (!isfinite(A) || !isfinite(B) || !isfinite(C) || !isfinite(D) || B == 0) return;
+    double T = 2 * PI / fabs(B);
+    gr_begin(GR_COURBES, -T, T);
+    for (int k = 0; k < GR_N; k++) { double u = B * gr_x(k) + C; trig_graph.u.c.y[0][k] = (float)(A * (v[0] == 2 ? sin(u) : cos(u)) + D); }
+    trig_graph.u.c.nc = 1, trig_graph.f = 1;
+    gr_fit(1);
+    gr_out(o, "La courbe, sur deux périodes.");
+  } else if (!strcmp(id, "suite") || !strcmp(id, "algo_suite") || !strcmp(id, "suite_auto")) {
+    TrigGraph *g = &trig_graph;
+    gr_begin(GR_SUITE, 0, 1);
+    if (!strcmp(id, "suite_auto")) {
+      const char *p = s[0];
+      char *e;
+      g->u.s.n0 = isfinite(v[1]) ? (int)v[1] : 0;
+      while (*p && g->u.s.n < 64) { double x = strtod(p, &e); if (e == p) { p++; continue; } g->u.s.u[g->u.s.n++] = (float)x; p = e; }
+      if (g->u.s.n < 2) { g->on = 0; return; }
+      fmt(leg, sizeof leg, "Les points (n ; u(n)) des termes donnés.");
+    } else {
+      int alg = !strcmp(id, "algo_suite");
+      double u = v[0], a = v[1], c2 = alg ? 0 : v[2], c1 = alg ? 0 : v[3], d = alg ? v[2] : v[4];
+      int N = alg ? 40 : (isfinite(v[5]) && v[5] > 15 ? (int)v[5] + 1 : 16);
+      if (N > 64) N = 64;
+      if (!isfinite(u) || !isfinite(a) || !isfinite(d)) { g->on = 0; return; }
+      for (int k = 0; k < N && isfinite(u) && fabs(u) < 1e12; k++) {
+        g->u.s.u[g->u.s.n++] = (float)u;
+        if (alg && isfinite(v[3]) && g->u.s.n > 1 && ((u - v[3]) * (g->u.s.u[0] - v[3]) <= 0)) break; /* le seuil est franchi */
+        u = a * u + c2 * k * k + c1 * k + d;
+      }
+      if (alg && isfinite(v[3])) g->u.s.hasL = 1, g->u.s.L = (float)v[3];
+      else if (!alg && fabs(a) < 1 && c2 == 0 && c1 == 0) g->u.s.hasL = 1, g->u.s.L = (float)(d / (1 - a));
+      fmt(leg, sizeof leg, g->u.s.hasL ? (alg ? "Les points (n ; u(n)) ; en vert le seuil." : "Les points (n ; u(n)) ; en vert la limite.") : "Les points (n ; u(n)).");
+    }
+    g->lo = g->u.s.n0 - 0.5, g->hi = g->u.s.n0 + g->u.s.n - 0.5;
+    gr_fit(0);
+    g->xstep = gr_nice(g->hi - g->lo, 8);
+    if (g->xstep < 1) g->xstep = 1;
+    gr_out(o, leg);
+  } else if (!strcmp(id, "cercle")) {
+    double cx = cval(s[0]), cy = cval(s[1]), R = cval(s[2]);
+    if (!(isfinite(cx) && isfinite(cy) && isfinite(R))) {
+      double a = cval(s[3]), b = cval(s[4]), c = cval(s[5]);
+      if (!(isfinite(a) && isfinite(b) && isfinite(c))) return;
+      cx = -a / 2, cy = -b / 2, R = sqrt(cx * cx + cy * cy - c);
+    }
+    if (!(isfinite(R) && R > 0)) return;
+    gr_begin(GR_CERCLE, cx - R, cx + R);
+    trig_graph.u.k.cx = (float)cx, trig_graph.u.k.cy = (float)cy, trig_graph.u.k.R = (float)R;
+    fmt(leg, sizeof leg, "Le cercle de centre Ω(%s ; %s) et de rayon %s (repère orthonormé).", G(cx), G(cy), G(R));
+    gr_out(o, leg);
+  } else if (!strcmp(id, "trigo1") || !strcmp(id, "trigconv")) {
+    double a = cval(s[0]);
+    if (!isfinite(a)) return;
+    if (!strcmp(id, "trigconv") && v[1] == 2) a = a * PI / 180;
+    gr_trig_circle();
+    double p = remainder(a, 2 * PI);
+    if (p <= -PI + 1e-9) p += 2 * PI;
+    gr_angle(p);
+    fmt(leg, sizeof leg, "Le point du cercle trigonométrique repéré par %s : cos en abscisse, sin en ordonnée.", pi_frac(p));
+    gr_out(o, leg);
+  } else if (!strcmp(id, "cossin")) {
+    double c = cval(s[0]), sn = cval(s[1]);
+    if (!isfinite(c) || !isfinite(sn) || fabs(c * c + sn * sn - 1) > 1e-6) return;
+    gr_trig_circle();
+    trig_graph.u.k.line = 3, trig_graph.u.k.k = (float)c, trig_graph.A = sn;
+    gr_angle(atan2(sn, c));
+    gr_out(o, "En pointillés x = cos(x) et y = sin(x) : ils se croisent en un seul point du cercle.");
+  } else if (!strcmp(id, "anglen")) {
+    double a, bq;
+    int P = anglen_parse(s[0], &a, &bq);
+    if (P <= 0 || P > 12) return;
+    gr_trig_circle();
+    for (int r = 0; r < P; r++) { double t = remainder((a + bq * r) * PI, 2 * PI); if (t <= -PI + 1e-9) t += 2 * PI; gr_angle(t); }
+    fmt(leg, sizeof leg, "Les %d point%s du cercle que prend l'angle quand n varie.", trig_graph.u.k.np, trig_graph.u.k.np > 1 ? "s" : "");
+    gr_out(o, leg);
+  } else if (!strcmp(id, "trigquad")) {
+    double a = cval(s[0]), b = cval(s[1]), c = cval(s[2]), D = b * b - 4 * a * c;
+    if (!isfinite(D) || a == 0 || D < 0) return;
+    gr_trig_circle();
+    int f = v[3] == 2 ? 2 : 1, nl = 0;
+    for (int i = -1; i <= 1; i += 2) {
+      double X = (-b + i * sqrt(D)) / (2 * a);
+      if (X < -1 - 1e-9 || X > 1 + 1e-9) continue;
+      X = fmax(-1, fmin(1, X));
+      double al = f == 1 ? acos(X) : asin(X);
+      gr_angle(al), gr_angle(f == 1 ? -al : PI - al);
+      if (!nl++) trig_graph.u.k.line = f == 1 ? 1 : 2, trig_graph.u.k.k = (float)X;
+      else trig_graph.u.k.line |= 4, trig_graph.A = X;
+    }
+    if (!trig_graph.u.k.np) { trig_graph.on = 0; return; }
+    fmt(leg, sizeof leg, "Les solutions sur le cercle (à 2π près) ; en pointillés %s(x) = X.", f == 1 ? "cos" : "sin");
+    gr_out(o, leg);
+  }
 }

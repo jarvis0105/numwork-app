@@ -44,7 +44,7 @@ int main(void) {
     if (!g->on) { fail(ex_s, rel, Ks[iK], iv, "pas de graphique", 0); continue; }
     double K = cval(Ks[iK]), lo = g->lo, hi = g->hi;
     /* les racines trouvées vérifient l'équation */
-    for (int i = 0; i < g->nr; i++) if (fabs(Ev(&T, g->r[i]) - K) > 1e-7) fail(ex_s, rel, Ks[iK], iv, "racine fausse", g->r[i]);
+    for (int i = 0; i < g->nr; i++) if (fabs(Ev(&T, g->u.t.r[i]) - K) > 1e-7) fail(ex_s, rel, Ks[iK], iv, "racine fausse", g->u.t.r[i]);
     /* les racines numériques sont toutes trouvées (changement de signe, ou contact) */
     int N = 6000;
     for (int i = 0; i < N; i++) {
@@ -55,7 +55,7 @@ int main(void) {
       int sc = (y0 < 0) != (y1 < 0) && fabs(y0 - y1) < 1;
       if (!sc) continue;
       int ok = 0;
-      for (int j = 0; j < g->nr; j++) ok |= g->r[j] >= x0 - 1e-6 && g->r[j] <= x1 + 1e-6;
+      for (int j = 0; j < g->nr; j++) ok |= g->u.t.r[j] >= x0 - 1e-6 && g->u.t.r[j] <= x1 + 1e-6;
       /* (une racine sur une borne exclue de l'intervalle ne compte pas) */
       if (!ok && (i == 0 || i == N - 1) && (fabs(Ev(&T, i == 0 ? lo : hi) - K) < 1e-6)) ok = 1;
       if (!ok) { fail(ex_s, rel, Ks[iK], iv, "racine oubliée", (x0 + x1) / 2); break; }
@@ -79,11 +79,11 @@ int main(void) {
     for (int i = 1; i < 1500; i++) {
       double x = lo + (hi - lo) * (i + 0.37) / 1500;
       int near = 0;
-      for (int j = 0; j < g->nr; j++) near |= fabs(x - g->r[j]) < 1e-4;
+      for (int j = 0; j < g->nr; j++) near |= fabs(x - g->u.t.r[j]) < 1e-4;
       double y = Ev(&T, x);
       if (near || !isfinite(y) || fabs(y - K) < 1e-6 || (f == 2 && fabs(cos(T.a * x + T.b)) < 1e-4)) continue;
       int in = 0;
-      for (int j = 0; j < g->np; j++) in |= x >= g->plo[j] && x <= g->phi[j];
+      for (int j = 0; j < g->np; j++) in |= x >= g->u.t.plo[j] && x <= g->u.t.phi[j];
       if (in != sat(rel, y, K)) { fail(ex_s, rel, Ks[iK], iv, in ? "point compté à tort" : "point oublié", x); break; }
     }
     if (g->np == 12 || g->nr == 16) {} /* (limite du graphique : rien à vérifier) */

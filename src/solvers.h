@@ -36,13 +36,27 @@ const Solver *solver_find(const char *id);
 void copie_reorder(Out *o); /* place « Pour la copie » juste après « Les réponses » */
 double parse_number(const char *s);
 
-/* Graphique du dernier calcul de trigonométrie (la ligne « @@G » de la sortie) : f(x) = A·g(ax + b)^p + B, g = cos (1),
-   sin (2) ou tan (3), comparé à K ; fenêtre [lo ; hi] x [ylo ; yhi], graduations xstep et ystep ; racines et morceaux solutions. */
+/* Le graphique du dernier calcul (la ligne « @@G » de la sortie), fenêtre [lo ; hi] x [ylo ; yhi], graduations xstep, ystep :
+   - GR_TRIG : f(x) = A·g(ax + b)^p + B, g = cos (1), sin (2) ou tan (3), comparé à K ; racines et morceaux solutions ;
+   - GR_COURBES : une ou deux courbes échantillonnées (97 points de lo à hi), et des points marqués (racines, sommet...) ;
+   - GR_SUITE : les points (n ; u(n)) de n0 à n0 + n - 1, et une droite y = L si hasL ;
+   - GR_CERCLE : repère orthonormé, un cercle (centre, rayon) et des points ; trig : points repérés par leur angle,
+     droite x = k (line 1) ou y = k (line 2). */
+enum { GR_TRIG = 1, GR_COURBES, GR_SUITE, GR_CERCLE };
+#define GR_N 97
 typedef struct {
-  int on, f, p, rel, nr, np;
-  double A, a, b, B, K, lo, hi, ylo, yhi, xstep, ystep, r[48], plo[32], phi[32];
+  int on, kind, f, p, rel, nr, np;
+  double A, a, b, B, K, lo, hi, ylo, yhi, xstep, ystep;
+  union {
+    struct { double r[48], plo[32], phi[32]; } t;
+    struct { int nc, nm; float y[2][GR_N], mx[8], my[8]; } c;
+    struct { int n0, n, hasL; float u[64], L; } s;
+    struct { int np, trig, line; float cx, cy, R, k, px[12], py[12]; double ang[12]; } k;
+  } u;
 } TrigGraph;
 extern TrigGraph trig_graph;
+/* Après un calcul : le graphique de la réponse quand il aide (parabole, courbes, suite, cercle), ajouté à la sortie. */
+void solver_graph(const char *id, const double *v, const char *const *s, Out *o);
 const char *trig_pi(double x); /* π/6, -5π/6, ou un décimal */ /* "3", "-2.5", "1/3", "2e-3" -> double, NAN if invalid */
 
 #endif

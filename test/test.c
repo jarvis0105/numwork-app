@@ -25,7 +25,9 @@ static const char *run(const char *id, const char *a, const char *b, const char 
   for (int i = 0; i < 6; i++) { if (!s[i]) s[i] = ""; v[i] = parse_number(s[i]); }
   Out o = {buf, sizeof buf, 0};
   buf[0] = 0;
+  trig_graph.on = 0;
   sv->run(v, s, &o);
+  solver_graph(id, v, s, &o);
   copie_reorder(&o);
   if (verbose) printf("----- %s\n%s\n", id, buf);
   return buf;
@@ -86,7 +88,10 @@ int main(int argc, char **argv) {
   { const char *want[] = {"S = [π/12 ; 5π/12] ∪ [13π/12 ; 17π/12]", NULL}; HAS("trigeq", "sin(2x)", "5", "1/2", "3", 0, 0); }
   { const char *want[] = {"x = π/4 + 2kπ, k entier", NULL}; HAS("trigeq", "cos(x-π/4)", "1", "1", "1", 0, 0); }
   { const char *want[] = {"S = ]-π ; -5π/6[ ∪ ]-π/6 ; π]", "le sens de l'inégalité change", NULL}; HAS("trigeq", "-2sin(x)", "2", "1", "2", 0, 0); }
-  { const char *want[] = {"S = {0 ; π}", "en cyan y = 1.", NULL}; HAS("trigeq", "cos(x)^2", "1", "1", "2", 0, 0); }
+  { const char *want[] = {"S = {0 ; π}", "en pointillés y = 1.", NULL}; HAS("trigeq", "cos(x)^2", "1", "1", "2", 0, 0); }
+  { const char *want[] = {"= Pour la copie\n", "= Le graphique\n@@G\nLa parabole.", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
+  { const char *want[] = {"= Le graphique\n@@G\n", NULL}; HAS("cossin", "1/2", "-√(3)/2", "", 0, 0, 0); }
+  { const char *want[] = {"Les 4 points du cercle", NULL}; HAS("anglen", "nπ/2", 0, 0, 0, 0, 0); }
   { const char *want[] = {"Un carré n'est jamais négatif", NULL}; HAS("trigeq", "sin(x)^2", "1", "-1", "1", 0, 0); }
   { const char *want[] = {"un seul sin, cos ou tan", NULL}; HAS("trigeq", "sin(x)+cos(x)", "1", "0", "1", 0, 0); }
   { const char *want[] = {"! sin(a) = 4/5 ; tan(a) = -4/3", NULL}; HAS("trigpyth", "1", "-3/5", "2", 0, 0, 0); }

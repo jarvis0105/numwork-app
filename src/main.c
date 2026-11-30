@@ -227,8 +227,9 @@ static void settings_load(void) {
 
 /* Les couleurs : une par fond (Paramètres : Couleur). L'accueil : du verre sombre sur le fond animé. Les cours,
    calculateurs et réglages : un cahier de brouillon (papier quadrillé), à l'accent de la couleur choisie. */
-static const char *const fond_names[FOND_N] = {"Or", "Bleu", "Rose", "Rubis", "Outremer", "Lavande", "Orange", "Turquoise", "Ocre"};
-static const rgb fond_accent[FOND_N] = {0xF2C14E, 0x1E7FB8, 0xE8577E, 0xC8323C, 0x3D5AFE, 0x9A86D6, 0xF07B24, 0x22B8A8, 0xCF8A4E};
+/* des couleurs pastel : douces sur le fond sombre, assombries juste ce qu'il faut sur le papier (lum_fix) */
+static const char *const fond_names[FOND_N] = {"Miel", "Ciel", "Rose", "Corail", "Pervenche", "Lavande", "Pêche", "Menthe", "Sable"};
+static const rgb fond_accent[FOND_N] = {0xF2CF7E, 0x8CC3EA, 0xF2A7C3, 0xF39C8E, 0xA3AEF4, 0xC5B3EE, 0xF6B88B, 0x8FDCC6, 0xE2C49E};
 #define FOND_I (S.dark < FOND_N ? S.dark : 0)
 static rgb fond_dark(void) { return mix(fond_accent[FOND_I], 0x06080E, 16); } /* le fond, presque noir, teinté */
 static int glass_home; /* les rubriques en verre : le fond animé, barre, en-têtes et cartes de verre, pas de touches en bas */
@@ -238,6 +239,18 @@ static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le
   if (dark && l < 150) return mix(c, 0xFFFFFF, 100 - (150 - l) * 60 / 150);
   if (!dark && l > 110) return mix(c, 0x000000, 100 - (l - 110) * 55 / 145);
   return c;
+}
+static rgb deepen(rgb c) { /* la même teinte, plus saturée et plus sombre : nette sur le papier */
+  float r = (c >> 16 & 255) / 255.0f, g = (c >> 8 & 255) / 255.0f, b = (c & 255) / 255.0f;
+  float mx = fmaxf(r, fmaxf(g, b)), mn = fminf(r, fminf(g, b)), sat = mx > 0 ? (mx - mn) / mx : 0, s2 = fminf(1, sat * 2.4f + 0.25f), v2 = 0.58f;
+  float k[3] = {r, g, b};
+  rgb out = 0;
+  for (int i = 0; i < 3; i++) { /* même ordre des composantes : on étire l'écart au maximum */
+    float t = mx > mn ? (k[i] - mn) / (mx - mn) : 1; /* 1 pour la plus forte, 0 pour la plus faible */
+    float v = v2 * (1 - s2 + s2 * t);
+    out = out << 8 | (rgb)(v * 255 + 0.5f);
+  }
+  return out;
 }
 static void apply_theme(void) {
   rgb dk = fond_dark(), acc = fond_accent[FOND_I], li = mix(acc, 0xFFFFFF, 30), acc2;
@@ -249,7 +262,7 @@ static void apply_theme(void) {
   } else { /* cahier de brouillon : papier crème, carreaux bleus, encre bleu nuit */
     dark_ui = 0; paper_on = 1;
     BG = 0xFBF8F0; CARD = 0xFFFFFF; LINE = 0xC8D4E6; TEXT = 0x1E2740; MUTED = 0x5F6880; RED = 0xD23C3C;
-    acc = lum_fix(acc, 0); ICE = mix(acc, BG, 16); acc2 = mix(acc, 0x1E2740, 55);
+    ICE = mix(acc, BG, 30); acc = deepen(acc); acc2 = mix(acc, 0x1E2740, 55); /* fonds pastel, traits et titres profonds */
   }
   if (dark_ui) {
     HI = LINE; SH = mix(0x000000, BG, 45); SH2 = mix(0x000000, BG, 22);
@@ -1055,7 +1068,7 @@ _Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= RN_ARENA, "le texte décompre
 static int g_n, g_fh; /* texte en cours de mise en page : nombre de lignes, premier titre */
 static int card_end(int i) { return i >= g_fh && lines[i].style != WRAP_HEAD && (i + 1 >= g_n || lines[i + 1].style == WRAP_HEAD); }
 #define HERO_H 38
-#define PLOT_H 124
+#define PLOT_H 140
 static int lh(int i) {
   int st = lines[i].style;
   return st == WRAP_HEAD ? HEAD_H : (st == WRAP_HERO ? HERO_H : st == WRAP_PLOT ? PLOT_H : LINE_H) + (card_end(i) ? 4 : 0);
@@ -1159,8 +1172,10 @@ static double plot_f(double x) {
   double u = g->a * x + g->b, v = g->f == 1 ? cos(u) : g->f == 2 ? sin(u) : tan(u);
   return g->A * (g->p == 2 ? v * v : v) + g->B;
 }
+static void plot_other(int y, int h, rgb bg);
 static void plot_draw(int y, int h, rgb bg) {
   const TrigGraph *g = &trig_graph;
+  if (g->kind != GR_TRIG) { plot_other(y, h, bg); return; }
   soft(12, y + 2, 288, h - 4, R_CTRL, 1, ICE, bg);
   int X0 = 44, X1 = 292, Y0 = y + 8, Y1 = y + h - 20;
   double lo = g->lo, hi = g->hi, ylo = g->ylo, yhi = g->yhi;
@@ -1168,7 +1183,7 @@ static void plot_draw(int y, int h, rgb bg) {
   #define SY(v) (Y1 - (int)(((v) - ylo) / (yhi - ylo) * (Y1 - Y0) + 0.5))
   rgb grid = mix(LINE, ICE, 55), band = mix(CYAN, ICE, 22);
   for (int i = 0; i < g->np; i++) { /* les morceaux solutions */
-    int a = SX(g->plo[i]), b = SX(g->phi[i]);
+    int a = SX(g->u.t.plo[i]), b = SX(g->u.t.phi[i]);
     if (b - a < 2) a--, b++;
     fill(a, Y0, b - a + 1, Y1 - Y0 + 1, band);
   }
@@ -1202,7 +1217,121 @@ static void plot_draw(int y, int h, rgb bg) {
     py = yy;
   }
   if (g->K >= ylo && g->K <= yhi) /* les solutions de l'équation, sur la droite y = k */
-    for (int k = 0; k < g->nr; k++) { int x = SX(g->r[k]), yk = SY(g->K); rbox(x - 3, yk - 3, 7, 7, 3, INK, ICE, 3); }
+    for (int k = 0; k < g->nr; k++) { int x = SX(g->u.t.r[k]), yk = SY(g->K); rbox(x - 3, yk - 3, 7, 7, 3, INK, ICE, 3); }
+  #undef SX
+  #undef SY
+}
+
+/* Les autres graphiques (voir solvers.h) : courbes échantillonnées, termes d'une suite, cercle (repère orthonormé). */
+#define GR2 0x2A9D8F /* la deuxième courbe (tangente, Cg, f'), les droites : un vert */
+static void gr_dot(int x, int y, rgb c) { rbox(x - 3, y - 3, 7, 7, 3, c, ICE, 3); }
+static void gr_dash(int x0, int y0, int x1, int y1, rgb c) { /* un trait horizontal ou vertical en pointillés */
+  if (y0 == y1) for (int x = x0; x <= x1; x += 6) fill(x, y0, 3, 1, c);
+  else for (int y = y0; y <= y1; y += 6) fill(x0, y, 1, 3, c);
+}
+static void plot_other(int y, int h, rgb bg) {
+  const TrigGraph *g = &trig_graph;
+  soft(12, y + 2, 288, h - 4, R_CTRL, 1, ICE, bg);
+  rgb grid = mix(LINE, ICE, 55);
+  if (g->kind == GR_CERCLE) { /* repère orthonormé : une unité = autant de pixels dans les deux sens */
+    int Y0 = y + 10, Y1 = y + h - 12, cyp = (Y0 + Y1) / 2, cxp = 156;
+    double R = g->u.k.R, sc = (Y1 - Y0) / (2.0 * R) / (g->u.k.trig ? 1.35 : 1.25);
+    double ox = g->u.k.cx, oy = g->u.k.cy; /* le centre de l'écran */
+    #define PX(v) (cxp + (int)lround(((v) - ox) * sc))
+    #define PY(v) (cyp - (int)lround(((v) - oy) * sc))
+    if (!g->u.k.trig) { /* graduations : une par unité (ou plus espacées) */
+      double st = 1;
+      while (sc * st < 12) st *= 2;
+      for (double t = ceil((ox - 140 / sc) / st) * st; PX(t) < 298; t += st) if (PX(t) > 14) fill(PX(t), Y0 - 6, 1, Y1 - Y0 + 12, fabs(t) < 1e-9 ? MUTED : grid);
+      for (double t = ceil((oy - (cyp - Y0 + 6) / sc) / st) * st; PY(t) > Y0 - 7; t += st) if (PY(t) < Y1 + 7) fill(14, PY(t), 284, 1, fabs(t) < 1e-9 ? MUTED : grid);
+    } else {
+      fill(PX(-1.3), PY(0), PX(1.3) - PX(-1.3), 1, MUTED);
+      fill(PX(0), PY(1.3), 1, PY(-1.3) - PY(1.3), MUTED);
+      text("1", -1, 2, PX(1) + 3, PY(0) + 1, 0, MUTED, ICE);
+    }
+    int px = -1, py = -1; /* le cercle, en 2 px */
+    for (int i = 0; i <= 720; i++) {
+      double t = 6.283185307179586 * i / 720;
+      int qx = PX(g->u.k.cx + R * cos(t)), qy = PY(g->u.k.cy + R * sin(t));
+      if (qx == px && qy == py) continue;
+      if (qy >= y + 4 && qy + 1 <= y + h - 4 && qx >= 13 && qx <= 297) fill(qx, qy, 2, 2, BLUE);
+      px = qx, py = qy;
+    }
+    if (g->u.k.trig) {
+      int ln = g->u.k.line;
+      if (ln & 1) gr_dash(PX(g->u.k.k), PY(1.3), PX(g->u.k.k), PY(-1.3), GR2);
+      if (ln & 2) { double k2 = ln & 1 ? g->A : g->u.k.k; gr_dash(PX(-1.3), PY(k2), PX(1.3), PY(k2), GR2); }
+      if (ln & 4) { if (ln & 1) gr_dash(PX(g->A), PY(1.3), PX(g->A), PY(-1.3), GR2); else gr_dash(PX(-1.3), PY(g->A), PX(1.3), PY(g->A), GR2); }
+      for (int i = 0; i < g->u.k.np; i++) { /* les points, et leur angle à côté, vers l'extérieur */
+        double a = g->u.k.ang[i];
+        int qx = PX(g->u.k.px[i]), qy = PY(g->u.k.py[i]);
+        for (int t = 0; t <= 40; t++) fill(PX(0) + (qx - PX(0)) * t / 40, PY(0) + (qy - PY(0)) * t / 40, 1, 1, mix(INK, ICE, 45)); /* le rayon */
+        gr_dot(qx, qy, INK);
+        const char *l = trig_pi(a);
+        int w = width_chars(l) * SMALL_W, lx = qx + (int)(cos(a) * 14) - (cos(a) < -0.3 ? w : cos(a) > 0.3 ? 0 : w / 2), ly = qy - (int)(sin(a) * 12) - 7;
+        if (lx < 16) lx = 16;
+        if (lx + w > 296) lx = 296 - w;
+        if (ly < y + 4) ly = y + 4;
+        if (ly > y + h - 18) ly = y + h - 18;
+        text(l, -1, 10, lx, ly, 0, INK, ICE);
+      }
+    } else {
+      gr_dot(PX(g->u.k.cx), PY(g->u.k.cy), INK);
+      text("Ω", -1, 1, PX(g->u.k.cx) + 5, PY(g->u.k.cy) - 15, 0, INK, ICE);
+    }
+    #undef PX
+    #undef PY
+    return;
+  }
+  int X0 = 44, X1 = 292, Y0 = y + 8, Y1 = y + h - 20;
+  double lo = g->lo, hi = g->hi, ylo = g->ylo, yhi = g->yhi;
+  #define SX(v) (X0 + (int)(((v) - lo) / (hi - lo) * (X1 - X0) + 0.5))
+  #define SY(v) (Y1 - (int)(((v) - ylo) / (yhi - ylo) * (Y1 - Y0) + 0.5))
+  int nt = 0, i = 0;
+  for (double t = ceil(lo / g->xstep - 1e-9) * g->xstep; t <= hi + 1e-9; t += g->xstep) nt++;
+  int every = nt > 6 ? 2 : 1;
+  for (double t = ceil(lo / g->xstep - 1e-9) * g->xstep; t <= hi + 1e-9; t += g->xstep, i++) {
+    int x = SX(t);
+    fill(x, Y0, 1, Y1 - Y0 + 1, fabs(t) < 1e-9 ? MUTED : grid);
+    if (i % every == 0) { const char *s = trig_pi(t); int w = width_chars(s) * SMALL_W; text(s, -1, 8, x - w / 2 < 16 ? 16 : x - w / 2 > 294 - w ? 294 - w : x - w / 2, Y1 + 2, 0, MUTED, ICE); }
+  }
+  for (double t = ceil(ylo / g->ystep - 1e-9) * g->ystep; t <= yhi + 1e-9; t += g->ystep) {
+    int yy = SY(t);
+    fill(X0, yy, X1 - X0 + 1, 1, fabs(t) < 1e-9 ? MUTED : grid);
+    const char *s = trig_pi(t);
+    int w = width_chars(s) * SMALL_W;
+    if (yy - 7 > y + 4 && yy + 7 < Y1 + 2) text(s, -1, 5, X0 - 4 - w, yy - 7, 0, MUTED, ICE);
+  }
+  if (g->kind == GR_SUITE) {
+    if (g->u.s.hasL && g->u.s.L >= ylo && g->u.s.L <= yhi) gr_dash(X0, SY(g->u.s.L), X1, SY(g->u.s.L), GR2);
+    for (int k = 0; k < g->u.s.n; k++) {
+      int yy = SY(g->u.s.u[k]);
+      if (yy >= Y0 && yy <= Y1) gr_dot(SX(g->u.s.n0 + k), yy, BLUE);
+    }
+  } else {
+    for (int c = g->u.c.nc - 1; c >= 0; c--) { /* la courbe 2 d'abord : la courbe principale passe devant */
+      int py = -1;
+      for (int x = X0; x <= X1; x++) {
+        double fk = (double)(x - X0) / (X1 - X0) * (GR_N - 1);
+        int k = (int)fk;
+        if (k >= GR_N - 1) k = GR_N - 2;
+        double a = g->u.c.y[c][k], b = g->u.c.y[c][k + 1], v = a + (b - a) * (fk - k);
+        if (!isfinite(v) || v < ylo - (yhi - ylo) || v > yhi + (yhi - ylo)) { py = -1; continue; }
+        int yy = SY(v);
+        if (yy < Y0) yy = Y0 - 1;
+        if (yy > Y1) yy = Y1 + 1;
+        int a0 = py < 0 || abs(py - yy) > (Y1 - Y0) ? yy : py, top = a0 < yy ? a0 : yy, bot = a0 < yy ? yy : a0;
+        if (top < Y0) top = Y0;
+        if (bot > Y1) bot = Y1;
+        if (bot >= top) fill(x, top, 2, bot - top + 1, c ? GR2 : BLUE);
+        py = yy;
+      }
+    }
+    for (int k = 0; k < g->u.c.nm; k++) {
+      int yy = SY(g->u.c.my[k]), xx = SX(g->u.c.mx[k]);
+      if (yy >= Y0 && yy <= Y1 && xx >= X0 && xx <= X1) gr_dot(xx, yy, INK);
+    }
+  }
   #undef SX
   #undef SY
 }
@@ -1629,13 +1758,16 @@ static void solver_screen(const Solver *sv) {
       for (int i = sv->nfields; i < SOLVER_MAX_FIELDS; i++) { v[i] = NAN; s[i] = ""; }
       Out o = {out_buf, OUT_BUF_SIZE, 0};
       out_buf[0] = 0;
+      trig_graph.on = 0;
       sv->run(v, s, &o);
+      solver_graph(sv->id, v, s, &o); /* (le dessin de la réponse, quand il aide) */
       copie_reorder(&o);
       if (out_buf[0] == '!' && !strchr(out_buf, '=')) guide_popup(out_buf + 2); /* saisie à corriger : une carte le dit */
       else {
         hist_push(sv, val); /* (Derniers calculs) */ /* d'abord les réponses et « Pour la copie » ; le détail des calculs est replié derrière OK */
         char *cut = NULL, *cp = strstr(out_buf, "\n= Pour la copie\n");
         if (cp) cut = strstr(cp + 1, "\n= ");
+        if (cut && !strncmp(cut, "\n= Le graphique\n", 16)) cut = strstr(cut + 1, "\n= "); /* (le graphique reste visible) */
         static const char more[] = "= Détail des calculs\nOK : afficher le détail.\n";
         if (cut && strlen(cut + 1) > sizeof more + 80) {
           char save[sizeof more];
