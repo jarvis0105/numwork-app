@@ -3700,18 +3700,18 @@ static void run_trigsigne(const double *v, const char *const *s, Out *o) {
   double lo = 0, hi = 2 * PI;
   int r = iv_parse(s[4], &lo, &hi, &lc, &hc);
   NEED(r >= 0, "Intervalle : écris par exemple [0 ; 2π] ou ]-π ; π] (vide : [0 ; 2π]).");
-  char ex[160];
+  char ex_s[160];
   {
     size_t m = 0;
-    if (a) m += fmt(ex + m, sizeof ex - m, "%s%s²(x)", a == 1 ? "" : a == -1 ? "-" : coef_str(a, s[0]), fn);
+    if (a) m += fmt(ex_s + m, sizeof ex_s - m, "%s%s²(x)", a == 1 ? "" : a == -1 ? "-" : coef_str(a, s[0]), fn);
     if (b) { const char *kb = coef_str(fabs(b), b < 0 && s[1][0] == '-' ? s[1] + 1 : s[1]); int par = strchr(kb, ' ') != NULL || strchr(kb + 1, '-') || strchr(kb, '+');
-      m += fmt(ex + m, sizeof ex - m, "%s%s%s%s%s(x)", m ? (b < 0 ? " - " : " + ") : (b < 0 ? "-" : ""), par ? "(" : "", fabs(b) == 1 ? "" : kb, par ? ")" : "", fn); }
-    if (c) m += fmt(ex + m, sizeof ex - m, " %s %s", c < 0 ? "-" : "+", kstr(fabs(c)));
+      m += fmt(ex_s + m, sizeof ex_s - m, "%s%s%s%s%s(x)", m ? (b < 0 ? " - " : " + ") : (b < 0 ? "-" : ""), par ? "(" : "", fabs(b) == 1 ? "" : kb, par ? ")" : "", fn); }
+    if (c) m += fmt(ex_s + m, sizeof ex_s - m, " %s %s", c < 0 ? "-" : "+", kstr(fabs(c)));
   }
   const char *ivs = iv_str(lo, hi, lc, hc);
   char ivc[64];
   fmt(ivc, sizeof ivc, "%s", ivs);
-  outf(o, "= On pose X = %s(x)\nE(x) = %s, avec X dans [-1 ; 1].\n", fn, ex);
+  outf(o, "= On pose X = %s(x)\nE(x) = %s, avec X dans [-1 ; 1].\n", fn, ex_s);
   double X[2];
   int nx = 0;
   if (a) {
@@ -3771,7 +3771,7 @@ static void run_trigsigne(const double *v, const char *const *s, Out *o) {
   lr += fmt(row + lr, sizeof row - lr, "%s", pi_frac(hi));
   if (!exact) outf(o, "(zéros approchés : X n'est pas une valeur remarquable)\n");
   COPIE_BEGIN
-  outf(W, "On pose X = %s(x) : E(x) = %s.\n", fn, VS(ex));
+  outf(W, "On pose X = %s(x) : E(x) = %s.\n", fn, VS(ex_s));
   if (a && nx == 2) {
     char f1[64], f2[64], x1[40], x2[40], ka[40];
     fmt(f1, sizeof f1, "%s", VS(minus_k(fn, X[0]))), fmt(f2, sizeof f2, "%s", VS(minus_k(fn, X[1])));
