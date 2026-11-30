@@ -438,7 +438,7 @@ int main(int argc, char **argv) {
   for (int i = 0; i < node_count; i++) {
     const Node *n = &nodes[i];
     int quiz = n->solver && !strcmp(n->solver, "quiz");
-    if (n->solver && strcmp(n->solver, "search") && strcmp(n->solver, "settings") && strncmp(n->solver, "g_", 2) && !quiz && !solver_find(n->solver)) { printf("ECHEC : calculateur inconnu !%s\n", n->solver); fails++; }
+    if (n->solver && strcmp(n->solver, "search") && strcmp(n->solver, "settings") && strcmp(n->solver, "historique") && strncmp(n->solver, "g_", 2) && !quiz && !solver_find(n->solver)) { printf("ECHEC : calculateur inconnu !%s\n", n->solver); fails++; }
     if (!n->solver && !n->count && !node_body(n)) { printf("ECHEC : fiche vide \"%s\"\n", n->title); fails++; }
     if (quiz) { /* même découpage que l'écran de quiz (main.c) */
       int nq = 0, nopt = 0, good = 0;

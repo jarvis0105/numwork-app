@@ -1583,6 +1583,7 @@ static int table_editor(const Solver *sv, char (*val)[FIELD_LEN], int fa, int fb
   }
 }
 
+static void hist_push(const Solver *sv, char (*val)[FIELD_LEN]);
 static void solver_screen(const Solver *sv) {
   char (*val)[FIELD_LEN] = solver_values(sv);
   static const char *const keys[] = {"OK", "Suivant", "Retour", "Quitter"};
@@ -1683,7 +1684,8 @@ static void solver_screen(const Solver *sv) {
       sv->run(v, s, &o);
       copie_reorder(&o);
       if (out_buf[0] == '!' && !strchr(out_buf, '=')) guide_popup(out_buf + 2); /* saisie à corriger : une carte le dit */
-      else { /* d'abord les réponses et « Pour la copie » ; le détail des calculs est replié derrière OK */
+      else {
+        hist_push(sv, val); /* (Derniers calculs) */ /* d'abord les réponses et « Pour la copie » ; le détail des calculs est replié derrière OK */
         char *cut = NULL, *cp = strstr(out_buf, "\n= Pour la copie\n");
         if (cp) cut = strstr(cp + 1, "\n= ");
         static const char more[] = "= Détail des calculs\nOK : afficher le détail.\n";
@@ -2284,10 +2286,11 @@ static void open_node_(int idx);
 static void open_node(int idx) { /* les listes restent en verre ; fiches, calculateurs, jeux et paramètres : fond normal */
   const Node *c = &nodes[idx];
   int g = glass_home;
-  if (!c->count || c->solver) set_home(0);
+  if ((!c->count || c->solver) && !(c->solver && !strcmp(c->solver, "historique"))) set_home(0); /* (Derniers calculs : une liste) */
   open_node_(idx);
   set_home(g);
 }
+static void hist_screen(void);
 static void open_node_(int idx) {
   const Node *c = &nodes[idx];
   int was = cur_node;
@@ -2298,6 +2301,7 @@ static void open_node_(int idx) {
   }
   if (c->solver && !strcmp(c->solver, "settings")) settings_screen();
   else if (c->solver && !strcmp(c->solver, "search")) search_screen();
+  else if (c->solver && !strcmp(c->solver, "historique")) hist_screen();
   else if (is_game(c->solver)) { if (!game_run(c->solver)) reader(c->title, GAME_MISSING); }
   else if (c->solver) {
     const Solver *sv = solver_find(c->solver);
@@ -2314,6 +2318,85 @@ static void open_node_(int idx) {
   }
 }
 
+/* ---------- Horloge ----------
+   Les applis n'ont pas accès à l'heure de la calculatrice : seulement au temps écoulé depuis son allumage. On règle
+   donc l'heure une fois (Paramètres > Horloge) ; on garde l'heure réglée et l'instant du réglage, et l'horloge avance
+   avec ce temps écoulé. Une calculatrice réinitialisée (temps écoulé plus petit) demande un nouveau réglage. */
+#define CLOCK_FILE "numrclock.py"
+static int clk_on, clk_base; /* l'heure réglée, en minutes depuis minuit */
+static uint64_t clk_ms;      /* le temps écoulé au moment du réglage */
+static void clock_load(void) {
+  char d[80];
+  int n = save_read(CLOCK_FILE, d, sizeof d - 1);
+  clk_on = 0;
+  if (n <= 0) return;
+  d[n] = 0;
+  char *p = d;
+  while (p < d + n && !*p) p++;
+  if (!(p = strstr(p, "#C "))) return;
+  p += 3;
+  long b = strtol(p, &p, 10);
+  unsigned long long m = strtoull(p, &p, 10);
+  if (b < 0 || b >= 1440 || (uint64_t)m > eadk_timing_millis()) return; /* (calculatrice réinitialisée : à refaire) */
+  clk_base = (int)b, clk_ms = (uint64_t)m, clk_on = 1;
+}
+static int clock_now(void) { /* minutes depuis minuit, ou -1 */
+  if (!clk_on) return -1;
+  uint64_t t = eadk_timing_millis();
+  if (t < clk_ms) { clk_on = 0; return -1; }
+  return (int)((clk_base + (t - clk_ms) / 60000) % 1440);
+}
+static int clock_save(int on, int minutes) {
+  char d[80], num[24];
+  int n = 0;
+  d[n++] = 0;
+  n += fmt(d + n, sizeof d - n, "# Ton horloge (garde ce fichier)\n");
+  if (on) {
+    uint64_t t = eadk_timing_millis();
+    int k = 0;
+    do num[k++] = (char)('0' + t % 10), t /= 10; while (t && k < 23); /* (à l'envers) */
+    n += fmt(d + n, sizeof d - n, "#C %d ", minutes);
+    while (k) d[n++] = num[--k];
+    d[n++] = '\n';
+  }
+  d[n++] = 0;
+  int ok = save_write(CLOCK_FILE, d, n);
+  clock_load();
+  return ok;
+}
+static void clock_text(char *b, int m) { fmt(b, 8, "%d%d:%d%d", m / 600, m / 60 % 10, m % 60 / 10, m % 10); }
+static void clock_screen(void) {
+  char t[5] = "";
+  int n = 0, err = 0, cur = clock_now();
+  if (cur >= 0) { char c[8]; clock_text(c, cur); t[0] = c[0], t[1] = c[1], t[2] = c[3], t[3] = c[4], n = 4; }
+  for (;;) {
+    top_bar("Horloge", NULL);
+    fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
+    text("Tape l'heure en 4 chiffres : 1405 pour 14:05.", -1, 44, 10, HEADER_H + 10, 0, MUTED, BG);
+    char show[8] = "__:__";
+    for (int i = 0; i < n; i++) show[i < 2 ? i : i + 1] = t[i];
+    soft(90, 86, 140, 52, R_CARD, 1, ICE, BG);
+    geist_text(F_TITLE, show, -1, 160 - geist_width(F_TITLE, show, -1) / 2, 104, 130, INK, ICE);
+    text(err ? "Heure impossible : de 00:00 à 23:59." : "Elle avance tant que la calculatrice est", -1, 44, 10, 156, 0, err ? RED : MUTED, BG);
+    if (!err) text("allumée. Si elle retarde, règle-la ici.", -1, 44, 10, 172, 0, MUTED, BG);
+    text("Effacer : plus d'horloge.", -1, 44, 10, 196, 0, MUTED, BG);
+    static const char *const keys[] = {"OK", "Valider", "Retour", "Annuler"};
+    footer_at(0, keys, 2, NULL);
+    eadk_event_t e = next_event();
+    int d = event_digit(e);
+    err = 0;
+    if (d >= 0 && n < 4) t[n++] = (char)('0' + d);
+    else if (d >= 0) { t[0] = (char)('0' + d), n = 1; }
+    else if (e == eadk_event_backspace && n) n--;
+    else if (e == eadk_event_clear || (e == eadk_event_backspace && !n)) { clock_save(0, 0); return; }
+    else if ((e == eadk_event_ok || e == eadk_event_exe) && n == 4) {
+      int h = (t[0] - '0') * 10 + t[1] - '0', m = (t[2] - '0') * 10 + t[3] - '0';
+      if (h > 23 || m > 59) err = 1;
+      else { clock_save(1, h * 60 + m); return; }
+    } else if (e == eadk_event_back || e == eadk_event_left) return;
+  }
+}
+
 /* ---------- Paramètres ---------- */
 
 static const char about_text[] =
@@ -2326,7 +2409,7 @@ static const char about_text[] =
   "- Chaque fiche commence par \"En bref\" : l'idée en une phrase.\n"
   "- La Recherche résume chaque notion avec la phrase \"En bref\" de sa fiche.\n"
   "= Se déplacer\n"
-  "- Barre de gauche : haut/bas pour choisir, droite ou OK pour entrer.\n"
+  "- Flèches pour choisir, OK ou droite pour entrer.\n"
   "- Retour ou gauche : revenir. Touches 1 à 9 : accès direct.\n"
   "- Dans une fiche : gauche/droite = page d'avant/d'après.\n"
   "= Les encadrés\n"
@@ -2345,7 +2428,7 @@ static const char about_text[] =
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Tableau", "Intro", "Mémoire", "À propos", "Réinitialiser"};
+static const char *const set_labels[] = {"Tableau", "Intro", "Horloge", "Mémoire", "À propos", "Réinitialiser"};
 #define SET_NV 2 /* réglages à valeurs ; puis Mémoire, À propos et Réinitialiser. Les couleurs suivent le tableau. */
 static const char *const set_opts[SET_NV][6] = {{0},
                                                 {"Au hasard", "Non", "Papillon", "Cœur", "Planète", "Carpe koï"}};
@@ -2356,7 +2439,7 @@ static const char *set_value(int i, int v) {
   if (i == 0) return art_names[v];
   return set_opts[i][v];
 }
-#define SET_N 5
+#define SET_N 6
 #define SET_ROWS SET_N /* (tout tient : pas de défilement) */
 #define SET_Y0 32
 #define SET_RH 22
@@ -2493,7 +2576,7 @@ static void memory_screen(void) {
 static void settings_screen(void) {
   static const int nopt[SET_NV] = {ART_N, 6};
   static const char *const hints[] = {"L'œuvre de l'accueil, ses couleurs.",
-                                      "L'animation au lancement.", "Voir et libérer la place.",
+                                      "L'animation au lancement.", "L'heure, en haut de l'accueil.", "Voir et libérer la place.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
   int sel = 0, done = 0, saved = 1, full = 1, psel = 0;
@@ -2534,9 +2617,10 @@ static void settings_screen(void) {
       S.spare = intro_order[(k + dir + 6) % 6]; saved = settings_save(); full = 0; }
     else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel == 0;
       apply_theme(); saved = settings_save(); full = th; }
-    else if (dir > 0 && sel == SET_NV) { memory_screen(); saved = settings_save(); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 1) { int g = glass_home; set_home(0); reader("À propos", about_text); set_home(g); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 2) { S.dark = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
+    else if (dir > 0 && sel == SET_NV) { int g = glass_home; set_home(0); clock_screen(); set_home(g); full = 1; }
+    else if (dir > 0 && sel == SET_NV + 1) { memory_screen(); saved = settings_save(); full = 1; }
+    else if (dir > 0 && sel == SET_NV + 2) { int g = glass_home; set_home(0); reader("À propos", about_text); set_home(g); full = 1; }
+    else if (dir > 0 && sel == SET_NV + 3) { S.dark = S.spare = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
 }
@@ -2572,12 +2656,110 @@ static void fav_screen(void) {
   }
 }
 
+/* ---------- Derniers calculs ----------
+   Les 8 derniers calculs du Solveur (calculateur et valeurs), dans un fichier de la calculatrice comme les favoris :
+   rien en mémoire vive tant que la liste n'est pas ouverte. */
+#define HIST_FILE "numrhist.py"
+#define HIST_MAX 8
+#define HIST_BUF 1800
+static const char hist_head[] = "# Tes derniers calculs (garde ce fichier)\n";
+static void copy_n(char *dst, int cap, const char *src, int n) { /* n octets de src, coupés à cap - 1 */
+  if (n > cap - 1) n = cap - 1;
+  memcpy(dst, src, (size_t)n), dst[n] = 0;
+}
+static int hist_entries(char *buf, char **ent) { /* lit le fichier ; ent[i] : « id|v0|v1... » (fin de ligne mise à 0) */
+  int n = save_read(HIST_FILE, buf, HIST_BUF - 1), k = 0;
+  if (n <= 0) return 0;
+  buf[n] = 0;
+  char *p0 = buf;
+  while (p0 < buf + n && !*p0) p0++; /* (l'octet d'état du script, nul) */
+  for (char *p = p0; k < HIST_MAX && (p = strstr(p, "#H ")); ) {
+    p += 3;
+    char *e = strchr(p, '\n');
+    if (!e) break;
+    *e = 0, ent[k++] = p, p = e + 1;
+  }
+  return k;
+}
+static void hist_push(const Solver *sv, char (*val)[FIELD_LEN]) {
+  char buf[HIST_BUF], out[HIST_BUF], line[300], *ent[HIST_MAX];
+  int L = fmt(line, sizeof line, "%s", sv->id);
+  for (int i = 0; i < sv->nfields; i++) L += fmt(line + L, sizeof line - L, "|%s", val[i]);
+  if (L >= (int)sizeof line - 1) return; /* (trop long : pas gardé) */
+  int k = hist_entries(buf, ent), n = 0;
+  out[n++] = 0; /* (l'octet d'état des scripts Python) */
+  n += fmt(out + n, sizeof out - n, "%s#H %s\n", hist_head, line);
+  for (int i = 0, kept = 1; i < k && kept < HIST_MAX; i++) {
+    if (!strcmp(ent[i], line)) continue; /* le même calcul remonte en tête */
+    if (n + (int)strlen(ent[i]) + 6 >= (int)sizeof out) break;
+    n += fmt(out + n, sizeof out - n, "#H %s\n", ent[i]), kept++;
+  }
+  out[n++] = 0;
+  save_write(HIST_FILE, out, n);
+}
+static void hist_screen(void) {
+  char buf[HIST_BUF], *ent[HIST_MAX];
+  int k = hist_entries(buf, ent), sel = 0, top = 0;
+  for (;;) {
+    if (sel < top) top = sel;
+    if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
+    char pos[16];
+    fmt(pos, sizeof pos, "%d/%d", sel + 1, k);
+    content_header("Derniers calculs", 0, k ? "OK : rouvrir avec les mêmes valeurs" : "Aucun calcul pour l'instant", k > MENU_ROWS ? pos : NULL);
+    if (!k) fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
+    else list_bg(k - top < MENU_ROWS ? k - top : MENU_ROWS);
+    if (!k) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Rien à rouvrir", "Chaque calcul fait dans le Solveur s'ajoute ici.");
+    for (int i = 0; i < MENU_ROWS && top + i < k; i++) {
+      char id[32], sub[64];
+      const char *p = ent[top + i], *bar = strchr(p, '|');
+      int il = bar ? (int)(bar - p) : (int)strlen(p);
+      copy_n(id, sizeof id, p, il);
+      const Solver *sv = solver_find(id);
+      int sl = 0;
+      sub[0] = 0;
+      for (const char *q = bar; q && sl < (int)sizeof sub - 4; ) { /* les valeurs : « 2 ; 9 ; 4 » */
+        const char *e = strchr(q + 1, '|');
+        int vl = e ? (int)(e - q - 1) : (int)strlen(q + 1);
+        if (sl) sl += fmt(sub + sl, sizeof sub - sl, " ; ");
+        copy_n(sub + sl, (int)sizeof sub - sl, q + 1, vl);
+        sl += (int)strlen(sub + sl);
+        q = e;
+      }
+      list_card(i, ICON_CALCULATOR, sv ? sv->title : id, sub, top + i == sel, 1);
+    }
+    if (!glass_home) { static const char *const keys[] = {"OK", "Rouvrir", "Retour", "Revenir"}; footer_at(CX, keys, k ? 2 : 1, NULL); }
+    eadk_event_t e = next_event();
+    if (e == eadk_event_down && k) sel = (sel + 1) % k;
+    else if (e == eadk_event_up && k) sel = (sel + k - 1) % k;
+    else if ((e == eadk_event_ok || e == eadk_event_right || e == eadk_event_exe) && k) {
+      char id[32], *p = ent[sel], *bar = strchr(p, '|');
+      int il = bar ? (int)(bar - p) : (int)strlen(p);
+      copy_n(id, sizeof id, p, il);
+      const Solver *sv = solver_find(id);
+      if (!sv) continue;
+      char (*val)[FIELD_LEN] = solver_values(sv);
+      for (int i = 0; i < sv->nfields && bar; i++) { /* les valeurs reviennent dans les champs */
+        char *q = strchr(bar + 1, '|');
+        int vl = q ? (int)(q - bar - 1) : (int)strlen(bar + 1);
+        copy_n(val[i], FIELD_LEN, bar + 1, vl);
+        bar = q;
+      }
+      int g = glass_home;
+      set_home(0);
+      solver_screen(sv);
+      set_home(g);
+      k = hist_entries(buf, ent), sel = 0, top = 0; /* (le calcul refait est remonté en tête) */
+    } else if (e == eadk_event_back || e == eadk_event_left) return;
+  }
+}
+
 /* ---------- Accueil : 4 boutons d'accès rapide ---------- */
 
 /* ---------- L'accueil : le tableau en plein écran, la recherche (élément 0), 4 tuiles en grille 2 x 2 (1 à 4),
    la roue des réglages (5). Marges de 8 px partout ; le haut reste libre pour le sujet du tableau. ---------- */
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
-  if (i == 0) { *x = 8, *y = 8, *w = 264, *h = 30; return; }   /* la recherche */
+  if (i == 0) { *x = 8, *y = 8, *w = clk_on ? 206 : 264, *h = 30; return; }   /* la recherche (plus courte avec l'horloge) */
+  if (i == 6) { *x = 220, *y = 8, *w = clk_on ? 52 : 0, *h = 30; return; }    /* l'horloge */
   if (i == 5) { *x = 280, *y = 8, *w = 32, *h = 30; return; }  /* les réglages */
   *w = 148, *h = 52, *x = 8 + ((i - 1) % 2) * 156, *y = 120 + ((i - 1) / 2) * 60;
 }
@@ -2606,6 +2788,19 @@ static void dash_search(int act) { /* choisie : la même barre que la Recherche 
   cv_icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg);
   cv_label(F_CARD, act ? "_" : "Rechercher", x + 34, y + (h - 18) / 2, w - 44, act ? fg : mix(0xFFFFFF, HOME_TINT, 85));
   cv_end();
+}
+static int clk_shown = -1; /* la minute affichée à l'accueil */
+static void dash_clock(void) {
+  int x, y, w, h, m = clock_now();
+  dash_rect(6, &x, &y, &w, &h);
+  if (m < 0 || !w) return;
+  char c[8];
+  clock_text(c, m);
+  cv_begin(x - 2, y - 2, w + 4, h + 4);
+  cv_glass(x, y, w, h, h / 2, HOME_TINT, HOME_K, mix(0xFFFFFF, HOME_TINT, 60));
+  cv_label(F_CARD, c, x + (w - geist_width(F_CARD, c, -1)) / 2, y + (h - 18) / 2, w - 4, 0xFFFFFF);
+  cv_end();
+  clk_shown = m;
 }
 static void dash_gear(int act) {
   int x, y, w, h;
@@ -2658,8 +2853,8 @@ static void dashboard_page(int sel) {
   art_vivid = 1;
   for (int y = 0; y < 240; y++) { /* le tableau, ligne par ligne, sauf sous les 6 éléments (leur dessin le contient) */
     unsigned char cov[320] = {0};
-    for (int i = 0; i < 6; i++) {
-      int x, yy, w, h, m = i == 0 || i == 5 ? 2 : 3;
+    for (int i = 0; i < 7; i++) {
+      int x, yy, w, h, m = i == 0 || i >= 5 ? 2 : 3;
       dash_rect(i, &x, &yy, &w, &h);
       if (y >= yy - m && y < yy + h + m) for (int q = x - m; q < x + w + m; q++) if (q >= 0 && q < 320) cov[q] = 1;
     }
@@ -2675,6 +2870,7 @@ static void dashboard_page(int sel) {
   dash_search(sel == 0);
   for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
   dash_gear(sel == 5);
+  dash_clock();
 }
 static void enter(int s);
 static void dash_item(int i, int act) { if (i == 0) dash_search(act); else if (i == 5) dash_gear(act); else dash_card(i - 1, act); }
@@ -2688,7 +2884,8 @@ static void dashboard(void) {
     }
     full = 0;
     psel = sel;
-    eadk_event_t e = next_event();
+    eadk_event_t e = wait_event(clk_on ? 1000 : -1); /* (avec l'horloge : un coup d'œil chaque seconde) */
+    if (e == EVENT_NONE) { if (clock_now() != clk_shown) dash_clock(); continue; }
     int d = event_digit(e);
     char ch = event_letter(e);
     if (ch >= 'a' && ch <= 'z') { search_first = ch; search_screen(); full = 1; continue; } /* une lettre : la recherche s'ouvre avec elle */
@@ -2767,6 +2964,7 @@ int main(int argc, char *argv[]) {
   rn_app_begin();
   settings_load();
   fav_load();
+  clock_load();
   int intro = S.spare != 1;
 #ifdef REVIA_WEB
   { extern int web_force_intro; if (web_force_intro) intro = 1; }

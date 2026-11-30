@@ -1,4 +1,5 @@
 # Solveur
+## !historique Derniers calculs
 ## Seconde
 ### !equa Équation pas à pas
 ### !dev Développer, réduire
@@ -18,7 +19,6 @@
 #### !trinome Second degré ax²+bx+c
 #### !enonce Énoncé → suite
 #### !suite_auto Suite : je trouve le type
-#### !enonce Énoncé → suite
 ### !suite Suite avancée (avec n)
 #### !suitevar Sens de variation (suite)
 ### Analyse

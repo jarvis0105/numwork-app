@@ -4,3 +4,6 @@ livrable/
 games/splash/build/
 __pycache__/
 *.pyc
+numrfav.py
+numrhist.py
+numrclock.py
