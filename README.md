@@ -352,8 +352,7 @@ Saisie : la touche **virgule** (ou espace) sépare les valeurs ; les touches **<
 
 ### Compiler sous Linux
     sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi
-    (cd ../tools && npm install nwlink@1.0.0)
-    git clone https://github.com/Mason363/NumPlay ../ext/NumPlay
+    bash tools/setup.sh  # installe nwlink dans ../tools et clone NumPlay dans ../ext/NumPlay (idempotent)
     ./build.sh test      # tests PC (GCC du système, -Werror)
     ./build.sh           # output/RyanNote.nwa
     ./build.sh apercu    # aperçu sans fenêtre : REVIA_KEYS="right,ok,shot" ./output/RyanNote-apercu -> output/captures/
