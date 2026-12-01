@@ -1410,8 +1410,8 @@ static eadk_event_t reader(const char *title, const char *body) {
     if (total > 1) { /* barre de défilement fine */
       int hh = TEXT_H - 4, bh = hh * shown / n;
       if (bh < 12) bh = 12;
-      fill(314, TEXT_TOP, 2, hh, SH2);
-      rbox(313, TEXT_TOP + (hh - bh) * top / (maxtop ? maxtop : 1), 4, bh, 2, BLUE, BG, 3);
+      fill(315, TEXT_TOP, 1, hh, SH2);
+      rbox(314, TEXT_TOP + (hh - bh) * top / (maxtop ? maxtop : 1), 3, bh, 2, mix(BLUE, BG, 72), BG, 3);
     }
     for (;;) {
       eadk_event_t e = next_event();
@@ -1621,7 +1621,7 @@ static void solver_screen(const Solver *sv) {
   char (*val)[FIELD_LEN] = solver_values(sv);
   static const char *const keys[] = {"OK", "Suivant", "Retour", "Quitter"};
   int cur = 0, full = 1, prev = 0, fresh = 1; /* fresh : la 1re frappe sur un champ remplace l'exemple */
-  int rowh = sv->nfields > 4 ? 26 : sv->nfields == 3 ? 30 : 32, lw = 0, top = HEADER_H + 22;
+  int rowh = sv->nfields > 4 ? 26 : sv->nfields == 4 ? 32 : sv->nfields == 3 ? 36 : 40, lw = 0, top = HEADER_H + 22;
   for (int i = 0; i < sv->nfields; i++) {
     char lab[32];
     fmt(lab, sizeof lab, "%s =", sv->labels[i]);
