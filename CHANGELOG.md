@@ -10,6 +10,8 @@ Journal des changements de NumR (RyanNote). Pour installer ou compiler, voir le 
 - **RAM : environ 2 Ko de moins.** Les tampons de mise en forme (rotation de 12 + 4 chaînes, table de saisie) vivent dans
   la partie de `rn_arena` que ni le verre, ni le lecteur, ni le calcul formel n'utilisent (au-delà de 110 000 octets) ;
   sans cette place, ils restent statiques. Mesuré avec la chaîne xPack 13.3 : `.bss` 132 090 -> 130 038 octets.
+- **Lecteur** : interligne 15 -> 16 px (fiches et résultats plus aérés) ; champs de saisie plus hauts, ascenseur plus fin.
+- **Zombie Tsunami retiré** des Jeux (menu, code, `prebuilt/zombie.nwa`) : environ 21 Ko de moins.
 - `tools/games.sh` : le `PATH` donné à `make` est absolu (sinon `objcopy` introuvable) ; `tools/setup.sh` installe la chaîne ARM.
 
 ## Version 11 : SES utile pour le bac, design Glacier
@@ -65,7 +67,7 @@ Journal des changements de NumR (RyanNote). Pour installer ou compiler, voir le 
   un coup d'œil (choix du sujet, gestion des 4 h), partie 1, partie 2 (lire, calculer, montrer, pièges), partie 3
   (paragraphes AEI), dissertation (analyse, problématique, plans, introduction, transitions, conclusion), boîte à
   phrases (connecteurs, phrases types).
-- **Zombie Tsunami** rejoint les Jeux (prebuilt/zombie.nwa, app déjà compilée fournie par l'utilisateur, 29 Ko).
+- **Zombie Tsunami** rejoint les Jeux (app déjà compilée fournie par l'utilisateur, 29 Ko). Retiré ensuite (version 12).
   Splash et Paper.io ont été retirés (le code de Splash reste dans games/splash, hors de la compilation). Subway Surfers (1,65 Mo) ne tient pas, même sans Moto X3M.
 - **Home** : NumR quitte sur l'événement Home (ou On/Off) que renvoie Epsilon, comme le lanceur NumPlay, sans relire
   le clavier en parallèle.

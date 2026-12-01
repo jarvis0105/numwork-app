@@ -92,9 +92,6 @@ GAME(motox3m)
 #ifdef RN_BSS_splash
 GAME(splash)
 #endif
-#ifdef RN_BSS_zombie
-GAME(zombie)
-#endif
 #ifdef RN_BSS_jetpack
 GAME(jetpack)
 #endif
@@ -142,9 +139,6 @@ static int game_run(const char *id) {
 #endif
 #ifdef RN_BSS_splash
     ENTRY("g_splash", splash),
-#endif
-#ifdef RN_BSS_zombie
-    ENTRY("g_zombie", zombie),
 #endif
 #ifdef RN_BSS_jetpack
     ENTRY("g_jetpack", jetpack),
@@ -290,7 +284,7 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 #define FOOTER_H 20
 #define LARGE_W 10
 #define SMALL_W 7
-#define LINE_H 15
+#define LINE_H 16
 #define CX 0 /* début de la zone de contenu (plus de barre latérale : tout l'écran) */
 /* Rayons des coins (voir DESIGN.md) : légèrement arrondis, jamais en capsule. */
 #define R_CARD 6  /* cartes, bulles, fenêtres */
