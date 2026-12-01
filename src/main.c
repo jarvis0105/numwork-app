@@ -187,7 +187,7 @@ static int game_run(const char *id) {
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
 static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* dark : la couleur du fond (Paramètres : Couleur) ; les autres : réglages retirés, gardés pour la taille du fichier */
-#define FOND_N 7 /* les couleurs du fond (Paramètres : Couleur) */
+#define FOND_N 8 /* les couleurs du fond (Paramètres : Couleur) */
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static int last_node = -1; /* dernière fiche lue */
@@ -228,11 +228,13 @@ static void settings_load(void) {
 /* Les couleurs : une par fond (Paramètres : Couleur). L'accueil : du verre sombre sur le fond animé. Les cours,
    calculateurs et réglages : un cahier de brouillon (papier quadrillé), à l'accent de la couleur choisie. */
 /* des couleurs pastel : douces sur le fond sombre, assombries juste ce qu'il faut sur le papier (lum_fix) */
-static const char *const fond_names[FOND_N] = {"Ciel", "Rose", "Corail", "Pervenche", "Lavande", "Pêche", "Menthe"};
-static const rgb fond_accent[FOND_N] = {0x8CC3EA, 0xF2A7C3, 0xF39C8E, 0xA3AEF4, 0xC5B3EE, 0xF6B88B, 0x8FDCC6};
+static const char *const fond_names[FOND_N] = {"Ciel", "Rose", "Corail", "Pervenche", "Lavande", "Menthe", "Blanc", "Noir"};
+static const rgb fond_accent[FOND_N] = {0x8CC3EA, 0xF2A7C3, 0xF39C8E, 0xA3AEF4, 0xC5B3EE, 0x8FDCC6, 0x5B8DEF, 0xC9CFDA}; /* Blanc : accent bleu ; Noir : argent */
 #define FOND_I (S.dark < FOND_N ? S.dark : 0)
 static rgb deepen(rgb c);
-static rgb fond_dark(void) { return mix(deepen(fond_accent[FOND_I]), 0x05060C, 42); } /* le fond : la teinte, saturée et sombre (vive, pas grise) */
+#define FOND_BLANC (FOND_I == 6)
+#define FOND_NOIR (FOND_I == 7)
+static rgb fond_dark(void) { return FOND_BLANC ? 0xE4E8F0 : FOND_NOIR ? 0x060709 : mix(deepen(fond_accent[FOND_I]), 0x05060C, 42); } /* le fond : la teinte, saturée et sombre (vive, pas grise) */
 static int glass_home; /* les rubriques en verre : le fond animé, barre, en-têtes et cartes de verre, pas de touches en bas */
 static int paper_on;   /* pages Cahier : les aplats de fond deviennent du papier quadrillé */
 static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le papier, assez clair sur la nuit */
@@ -256,7 +258,11 @@ static rgb deepen(rgb c) { /* la même teinte, plus saturée et plus sombre : ne
 static void apply_theme(void) {
   rgb dk = fond_dark(), acc = fond_accent[FOND_I], li = mix(acc, 0xFFFFFF, 30), acc2;
   paper_on = 0;
-  if (glass_home) { /* l'accueil : le fond sombre, son accent */
+  if (glass_home && FOND_BLANC) { /* l'accueil sur fond blanc : encre sombre, accent bleu */
+    dark_ui = 0;
+    BG = dk; CARD = 0xFFFFFF; LINE = 0xC9D1DE; TEXT = 0x1C2233; MUTED = 0x5A6378; RED = 0xD23C3C;
+    ICE = mix(acc, 0xFFFFFF, 18); acc2 = mix(acc, TEXT, 55);
+  } else if (glass_home) { /* l'accueil : le fond sombre, son accent */
     dark_ui = 1;
     BG = dk; CARD = mix(0xFFFFFF, dk, 8); LINE = mix(0xFFFFFF, dk, 20); TEXT = mix(li, 0xFFFFFF, 18); MUTED = mix(TEXT, dk, 62);
     RED = 0xF08A84; ICE = mix(acc, dk, 22); acc = lum_fix(acc, 1); acc2 = mix(acc, li, 50);
@@ -298,7 +304,7 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 static float fond_t;
 static int fond_waves; /* les rubans : seulement pendant le dessin de l'accueil (ailleurs, le dégradé seul, plus calme) */
 static rgb fond_base(int x, int y) { /* le dégradé : plus clair en haut à gauche, sombre en bas */
-  rgb dk = fond_dark(), hi = mix(deepen(fond_accent[FOND_I]), fond_accent[FOND_I], 70);
+  rgb dk = fond_dark(), hi = FOND_BLANC ? 0xFFFFFF : FOND_NOIR ? 0x24262C : mix(deepen(fond_accent[FOND_I]), fond_accent[FOND_I], 70);
   int k = 62 - y * 46 / 240 - x * 12 / 320; /* % de couleur claire */
   return mix(hi, dk, k < 0 ? 0 : k);
 }
@@ -331,7 +337,7 @@ static rgb fond_rgb(int x, int y) { /* la couleur du fond en un pixel */
   g *= edge;
   if (g <= 0) return c;
   int k = (int)(g * 100);
-  return mix(mix(0xFFFFFF, fond_accent[FOND_I], 70), c, k > 85 ? 85 : k);
+  return mix(FOND_BLANC ? fond_accent[FOND_I] : mix(0xFFFFFF, fond_accent[FOND_I], 70), c, k > 85 ? 85 : k); /* (sur le blanc : des rubans bleus) */
 }
 static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond (colonne par colonne : les rubans se calculent une fois) */
   if (x0 < 0) w += x0, x0 = 0;
@@ -349,7 +355,7 @@ static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond (colonn
 #define PAPER_SQ 12
 /* L'en-tête des fiches et calculateurs : une tranche des rubans de l'accueil, assombrie (le lien avec l'accueil). */
 static int hdr_on; /* pendant le dessin de l'en-tête : sous le texte, c'est le fond */
-static rgb hdr_rgb(int x, int y) { return mix(0x000000, fond_base(x * 2, y * 3), 18); } /* (un dégradé uni : le titre se lit bien) */
+static rgb hdr_rgb(int x, int y) { return FOND_BLANC ? mix(0x000000, mix(fond_accent[FOND_I], 0x1C2233, 40), 25 + y / 3) : mix(0x000000, fond_base(x * 2, y * 3), 18); } /* (un dégradé uni : le titre se lit bien) */
 static int paper_off; /* dans une fiche : le quadrillage défile avec le texte (décalage en pixels, sous l'en-tête) */
 static int paper_hline(int y) { return (y >= HEADER_H + 2 ? y + paper_off : y) % PAPER_SQ == 0; }
 static rgb paper_rgb(int x, int y) {
@@ -938,7 +944,7 @@ static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /*
   return x - x0;
 }
 /* Les couleurs du verre, selon le thème : verre sombre (ou blanc en Néo-brutal) au repos, clair pour l'élément choisi. */
-static rgb glass_tint(void) { return mix(0xFFFFFF, mix(deepen(fond_accent[FOND_I]), BG, 60), 20); } /* verre clair, teinté par l'accent */
+static rgb glass_tint(void) { return FOND_BLANC ? 0xFFFFFF : mix(0xFFFFFF, mix(deepen(fond_accent[FOND_I]), BG, 60), 20); } /* verre clair, teinté par l'accent */
 static int glass_k(void) { return 55; } /* la part de teinte du verre (le fond est sombre : le texte reste lisible) */
 static rgb glass_fg(void) { return TEXT; }
 static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
@@ -992,7 +998,7 @@ static void glass_row(int x, int y, int w, int h, int ic, const char *title, con
   cv_glass(x, y, w, h, 12, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
   int iy = y + (h - 26) / 2;
   cv_glass(x + 7, iy, 26, 26, 8, act ? mix(0x000000, BLUE, 30) : mix(BLUE, BG, 18), act ? 100 : 85, act ? glass_sel_fg() : mix(BLUE, BG, 45));
-  cv_icon(ic, x + 11, iy + 4, act ? 0xFFFFFF : mix(BLUE, 0xFFFFFF, 75));
+  cv_icon(ic, x + 11, iy + 4, act ? 0xFFFFFF : FOND_BLANC ? BLUE : mix(BLUE, 0xFFFFFF, 75));
   if (sub && sub[0]) {
     cv_label(F_CARD, title, x + 41, y + 2, w - 41 - 22, fg);
     cv_native(sub, -1, (w - 41 - 22) / SMALL_W, x + 41, y + 19, 0, mu);
@@ -2835,10 +2841,11 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   *w = 148, *h = 52, *x = 8 + ((i - 1) % 2) * 156, *y = 120 + ((i - 1) / 2) * 60;
 }
 /* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
-#define HOME_SEL 0xF4F6FA
+#define HOME_SEL (FOND_BLANC ? mix(fond_accent[FOND_I], 0xFFFFFF, 28) : 0xF4F6FA)
 #define HOME_SEL_FG 0x16181D
 /* Les tuiles au repos : verre sombre, teinté par la couleur dominante du tableau ; plus opaque sur un tableau clair. */
-#define HOME_TINT (mix(0xFFFFFF, mix(deepen(fond_accent[FOND_I]), fond_dark(), 60), 22)) /* les tuiles : un verre clair sur le fond vif */
+#define HOME_TINT (FOND_BLANC ? 0xFFFFFF : mix(0xFFFFFF, mix(deepen(fond_accent[FOND_I]), fond_dark(), 60), 22))
+#define HOME_FG (FOND_BLANC ? 0x1C2233 : 0xFFFFFF) /* le texte des tuiles */ /* les tuiles : un verre clair sur le fond vif */
 #define HOME_K 58
 static void focus_ring(int x, int y, int w, int h, int r) {
   for (int j = 0; j < h; j++)
@@ -2854,10 +2861,10 @@ static void dash_search(int act) { /* choisie : la même barre que la Recherche 
   int x, y, w, h;
   dash_rect(0, &x, &y, &w, &h);
   cv_begin(x - 2, y - 2, w + 4, h + 4);
-  rgb fg = act ? ICON_ON_ACCENT : 0xFFFFFF;
-  cv_glass(x, y, w, h, h / 2, act ? BLUE : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : mix(0xFFFFFF, HOME_TINT, 60));
+  rgb fg = act ? ICON_ON_ACCENT : HOME_FG;
+  cv_glass(x, y, w, h, h / 2, act ? BLUE : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
   cv_icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg);
-  cv_label(F_CARD, act ? "_" : "Rechercher", x + 34, y + (h - 18) / 2, w - 44, act ? fg : mix(0xFFFFFF, HOME_TINT, 85));
+  cv_label(F_CARD, act ? "_" : "Rechercher", x + 34, y + (h - 18) / 2, w - 44, act ? fg : mix(HOME_FG, HOME_TINT, 85));
   cv_end();
 }
 static int clk_shown = -1; /* la minute affichée à l'accueil */
@@ -2874,8 +2881,8 @@ static void dash_clock(void) {
   char c[8];
   clock_text(c, m);
   cv_begin(x - 2, y - 2, w + 4, h + 4);
-  cv_glass(x, y, w, h, h / 2, HOME_TINT, HOME_K, mix(0xFFFFFF, HOME_TINT, 60));
-  cv_label(F_CARD, c, x + (w - geist_width(F_CARD, c, -1)) / 2, y + (h - 18) / 2, w - 4, 0xFFFFFF);
+  cv_glass(x, y, w, h, h / 2, HOME_TINT, HOME_K, (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
+  cv_label(F_CARD, c, x + (w - geist_width(F_CARD, c, -1)) / 2, y + (h - 18) / 2, w - 4, HOME_FG);
   cv_end();
   clk_shown = m;
 }
@@ -2883,9 +2890,9 @@ static void dash_gear(int act) {
   int x, y, w, h;
   dash_rect(5, &x, &y, &w, &h);
   cv_begin(x - 2, y - 2, w + 4, h + 4);
-  cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : mix(0xFFFFFF, HOME_TINT, 60));
+  cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
   if (act) focus_ring(x, y, w, h, h / 2);
-  cv_icon(ICON_SETTINGS, x + (w - 18) / 2, y + (h - 18) / 2, act ? HOME_SEL_FG : 0xFFFFFF);
+  cv_icon(ICON_SETTINGS, x + (w - 18) / 2, y + (h - 18) / 2, act ? HOME_SEL_FG : HOME_FG);
   cv_end();
 }
 /* Les tuiles, dans l'ordre d'usage : Matières et Solveur en haut, Favoris et Jeux en bas. */
@@ -2900,14 +2907,14 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
   rgb tint = act ? HOME_SEL : HOME_TINT;
   int k = act ? 100 : HOME_K;
   if (act == 2) tint = mix(0x000000, tint, 12), k = 100; /* appuyée : un peu plus sombre */
-  rgb fg = act && k > 75 ? HOME_SEL_FG : 0xFFFFFF;
+  rgb fg = act && k > 75 ? HOME_SEL_FG : HOME_FG;
   cv_begin(gx, gy, gw, gh); /* (toujours la zone agrandie : le tableau revient autour quand elle rétrécit) */
   for (int j = 0; j < gh && act; j++) /* un halo doux autour de la tuile choisie */
     for (int q = 0; q < gw; q++) {
       float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)gw, (float)gh, 18);
       if (sd > -3 && sd < 0.5f) cv_mix(gx + q, gy + j, 0xFFFFFF, (int)(22 * (3 + sd) / 3));
     }
-  cv_glass(x, y, w, h, 16, tint, k, act ? 0xFFFFFF : mix(0xFFFFFF, HOME_TINT, 60));
+  cv_glass(x, y, w, h, 16, tint, k, act ? 0xFFFFFF : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
   if (act) focus_ring(x, y, w, h, 16);
   int ts = 32, tx = x + 9, ty = y + (h - ts) / 2; /* la pastille d'icône, de la couleur du tableau ; le nom à côté */
   cv_glass(tx, ty, ts, ts, 9, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
