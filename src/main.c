@@ -295,6 +295,7 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 #define WAVE_Y0 41
 #define WAVE_Y1 117
 static float fond_t;
+static int fond_waves; /* les rubans : seulement pendant le dessin de l'accueil (ailleurs, le dégradé seul, plus calme) */
 static rgb fond_base(int x, int y) { /* le dégradé : plus clair en haut à gauche, sombre en bas */
   rgb dk = fond_dark(), hi = mix(fond_accent[FOND_I], dk, 55);
   int k = 46 - y * 40 / 240 - x * 10 / 320; /* % de couleur claire */
@@ -317,7 +318,7 @@ static void wave_col(int x) {
 static rgb fond_rgb(int x, int y) { /* la couleur du fond en un pixel */
   if (x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
   rgb c = fond_base(x, y);
-  if (y < WAVE_Y0 || y >= WAVE_Y1) return c;
+  if (!fond_waves || y < WAVE_Y0 || y >= WAVE_Y1) return c;
   wave_col(x);
   static const float amp[3] = {0.30f, 0.42f, 0.16f};
   float g = 0, edge = fminf(1.0f, fminf((y - WAVE_Y0) / 10.0f, (WAVE_Y1 - 1 - y) / 10.0f));
@@ -347,7 +348,7 @@ static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond (colonn
 #define PAPER_SQ 12
 /* L'en-tête des fiches et calculateurs : une tranche des rubans de l'accueil, assombrie (le lien avec l'accueil). */
 static int hdr_on; /* pendant le dessin de l'en-tête : sous le texte, c'est le fond */
-static rgb hdr_rgb(int x, int y) { return mix(0x000000, fond_rgb(x, y + 66), 30); }
+static rgb hdr_rgb(int x, int y) { return mix(0x000000, fond_base(x * 2, y * 3), 18); } /* (un dégradé uni : le titre se lit bien) */
 static int paper_off; /* dans une fiche : le quadrillage défile avec le texte (décalage en pixels, sous l'en-tête) */
 static int paper_hline(int y) { return (y >= HEADER_H + 2 ? y + paper_off : y) % PAPER_SQ == 0; }
 static rgb paper_rgb(int x, int y) {
@@ -943,7 +944,7 @@ static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
 static rgb glass_sel_tint(void) { return BLUE; } /* l'élément choisi : un aplat plein, pas du verre */
 static int rgb_lum(rgb c) { return ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8; }
 static rgb glass_sel_fg(void) { return rgb_lum(glass_sel_tint()) > 150 ? mix(BG, 0x000000, 50) : 0xFFFFFF; }
-static rgb glass_rim(int sel) { return sel ? mix(0xFFFFFF, BLUE, 55) : 0xFFFFFF; }
+static rgb glass_rim(int sel) { return sel ? mix(0xFFFFFF, BLUE, 55) : mix(0xFFFFFF, glass_tint(), 38); } /* (un liseré fin, pas un néon) */
 #define GLASS_DARK (glass_tint())
 /* Du texte de la calculatrice sur le verre : on l'écrit en blanc sur noir à sa place, on relit l'écran pour en tirer la
    transparence de chaque pixel, puis on le mélange au tampon (qui recouvre aussitôt l'écran). */
@@ -989,8 +990,8 @@ static void glass_row(int x, int y, int w, int h, int ic, const char *title, con
   cv_begin(x, y, w, h);
   cv_glass(x, y, w, h, 12, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
   int iy = y + (h - 26) / 2;
-  cv_glass(x + 7, iy, 26, 26, 8, act ? mix(0x000000, BLUE, 30) : BLUE, act ? 100 : 55, act ? glass_sel_fg() : 0xFFFFFF);
-  cv_icon(ic, x + 11, iy + 4, 0xFFFFFF);
+  cv_glass(x + 7, iy, 26, 26, 8, act ? mix(0x000000, BLUE, 30) : mix(BLUE, BG, 18), act ? 100 : 85, act ? glass_sel_fg() : mix(BLUE, BG, 45));
+  cv_icon(ic, x + 11, iy + 4, act ? 0xFFFFFF : mix(BLUE, 0xFFFFFF, 75));
   if (sub && sub[0]) {
     cv_label(F_CARD, title, x + 41, y + 2, w - 41 - 22, fg);
     cv_native(sub, -1, (w - 41 - 22) / SMALL_W, x + 41, y + 19, 0, mu);
@@ -1000,17 +1001,17 @@ static void glass_row(int x, int y, int w, int h, int ic, const char *title, con
   cv_end();
 }
 /* En-tête de verre : titre, description, et à droite la position (« 3/12 ») */
-static void glass_header(const char *title, const char *desc, const char *right) {
+static void glass_header(const char *title, const char *desc, const char *right) { /* le titre posé sur le fond, sans cadre */
   cv_begin(CX, 0, 320 - CX, 44);
-  cv_glass(CX + 6, 3, 320 - CX - 12, 38, 12, glass_tint(), glass_k(), glass_rim(0));
-  int rw = 0;
+  int rw = 0, one = !desc || !desc[0], ty = one ? 12 : 4;
   if (right) {
-    rw = width_chars(right) * SMALL_W + 10;
-    cv_glass(312 - rw - 4, 9, rw, 16, 8, glass_sel_tint(), 55, glass_rim(0));
-    cv_native(right, -1, 8, 312 - rw + 1, 10, 0, glass_sel_fg());
+    rw = width_chars(right) * SMALL_W + 12;
+    cv_glass(312 - rw, ty + 1, rw, 17, 8, mix(BLUE, BG, 25), 90, mix(BLUE, BG, 50));
+    cv_native(right, -1, 8, 312 - rw + 6, ty + 2, 0, BLUE);
   }
-  cv_label(F_TITLE, title, CX + 14, 4, 320 - CX - 30 - rw, glass_fg());
-  if (desc) cv_native(desc, -1, (320 - CX - 30) / SMALL_W, CX + 14, 24, 0, glass_muted());
+  cv_label(F_TITLE, title, CX + 12, ty, 320 - CX - 30 - rw, glass_fg());
+  if (!one) cv_native(desc, -1, (320 - CX - 30) / SMALL_W, CX + 12, 24, 0, glass_muted());
+  for (int x = CX + 12; x < 308; x++) cv_mix(x, 42, BLUE, 35); /* un filet fin sous l'en-tête */
   cv_end();
 }
 /* La bulle d'explication, sans Archimède : un cadre de verre, un titre, le message */
@@ -2119,7 +2120,7 @@ static void explain(int k, char *out, int cap) {
   if (c->solver) { const Solver *sv = solver_find(c->solver); fmt(out, cap, "%s", sv ? sv->intro : "Ouvre-le avec OK."); return; }
   char sub[48];
   subtitle(c, 0, sub, sizeof sub);
-  fmt(out, cap, c->count ? "Une rubrique : %s." : "Ouvre la fiche avec OK.", sub);
+  fmt(out, cap, c->count ? (sub[0] ? "Une rubrique : %s." : "Une rubrique : OK pour l'ouvrir.") : "Ouvre la fiche avec OK.", sub);
 }
 
 /* La bulle d'explication (jusqu'à 3 lignes). */
@@ -2512,8 +2513,8 @@ static const char *const set_labels[] = {"Couleur", "Horloge", "Mémoire", "À p
 static const char *set_value(int i, int v) { (void)i; return fond_names[v]; }
 #define SET_N 5
 #define SET_ROWS SET_N /* (tout tient : pas de défilement) */
-#define SET_Y0 32
-#define SET_RH 22
+#define SET_Y0 50
+#define SET_RH 26
 static void settings_row(int i, int r, int act) {
   int *val[SET_NV] = {&S.dark};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
@@ -2521,14 +2522,14 @@ static void settings_row(int i, int r, int act) {
     rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? glass_sel_fg() : glass_muted();
     cv_begin(x, y, w, SET_RH);
     cv_glass(x, y, w, h, 9, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
-    cv_label(F_CARD, set_labels[i], x + 10, y + 1, 130, fg);
+    cv_label(F_CARD, set_labels[i], x + 10, y + 3, 130, fg);
     if (i < SET_NV) {
       const char *v = set_value(i, *val[i]);
       int vx = x + w - 16 - width_chars(v) * SMALL_W;
-      cv_native(v, -1, 13, vx, y + 3, 0, mu);
-      if (act) for (int k = 0; k < 4; k++) { cv_mix(vx - 6 + k, y + 10 - k, fg, 100); cv_mix(vx - 6 + k, y + 10 + k, fg, 100); }
-      if (act) cv_chevron(x + w - 11, y + 6, fg);
-    } else cv_chevron(x + w - 14, y + 6, mu);
+      cv_native(v, -1, 13, vx, y + 5, 0, mu);
+      if (act) for (int k = 0; k < 4; k++) { cv_mix(vx - 6 + k, y + 12 - k, fg, 100); cv_mix(vx - 6 + k, y + 12 + k, fg, 100); }
+      if (act) cv_chevron(x + w - 11, y + 8, fg);
+    } else cv_chevron(x + w - 14, y + 8, mu);
     cv_end();
     return;
   }
@@ -2861,7 +2862,9 @@ static void dash_search(int act) { /* choisie : la même barre que la Recherche 
 static int clk_shown = -1; /* la minute affichée à l'accueil */
 static void fond_frame(void) { /* une image de l'animation : seule la bande des rubans change */
   fond_t = (float)(eadk_timing_millis() % 3600000) / 1000.0f;
+  fond_waves = 1;
   art_fill(0, WAVE_Y0, 320, WAVE_Y1 - WAVE_Y0);
+  fond_waves = 0;
 }
 static void dash_clock(void) {
   int x, y, w, h, m = clock_now();
@@ -2923,6 +2926,7 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
 }
 static void dash_rect(int i, int *x, int *y, int *w, int *h);
 static void dashboard_page(int sel) {
+  fond_waves = 1;
   for (int x = 0; x < 320; x++) { /* le fond, colonne par colonne, sauf sous les éléments (leur dessin le contient) */
     unsigned char cov[240] = {0};
     for (int i = 0; i < 7; i++) {
@@ -2939,6 +2943,7 @@ static void dashboard_page(int sel) {
       y0 = y1;
     }
   }
+  fond_waves = 0;
   dash_search(sel == 0);
   for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
   dash_gear(sel == 5);

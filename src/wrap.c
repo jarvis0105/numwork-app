@@ -31,7 +31,10 @@ int wrap_text(const char *text, int width, Line *lines, int max) {
       const char *q = cur, *brk = NULL;
       int cnt = 0;
       while (q < e) {
-        if (*q == ' ') brk = q;
+        if (*q == ' ' && !(q + 1 < e && (q[1] == ';' || q[1] == ':' || q[1] == '!' || q[1] == '?' || q[1] == '=' ||
+                                          (q + 2 < e && (unsigned char)q[1] == 0xC2 && (unsigned char)q[2] == 0xBB))) &&
+            !(q - 2 >= cur && (unsigned char)q[-2] == 0xC2 && (unsigned char)q[-1] == 0xAB))
+          brk = q; /* pas de ligne qui commence par « ; », « : », « = » ou « », ni qui finit par « */
         if (style == WRAP_HEAD && wrap_head_fits && q > cur && !comb(q)) { /* titre : on mesure sa vraie largeur */
           const char *nx = q + clen((unsigned char)*q);
           while (nx < e && comb(nx)) nx += clen((unsigned char)*nx);
