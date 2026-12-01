@@ -187,7 +187,7 @@ static int game_run(const char *id) {
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
 static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* dark : la couleur du fond (Paramètres : Couleur) ; les autres : réglages retirés, gardés pour la taille du fichier */
-#define FOND_N 9 /* les couleurs du fond (Paramètres : Couleur) */
+#define FOND_N 7 /* les couleurs du fond (Paramètres : Couleur) */
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static int last_node = -1; /* dernière fiche lue */
@@ -228,10 +228,11 @@ static void settings_load(void) {
 /* Les couleurs : une par fond (Paramètres : Couleur). L'accueil : du verre sombre sur le fond animé. Les cours,
    calculateurs et réglages : un cahier de brouillon (papier quadrillé), à l'accent de la couleur choisie. */
 /* des couleurs pastel : douces sur le fond sombre, assombries juste ce qu'il faut sur le papier (lum_fix) */
-static const char *const fond_names[FOND_N] = {"Miel", "Ciel", "Rose", "Corail", "Pervenche", "Lavande", "Pêche", "Menthe", "Sable"};
-static const rgb fond_accent[FOND_N] = {0xF2CF7E, 0x8CC3EA, 0xF2A7C3, 0xF39C8E, 0xA3AEF4, 0xC5B3EE, 0xF6B88B, 0x8FDCC6, 0xE2C49E};
+static const char *const fond_names[FOND_N] = {"Ciel", "Rose", "Corail", "Pervenche", "Lavande", "Pêche", "Menthe"};
+static const rgb fond_accent[FOND_N] = {0x8CC3EA, 0xF2A7C3, 0xF39C8E, 0xA3AEF4, 0xC5B3EE, 0xF6B88B, 0x8FDCC6};
 #define FOND_I (S.dark < FOND_N ? S.dark : 0)
-static rgb fond_dark(void) { return mix(fond_accent[FOND_I], 0x06080E, 16); } /* le fond, presque noir, teinté */
+static rgb deepen(rgb c);
+static rgb fond_dark(void) { return mix(deepen(fond_accent[FOND_I]), 0x05060C, 42); } /* le fond : la teinte, saturée et sombre (vive, pas grise) */
 static int glass_home; /* les rubriques en verre : le fond animé, barre, en-têtes et cartes de verre, pas de touches en bas */
 static int paper_on;   /* pages Cahier : les aplats de fond deviennent du papier quadrillé */
 static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le papier, assez clair sur la nuit */
@@ -297,8 +298,8 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 static float fond_t;
 static int fond_waves; /* les rubans : seulement pendant le dessin de l'accueil (ailleurs, le dégradé seul, plus calme) */
 static rgb fond_base(int x, int y) { /* le dégradé : plus clair en haut à gauche, sombre en bas */
-  rgb dk = fond_dark(), hi = mix(fond_accent[FOND_I], dk, 55);
-  int k = 46 - y * 40 / 240 - x * 10 / 320; /* % de couleur claire */
+  rgb dk = fond_dark(), hi = mix(deepen(fond_accent[FOND_I]), fond_accent[FOND_I], 70);
+  int k = 62 - y * 46 / 240 - x * 12 / 320; /* % de couleur claire */
   return mix(hi, dk, k < 0 ? 0 : k);
 }
 static float wv_c[3], wv_w[3]; /* les rubans à la colonne wv_x : centre et demi-largeur */
@@ -937,8 +938,8 @@ static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /*
   return x - x0;
 }
 /* Les couleurs du verre, selon le thème : verre sombre (ou blanc en Néo-brutal) au repos, clair pour l'élément choisi. */
-static rgb glass_tint(void) { return mix(BLUE, mix(BG, 0x000000, 70), 30); } /* teinté par l'accent */
-static int glass_k(void) { return 45; } /* la part de teinte du verre (le fond est sombre : le texte reste lisible) */
+static rgb glass_tint(void) { return mix(0xFFFFFF, mix(deepen(fond_accent[FOND_I]), BG, 60), 20); } /* verre clair, teinté par l'accent */
+static int glass_k(void) { return 55; } /* la part de teinte du verre (le fond est sombre : le texte reste lisible) */
 static rgb glass_fg(void) { return TEXT; }
 static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
 static rgb glass_sel_tint(void) { return BLUE; } /* l'élément choisi : un aplat plein, pas du verre */
@@ -2837,8 +2838,8 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
 #define HOME_SEL 0xF4F6FA
 #define HOME_SEL_FG 0x16181D
 /* Les tuiles au repos : verre sombre, teinté par la couleur dominante du tableau ; plus opaque sur un tableau clair. */
-#define HOME_TINT (mix(fond_dark(), 0x0B0D12, 75))
-#define HOME_K 62
+#define HOME_TINT (mix(0xFFFFFF, mix(deepen(fond_accent[FOND_I]), fond_dark(), 60), 22)) /* les tuiles : un verre clair sur le fond vif */
+#define HOME_K 58
 static void focus_ring(int x, int y, int w, int h, int r) {
   for (int j = 0; j < h; j++)
     for (int q = 0; q < w; q++) {
