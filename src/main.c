@@ -997,7 +997,8 @@ static void content_header(const char *title, int num, const char *desc, const c
 #define WRAP_W 40
 #define TEXT_TOP (HEADER_H + 2)
 #define TEXT_H (240 - TEXT_TOP)
-#define HEAD_H 26
+#define CARD_GAP 7 /* espace entre deux cartes (au-dessus du titre de la suivante) */
+#define HEAD_H (22 + CARD_GAP) /* ligne de titre d'une carte : 22 px + l'espace du dessus */
 /* Sur la calculatrice, ces deux tampons de travail (refaits à chaque ouverture) vivent dans la zone commune des jeux :
    rien n'est perdu quand un jeu s'en sert, et la RAM libérée suffit aux jeux les plus gourmands. */
 #define OUT_BUF_SIZE 8000
@@ -1342,14 +1343,14 @@ static eadk_event_t reader(const char *title, const char *body) {
         x = 14;
       } else { /* dans une carte : du titre de partie jusqu'au suivant */
         int t = st == WRAP_HEAD, b = k + 1 >= n || lines[k + 1].style == WRAP_HEAD;
-        int y0 = y + (t ? 4 : 0), hh = h - (t ? 4 : 0);
+        int y0 = y + (t ? CARD_GAP : 0), hh = h - (t ? CARD_GAP : 0);
         int hd = k;
         while (hd > 0 && lines[hd].style != WRAP_HEAD) hd--;
         ans = starts(&lines[hd], "Les réponses"); /* la carte des réponses se distingue : fond teinté, titre bleu, ampoule */
         bg = ans ? mix(BLUE, CARD, 8) : CARD;
         fill(0, y, 6, h, BG); /* (le fond seulement autour de la carte : elle couvre le reste) */
         fill(306, y, 6, h, BG);
-        if (t) fill(6, y, 300, 4 + R_CARD, BG); /* (et sous les coins arrondis) */
+        if (t) fill(6, y, 300, CARD_GAP + R_CARD, BG); /* (et sous les coins arrondis) */
         if (b) fill(6, y + h - R_CARD, R_CARD, R_CARD, BG), fill(306 - R_CARD, y + h - R_CARD, R_CARD, R_CARD, BG);
         soft_c(6, y0, 300, hh, R_CARD, 0, bg, BG, t | b << 1);
       }
@@ -1372,8 +1373,8 @@ static eadk_event_t reader(const char *title, const char *body) {
         continue;
       }
       if (st == WRAP_HEAD) { /* titre de carte : Geist, trait fin dessous */
-        geist_text(F_CARD, p, len, 16, y + 6, 262, ans ? INK : TEXT, bg);
-        if (ans) icon(ICON_LIGHTBULB, 282, y + 6, INK, bg);
+        geist_text(F_TITLE, p, len, 16, y + 2 + CARD_GAP, 262, ans ? INK : TEXT, bg);
+        if (ans) icon(ICON_LIGHTBULB, 282, y + 2 + CARD_GAP, INK, bg);
         fill(16, y + h - 2, 278, 1, ans ? mix(BLUE, bg, 30) : LINE);
       } else {
         if (st == WRAP_IMPORTANT || st == WRAP_DEF || st == WRAP_EX) { /* à retenir : glace + trait bleu ; définition : cyan */

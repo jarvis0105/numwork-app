@@ -10,7 +10,7 @@ Journal des changements de NumR (RyanNote). Pour installer ou compiler, voir le 
 - **RAM : environ 2 Ko de moins.** Les tampons de mise en forme (rotation de 12 + 4 chaînes, table de saisie) vivent dans
   la partie de `rn_arena` que ni le verre, ni le lecteur, ni le calcul formel n'utilisent (au-delà de 110 000 octets) ;
   sans cette place, ils restent statiques. Mesuré avec la chaîne xPack 13.3 : `.bss` 132 090 -> 130 038 octets.
-- **Lecteur** : interligne 15 -> 16 px (fiches et résultats plus aérés) ; champs de saisie plus hauts, ascenseur plus fin.
+- **Lecteur** : interligne 15 -> 16 px, 7 px entre les cartes (constante `CARD_GAP`), titres de carte en Geist 15 ; champs de saisie plus hauts, ascenseur plus fin.
 - **Zombie Tsunami retiré** des Jeux (menu, code, `prebuilt/zombie.nwa`) : environ 21 Ko de moins.
 - `tools/games.sh` : le `PATH` donné à `make` est absolu (sinon `objcopy` introuvable) ; `tools/setup.sh` installe la chaîne ARM.
 
