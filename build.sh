@@ -60,6 +60,10 @@ if [ "${1:-}" = apercu ] || [ "${1:-}" = apercu-win ]; then
   exit
 fi
 
+# Dépendances externes : message clair plutôt qu'une erreur obscure plus loin
+command -v "${GCC}" >/dev/null 2>&1 || [ -x "${GCC}" ] || { echo "Chaîne ARM introuvable (${GCC}). Voir : bash tools/setup.sh"; exit 1; }
+[ -x "$NWLINK" ] || { echo "nwlink introuvable ($NWLINK). Voir : bash tools/setup.sh"; exit 1; }
+[ -f output/games/arena.h ] || [ -d ../ext/NumPlay ] || { echo "../ext/NumPlay introuvable (jeux). Voir : bash tools/setup.sh"; exit 1; }
 CFLAGS="-std=c99 -Os -Wall -mthumb -mfloat-abi=hard -mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -DPLATFORM_DEVICE=1 -I$TOOLS/node_modules/nwlink/dist/eadk -fdata-sections -ffunction-sections -flto -fno-fat-lto-objects -fwhole-program -fvisibility=internal"
 LDFLAGS="$($NWLINK eadk-ldflags-device) --specs=nano.specs -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level -Wl,--gc-sections -flinker-output=nolto-rel"
 # ./build.sh discret : une icône toute blanche et sans nom (la dernière de l'écran d'accueil), qui ouvre l'appli comme d'habitude
