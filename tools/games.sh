@@ -57,7 +57,7 @@ unlocked() { # nom : recompilé depuis les sources NumPlay, avec tous les skins 
   python3 tools/unlock.py $n $M/games/$n
   local arena=""
   [ $n = rider ] && arena="DEVICE_ARENA=-DPH_ARENA=92000" # comme la version déjà compilée : de la RAM pour Nova
-  PATH="$(dirname "$(command -v ${ARM}gcc)"):$PATH" make -s -C $M/games/$n NWLINK="$(realpath $TOOLS/node_modules/.bin/nwlink)" $arena output/$n.nwa
+  PATH="$(realpath "$(dirname "$(command -v ${ARM}gcc)")"):$PATH" make -s -C $M/games/$n NWLINK="$(realpath $TOOLS/node_modules/.bin/nwlink)" $arena output/$n.nwa
   cp $M/games/$n/output/$n.nwa output/games-raw/$n.o
   link_game $n
 }

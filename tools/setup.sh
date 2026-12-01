@@ -27,8 +27,12 @@ fi
 if [ -x ../tools/xpack-arm-none-eabi-gcc-13.3.1-1.1/bin/arm-none-eabi-gcc ] || command -v arm-none-eabi-gcc >/dev/null; then
   echo "Chaîne ARM : OK"
 else
-  echo "Chaîne ARM absente. Linux : sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi"
-  echo "Windows/macOS : xPack arm-none-eabi-gcc 13.3 à extraire dans ../tools"
-  exit 1
+  echo "Chaîne ARM absente : installation de xPack arm-none-eabi-gcc 13.3.1 (xpm, téléchargement depuis GitHub)"
+  if npx --yes xpm@latest install @xpack-dev-tools/arm-none-eabi-gcc@13.3.1-1.1.1 --global; then
+    ln -sfn "$HOME/.local/xPacks/@xpack-dev-tools/arm-none-eabi-gcc/13.3.1-1.1.1/.content" ../tools/xpack-arm-none-eabi-gcc-13.3.1-1.1
+  else
+    echo "Échec. Linux : sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi ; sinon xPack 13.3 à extraire dans ../tools"
+    exit 1
+  fi
 fi
 echo "OK : ./build.sh test puis ./build.sh"

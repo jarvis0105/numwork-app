@@ -2,6 +2,16 @@
 
 Journal des changements de NumR (RyanNote). Pour installer ou compiler, voir le [README](README.md).
 
+## Version 12 : pages sans quadrillage, design Glacier / Night
+
+- **Le cahier quadrillé disparaît.** Fiches, calculateurs et réglages passent en Glacier (une seule surface, fond = cartes,
+  creux et accent teintés par la couleur choisie) ; avec le fond Noir, les pages passent en Night. L'en-tête n'est plus un
+  bandeau de rubans : titre sur le fond, séparé par le pli de 1 px (comme le décrit DESIGN.md).
+- **RAM : environ 2 Ko de moins.** Les tampons de mise en forme (rotation de 12 + 4 chaînes, table de saisie) vivent dans
+  la partie de `rn_arena` que ni le verre, ni le lecteur, ni le calcul formel n'utilisent (au-delà de 110 000 octets) ;
+  sans cette place, ils restent statiques. Mesuré avec la chaîne xPack 13.3 : `.bss` 132 090 -> 130 038 octets.
+- `tools/games.sh` : le `PATH` donné à `make` est absolu (sinon `objcopy` introuvable) ; `tools/setup.sh` installe la chaîne ARM.
+
 ## Version 11 : SES utile pour le bac, design Glacier
 
 - **SES : des cours pour l'épreuve.** Chaque chapitre de Première et de Terminale est réécrit avec :

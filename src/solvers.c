@@ -69,8 +69,19 @@ static ll gcdll(ll a, ll b) {
 static int is_int(double x) { return isfinite(x) && fabs(x) < 1e9 && x == floor(x); }
 
 /* Petite rotation de tampons : permet plusieurs N(...) dans un même outf. */
+#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM) && !defined(RN_NO_GAMES)
+#include "../games/arena.h"
+extern char rn_arena[];
+#if RN_ARENA >= SCRATCH_OFFSET + SCRATCH_BYTES
+#define SCRATCH_ON 1
+#endif
+#endif
 static char *tmpbuf(void) {
+#ifdef SCRATCH_ON
+  char(*bufs)[64] = (char(*)[64])(void *)(rn_arena + SCRATCH_OFFSET);
+#else
   static char bufs[12][64];
+#endif
   static int k;
   return bufs[k++ % 12];
 }
@@ -247,7 +258,11 @@ static const char *VIRG(const char *x) {
 #define CP(x) VIRG(N(x))
 #define CPP(x) VIRG(NP(x))
 static const char *VS(const char *t) { /* une expression entière, virgules décimales (tampon tournant) */
+#ifdef SCRATCH_ON
+  char(*b)[220] = (char(*)[220])(void *)(rn_arena + SCRATCH_OFFSET + SCRATCH_NUM_BYTES);
+#else
   static char b[4][220];
+#endif
   static int k;
   char *r = b[k++ % 4];
   size_t i = 0;

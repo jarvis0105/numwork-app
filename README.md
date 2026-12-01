@@ -10,7 +10,7 @@ chaque étape et donnent la phrase à recopier, des jeux, et Archimède, un guid
 </p>
 <p align="center">
   <img src="docs/img/fiche.png" width="320" alt="Une fiche de cours">
-  <img src="docs/img/calculateur.png" width="320" alt="Liste de calculateurs">
+  <img src="docs/img/saisie.png" width="320" alt="Saisie d'un calculateur">
 </p>
 
 Captures de l'aperçu PC (`./build.sh apercu`). Règles de design : [DESIGN.md](DESIGN.md).

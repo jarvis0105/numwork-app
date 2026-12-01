@@ -236,7 +236,6 @@ static rgb deepen(rgb c);
 #define FOND_NOIR (FOND_I == 7)
 static rgb fond_dark(void) { return FOND_BLANC ? 0xE4E8F0 : FOND_NOIR ? 0x060709 : mix(deepen(fond_accent[FOND_I]), 0x05060C, 42); } /* le fond : la teinte, saturée et sombre (vive, pas grise) */
 static int glass_home; /* les rubriques en verre : le fond animé, barre, en-têtes et cartes de verre, pas de touches en bas */
-static int paper_on;   /* pages Cahier : les aplats de fond deviennent du papier quadrillé */
 static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le papier, assez clair sur la nuit */
   int l = ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8;
   if (dark && l < 150) return mix(c, 0xFFFFFF, 100 - (150 - l) * 60 / 150);
@@ -257,7 +256,6 @@ static rgb deepen(rgb c) { /* la même teinte, plus saturée et plus sombre : ne
 }
 static void apply_theme(void) {
   rgb dk = fond_dark(), acc = fond_accent[FOND_I], li = mix(acc, 0xFFFFFF, 30), acc2;
-  paper_on = 0;
   if (glass_home && FOND_BLANC) { /* l'accueil sur fond blanc : encre sombre, accent bleu */
     dark_ui = 0;
     BG = dk; CARD = 0xFFFFFF; LINE = 0xC9D1DE; TEXT = 0x1C2233; MUTED = 0x5A6378; RED = 0xD23C3C;
@@ -266,10 +264,14 @@ static void apply_theme(void) {
     dark_ui = 1;
     BG = dk; CARD = mix(0xFFFFFF, dk, 8); LINE = mix(0xFFFFFF, dk, 20); TEXT = mix(li, 0xFFFFFF, 18); MUTED = mix(TEXT, dk, 62);
     RED = 0xF08A84; ICE = mix(acc, dk, 22); acc = lum_fix(acc, 1); acc2 = mix(acc, li, 50);
-  } else { /* cahier de brouillon : papier crème, carreaux bleus, encre bleu nuit */
-    dark_ui = 0; paper_on = 1;
-    BG = 0xFBF8F0; CARD = 0xFFFFFF; LINE = 0xC8D4E6; TEXT = 0x1E2740; MUTED = 0x5F6880; RED = 0xD23C3C;
-    ICE = mix(acc, BG, 30); acc = deepen(acc); acc2 = mix(acc, 0x1E2740, 55); /* fonds pastel, traits et titres profonds */
+  } else if (FOND_NOIR) { /* pages sur fond Noir : Night (DESIGN.md), l'accent bleu */
+    dark_ui = 1;
+    BG = 0x111C29; CARD = 0x1B2A3A; LINE = 0x293D52; TEXT = 0xDCE6F0; MUTED = mix(TEXT, BG, 62); RED = 0xF08A84;
+    ICE = 0x0C1520; acc = 0x64A9E0; acc2 = 0x76C9DC;
+  } else { /* pages : Glacier, une seule surface (fond = cartes) ; la couleur choisie teinte les creux et l'accent */
+    dark_ui = 0;
+    BG = CARD = 0xEFF3F7; LINE = 0xCED7E7; TEXT = 0x29384A; MUTED = 0x5F6880; RED = 0xD23C3C;
+    ICE = mix(acc, BG, 16); acc = deepen(acc); acc2 = mix(acc, TEXT, 55); /* creux pastel, traits et titres profonds */
   }
   if (dark_ui) {
     HI = LINE; SH = mix(0x000000, BG, 45); SH2 = mix(0x000000, BG, 22);
@@ -351,32 +353,9 @@ static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond (colonn
     eadk_display_push_rect((eadk_rect_t){x, y0, 1, h}, col);
   }
 }
-/* Le cahier de brouillon : papier crème, un carreau de 12 px. */
-#define PAPER_SQ 12
-/* L'en-tête des fiches et calculateurs : une tranche des rubans de l'accueil, assombrie (le lien avec l'accueil). */
-static int hdr_on; /* pendant le dessin de l'en-tête : sous le texte, c'est le fond */
-static rgb hdr_rgb(int x, int y) { return FOND_BLANC ? mix(0x000000, mix(fond_accent[FOND_I], 0x1C2233, 40), 25 + y / 3) : mix(0x000000, fond_base(x * 2, y * 3), 18); } /* (un dégradé uni : le titre se lit bien) */
-static int paper_off; /* dans une fiche : le quadrillage défile avec le texte (décalage en pixels, sous l'en-tête) */
-static int paper_hline(int y) { return (y >= HEADER_H + 2 ? y + paper_off : y) % PAPER_SQ == 0; }
-static rgb paper_rgb(int x, int y) {
-  if (hdr_on && y < HEADER_H - 2) return hdr_rgb(x, y);
-  return (x % PAPER_SQ == 0 || paper_hline(y)) ? mix(LINE, BG, 62) : BG;
-}
-static void paper_fill(int x0, int y0, int w, int h) {
-  eadk_color_t row[320], bg = C(BG), ln = C(mix(LINE, BG, 62));
-  if (x0 < 0) w += x0, x0 = 0;
-  if (x0 + w > 320) w = 320 - x0;
-  if (w <= 0) return;
-  for (int y = y0 < 0 ? 0 : y0; y < y0 + h && y < 240; y++) {
-    if (paper_hline(y)) for (int x = 0; x < w; x++) row[x] = ln;
-    else for (int x = 0; x < w; x++) row[x] = (x0 + x) % PAPER_SQ ? bg : ln;
-    eadk_display_push_rect((eadk_rect_t){x0, y, w, 1}, row);
-  }
-}
 static void fill(int x, int y, int w, int h, rgb c) {
   if (w <= 0 || h <= 0) return;
   if (glass_home && c == BG) { art_fill(x, y, w, h); return; }
-  if (paper_on && c == BG) { paper_fill(x, y, w, h); return; }
   eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
 }
 /* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas. */
@@ -437,22 +416,6 @@ static void text_ex(const char *s, int len, int maxc, int x, int y, int large, r
   buf[i] = 0;
   if (upper)
     for (char *p = buf; *p; p++) if (*p >= 'a' && *p <= 'z') *p -= 32;
-  if (paper_on && bg == BG) { /* sur le cahier : blanc sur noir, relu, puis l'encre posée sur les carreaux */
-    int w = width_chars(buf) * (large ? LARGE_W : SMALL_W), h = large ? 18 : 14;
-    if (x + w > 320) w = 320 - x;
-    if (w <= 0 || y < 0 || y + h > 240) { eadk_display_draw_string(buf, (eadk_point_t){x, y}, large, C(fg), C(bg)); return; }
-    eadk_display_draw_string(buf, (eadk_point_t){x, y}, large, 0xFFFF, 0x0000);
-    eadk_color_t row[320];
-    for (int j = 0; j < h; j++) {
-      eadk_display_pull_rect((eadk_rect_t){x, y + j, w, 1}, row);
-      for (int i = 0; i < w; i++) {
-        int a = (row[i] >> 5 & 63) * 100 / 63;
-        row[i] = C(a >= 100 ? fg : mix(fg, paper_rgb(x + i, y + j), a));
-      }
-      eadk_display_push_rect((eadk_rect_t){x, y + j, w, 1}, row);
-    }
-    return;
-  }
   eadk_display_draw_string(buf, (eadk_point_t){x, y}, large, C(fg), C(bg));
 }
 static void text(const char *s, int len, int maxc, int x, int y, int large, rgb fg, rgb bg) {
@@ -667,7 +630,6 @@ static int geist_width(const GeistFont *f, const char *s, int len) {
 }
 static int title_width(const char *s, int len) { return geist_width(F_TITLE, s, len); }
 /* y : haut d'une boîte d'en-tête (18 px, ligne de base à 14) ; les petites tailles se posent sur la même ligne de base. */
-static rgb geist_fg; static int geist_paper; /* (sur le cahier : chaque pixel mélangé aux carreaux) */
 static void title_glyph_draw(const GeistFont *f, int g, int x, int y, const eadk_color_t *ramp) {
   eadk_color_t px[24 * TITLE_H];
   const TitleGlyph *gl = &f->glyphs[g];
@@ -676,7 +638,7 @@ static void title_glyph_draw(const GeistFont *f, int g, int x, int y, const eadk
   const unsigned char *b = title_bits + gl->off;
   for (int i = 0; i < gl->adv * f->h; i++) {
     int xx = i % gl->adv, a = (b[i >> 1] >> (i & 1 ? 0 : 4)) & 15;
-    if (xx < w) px[(i / gl->adv) * w + xx] = geist_paper ? C(mix(geist_fg, paper_rgb(x + xx, y + 14 - f->base + i / gl->adv), a * 100 / 15)) : ramp[a];
+    if (xx < w) px[(i / gl->adv) * w + xx] = ramp[a];
   }
   eadk_display_push_rect((eadk_rect_t){x, y + 14 - f->base, w, f->h}, px);
 }
@@ -694,7 +656,6 @@ static int geist_text(const GeistFont *f, const char *s, int len, int x, int y, 
   }
   eadk_color_t ramp[16];
   ramp16(ramp, fg, bg);
-  geist_paper = paper_on && bg == BG, geist_fg = fg;
   const char *p = s, *end = s + len;
   int dot = title_glyph(f, '.'), dw = 2 * f->glyphs[dot].adv, x0 = x;
   while (p < end) {
@@ -758,22 +719,6 @@ static int cur_node; /* (définis avec les favoris, plus bas) */
 static int fav_index(int idx);
 static void fav_toggle(int idx);
 static void top_bar(const char *title, const char *right) {
-  if (paper_on) { /* les rubans en bandeau, assombris, et un liseré de la couleur */
-    eadk_color_t row[320];
-    for (int y = 0; y < HEADER_H - 2; y++) {
-      for (int x = 0; x < 320; x++) row[x] = C(hdr_rgb(x, y));
-      eadk_display_push_rect((eadk_rect_t){0, y, 320, 1}, row);
-    }
-    fill(0, HEADER_H - 2, 320, 2, BLUE);
-    hdr_on = 1;
-    chevron(10, 8, -1, 0xFFFFFF);
-    int rw = right ? width_chars(right) * SMALL_W + 10 : 0, sw = bar_star ? 22 : 0;
-    title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, 0xFFFFFF, BG);
-    hdr_on = 0;
-    if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, hdr_rgb(312 - rw - 12, 12));
-    if (right) pill(right, 312 - rw, 5, 0x16181D, 0xF4F6FA, hdr_rgb(312 - rw, 12));
-    return;
-  }
   fill(0, 0, 320, HEADER_H - 2, BG);
   fill(0, HEADER_H - 2, 320, 1, SH2);
   fill(0, HEADER_H - 1, 320, 1, HI);
@@ -1369,7 +1314,6 @@ static eadk_event_t reader(const char *title, const char *body) {
     bar_fav = bar_star;
     memcpy(bar_pos, pos, sizeof pos);
     bar_star = 0;
-    { int off = 0; for (int k = 0; k < top; k++) off += lh(k); paper_off = off % PAPER_SQ; }
     int lo = 0, hi = 240; /* les lignes à dessiner : toutes, ou seulement celles qui apparaissent */
     if (ptop >= 0 && top == ptop + 1 && pend - lh(ptop) > TEXT_TOP) {
       int dy = lh(ptop);
@@ -1478,7 +1422,7 @@ static eadk_event_t reader(const char *title, const char *body) {
       else if (e == eadk_event_left || e == eadk_event_shift_up) { /* recule d'un écran */
         int h = 0;
         while (top > 0 && h + lh(top - 1) <= TEXT_H - LINE_H) h += lh(--top);
-      } else if (e == eadk_event_back || e == eadk_event_ok || e == eadk_event_exe) { paper_off = 0; return e; }
+      } else if (e == eadk_event_back || e == eadk_event_ok || e == eadk_event_exe) return e;
       else if (e == eadk_event_plus && cur_node >= 0) { fav_toggle(cur_node); ptop = -1; break; } /* (puis on redessine tout) */
       else continue;
       if (top > maxtop) top = maxtop;
@@ -1569,7 +1513,11 @@ static int list_field(const Solver *sv, int f, int *pair) {
 #define TROWS 16
 #define TCELL 12
 #define TVIS 7 /* lignes visibles */
+#if RN_ARENA >= SCRATCH_OFFSET + SCRATCH_BYTES /* la table de saisie vit dans l'arène (voir solvers.h) */
+#define tcell ((char(*)[TROWS][TCELL])(void *)(rn_arena + SCRATCH_OFFSET + SCRATCH_NUM_BYTES + SCRATCH_TXT_BYTES))
+#else
 static char tcell[2][TROWS][TCELL];
+#endif
 static void table_split(const char *s, int col) {
   int k = 0;
   while (*s && k < TROWS) {
@@ -1615,7 +1563,7 @@ static void table_row(int row, int vis, int r, int c, int ncol) {
 static int table_editor(const Solver *sv, char (*val)[FIELD_LEN], int fa, int fb) {
   static const char *const keys[] = {"OK", "Suivant", "Retour", "Valider"};
   int ncol = fb >= 0 ? 2 : 1, r = 0, c = 0, top = 0, full = 1, full_msg = 0, fresh = 1; /* fresh : la 1re frappe remplace la case */
-  memset(tcell, 0, sizeof tcell);
+  memset(tcell, 0, 2 * TROWS * TCELL);
   table_split(val[fa], 0);
   if (ncol == 2) table_split(val[fb], 1);
   for (;;) {
