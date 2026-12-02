@@ -69,7 +69,7 @@ static ll gcdll(ll a, ll b) {
 static int is_int(double x) { return isfinite(x) && fabs(x) < 1e9 && x == floor(x); }
 
 /* Petite rotation de tampons : permet plusieurs N(...) dans un même outf. */
-#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM) && !defined(RN_NO_GAMES)
+#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM)
 #include "../games/arena.h"
 extern char rn_arena[];
 #if RN_ARENA >= SCRATCH_OFFSET + SCRATCH_BYTES
@@ -1464,7 +1464,7 @@ static void run_elast(const double *v, const char *const *s, Out *o) {
    m moins unaire, E exp, L ln, S sin, C cos, T tan, R racine. */
 typedef struct { char op; double v; short a, b; } E;
 #define EMAX 700
-#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM) && !defined(RN_NO_GAMES)
+#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM)
 /* Calculatrice : l'arbre vit dans la zone commune des jeux, après les tampons du lecteur (voir main.c) : 0 octet de RAM en plus. */
 extern char rn_arena[];
 #define ex ((E *)(rn_arena + CAS_ARENA_OFFSET))

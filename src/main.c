@@ -46,7 +46,11 @@ static int is_game(const char *id) { return id && !strncmp(id, "g_", 2); }
 #endif
 #if defined(REVIA_SIM) || defined(RN_NO_GAMES)
 static int game_run(const char *id) { (void)id; return 0; } /* aperçu PC, ou appli construite sans jeux */
-#else
+#endif
+#if !defined(REVIA_SIM) && defined(RN_NO_GAMES) /* sans jeux : la même zone commune, pour le verre, le lecteur et le calcul */
+#include "../games/arena.h"
+__attribute__((used, externally_visible, aligned(8))) char rn_arena[RN_ARENA];
+#elif !defined(REVIA_SIM)
 /* Non nul : les jeux se croient dans le lanceur NumPlay et ne vident pas la RAM en sortant. */
 __attribute__((used, externally_visible)) const uint8_t numplay_launcher[4] = {1};
 #include "../games/arena.h" /* tailles écrites par tools/games.sh */
@@ -801,7 +805,7 @@ static void sections_init(void) {
    plus clair en haut, des bords lumineux ; puis icônes et texte, mélangés pixel par pixel ; puis il part à l'écran.
    Sur la calculatrice, le tampon est la zone des jeux (libre à l'accueil). */
 #define CV_MAX 27500 /* le plus grand élément : le cadre des idées de la recherche (260 x 100 = 26 000) */
-#if defined(REVIA_SIM) || defined(RN_NO_GAMES)
+#if defined(REVIA_SIM)
 static rgb cv_buf[CV_MAX];
 #define CV ((rgb *)cv_buf)
 #else
@@ -1002,7 +1006,7 @@ static void content_header(const char *title, int num, const char *desc, const c
 /* Sur la calculatrice, ces deux tampons de travail (refaits à chaque ouverture) vivent dans la zone commune des jeux :
    rien n'est perdu quand un jeu s'en sert, et la RAM libérée suffit aux jeux les plus gourmands. */
 #define OUT_BUF_SIZE 8000
-#if defined(REVIA_SIM) || defined(RN_NO_GAMES)
+#if defined(REVIA_SIM)
 static Line lines[MAX_LINES];
 static char out_buf[OUT_BUF_SIZE];
 #else

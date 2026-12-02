@@ -9,7 +9,7 @@ extern const unsigned char zdata[], zdict[], lit_count[16], dist_count[16], dist
 extern const unsigned short lit_order[];
 extern const int zdict_len;
 
-#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM) && !defined(RN_NO_GAMES)
+#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM)
 extern char rn_arena[];
 #define body_buf (rn_arena + BODY_ARENA_OFFSET)
 #else

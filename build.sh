@@ -68,6 +68,11 @@ CFLAGS="-std=c99 -Os -Wall -mthumb -mfloat-abi=hard -mcpu=cortex-m7 -mfpu=fpv5-s
 LDFLAGS="$($NWLINK eadk-ldflags-device) --specs=nano.specs -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level -Wl,--gc-sections -flinker-output=nolto-rel"
 # ./build.sh discret : une icône toute blanche et sans nom (la dernière de l'écran d'accueil), qui ouvre l'appli comme d'habitude
 OUT=appli ICON=src/icon.png
+GAMES_O="output/games/*.o"
+if [ "${1:-}" = leger ]; then # ./build.sh leger : la version discrète sans les jeux (bien plus petite, s'installe vite)
+  OUT=appli-discret-sans-jeux ICON=output/icon-blanc.png CFLAGS="$CFLAGS -DRN_DISCRET -DRN_NO_GAMES" GAMES_O=""
+  python3 -c "from PIL import Image; Image.new('RGBA', Image.open('src/icon.png').size, (255, 255, 255, 255)).save('$ICON')"
+fi
 if [ "${1:-}" = discret ]; then
   OUT=appli-discret ICON=output/icon-blanc.png CFLAGS="$CFLAGS -DRN_DISCRET"
   python3 -c "from PIL import Image; Image.new('RGBA', Image.open('src/icon.png').size, (255, 255, 255, 255)).save('$ICON')"
@@ -76,7 +81,7 @@ $NWLINK png-icon-o $ICON output/icon.o
 # jeux NumPlay : recompilés si absents ou si l'on change de version
 [ -f output/games/arena.h ] || bash tools/games.sh
 # shellcheck disable=SC2086
-$GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o output/games/*.o -lm -o output/$OUT.nwa
+$GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o $GAMES_O -lm -o output/$OUT.nwa
 # Allège le fichier : retire debug et symboles inutiles ; le binaire installé (nwlink nwa-bin) reste identique octet pour octet.
 [ -n "${KEEP_SYMS:-}" ] && cp output/$OUT.nwa output/$OUT.elf
 ${ARM}objcopy --strip-debug --strip-unneeded -R .comment   --keep-symbol=main --keep-symbol=eadk_app_name --keep-symbol=eadk_app_icon --keep-symbol=eadk_api_level output/$OUT.nwa
