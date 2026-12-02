@@ -9,7 +9,7 @@
 #define CAS_ARENA_BYTES 17408
 /* Tampons de mise en forme, éphémères : dans rn_arena, au-delà du tampon du verre (110 000 octets, le plus loin que vont
    l'accueil, le lecteur et le calcul formel). Sans cette place dans l'arène, ils restent des statiques (RAM en plus). */
-#define SCRATCH_OFFSET 110000
+#define SCRATCH_OFFSET 1000000 /* (désactivé : ces tampons restent statiques ; dans l'arène, l'appli plantait au lancement sur la calculatrice) */
 #define SCRATCH_NUM_BYTES (12 * 64)
 #define SCRATCH_TXT_BYTES (4 * 220)
 #define SCRATCH_TAB_BYTES (2 * 16 * 12)
