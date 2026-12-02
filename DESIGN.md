@@ -85,7 +85,8 @@ N'utiliser que ces trois rayons.
 ## 5. Typographie et icônes
 
 - **En-têtes d'écran** : Geist SemiBold 15 px (`title_text`, `F_TITLE`).
-- **Titres de carte** (fiches, résultats, listes, Archimède, paramètres) et **bouton EXE** : Geist SemiBold 13 px (`F_CARD`).
+- **Titres de carte des fiches et des résultats** : Geist SemiBold 15 px (`F_TITLE`), espace de 7 px entre deux cartes (`CARD_GAP`).
+- **Titres de carte des listes, d'Archimède, des paramètres** et **bouton EXE** : Geist SemiBold 13 px (`F_CARD`).
 - **Touches, actions de la barre du bas et libellés des champs** : Geist Medium 11 px (`F_UI`).
 - Les trois tailles se posent sur la même ligne de base (`geist_text`). Un texte qui contient un caractère absent de Geist
   passe entièrement en police NumWorks (grande pour 15 et 13, petite pour 11).

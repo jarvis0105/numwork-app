@@ -1,5 +1,4 @@
 # Jeux
-## !g_zombie Zombie Tsunami
 ## !g_jetpack Jetpack Joyride
 ## !g_stickman Stickman Hook
 ## !g_snake Snake

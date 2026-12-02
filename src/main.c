@@ -92,9 +92,6 @@ GAME(motox3m)
 #ifdef RN_BSS_splash
 GAME(splash)
 #endif
-#ifdef RN_BSS_zombie
-GAME(zombie)
-#endif
 #ifdef RN_BSS_jetpack
 GAME(jetpack)
 #endif
@@ -142,9 +139,6 @@ static int game_run(const char *id) {
 #endif
 #ifdef RN_BSS_splash
     ENTRY("g_splash", splash),
-#endif
-#ifdef RN_BSS_zombie
-    ENTRY("g_zombie", zombie),
 #endif
 #ifdef RN_BSS_jetpack
     ENTRY("g_jetpack", jetpack),
@@ -290,7 +284,7 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 #define FOOTER_H 20
 #define LARGE_W 10
 #define SMALL_W 7
-#define LINE_H 15
+#define LINE_H 16
 #define CX 0 /* début de la zone de contenu (plus de barre latérale : tout l'écran) */
 /* Rayons des coins (voir DESIGN.md) : légèrement arrondis, jamais en capsule. */
 #define R_CARD 6  /* cartes, bulles, fenêtres */
@@ -1003,7 +997,8 @@ static void content_header(const char *title, int num, const char *desc, const c
 #define WRAP_W 40
 #define TEXT_TOP (HEADER_H + 2)
 #define TEXT_H (240 - TEXT_TOP)
-#define HEAD_H 26
+#define CARD_GAP 7 /* espace entre deux cartes (au-dessus du titre de la suivante) */
+#define HEAD_H (22 + CARD_GAP) /* ligne de titre d'une carte : 22 px + l'espace du dessus */
 /* Sur la calculatrice, ces deux tampons de travail (refaits à chaque ouverture) vivent dans la zone commune des jeux :
    rien n'est perdu quand un jeu s'en sert, et la RAM libérée suffit aux jeux les plus gourmands. */
 #define OUT_BUF_SIZE 8000
@@ -1348,14 +1343,14 @@ static eadk_event_t reader(const char *title, const char *body) {
         x = 14;
       } else { /* dans une carte : du titre de partie jusqu'au suivant */
         int t = st == WRAP_HEAD, b = k + 1 >= n || lines[k + 1].style == WRAP_HEAD;
-        int y0 = y + (t ? 4 : 0), hh = h - (t ? 4 : 0);
+        int y0 = y + (t ? CARD_GAP : 0), hh = h - (t ? CARD_GAP : 0);
         int hd = k;
         while (hd > 0 && lines[hd].style != WRAP_HEAD) hd--;
         ans = starts(&lines[hd], "Les réponses"); /* la carte des réponses se distingue : fond teinté, titre bleu, ampoule */
         bg = ans ? mix(BLUE, CARD, 8) : CARD;
         fill(0, y, 6, h, BG); /* (le fond seulement autour de la carte : elle couvre le reste) */
         fill(306, y, 6, h, BG);
-        if (t) fill(6, y, 300, 4 + R_CARD, BG); /* (et sous les coins arrondis) */
+        if (t) fill(6, y, 300, CARD_GAP + R_CARD, BG); /* (et sous les coins arrondis) */
         if (b) fill(6, y + h - R_CARD, R_CARD, R_CARD, BG), fill(306 - R_CARD, y + h - R_CARD, R_CARD, R_CARD, BG);
         soft_c(6, y0, 300, hh, R_CARD, 0, bg, BG, t | b << 1);
       }
@@ -1378,8 +1373,8 @@ static eadk_event_t reader(const char *title, const char *body) {
         continue;
       }
       if (st == WRAP_HEAD) { /* titre de carte : Geist, trait fin dessous */
-        geist_text(F_CARD, p, len, 16, y + 6, 262, ans ? INK : TEXT, bg);
-        if (ans) icon(ICON_LIGHTBULB, 282, y + 6, INK, bg);
+        geist_text(F_TITLE, p, len, 16, y + 2 + CARD_GAP, 262, ans ? INK : TEXT, bg);
+        if (ans) icon(ICON_LIGHTBULB, 282, y + 2 + CARD_GAP, INK, bg);
         fill(16, y + h - 2, 278, 1, ans ? mix(BLUE, bg, 30) : LINE);
       } else {
         if (st == WRAP_IMPORTANT || st == WRAP_DEF || st == WRAP_EX) { /* à retenir : glace + trait bleu ; définition : cyan */
@@ -1410,8 +1405,8 @@ static eadk_event_t reader(const char *title, const char *body) {
     if (total > 1) { /* barre de défilement fine */
       int hh = TEXT_H - 4, bh = hh * shown / n;
       if (bh < 12) bh = 12;
-      fill(314, TEXT_TOP, 2, hh, SH2);
-      rbox(313, TEXT_TOP + (hh - bh) * top / (maxtop ? maxtop : 1), 4, bh, 2, BLUE, BG, 3);
+      fill(315, TEXT_TOP, 1, hh, SH2);
+      rbox(314, TEXT_TOP + (hh - bh) * top / (maxtop ? maxtop : 1), 3, bh, 2, mix(BLUE, BG, 72), BG, 3);
     }
     for (;;) {
       eadk_event_t e = next_event();
@@ -1621,7 +1616,7 @@ static void solver_screen(const Solver *sv) {
   char (*val)[FIELD_LEN] = solver_values(sv);
   static const char *const keys[] = {"OK", "Suivant", "Retour", "Quitter"};
   int cur = 0, full = 1, prev = 0, fresh = 1; /* fresh : la 1re frappe sur un champ remplace l'exemple */
-  int rowh = sv->nfields > 4 ? 26 : sv->nfields == 3 ? 30 : 32, lw = 0, top = HEADER_H + 22;
+  int rowh = sv->nfields > 4 ? 26 : sv->nfields == 4 ? 32 : sv->nfields == 3 ? 36 : 40, lw = 0, top = HEADER_H + 22;
   for (int i = 0; i < sv->nfields; i++) {
     char lab[32];
     fmt(lab, sizeof lab, "%s =", sv->labels[i]);
