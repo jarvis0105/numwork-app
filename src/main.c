@@ -3004,6 +3004,9 @@ int main(int argc, char *argv[]) {
   if (__builtin_setjmp(quit_jmp)) return rn_app_end(); /* Home */
 #endif
   rn_app_begin();
+#ifdef SCRATCH_ON
+  memset(rn_arena + SCR_TRIG, 0, SCR_END - SCR_TRIG); /* (la RAM peut garder les restes d'un lancement ou d'un jeu précédent) */
+#endif
   settings_load();
   fav_load();
   clock_load();
