@@ -77,7 +77,11 @@ $NWLINK png-icon-o $ICON output/icon.o
 [ -f output/games/arena.h ] || bash tools/games.sh
 # shellcheck disable=SC2086
 $GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o output/games/*.o -lm -o output/$OUT.nwa
+# La calculatrice a 133 652 octets de RAM pour l'appli et les jeux, et 1 984 Ko d'appli : au-delà, elle plante au lancement.
+read -r _ RAM_D RAM_B _ < <(${ARM}size output/$OUT.nwa | tail -1)
+[ $((RAM_D + RAM_B)) -le 133652 ] || { echo "ERREUR : RAM $((RAM_D + RAM_B)) octets, au-dessus de 133 652. Retire des jeux (RN_PREBUILT dans tools/games.sh)."; exit 1; }
 # Allège le fichier : retire debug et symboles inutiles ; le binaire installé (nwlink nwa-bin) reste identique octet pour octet.
 [ -n "${KEEP_SYMS:-}" ] && cp output/$OUT.nwa output/$OUT.elf
 ${ARM}objcopy --strip-debug --strip-unneeded -R .comment   --keep-symbol=main --keep-symbol=eadk_app_name --keep-symbol=eadk_app_icon --keep-symbol=eadk_api_level output/$OUT.nwa
-echo "OK : output/$OUT.nwa ($(wc -c < output/$OUT.nwa) octets)"
+[ "$(wc -c < output/$OUT.nwa)" -le 2031616 ] || { echo "ERREUR : $(wc -c < output/$OUT.nwa) octets, au-dessus de 1 984 Ko. Retire des jeux (RN_PREBUILT dans tools/games.sh)."; exit 1; }
+echo "OK : output/$OUT.nwa ($(wc -c < output/$OUT.nwa) octets, RAM $((RAM_D + RAM_B)) sur 133652)"

@@ -7,9 +7,13 @@ Journal des changements de NumR (RyanNote). Pour installer ou compiler, voir le 
 - **Le cahier quadrillé disparaît.** Fiches, calculateurs et réglages passent en Glacier (une seule surface, fond = cartes,
   creux et accent teintés par la couleur choisie) ; avec le fond Noir, les pages passent en Night. L'en-tête n'est plus un
   bandeau de rubans : titre sur le fond, séparé par le pli de 1 px (comme le décrit DESIGN.md).
-- **RAM : environ 2 Ko de moins.** Les tampons de mise en forme (rotation de 12 + 4 chaînes, table de saisie) vivent dans
-  la partie de `rn_arena` que ni le verre, ni le lecteur, ni le calcul formel n'utilisent (au-delà de 110 000 octets) ;
-  sans cette place, ils restent statiques. Mesuré avec la chaîne xPack 13.3 : `.bss` 132 090 -> 130 038 octets.
+- **RAM : environ 8 Ko de moins.** Les tampons de mise en forme, la table de saisie, la liste de l'écran Mémoire, le
+  graphique trigonométrique et les valeurs retenues des calculateurs vivent dans la partie de `rn_arena` que ni le verre,
+  ni le lecteur, ni le calcul formel n'utilisent (au-delà de 110 000 octets) ; remis à zéro au retour d'un jeu (les valeurs
+  retenues des calculateurs repartent donc de zéro après une partie). Sans cette place, ils restent statiques.
+  Mesuré (xPack 13.3, Crossy Road + Moto X3M) : RAM 130 278 sur 133 652 octets, appli 1,77 Mo sur 1,98 Mo.
+- **Garde-fous** : `build.sh` refuse un build au-dessus de 133 652 octets de RAM ou de 1 984 Ko (la calculatrice plante au
+  lancement) ; les jeux par défaut sont Crossy Road et Moto X3M (Jetpack et Stickman ne tiennent pas avec eux).
 - **Lecteur** : interligne 15 -> 16 px, 7 px entre les cartes (constante `CARD_GAP`), titres de carte en Geist 15 ; champs de saisie plus hauts, ascenseur plus fin.
 - **Zombie Tsunami retiré** des Jeux (menu, code, `prebuilt/zombie.nwa`) : environ 21 Ko de moins.
 - `tools/games.sh` : le `PATH` donné à `make` est absolu (sinon `objcopy` introuvable) ; `tools/setup.sh` installe la chaîne ARM.

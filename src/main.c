@@ -172,6 +172,9 @@ static int game_run(const char *id) {
       memcpy(g[i].data, init + off[i], g[i].data_end - g[i].data); /* comme le lanceur NumPlay : chaque partie part de zéro */
       memset(rn_arena, 0, g[i].bss);
       g[i].run();
+#ifdef SCRATCH_ON
+      memset(rn_arena + SCR_TRIG, 0, SCR_END - SCR_TRIG); /* le jeu a écrit par-dessus */
+#endif
       for (int k = 0; k < 200 && eadk_keyboard_scan(); k++) eadk_timing_msleep(10); /* OK de "Quitter" ne rouvre pas le jeu */
       return 1;
     }
@@ -1453,7 +1456,13 @@ static void guide_popup(const char *msg) {
 
 /* Valeurs saisies, gardées pour les 6 derniers calculateurs ouverts (1,5 Ko, sans limite de nombre de calculateurs). */
 #define VSLOTS 6
-static struct { short id; unsigned short age; char v[SOLVER_MAX_FIELDS][FIELD_LEN]; } vslot[VSLOTS];
+typedef struct { short id; unsigned short age; char v[SOLVER_MAX_FIELDS][FIELD_LEN]; } VSlot;
+#ifdef SCRATCH_ON /* (dans l'arène : remis à zéro au retour d'un jeu, les valeurs retenues repartent de zéro) */
+_Static_assert(sizeof(VSlot) * VSLOTS <= SCR_SAVE - SCR_VSLOT, "vslot trop grand pour sa place");
+#define vslot ((VSlot *)(void *)(rn_arena + SCR_VSLOT))
+#else
+static VSlot vslot[VSLOTS];
+#endif
 static unsigned short vclock;
 static char (*solver_values(const Solver *sv))[FIELD_LEN] {
   int id = (int)(sv - solvers) + 1, pick = 0; /* id 0 = emplacement libre */
@@ -1508,8 +1517,8 @@ static int list_field(const Solver *sv, int f, int *pair) {
 #define TROWS 16
 #define TCELL 12
 #define TVIS 7 /* lignes visibles */
-#if RN_ARENA >= SCRATCH_OFFSET + SCRATCH_BYTES /* la table de saisie vit dans l'arène (voir solvers.h) */
-#define tcell ((char(*)[TROWS][TCELL])(void *)(rn_arena + SCRATCH_OFFSET + SCRATCH_NUM_BYTES + SCRATCH_TXT_BYTES))
+#ifdef SCRATCH_ON /* la table de saisie vit dans l'arène (voir solvers.h) */
+#define tcell ((char(*)[TROWS][TCELL])(void *)(rn_arena + SCR_TAB))
 #else
 static char tcell[2][TROWS][TCELL];
 #endif
@@ -2531,7 +2540,12 @@ static void kb_str(char *b, int cap, int bytes) { /* 1210 -> « 1,2 Ko » ; 296 
   else { int t = (bytes * 10 + 512) / 1024; fmt(b, (size_t)cap, "%d,%d Ko", t / 10, t % 10); }
 }
 static void memory_screen(void) {
+#ifdef SCRATCH_ON
+  _Static_assert(sizeof(SaveEntry) * 40 <= SCR_NUM - SCR_SAVE, "la liste des fichiers déborde de sa place");
+  SaveEntry *f = (SaveEntry *)(void *)(rn_arena + SCR_SAVE);
+#else
   static SaveEntry f[40];
+#endif
   static const char *const keys[] = {"Effacer", "Supprimer", "Retour", "Revenir"};
   static const char *const ask[] = {"OK", "Oui, supprimer", "Retour", "Non"};
   int sel = 0, top = 0, confirm = 0;
