@@ -78,7 +78,7 @@ Formules et exemples : fiches « Phrases de lecture » et « Les formules de cal
 - Indice 130 : + 30 % depuis l'année de base, pas + 130 %.
 - Un taux de croissance qui baisse mais reste positif : la production augmente encore, mais moins vite.
 - Ne pas expliquer les causes quand on te demande seulement de lire ou de comparer.
-Calculateurs : {{evol}} ; {{points}} ; {{part}} ; {{reel}}.
+Calculateurs : {{evol}} ; {{points}} ; {{reel}}.
 ##### Partie 3 : raisonnement sur un dossier
 En bref : 10 points. Une argumentation organisée, qui utilise TOUS les documents et ton cours, comme une petite dissertation sans plan apparent.
 
@@ -164,7 +164,7 @@ En bref : en SES, une donnée se lit toujours avec une phrase complète : source
 Les chiffres des exemples ci-dessous sont inventés : remplace-les par ceux de ton document.
 = Pourcentage de répartition (part)
 « En 2022, en France, selon l'INSEE, les femmes représentent 48 % de la population active. »
-Calcul : part = partie / ensemble × 100. Calculateur : {{part}}.
+Calcul : part = partie / ensemble × 100.
 = Taux de variation
 « Entre 2010 et 2020, le PIB a augmenté de 12 %. »
 ! t = (VA - VD) / VD × 100
@@ -189,11 +189,9 @@ Calculateur : {{reel}}.
 = Médiane et déciles
 « En 2021, en France, selon l'INSEE, la moitié des personnes a un niveau de vie inférieur à [médiane] euros par an. »
 « Les 10 % les plus modestes ont un niveau de vie inférieur à [D1] euros par an. »
-Calculateur : {{interdec}}.
 = Tables de mobilité
 - Destinée : « Sur 100 fils de cadres, 50 sont cadres. » (lecture en ligne)
 - Recrutement : « Sur 100 cadres, 25 ont un père cadre. » (lecture en colonne)
-Calculateurs : {{mobil}} ; {{odds}}.
 = Moyenne et médiane
 La moyenne est tirée vers le haut par les très hauts revenus ; la médiane non. Si la moyenne est plus grande que la médiane : la distribution est inégale vers le haut.
 #### Les formules de calcul
@@ -229,7 +227,7 @@ Population active = actifs occupés + chômeurs.
 = Inégalités et mobilité
 ! Rapport interdécile = D9 / D1
 ! Odds ratio = (a/b) / (c/d)
-Calculateurs : {{evol}} ; {{points}} ; {{part}} ; {{reel}} ; {{chomage}} ; {{elast}} ; {{interdec}} ; {{odds}}.
+Calculateurs : {{evol}} ; {{points}} ; {{reel}} ; {{chomage}} ; {{elast}}.
 #### Coûts, recettes et profit
 En bref : le producteur compare ce que coûte et ce que rapporte une unité de plus ; il produit tant qu'elle rapporte au moins ce qu'elle coûte.
 
@@ -267,7 +265,7 @@ Si le prix monte, le producteur peut produire des unités dont le coût marginal
 - Distinguer coût moyen (une unité en moyenne) et coût marginal (la dernière unité).
 - Profit ≠ chiffre d'affaires : le profit enlève les coûts.
 - Valeur ajoutée ≠ profit : la valeur ajoutée sert aussi à payer les salaires, les impôts et les intérêts.
-Calculateurs : {{prod}} ; {{cmarg}} ; {{benef}}.
+Calculateurs : {{prod}}.
 #### Comptabilité nationale
 En bref : les égalités qui servent en croissance, en commerce international et en politique économique.
 
@@ -334,7 +332,7 @@ En bref : comment se forment les prix sur un marché concurrentiel.
 - Un changement de prix fait bouger SUR la courbe ; un autre facteur DÉPLACE la courbe.
 = Élasticité-prix
 * Élasticité-prix de la demande : variation en % de la quantité demandée quand le prix augmente de 1 %.
-Calculateurs : {{equil}} ; {{elast}} ; {{prod}} ; {{cmarg}}.
+Calculateurs : {{equil}} ; {{elast}} ; {{prod}}.
 = Pour la copie
 Le marché concurrentiel maximise le surplus total : c'est un argument pour la concurrence, mais il suppose des hypothèses rarement réunies (concurrence pure et parfaite).
 #### Marchés imparfaits
@@ -663,7 +661,6 @@ En bref : quelle est l'action de l'école et de la famille sur la mobilité soci
 - Table de recrutement : on lit en colonne (d'où viennent les...).
 - Diagonale : immobilité.
 - Odds ratio : mesure la fluidité.
-Calculateurs : {{mobil}} ; {{odds}}.
 = Pour la copie
 Une mobilité observée forte ne veut pas dire égalité des chances : elle peut venir surtout de la mobilité structurelle.
 #### Travail et emploi
@@ -717,7 +714,6 @@ En bref : quelles inégalités sont compatibles avec les conceptions de la justi
 - Libertarisme : respecter la liberté et la propriété, État minimal.
 - Égalitarisme libéral (Rawls) : les inégalités sont justes si elles profitent aux plus défavorisés.
 - Égalitarisme strict : égalité des situations.
-Calculateurs : {{interdec}} ; {{part}}.
 = Pour la copie
 Lire D9/D1 = 3,4 : « Le niveau de vie plancher des 10 % les plus aisés est 3,4 fois plus élevé que le niveau de vie plafond des 10 % les plus modestes. »
 #### Environnement
@@ -742,16 +738,10 @@ Limites : acceptabilité sociale (gilets jaunes et taxe carbone), fuites de carb
 ### Calculateurs
 #### !evol Taux d'évolution
 #### !points Points ou pourcentage ?
-#### !part Part, proportion
 #### !reel Volume, pouvoir d'achat
 #### !chomage Taux de chômage
-#### !interdec Inégalités : D9/D1
-#### !mobil Table de mobilité : lire
-#### !odds Odds ratio (fluidité)
 #### !prod Coûts, recette, profit
 #### !elast Élasticité-prix
 #### !equil Équilibre de marché
 #### !pib PIB par la demande
 #### !salaire Salaire et coût du travail
-#### !cmarg Coût marginal
-#### !benef Bénéfice maximal

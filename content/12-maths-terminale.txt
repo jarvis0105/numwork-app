@@ -146,7 +146,7 @@ En bref : étudier cos et sin comme des fonctions : dérivées, périodicité.
 lim (x→0) sin(x)/x = 1
 = Variations sur [0 ; π]
 cos décroît de 1 à -1. sin croît de 0 à 1 sur [0 ; π/2] puis décroît vers 0.
-Calculateurs : {{trigfn}}, {{trigeq}}.
+Calculateurs : {{trigeq}}.
 #### Primitives
 En bref : une primitive, c'est faire la dérivée à l'envers : on cherche F telle que F' = f.
 
@@ -319,10 +319,7 @@ Compléter un algorithme : seuil (while), somme (for), simulation (random), list
 ##### !relative Position de deux courbes
 ##### !droite Droite par 2 points
 ##### !droite_cart Droite ax + by + c = 0
-##### !pythag Pythagore
 ##### !stats Moyenne, médiane, quartiles
-##### !regle3 Proportionnalité
-##### !pourc Pourcentages simples
 ##### !evol Pourcentages, évolutions
 ##### !frac Fractions exactes
 ##### !pgcd PGCD, PPCM, Bézout
@@ -331,15 +328,12 @@ Compléter un algorithme : seuil (while), somme (for), simulation (random), list
 ###### !trinome Second degré ax²+bx+c
 ###### !suite_auto Suite : je trouve le type
 ###### !suite Suite avancée (avec n)
-###### !suitevar Sens de variation (suite)
 ##### Analyse
 ###### !deriv Dérivée pas à pas
 ###### !tangente Tangente en un point
 ###### !etude Étude de fonction
 ###### !relative Position de deux courbes
-###### !trigo1 Angle : cos, sin, tan
 ###### !trigeq Équation, inéquation trigo
-###### !trigfn Fonction a·cos(bx + c) + d
 ##### Géométrie
 ###### !scal Produit scalaire
 ###### !alkashi Al-Kashi
@@ -349,12 +343,9 @@ Compléter un algorithme : seuil (while), somme (for), simulation (random), list
 ###### !probacond Arbre de probabilités
 ###### !va Variable aléatoire
 ##### Python
-###### !liste Python : listes
-###### !python_for Python : suite avec for
 ###### !algo_suite Seuil : Python et tableur
 #### Terminale spé
 ##### !suite Suite avancée (avec n)
-##### !suitevar Sens de variation (suite)
 ##### !algo_suite Seuil : Python et tableur
 ##### !etude Étude de fonction
 ##### !deriv Dérivée pas à pas

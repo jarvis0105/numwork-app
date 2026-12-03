@@ -7,74 +7,49 @@
 ### !relative Position de deux courbes
 ### !droite Droite par 2 points
 ### !droite_cart Droite ax + by + c = 0
-### !pythag Pythagore
 ### !stats Moyenne, médiane, quartiles
-### !regle3 Proportionnalité
-### !pourc Pourcentages simples
 ### !evol Pourcentages, évolutions
 ### !frac Fractions exactes
 ### !pgcd PGCD, PPCM, Bézout
 ## Première spé
 ### Algèbre et suites
 #### !trinome Second degré ax²+bx+c
-#### !enonce Énoncé → suite
 #### !suite_auto Suite : je trouve le type
 ### !suite Suite avancée (avec n)
-#### !suitevar Sens de variation (suite)
 ### Analyse
 #### !deriv Dérivée pas à pas
 #### !tangente Tangente en un point
 #### !etude Étude de fonction
-#### !relative Position de deux courbes
 ### Trigonométrie
 #### !trigeq Équation, inéquation trigo
 #### !angles Angles associés
 #### !trigquad a cos²x + b cos x + c = 0
 #### !trigsigne Signe en cos x ou sin x
-#### !cossin cos x = … et sin x = …
-#### !anglen cos et sin d'un angle en n
-#### !trigo1 Angle : cos, sin, tan
-#### !trigpyth cos² + sin² = 1
 #### !trigconv Radians, mesure principale
-#### !trigfn Fonction a·cos(bx + c) + d
 ### Géométrie
 #### !scal Produit scalaire
 #### !alkashi Al-Kashi
 #### !cercle Équation de cercle
-#### !droite_cart Droite ax + by + c = 0
 ### Probabilités
 En bref : mesurer les chances qu'un événement arrive, entre 0 et 1.
 
 #### !probacond Arbre de probabilités
 #### !va Variable aléatoire
 ### Python
-#### !liste Python : listes
-#### !python_for Python : suite avec for
 #### !algo_suite Seuil : Python et tableur
 ## Terminale spé
-### !suite Suite avancée (avec n)
-### !suitevar Sens de variation (suite)
-### !algo_suite Seuil : Python et tableur
-### !etude Étude de fonction
-### !deriv Dérivée pas à pas
 ### !binom Loi binomiale
 ### !vect Vecteurs de l'espace
 ## SES et économie
 ### !evol Taux d'évolution
 ### !points Points ou pourcentage ?
-### !part Part, proportion
 ### !reel Volume, pouvoir d'achat
 ### !chomage Taux de chômage
-### !interdec Inégalités : D9/D1
-### !mobil Table de mobilité : lire
-### !odds Odds ratio (fluidité)
 ### !prod Coûts, recette, profit
 ### !elast Élasticité-prix
 ### !equil Équilibre de marché
 ### !pib PIB par la demande
 ### !salaire Salaire et coût du travail
-### !cmarg Coût marginal
-### !benef Bénéfice maximal
 ## NSI
 ### !bases Décimal → binaire/hexa
 ### !todec Base b → décimal

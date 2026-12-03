@@ -81,7 +81,6 @@ Ex : u(n) = n² - 4n + 1. u(n+1) - u(n) = (n+1)² - 4(n+1) + 1 - (n² - 4n + 1) 
 - u(n) = f(n) : si f est croissante sur [0 ; +∞[, la suite est croissante (la réciproque est fausse).
 - u(n) = A × q^n + B : u(n+1) - u(n) = A × q^n × (q - 1), du signe de A × (q - 1) quand q > 0.
 - Ne pas conclure sur quelques termes calculés : il faut un calcul valable pour tout n.
-Calculateur : {{suitevar}}.
 = On ajoute toujours le même nombre r
 ! u(n+1) = u(n) + r et u(n) = u(0) + n × r
 u(n) = u(p) + (n - p) × r si on connaît u(p).
@@ -104,7 +103,6 @@ Ex : « chaque année, on retire 5 % des livres puis on en achète 6 000 » (en 
 3) Le rang n correspond à l'année de départ + n.
 ! Baisse de t % : × (1 - t/100). Hausse de t % : × (1 + t/100).
 Piège : si on ajoute avant d'appliquer le pourcentage, c'est u(n+1) = 0,95 (u(n) + 6).
-Calculateur : {{enonce}}.
 = Limite et divergence
 Calculateur : {{suite}} : termes pas à pas, formule explicite, sens de variation et limite.
 Une suite converge si ses termes se rapprochent d'une limite réelle finie.
@@ -327,7 +325,7 @@ En clair : sin croît avec l'angle de 0 à π/2 : 0, 1/2, √2/2, √3/2, 1 ; co
 = Dérivées
 ! (cos x)' = -sin x et (sin x)' = cos x
 - (cos(ax + b))' = -a sin(ax + b) ; (sin(ax + b))' = a cos(ax + b)
-Calculateurs : {{trigeq}}, {{angles}}, {{trigquad}}, {{trigsigne}}, {{cossin}}, {{anglen}}, {{trigconv}}, {{trigo1}}, {{trigpyth}}.
+Calculateurs : {{trigeq}}, {{angles}}, {{trigquad}}, {{trigsigne}}, {{trigconv}}.
 ##### Trigonométrie
 En bref : les trois exercices types, mesure principale, angles associés, équation, pas à pas.
 
@@ -370,12 +368,10 @@ Calculateur : {{trigsigne}}.
 Ex : cos x = 1/2 et sin x = -√3/2 dans ]-π ; π].
 1) cos x = 1/2 donne x = π/3 ou x = -π/3 (à 2π près).
 2) sin x < 0 : on garde le point du bas, x = -π/3.
-Calculateur : {{cossin}}.
 = Un angle qui dépend de n (entier)
 Ex : cos(nπ) = (-1)ⁿ et sin(nπ) = 0 ; cos(2nπ) = 1.
 1) Enlever les tours complets (2π) : 2nπ ne change rien.
 2) nπ : n pair, même point ; n impair, le point opposé.
-Calculateur : {{anglen}}.
 = Erreurs fréquentes
 - Oublier « + 2kπ » ou la deuxième famille de solutions.
 - Calculatrice en degrés au lieu de radians.
@@ -524,7 +520,6 @@ Les valeurs (gains nets : gain - mise) puis leurs probabilités.
 Calculateur : {{va}}.
 = Suite donnée par l'énoncé (pourcentage, ajout)
 Ex : baisse de 10 % par an : u0 = 10000, évol. -10 ; rang et année voulus.
-Calculateur : {{enonce}}.
 = Suite arithmétique ou géométrique, seuil, somme
 Trois termes qui se suivent (1 1.4 1.8), ou deux termes éloignés (u2=50 u6=51).
 Il donne la raison, u(n), le terme demandé et le premier rang qui dépasse un seuil.
@@ -559,7 +554,6 @@ En bref : toute l'année, on manipule des listes en Python et on garde des réfl
 = Automatismes
 - Fractions, puissances, pourcentages, développer, factoriser.
 - Lire une courbe : images, antécédents, signe.
-Calculateurs : {{liste}} ; {{regle3}} ; {{pourc}}.
 ##### Algorithmes de 1re
 En bref : seuils, sommes et listes en Python.
 
