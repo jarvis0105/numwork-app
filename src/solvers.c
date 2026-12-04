@@ -2923,7 +2923,7 @@ static const char *kper(double P) {
 static void run_trigeq(const double *v, const char *const *s, Out *o) {
   TrigExpr T;
   trig_graph.on = 0;
-  NEED(tx_parse(s[0], &T), "Écris une expression avec un seul sin, cos ou tan, comme sin(x)^2, cos(x - π/4) ou 2sin(x) + 1.");
+  NEED(tx_parse(s[0], &T), "Écris une expression avec un seul sin, cos ou tan, comme sin²(x), cos(x - π/4) ou 2sin(x) + 1.");
   NEED(is_int(v[1]) && v[1] >= 1 && v[1] <= 5, "Signe : 1 pour =, 2 pour <, 3 pour ≤, 4 pour >, 5 pour ≥.");
   double K = cval(s[2]);
   NEED(isfinite(K) && fabs(K) < 1e6, "Écris le nombre k (ex : 1/2, √(3)/2, -√(2)/2, 0.4).");
@@ -4810,8 +4810,8 @@ const Solver solvers[] = {
   {"trigsigne", "Signe en cos x ou sin x", "a cos²x + b cos x + c : tableau de signes.", 5, {"a", "b", "c", "fonction", "intervalle"},
    {"-4", "2√(3)-2", "√(3)", "1", "[0 ; 2π]"}, {"Devant cos²(x) ; 0 pour b cos(x) + c", "Devant cos(x) ; √ accepté", "Le nombre seul", "1 = cos ; 2 = sin",
     "Vide : [0 ; 2π] ; ou ]-π ; π]..."}, run_trigsigne},
-  {"trigeq", "Équation, inéquation trigo", "sin(x)^2 = k, cos(x) < k, 2tan(x)+1 ≥ k...", 4, {"f(x)", "signe", "k", "intervalle"}, {"sin(x)^2", "1", "1/2", "3"},
-   {"Ex : sin(x)^2, cos(x - π/4), 2sin(x) + 1", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π;π] ; 3 = [0;2π[ ; ou [π;5π]"}, run_trigeq},
+  {"trigeq", "Équation, inéquation trigo", "sin²(x) = k, cos(x) < k, 2tan(x)+1 ≥ k...", 4, {"f(x)", "signe", "k", "intervalle"}, {"sin²(x)", "1", "1/2", "3"},
+   {"Ex : sin²(x), cos²(x), 2sin(x) + 1", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π;π] ; 3 = [0;2π[ ; ou [π;5π]"}, run_trigeq},
   {"trigconv", "Radians, mesure principale", "Degrés et radians, mesure dans ]-π ; π].", 2, {"angle", "unité"}, {"37π/6", "1"},
    {"Ex : 37π/6, -5π/4, 150 (touche π)", "1 = radians ; 2 = degrés"}, run_trigconv},
   {"relative", "Position de deux courbes", "Où Cf est au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
