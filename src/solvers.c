@@ -5085,12 +5085,15 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
   } else if (!strcmp(id, "trigconv")) {
     double a = cval(s[0]);
     if (!isfinite(a)) return;
-    if (!strcmp(id, "trigconv") && v[1] == 2) a = a * PI / 180;
+    int deg = v[1] == 2;
+    double pd = deg ? remainder(a, 360) : 0;
+    if (deg && pd <= -180 + 1e-9) pd += 360;
+    if (deg) a = a * PI / 180;
     gr_trig_circle();
     double p = remainder(a, 2 * PI);
     if (p <= -PI + 1e-9) p += 2 * PI;
     gr_angle(p);
-    fmt(leg, sizeof leg, "Le point du cercle trigonométrique repéré par %s : cos en abscisse, sin en ordonnée.", pi_frac(p));
+    fmt(leg, sizeof leg, "Le point du cercle trigonométrique repéré par %s : cos en abscisse, sin en ordonnée.", VIRG(deg ? degpi(pd) : pi_frac(p)));
     gr_out(o, leg);
   } else if (!strcmp(id, "trigquad")) {
     double a = cval(s[0]), b = cval(s[1]), c = cval(s[2]), D = b * b - 4 * a * c;
