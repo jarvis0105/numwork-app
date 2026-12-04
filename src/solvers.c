@@ -664,18 +664,18 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
   for (int i = 0; i < 4; i++) NEED(isfinite(v[i]), "Entre les coordonnées de A et B.");
   double xa = v[0], ya = v[1], xb = v[2], yb = v[3];
   NEED(!(xa == xb && ya == yb), "A et B sont confondus.");
-  outf(o, "= Points\nA(%s ; %s)  B(%s ; %s)\n", N(xa), N(ya), N(xb), N(yb));
-  outf(o, "Milieu I(%s ; %s)\n", N((xa + xb) / 2), N((ya + yb) / 2));
+  outf(o, "= Points\nA(%s ; %s)  B(%s ; %s)\n", CP(xa), CP(ya), CP(xb), CP(yb));
+  outf(o, "Milieu I(%s ; %s)\n", CP((xa + xb) / 2), CP((ya + yb) / 2));
   double dx = xb - xa, dy = yb - ya;
   {
     double d2 = dx * dx + dy * dy;
-    outf(o, "AB = √((xB-xA)² + (yB-yA)²) = √%s", N(d2));
+    outf(o, "AB = √((xB-xA)² + (yB-yA)²) = √%s", CP(d2));
     if (is_int(d2) && !is_int(sqrt(d2))) outf(o, " = %s", root_str(d2));
-    outf(o, is_int(sqrt(d2)) ? " = %s\n" : " ≈ %s\n", N(is_int(sqrt(d2)) ? sqrt(d2) : round(sqrt(d2) * 1000) / 1000));
+    outf(o, is_int(sqrt(d2)) ? " = %s\n" : " ≈ %s\n", CP(is_int(sqrt(d2)) ? sqrt(d2) : round(sqrt(d2) * 1000) / 1000));
   }
-  outf(o, "Vecteur AB(%s ; %s)\n", N(dx), N(dy));
+  outf(o, "Vecteur AB(%s ; %s)\n", CP(dx), CP(dy));
   if (dx == 0) {
-    outf(o, "= Droite (AB)\nDroite verticale : x = %s\n", N(xa));
+    outf(o, "= Droite (AB)\nDroite verticale : x = %s\n", CP(xa));
     COPIE_BEGIN
     outf(W, "xA = xB = %s, donc la droite (AB) est parallèle à l'axe des ordonnées : elle a pour équation x = %s.\n", CP(xa), CP(xa));
     outf(W, "I milieu de [AB] : I((xA + xB)/2 ; (yA + yB)/2) = I(%s ; %s).\n", CP((xa + xb) / 2), CP((ya + yb) / 2));
@@ -684,9 +684,9 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
     answers(o, "! (AB) : x = %s (droite verticale)\nMilieu I(%s ; %s) ; AB = %s\n", N(xa), N((xa + xb) / 2), N((ya + yb) / 2), root_str(dx * dx + dy * dy));
   } else {
     double m = dy / dx, p = ya - m * xa;
-    outf(o, "= Droite (AB)\nm = (yB - yA)/(xB - xA) = %s/%s = %s\np = yA - m×xA = %s\n", N(dy), N(dx), N(m), N(p));
-    outf(o, "y = %s\n", lin3(m, p, 0, "x", "", NULL));
-    outf(o, "Vérification avec B : %s × %s + %s = %s = yB.\n", NP(m), NP(xb), NP(p), N(m * xb + p));
+    outf(o, "= Droite (AB)\nm = (yB - yA)/(xB - xA) = %s/%s = %s\np = yA - m×xA = %s\n", CP(dy), CP(dx), CP(m), CP(p));
+    outf(o, "y = %s\n", VS(lin3(m, p, 0, "x", "", NULL)));
+    outf(o, "Vérification avec B : %s × %s + %s = %s = yB.\n", CPP(m), CPP(xb), CPP(p), CP(m * xb + p));
     outf(o, "En clair : %s\n", m > 0 ? "m > 0, la droite monte." : m < 0 ? "m < 0, la droite descend." : "m = 0, la droite est horizontale.");
     COPIE_BEGIN
     outf(W, "xA ≠ xB, donc (AB) a une équation réduite de la forme y = mx + p.\n");
@@ -707,7 +707,7 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
       if (g > 1) { A /= g; B /= g; Cc /= g; }
     }
     if (A < 0 || (A == 0 && B < 0)) { A = -A; B = -B; Cc = -Cc; }
-    outf(o, "Cartésienne : %s = 0\n", lin3(A, B, Cc, "x", "y", ""));
+    outf(o, "Cartésienne : %s = 0\n", VS(lin3(A, B, Cc, "x", "y", "")));
   }
 }
 
@@ -3263,11 +3263,11 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
   NEED(isfinite(a) && fabs(a) < 1e7, "Écris l'angle (ex : 37π/6, -5π/4, 150).");
   NEED(is_int(v[1]) && (v[1] == 1 || v[1] == 2), "Unité : 1 = radians ; 2 = degrés.");
   int deg = v[1] == 2;
-#define PF(x) (deg ? degpi((x) * 180 / PI) : pi_frac(x))
+#define PF(x) VIRG(deg ? degpi((x) * 180 / PI) : pi_frac(x))
   double r = deg ? a * PI / 180 : a, d = deg ? a : a * 180 / PI;
   outf(o, "= Conversion\n! π rad = 180°\n");
-  if (deg) outf(o, "%s° = %s × π/180 = %s rad %s %s rad\n", N(a), N(a), PF(r), EQ(r), G(r));
-  else outf(o, "%s rad = %s × 180/π %s %s°\n", PF(r), PF(r), EQ(d), G(d));
+  if (deg) outf(o, "%s° = %s × π/180 = %s rad %s %s rad\n", CP(a), CP(a), PF(r), EQ(r), VIRG(G(r)));
+  else outf(o, "%s rad = %s × 180/π %s %s°\n", PF(r), PF(r), EQ(d), VIRG(G(d)));
   /* mesure principale : r - 2kπ dans ]-π ; π] */
   double k = round(r / (2 * PI)), p = r - k * 2 * PI;
   if (p <= -PI + 1e-9) { p += 2 * PI; k -= 1; }
@@ -3287,11 +3287,11 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
       outf(o, "(2π = %lldπ/%lld, donc %lldπ/%lld = %s %s %lldπ/%lld)\n", 2 * pd, pd, pn, pd, rs, kk > 0 ? "+" : "-", tn, pd);
     }
   }
-  outf(o, "! Mesure principale : %s rad (%s°)\n", PF(p), G(p * 180 / PI));
+  outf(o, "! Mesure principale : %s rad (%s°)\n", PF(p), VIRG(G(p * 180 / PI)));
   double cs = cos(p), sn = sin(p);
   if (fabs(cs) < 1e-12) cs = 0;
   if (fabs(sn) < 1e-12) sn = 0;
-  outf(o, "= Sur le cercle\nLe point image M a pour coordonnées M(cos x ; sin x), les mêmes que pour %s :\ncos = %s ; sin = %s\n", PF(p), kstr(cs), kstr(sn));
+  outf(o, "= Sur le cercle\nLe point image M a pour coordonnées M(cos x ; sin x), les mêmes que pour %s :\ncos = %s ; sin = %s\n", PF(p), VIRG(kstr(cs)), VIRG(kstr(sn)));
   {
     int ax = fabs(p) < 1e-9 || fabs(fabs(p) - PI / 2) < 1e-9 || fabs(p - PI) < 1e-9;
     if (fabs(p) < 1e-9) outf(o, "C'est le point I(1 ; 0).\n");
@@ -3301,7 +3301,8 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
     else outf(o, "Position : %s %s (cos %s 0 et sin %s 0).\n", sn > 0 ? "en haut" : "en bas", cs > 0 ? "à droite" : "à gauche", cs > 0 ? ">" : "<", sn > 0 ? ">" : "<");
     double t = fabs(p) > PI / 2 ? PI - fabs(p) : fabs(p), t12 = t * 12 / PI;
     int rem = fabs(t12 - round(t12)) < 1e-9 && (round(t12) == 2 || round(t12) == 3 || round(t12) == 4); /* π/6, π/4, π/3 */
-    if (!ax && !rem) outf(o, "Ce n'est pas une valeur remarquable : cos et sin sont des valeurs approchées (calculatrice en radians).\n");
+    if (!ax && !rem) outf(o, strchr(kstr(cs), '.') || strchr(kstr(sn), '.') ? "Ce n'est pas une valeur remarquable : cos et sin sont des valeurs approchées (calculatrice en radians).\n"
+                                                         : "Ce n'est pas une valeur remarquable du cours, mais cos et sin ont ici une valeur exacte (hors programme).\n");
     if (!ax && rem) {
       char T[24];
       fmt(T, sizeof T, "%s", PF(t));
@@ -3317,7 +3318,7 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
     outf(o, "= Tous les réels qui ont ce point pour image\nOn enroule la droite des réels autour du cercle : un tour mesure 2π, donc x et x + 2kπ (k entier) tombent sur le même point.\n");
     outf(o, "! %s + 2kπ, k ∈ Z\nDeux réels positifs : %s et %s.\n", PF(p), PF(p1), PF(p1 + 2 * PI));
     outf(o, "Deux réels négatifs : %s et %s.\n", PF(n1), PF(n1 - 2 * PI));
-    outf(o, "= Longueur d'arc\nLe cercle a pour rayon 1 et pour périmètre 2π : la longueur de l'arc IM vaut la mesure de l'angle IOM en radians.\nIci : %s %s %s (le plus court chemin de I à M).\n", PF(fabs(p)), EQ(fabs(p)), G(fabs(p)));
+    outf(o, "= Longueur d'arc\nLe cercle a pour rayon 1 et pour périmètre 2π : la longueur de l'arc IM vaut la mesure de l'angle IOM en radians.\nIci : %s %s %s (le plus court chemin de I à M).\n", PF(fabs(p)), EQ(fabs(p)), VIRG(G(fabs(p))));
   }
   COPIE_BEGIN
   if (deg) outf(W, "%s° = %s × π / 180 rad = %s rad.\n", VS(N(a)), VS(N(a)), PF(r));
@@ -3330,7 +3331,7 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
     char e[64];
     fmt(e, sizeof e, "%s %s %lldπ ≈ %s", N(r), kk > 0 ? "-" : "+", 2 * (kk > 0 ? kk : -kk), G(p));
     answers(o, "! %s rad = %s° ; mesure principale %s\n", N(r), G(d), e);
-  } else answers(o, "! %s rad = %s° ; mesure principale %s\nMême point que %s + 2kπ ; cos = %s ; sin = %s\n", PF(r), G(d), PF(p), PF(p), kstr(cs), kstr(sn));
+  } else answers(o, "! %s rad = %s° ; mesure principale %s\nMême point que %s + 2kπ ; cos = %s ; sin = %s\n", PF(r), VIRG(G(d)), PF(p), PF(p), VIRG(kstr(cs)), VIRG(kstr(sn)));
 }
 
 

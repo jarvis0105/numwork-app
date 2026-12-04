@@ -15,7 +15,7 @@ static double after(const char *key) {
   if (!p) return NAN;
   p += strlen(key);
   char t[64]; int n = 0;
-  while (p[n] && p[n] != ' ' && p[n] != ';' && p[n] != '\n' && p[n] != '(' && n < 63) { t[n] = p[n]; n++; }
+  while (p[n] && p[n] != ' ' && p[n] != ';' && p[n] != '\n' && p[n] != '(' && n < 63) { t[n] = p[n] == ',' ? '.' : p[n]; n++; } /* virgule décimale */
   t[n] = 0;
   /* « 2√6/5 » : mettre les parenthèses que le calcul formel attend */
   char u[80]; int m = 0;

@@ -101,6 +101,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! 11π/60 rad = 33°", "Ce n'est pas une valeur remarquable", NULL}; HAS("trigconv", "33", "2", 0, 0, 0, 0); }
   { const char *want[] = {"repéré par 11π/60 :", NULL}; HAS("trigconv", "33", "2", 0, 0, 0, 0); }
   { const char *want[] = {"repéré par π/6 :", NULL}; HAS("trigconv", "390", "2", 0, 0, 0, 0); }
+  { const char *want[] = {"valeur exacte (hors programme)", "Mesure principale : 3π/8 rad (67,5°)", NULL}; HAS("trigconv", "3π/8", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"Milieu I(3,5 ; -9)", "≈ 12,369", NULL}; HAS("droite", "2", "-3", "5", "-15", 0, 0); }
   { const char *want[] = {"cos = -√3/2 ; sin = -1/2", "-5π/6 = -π + t", "Deux réels positifs : 7π/6 et 19π/6.", "Deux réels négatifs : -5π/6 et -17π/6.", NULL}; HAS("trigconv", "-17π/6", "1", 0, 0, 0, 0); }
   { const char *want[] = {"C'est le point J(0 ; 1).", "Deux réels négatifs : -3π/2 et -7π/2.", NULL}; HAS("trigconv", "π/2", "1", 0, 0, 0, 0); }
   { const char *want[] = {"150° = 150 × π/180 = 5π/6 rad", "mesure principale 5π/6", NULL}; HAS("trigconv", "150", "2", 0, 0, 0, 0); }
