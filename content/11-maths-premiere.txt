@@ -290,6 +290,21 @@ En clair : cos se lit sur l'axe horizontal, sin sur l'axe vertical.
 ! 2π rad = 360°, donc π rad = 180° ; x° = x × π/180 rad.
 - Un réel x et x + 2kπ (k entier) donnent le même point.
 - Longueur d'un arc de rayon R et d'angle θ (en rad) : L = Rθ.
+= Radian et longueur d'arc
+Un radian est la mesure de l'angle IOM qui intercepte un arc de longueur 1 sur le cercle trigonométrique.
+! Sur le cercle de rayon 1, la longueur de l'arc IM est égale à la mesure de l'angle IOM en radians.
+- Demi-cercle : longueur π, angle 180°. D'où π rad = 180°.
+- 360° = 2π ; 90° = π/2 ; 60° = π/3 ; 45° = π/4 ; 30° = π/6 ; 1° = π/180.
+= Enroulement de la droite des réels
+On enroule la droite graduée tangente en I (0 placé en I) autour du cercle : les positifs dans le sens direct, les négatifs dans l'autre sens.
+! Chaque réel x vient sur un seul point M du cercle : M est l'image de x.
+- Un point est l'image d'une infinité de réels : x + 2kπ, k ∈ Z.
+- Ex : J est l'image de π/2, de 5π/2 = π/2 + 2π et de -3π/2 = π/2 - 2π.
+= Lien avec le triangle rectangle
+Si l'angle HOM est aigu (H projeté de M sur (OI)), dans le triangle OHM rectangle en H, avec OM = 1 :
+- cos x = adjacent/hypoténuse = OH/OM = OH.
+- sin x = opposé/hypoténuse = HM/OM = HM.
+- Pythagore : OH² + HM² = OM² = 1, d'où cos²x + sin²x = 1.
 = Valeurs remarquables
 - 0 : cos 1, sin 0
 - π/6 : cos √3/2, sin 1/2
@@ -334,6 +349,22 @@ En bref : les trois exercices types, mesure principale, angles associés, équat
 2) Enlever des tours : 2π = 12π/6, donc 25π/6 = π/6 + 2 × 2π.
 3) Vérifier que le reste est dans ]-π ; π] : π/6. C'est la mesure principale.
 Calculateur : {{trigconv}}.
+= Convertir degrés et radians
+La mesure en radians est proportionnelle à la mesure en degrés : α = x × π/180.
+Ex 1 : 33° = 33 × π/180 = 33π/180 = 11π/60 rad (on simplifie par 3).
+Ex 2 : 3π/8 rad = 3π/8 × 180/π = 3 × 180/8 = 67,5°.
+Calculateur : {{trigconv}} (unité 2 pour une mesure en degrés).
+= Trouver des réels qui ont un point donné pour image
+1) Lire un réel x0 associé au point. Ex : J, x0 = π/2.
+2) Tous les réels : x0 + 2kπ, k ∈ Z.
+3) Positifs avec k = 1 et k = 2 : 5π/2 et 9π/2. Négatifs avec k = -1 et k = -2 : -3π/2 et -7π/2.
+Calculateur : {{trigconv}} (il donne deux réels positifs et deux négatifs).
+= Démontrer cos(π/3) et cos(π/4) (au programme)
+π/3 : l'angle IOM mesure 60° et OI = OM = 1. Le triangle IOM est isocèle avec un angle de 60°, donc équilatéral.
+La hauteur (MH) est aussi une médiane : H est le milieu de [OI], donc cos(π/3) = OH = 1/2.
+Puis sin²(π/3) = 1 - 1/4 = 3/4 et sin(π/3) > 0, donc sin(π/3) = √3/2.
+π/4 : l'angle OMH mesure 180 - 90 - 45 = 45°. OHM est rectangle isocèle en H, donc OH = HM : cos(π/4) = sin(π/4) = c, avec c > 0.
+Avec cos² + sin² = 1 : 2c² = 1, donc c² = 1/2 et c = √2/2.
 = Simplifier avec les angles associés
 1) Pour chaque terme, repérer l'angle : -x, π - x, π + x, π/2 - x...
 2) Appliquer la règle (voir L'essentiel), en gardant les signes devant.

@@ -97,6 +97,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Un carré n'est jamais négatif", NULL}; HAS("trigeq", "sin(x)^2", "1", "-1", "1", 0, 0); }
   { const char *want[] = {"un seul sin, cos ou tan", NULL}; HAS("trigeq", "sin(x)+cos(x)", "1", "0", "1", 0, 0); }
   { const char *want[] = {"37π/6 = π/6 + 3 × 2π", "Mesure principale : π/6", NULL}; HAS("trigconv", "37π/6", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"! 11π/60 rad = 33°", "Ce n'est pas une valeur remarquable", NULL}; HAS("trigconv", "33", "2", 0, 0, 0, 0); }
+  { const char *want[] = {"cos = -√3/2 ; sin = -1/2", "-5π/6 = -π + t", "Deux réels positifs : 7π/6 et 19π/6.", "Deux réels négatifs : -5π/6 et -17π/6.", NULL}; HAS("trigconv", "-17π/6", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"C'est le point J(0 ; 1).", "Deux réels négatifs : -3π/2 et -7π/2.", NULL}; HAS("trigconv", "π/2", "1", 0, 0, 0, 0); }
   { const char *want[] = {"150° = 150 × π/180 = 5π/6 rad", "mesure principale 5π/6", NULL}; HAS("trigconv", "150", "2", 0, 0, 0, 0); }
   { const char *want[] = {"-15π/4 = π/4 + 2 × 2π", "-15π/4 = π/4 - 2 × 2π", NULL}; const char *r_ = run("trigconv", "-15π/4", "1", 0, 0, 0, 0); if (!strstr(r_, "π/4 - 2 × 2π")) { printf("ECHEC trigconv -15π/4\n%s\n", r_); fails++; } (void)want; }
 

@@ -3245,24 +3245,38 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
 
 
 /* Degrés et radians, et la mesure principale (dans ]-π ; π]) avec le nombre de tours enlevés. */
+/* un angle en degrés écrit en radians exacts : 33° -> 11π/60, 22.5° -> π/8 (sinon pi_frac) */
+static const char *degpi(double dg) {
+  ll p, q = 1;
+  if (fabs(dg - round(dg)) < 1e-9) p = (ll)round(dg);
+  else if (!to_frac(dg, &p, &q) || q > 100) return pi_frac(dg * PI / 180);
+  if (p == 0) return "0";
+  q *= 180;
+  ll g = gcdll(p < 0 ? -p : p, q); p /= g; q /= g;
+  char *b = tmpbuf(), num[24];
+  if (p == 1) fmt(num, sizeof num, "π"); else if (p == -1) fmt(num, sizeof num, "-π"); else fmt(num, sizeof num, "%lldπ", p);
+  if (q == 1) fmt(b, 64, "%s", num); else fmt(b, 64, "%s/%lld", num, q);
+  return b;
+}
 static void run_trigconv(const double *v, const char *const *s, Out *o) {
   double a = cval(s[0]);
   NEED(isfinite(a) && fabs(a) < 1e7, "Écris l'angle (ex : 37π/6, -5π/4, 150).");
   NEED(is_int(v[1]) && (v[1] == 1 || v[1] == 2), "Unité : 1 = radians ; 2 = degrés.");
   int deg = v[1] == 2;
+#define PF(x) (deg ? degpi((x) * 180 / PI) : pi_frac(x))
   double r = deg ? a * PI / 180 : a, d = deg ? a : a * 180 / PI;
   outf(o, "= Conversion\n! π rad = 180°\n");
-  if (deg) outf(o, "%s° = %s × π/180 = %s rad %s %s rad\n", N(a), N(a), pi_frac(r), EQ(r), G(r));
-  else outf(o, "%s rad = %s × 180/π %s %s°\n", pi_frac(r), pi_frac(r), EQ(d), G(d));
+  if (deg) outf(o, "%s° = %s × π/180 = %s rad %s %s rad\n", N(a), N(a), PF(r), EQ(r), G(r));
+  else outf(o, "%s rad = %s × 180/π %s %s°\n", PF(r), PF(r), EQ(d), G(d));
   /* mesure principale : r - 2kπ dans ]-π ; π] */
   double k = round(r / (2 * PI)), p = r - k * 2 * PI;
   if (p <= -PI + 1e-9) { p += 2 * PI; k -= 1; }
   if (p > PI + 1e-9) { p -= 2 * PI; k += 1; }
   ll kk = (ll)k;
   outf(o, "= Mesure principale\nOn enlève des tours complets (2π) pour arriver dans ]-π ; π].\n");
-  if (kk == 0) outf(o, "%s est déjà dans ]-π ; π].\n", pi_frac(r));
-  else outf(o, "%s = %s %s %lld × 2π\n", pi_frac(r), pi_frac(p), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk);
-  if (is_pi_frac(r) && kk) {
+  if (kk == 0) outf(o, "%s est déjà dans ]-π ; π].\n", PF(r));
+  else outf(o, "%s = %s %s %lld × 2π\n", PF(r), PF(p), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk);
+  if ((deg || is_pi_frac(r)) && kk) {
     double qn = r / PI; ll pn, pd = 1;
     if (!is_int(qn)) to_frac(qn, &pn, &pd); else pn = (ll)qn;
     ll g = gcdll(pn, pd); pn /= g; pd /= g;
@@ -3273,22 +3287,50 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
       outf(o, "(2π = %lldπ/%lld, donc %lldπ/%lld = %s %s %lldπ/%lld)\n", 2 * pd, pd, pn, pd, rs, kk > 0 ? "+" : "-", tn, pd);
     }
   }
-  outf(o, "! Mesure principale : %s rad (%s°)\n", pi_frac(p), G(p * 180 / PI));
+  outf(o, "! Mesure principale : %s rad (%s°)\n", PF(p), G(p * 180 / PI));
   double cs = cos(p), sn = sin(p);
   if (fabs(cs) < 1e-12) cs = 0;
   if (fabs(sn) < 1e-12) sn = 0;
-  outf(o, "= Sur le cercle\nLe point a le même cos et le même sin que %s :\ncos = %s ; sin = %s\n", pi_frac(p), kstr(cs), kstr(sn));
+  outf(o, "= Sur le cercle\nLe point image M a pour coordonnées M(cos x ; sin x), les mêmes que pour %s :\ncos = %s ; sin = %s\n", PF(p), kstr(cs), kstr(sn));
+  {
+    int ax = fabs(p) < 1e-9 || fabs(fabs(p) - PI / 2) < 1e-9 || fabs(p - PI) < 1e-9;
+    if (fabs(p) < 1e-9) outf(o, "C'est le point I(1 ; 0).\n");
+    else if (fabs(p - PI / 2) < 1e-9) outf(o, "C'est le point J(0 ; 1).\n");
+    else if (fabs(p + PI / 2) < 1e-9) outf(o, "C'est le point J'(0 ; -1), en bas.\n");
+    else if (fabs(p - PI) < 1e-9) outf(o, "C'est le point I'(-1 ; 0), à gauche.\n");
+    else outf(o, "Position : %s %s (cos %s 0 et sin %s 0).\n", sn > 0 ? "en haut" : "en bas", cs > 0 ? "à droite" : "à gauche", cs > 0 ? ">" : "<", sn > 0 ? ">" : "<");
+    double t = fabs(p) > PI / 2 ? PI - fabs(p) : fabs(p), t12 = t * 12 / PI;
+    int rem = fabs(t12 - round(t12)) < 1e-9 && (round(t12) == 2 || round(t12) == 3 || round(t12) == 4); /* π/6, π/4, π/3 */
+    if (!ax && !rem) outf(o, "Ce n'est pas une valeur remarquable : cos et sin sont des valeurs approchées (calculatrice en radians).\n");
+    if (!ax && rem) {
+      char T[24];
+      fmt(T, sizeof T, "%s", PF(t));
+      if (p > 0 && p < PI / 2) outf(o, "%s est dans ]0 ; π/2[ : on lit directement les valeurs remarquables.\n", T);
+      else if (p > 0) outf(o, "On se ramène à t = %s de ]0 ; π/2[ : %s = π - t, et cos(π - t) = -cos t ; sin(π - t) = sin t.\n", T, PF(p));
+      else if (p > -PI / 2) outf(o, "On se ramène à t = %s de ]0 ; π/2[ : %s = -t, et cos(-t) = cos t ; sin(-t) = -sin t.\n", T, PF(p));
+      else outf(o, "On se ramène à t = %s de ]0 ; π/2[ : %s = -π + t, et cos(-π + t) = -cos t ; sin(-π + t) = -sin t.\n", T, PF(p));
+      outf(o, "Avec cos t = %s et sin t = %s, on retrouve cos = %s et sin = %s.\n", kstr(cos(t)), kstr(sin(t)), kstr(cs), kstr(sn));
+    }
+    double p1 = p, n1 = p;
+    while (p1 <= 1e-9) p1 += 2 * PI;
+    while (n1 >= -1e-9) n1 -= 2 * PI;
+    outf(o, "= Tous les réels qui ont ce point pour image\nOn enroule la droite des réels autour du cercle : un tour mesure 2π, donc x et x + 2kπ (k entier) tombent sur le même point.\n");
+    outf(o, "! %s + 2kπ, k ∈ Z\nDeux réels positifs : %s et %s.\n", PF(p), PF(p1), PF(p1 + 2 * PI));
+    outf(o, "Deux réels négatifs : %s et %s.\n", PF(n1), PF(n1 - 2 * PI));
+    outf(o, "= Longueur d'arc\nLe cercle a pour rayon 1 et pour périmètre 2π : la longueur de l'arc IM vaut la mesure de l'angle IOM en radians.\nIci : %s %s %s (le plus court chemin de I à M).\n", PF(fabs(p)), EQ(fabs(p)), G(fabs(p)));
+  }
   COPIE_BEGIN
-  if (deg) outf(W, "%s° = %s × π / 180 rad = %s rad.\n", VS(N(a)), VS(N(a)), pi_frac(r));
-  else outf(W, "%s rad = %s × 180 / π degrés = %s°.\n", pi_frac(r), pi_frac(r), VS(G(d)));
-  if (kk) outf(W, "%s = %s %s %lld × 2π, et %s ∈ ]-π ; π], donc la mesure principale est %s.\n", pi_frac(r), pi_frac(p), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk, pi_frac(p), pi_frac(p));
-  else outf(W, "%s ∈ ]-π ; π], c'est donc sa mesure principale.\n", pi_frac(r));
+  if (deg) outf(W, "%s° = %s × π / 180 rad = %s rad.\n", VS(N(a)), VS(N(a)), PF(r));
+  else outf(W, "%s rad = %s × 180 / π degrés = %s°.\n", PF(r), PF(r), VS(G(d)));
+  if (kk) outf(W, "%s = %s %s %lld × 2π, et %s ∈ ]-π ; π], donc la mesure principale est %s.\n", PF(r), PF(p), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk, PF(p), PF(p));
+  else outf(W, "%s ∈ ]-π ; π], c'est donc sa mesure principale.\n", PF(r));
+  outf(W, "Le point image M(%s ; %s) est aussi l'image de tous les réels %s + 2kπ, k ∈ Z.\n", VS(kstr(cs)), VS(kstr(sn)), PF(p));
   COPIE_END
-  if (!is_pi_frac(r) && kk) { /* un angle sans π (ex : 2013) : la mesure principale s'écrit 2013 - 640π */
+  if (!(deg || is_pi_frac(r)) && kk) { /* un angle sans π (ex : 2013) : la mesure principale s'écrit 2013 - 640π */
     char e[64];
     fmt(e, sizeof e, "%s %s %lldπ ≈ %s", N(r), kk > 0 ? "-" : "+", 2 * (kk > 0 ? kk : -kk), G(p));
     answers(o, "! %s rad = %s° ; mesure principale %s\n", N(r), G(d), e);
-  } else answers(o, "! %s rad = %s° ; mesure principale %s\n", pi_frac(r), G(d), pi_frac(p));
+  } else answers(o, "! %s rad = %s° ; mesure principale %s\nMême point que %s + 2kπ ; cos = %s ; sin = %s\n", PF(r), G(d), PF(p), PF(p), kstr(cs), kstr(sn));
 }
 
 
