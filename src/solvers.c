@@ -4360,6 +4360,82 @@ static void run_etude(const double *v, const char *const *s, Out *o) {
 }
 
 /* Tangente en a : y = f'(a)(x - a) + f(a). */
+/* Nombre dérivé par la définition (polynômes) : f(a+h) développé, taux de variation, limite quand h tend vers 0. */
+static const char *hstr(const double *c) { /* un polynôme écrit en h (tampon tournant) */
+  char *b = tmpbuf();
+  VAR = 'h';
+  fmt(b, 64, "%s", pstr(c));
+  VAR = 'x';
+  return b;
+}
+static void run_tauxvar(const double *v, const char *const *s, Out *o) {
+  cas_reset();
+  int f = cas_parse(s[0]);
+  CAS_NEED(f);
+  double c[PD], b[PD] = {0}, t[PD] = {0}, a = v[1], hv = v[2];
+  int dg = poly(f, c);
+  NEED(dg >= 0, "Ici f doit être un polynôme (degré 8 au plus). Pour e^x, ln, √ ou 1/x : calculateur Dérivée pas à pas.");
+  NEED(isfinite(a) && fabs(a) <= 1e6, "Donne a, l'abscisse du point (ex : 1).");
+  for (int k = 0; k <= dg; k++) /* (a+h)^k = somme des C(k,j) a^(k-j) h^j */
+    for (int j = 0, cb = 1; j <= k; j++) { b[j] += c[k] * cb * pow(a, k - j); cb = cb * (k - j) / (j + 1); }
+  for (int j = 1; j < PD; j++) t[j - 1] = b[j];
+  double fa = b[0], m = b[1], tg[PD] = {fa - m * a, m};
+  char A[24], ah[40];
+  fmt(A, sizeof A, "%s", N(a));
+  if (a == 0) fmt(ah, sizeof ah, "h"); else fmt(ah, sizeof ah, "%s + h", A);
+  const char *fs = pstr(c);
+  char F[200];
+  fmt(F, sizeof F, "%s", fs);
+  outf(o, "= Ce qu'on cherche\nf(x) = %s. Le taux de variation de f entre %s et %s est [f(%s) - f(%s)]/h, avec h ≠ 0.\n", F, A, ah, ah, A);
+  outf(o, "C'est la pente de la sécante (AM), avec A(%s ; f(%s)) et M(%s ; f(%s)) sur la courbe.\n", A, A, ah, ah);
+  outf(o, "Quand h tend vers 0, M se rapproche de A : si ce taux tend vers un nombre m, f est dérivable en %s et f'(%s) = m, la pente de la tangente en A.\n", A, A);
+  outf(o, "= Étape 1 : f(%s)\nOn remplace x par %s : f(%s) = %s.\n", A, A, A, N(fa));
+  outf(o, "= Étape 2 : f(%s), développé\nOn remplace chaque x par (%s), puis on développe :\n", ah, ah);
+  for (int k = dg; k >= 1; k--) {
+    if (fabs(c[k]) < 1e-12) continue;
+    double e[PD] = {0};
+    for (int j = 0, cb = 1; j <= k; j++) { e[j] = c[k] * cb * pow(a, k - j); cb = cb * (k - j) / (j + 1); }
+    char co[24] = "";
+    if (c[k] == -1) fmt(co, sizeof co, "-");
+    else if (c[k] != 1) fmt(co, sizeof co, "%s × ", N(c[k]));
+    if (k == 1) outf(o, "%s(%s) = %s\n", co, ah, hstr(e));
+    else outf(o, "%s(%s)^%d = %s\n", co, ah, k, hstr(e));
+  }
+  if (fabs(c[0]) > 1e-12) outf(o, "Le terme constant %s reste tel quel.\n", N(c[0]));
+  outf(o, "En regroupant : f(%s) = %s.\n", ah, hstr(b));
+  if (dg >= 2 && a != 0) outf(o, dg == 2 ? "Rappel : (a + h)² = a² + 2ah + h².\n" : "Rappel : (a + h)² = a² + 2ah + h² ; (a + h)³ = a³ + 3a²h + 3ah² + h³.\n");
+  double dlt[PD] = {0};
+  for (int j = 1; j < PD; j++) dlt[j] = b[j];
+  outf(o, "= Étape 3 : la différence\nf(%s) - f(%s) = %s - (%s) = %s.\n", ah, A, hstr(b), N(fa), hstr(dlt));
+  outf(o, "Le terme constant f(%s) s'élimine toujours : chaque terme restant contient h.\n", A);
+  outf(o, "= Étape 4 : le taux de variation\nOn divise par h (h ≠ 0) : chaque puissance de h baisse de 1.\n[f(%s) - f(%s)]/h = %s.\n", ah, A, hstr(t));
+  if (isfinite(hv) && hv != 0) {
+    double r = 0;
+    for (int j = PD - 1; j >= 0; j--) r = r * hv + t[j];
+    outf(o, "Avec h = %s : taux = %s (pente de la sécante entre %s et %s).\n", N(hv), N(r), A, N(a + hv));
+  }
+  outf(o, "= Étape 5 : la limite quand h tend vers 0\n");
+  if (dg >= 2) outf(o, "Les termes en h, h², ... tendent vers 0 ; il reste le terme sans h : %s.\n", N(m));
+  else outf(o, "Le taux ne dépend pas de h : il vaut %s (une droite a la même pente partout).\n", N(m));
+  outf(o, "Donc f est dérivable en %s et f'(%s) = %s.\n", A, A, N(m));
+  char xa[40];
+  if (a == 0) fmt(xa, sizeof xa, "x"); else fmt(xa, sizeof xa, "x %s %s", a < 0 ? "+" : "-", N(fabs(a)));
+  outf(o, "= Tangente en A(%s ; %s)\ny = f'(%s)(%s) + f(%s) = %s(%s) %s %s\ny = %s\n", A, N(fa), A, xa, A, N(m), xa, fa < 0 ? "-" : "+", N(fabs(fa)), pstr(tg));
+  outf(o, "= Vérification\nAvec les formules du cours, f'(x) se dérive terme à terme ; en x = %s on retrouve bien %s (calculateur Dérivée pas à pas).\n", A, N(m));
+  char T[80], D[80], B[80];
+  fmt(T, sizeof T, "%s", hstr(t));
+  fmt(D, sizeof D, "%s", hstr(dlt));
+  fmt(B, sizeof B, "%s", hstr(b));
+  COPIE_BEGIN
+  outf(W, "Soit h un réel non nul. f(%s) = %s et\nf(%s) = %s.\n", VIRG(A), CP(fa), VIRG(ah), VS(B));
+  outf(W, "Donc f(%s) - f(%s) = %s, et\n[f(%s) - f(%s)]/h = %s.\n", VIRG(ah), VIRG(A), VS(D), VIRG(ah), VIRG(A), VS(T));
+  outf(W, "Quand h tend vers 0, %s tend vers %s.\n", VS(T), CP(m));
+  outf(W, "Donc f est dérivable en %s et f'(%s) = %s.\n", VIRG(A), VIRG(A), CP(m));
+  outf(W, "La tangente en A a pour équation y = f'(%s)(%s) + f(%s), soit y = %s.\n", VIRG(A), VIRG(xa), VIRG(A), VS(pstr(tg)));
+  COPIE_END
+  answers(o, "! f'(%s) = %s\nTaux de variation : %s\nf(%s) = %s\nTangente en %s : y = %s\n", A, N(m), T, ah, B, A, pstr(tg));
+}
+
 static void run_tangente(const double *v, const char *const *s, Out *o) {
   cas_reset();
   int f = cas_parse(s[0]);
@@ -4748,6 +4824,8 @@ const Solver solvers[] = {
    {"3 termes ou plus ; ou u2=50 u6=51", "Rang du 1er terme : 0 ou 1", "Facultatif : terme à calculer", "Facultatif : seuil à dépasser", ">, >=, <, <= ou ="}, run_suite_auto},
   {"etude", "Étude de fonction", "Dérivée, variations, maximum, minimum.", 3, {"f(x)", "de", "à"}, {"x^3-3x+1", "-3", "3"},
    {"x : touche x,n,t", "Borne de gauche (vide : -10)", "Borne de droite (vide : 10)"}, run_etude},
+  {"tauxvar", "Nombre dérivé (définition)", "f'(a) par le taux de variation", 3, {"f(x)", "a", "h (facultatif)"}, {"2x^2-x+3", "1", ""},
+   {"Un polynôme en x (touche x,n,t)", "L'abscisse du point A", "Facultatif : pente de la sécante"}, run_tauxvar},
   {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a), ou de pente m", 3, {"f(x)", "a", "ou pente m"}, {"x^2+1", "2", ""},
    {"x : touche x,n,t", "Abscisse du point (vide si pente m)", "Parallèle à y = mx + p ; 0 : horizontale"}, run_tangente},
   {"scal", "Produit scalaire", "u·v ou AB·AC : longueurs, angle.", 6, {"x de u ou xA", "y de u ou yA", "x de v ou xB", "y de v ou yB", "xC", "yC"}, {"3", "4", "-4", "3", "", ""},

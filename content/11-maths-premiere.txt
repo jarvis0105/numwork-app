@@ -176,7 +176,7 @@ En clair : c'est la pente de la courbe au point d'abscisse a.
 ! (uv)' = u'v + uv'
 ! (u/v)' = (u'v - uv')/v² et (1/v)' = -v'/v²
 - (g(ax + b))' = a × g'(ax + b)
-Calculateurs : {{deriv}} ; {{tangente}}.
+Calculateurs : {{tauxvar}} (par la définition) ; {{deriv}} ; {{tangente}}.
 ##### Dérivation
 En bref : les méthodes : tangente, dérivée sans erreur, variations et extremums.
 

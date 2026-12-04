@@ -14,6 +14,7 @@
 ### !suite Suite avancée (avec n)
 ### !algo_suite Seuil : Python et tableur
 ## Dérivation, variations
+### !tauxvar Nombre dérivé (définition)
 ### !deriv Dérivée pas à pas
 ### !tangente Tangente en un point
 ### !etude Étude de fonction
