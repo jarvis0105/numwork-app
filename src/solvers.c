@@ -2653,137 +2653,7 @@ static const char *DEC(double x) {
 }
 
 
-/* k×π/12 simplifié : 4 -> "π/3", -2 -> "-π/6", 10 -> "5π/6", 0 -> "0" */
-static const char *pi_str(int k) {
-  char *b = tmpbuf();
-  if (k == 0) return "0";
-  int d = 12, g = (int)gcdll(k, d), n = k / g;
-  d /= g;
-  char num[12];
-  if (n == 1) fmt(num, sizeof num, "π");
-  else if (n == -1) fmt(num, sizeof num, "-π");
-  else fmt(num, sizeof num, "%dπ", n);
-  if (d == 1) fmt(b, 64, "%s", num);
-  else fmt(b, 64, "%s/%d", num, d);
-  return b;
-}
 
-/* Trigonométrie de première spécialité : cercle trigonométrique et équations. */
-static void run_trigo1(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  const double pi = PI, twopi = 2.0 * PI, eps = 1e-9;
-  double a = v[0];
-  NEED(isfinite(v[1]) && v[1] >= 1 && v[1] <= 3 && v[1] == floor(v[1]),
-       "Choisis 1 pour cos, 2 pour sin ou 3 pour tan.");
-  int mode_id = (int)v[1];
-  const char *mode = mode_id == 1 ? "cos" : mode_id == 2 ? "sin" : "tan";
-  NEED(isfinite(a) && fabs(a) <= 1e6, "Entre un angle a en radians (valeur finie, |a| <= 1 000 000).");
-
-  static const char *const sins[12] = {"0", "1/2", "√3/2", "1", "√3/2", "1/2", "0", "-1/2", "-√3/2", "-1", "-√3/2", "-1/2"};
-  static const char *const coss[12] = {"1", "√3/2", "1/2", "0", "-1/2", "-√3/2", "-1", "-√3/2", "-1/2", "0", "1/2", "√3/2"};
-  static const char *const tans[12] = {"0", "√3/3", "√3", "non définie", "-√3", "-√3/3", "0", "√3/3", "√3", "non définie", "-√3", "-√3/3"};
-  double sn = sin(a), cs = cos(a), tn = NAN;
-  if (fabs(sn) < eps) sn = 0; /* sin(π) vaut 0, pas 1.2×10^-16 */
-  if (fabs(cs) < eps) cs = 0;
-  if (fabs(cs) > eps) tn = sn / cs;
-  double r = remainder(a, twopi); /* représentant dans [-pi ; pi] */
-  if (fabs(r) < eps) r = 0;
-  if (fabs(fabs(r) - pi) < eps) r = copysign(pi, r);
-
-  /* Angle multiple de π/12 : on l'écrit avec π (π/3 plutôt que 1.047197551) */
-  char ra[24], aa[24], pa[24], ma[24]; /* a, angle principal, π - a, -a */
-  {
-    double qa = a / (PI / 12), qr = r / (PI / 12);
-    int exact = fabs(qa - round(qa)) < 1e-8 && fabs(qa) < 1e6, ka = (int)round(qa);
-    if (exact) {
-      fmt(aa, sizeof aa, "%s", pi_str(ka));
-      fmt(pa, sizeof pa, "%s", pi_str(12 - ka));
-      fmt(ma, sizeof ma, "%s", pi_str(-ka));
-    } else {
-      fmt(aa, sizeof aa, "%s", G(a));
-      fmt(pa, sizeof pa, "π - %s", G(a));
-      fmt(ma, sizeof ma, "%s", G(-a));
-    }
-    if (fabs(qr - round(qr)) < 1e-8) fmt(ra, sizeof ra, "%s", pi_str((int)round(qr)));
-    else fmt(ra, sizeof ra, "%s", G(r));
-  }
-  outf(o, "= Angle et cercle trigonométrique\na = %s rad %s %s°\n", aa, EQ(a * 180 / PI), G(a * 180 / PI));
-  outf(o, "Conversion : degrés = radians × 180/π.\n");
-  outf(o, "Un tour complet vaut 2π rad. L'angle principal (entre -π et π) est %s rad.\n", ra);
-  outf(o, "Sur le cercle : cos(a) est l'abscisse et sin(a) l'ordonnée.\n");
-  outf(o, "= Valeurs trigonométriques\nsin(a) %s %s\ncos(a) %s %s\n", EQ(sn), G(sn), EQ(cs), G(cs));
-  if (isfinite(tn)) outf(o, "tan(a) = sin(a)/cos(a) %s %s\n", EQ(tn), G(tn));
-  else outf(o, "tan(a) est non définie : cos(a) = 0.\n");
-  const char *xs = NULL, *xc = NULL, *xt = NULL; /* valeurs exactes, si a est un angle remarquable */
-
-  /* Valeurs exactes usuelles pour les angles multiples de π/6. */
-  {
-    double q = r / (pi / 6.0);
-    int k = (int)llround(q);
-    double q4 = r / (pi / 4.0);
-    int k4 = (int)llround(q4);
-    if (fabs(q4 - k4) < 1e-8 && (k4 & 1)) { /* π/4, 3π/4... : √2/2 */
-      xs = sn > 0 ? "√2/2" : "-√2/2";
-      xc = cs > 0 ? "√2/2" : "-√2/2";
-      xt = sn * cs > 0 ? "1" : "-1";
-      outf(o, "Valeurs exactes (angle remarquable) : sin(a) = %s ; cos(a) = %s ; tan(a) = %s.\n", xs, xc, xt);
-    } else if (fabs(q - k) < 1e-8) {
-      int j = k % 12; if (j < 0) j += 12;
-      xs = sins[j]; xc = coss[j]; xt = tans[j];
-      outf(o, "Valeurs exactes (angle remarquable) : sin(a) = %s ; cos(a) = %s ; tan(a) = %s.\n", xs, xc, xt);
-    }
-  }
-
-  { /* angles associés : les formules du cours, appliquées à a */
-    char c1[24], s1[24], mc[24], ms[24];
-    if (xs) { fmt(c1, sizeof c1, "%s", xc); fmt(s1, sizeof s1, "%s", xs); }
-    else { fmt(c1, sizeof c1, "%s", G(cs)); fmt(s1, sizeof s1, "%s", G(sn)); }
-    fmt(mc, sizeof mc, "%s", !strcmp(c1, "0") ? "0" : c1[0] == '-' ? c1 + 1 : "-");
-    if (mc[0] == '-' && !mc[1]) fmt(mc, sizeof mc, "-%s", c1);
-    fmt(ms, sizeof ms, "%s", !strcmp(s1, "0") ? "0" : s1[0] == '-' ? s1 + 1 : "-");
-    if (ms[0] == '-' && !ms[1]) fmt(ms, sizeof ms, "-%s", s1);
-    outf(o, "= Angles associés\n");
-    outf(o, "cos(-a) = cos a = %s ; sin(-a) = -sin a = %s\n", c1, ms);
-    outf(o, "cos(π - a) = -cos a = %s ; sin(π - a) = sin a = %s\n", mc, s1);
-    outf(o, "cos(π + a) = -cos a = %s ; sin(π + a) = -sin a = %s\n", mc, ms);
-    outf(o, "cos(π/2 - a) = sin a = %s ; sin(π/2 - a) = cos a = %s\n", s1, c1);
-    outf(o, "cos(π/2 + a) = -sin a = %s ; sin(π/2 + a) = cos a = %s\n", ms, c1);
-  }
-  outf(o, "= Équation trigonométrique\n");
-  char sol[96];
-  if (!strcmp(mode, "cos")) {
-    outf(o, "On résout cos(x) = cos(a), avec a = %s.\n", aa);
-    outf(o, "Deux points du cercle ont la même abscisse : a et -a.\n");
-    if (sn == 0) fmt(sol, sizeof sol, "x = %s + 2kπ, k entier (a et -a sont le même point)", aa);
-    else fmt(sol, sizeof sol, "x = %s + 2kπ ou x = %s + 2kπ, k entier", aa, ma);
-  } else if (!strcmp(mode, "sin")) {
-    outf(o, "On résout sin(x) = sin(a), avec a = %s.\n", aa);
-    outf(o, "Deux points du cercle ont la même ordonnée : a et π - a.\n");
-    if (cs == 0) fmt(sol, sizeof sol, "x = %s + 2kπ, k entier (a et π - a sont le même point)", aa);
-    else fmt(sol, sizeof sol, "x = %s + 2kπ ou x = %s + 2kπ, k entier", aa, pa);
-  } else {
-    outf(o, "On résout tan(x) = tan(a), avec a = %s.\n", aa);
-    if (isfinite(tn)) fmt(sol, sizeof sol, "x = %s + kπ, k entier", aa);
-    else fmt(sol, sizeof sol, "Pas d'équation : tan(a) n'est pas définie.");
-  }
-  outf(o, "! %s\n", sol);
-  if (!strcmp(mode, "cos") && fabs(r) > eps && fabs(fabs(r) - PI) > eps) {
-    char nr[26];
-    fmt(nr, sizeof nr, ra[0] == '-' ? "%s" : "-%s", ra[0] == '-' ? ra + 1 : ra);
-    outf(o, "Dans ]-π ; π] : x = %s ou x = %s.\n", ra, nr);
-  }
-  outf(o, "Rappel : pour une solution dans un intervalle donné, garder uniquement les valeurs qui appartiennent à cet intervalle.\n");
-  COPIE_BEGIN
-  if (xs) outf(W, "a = %s est un angle remarquable. Sur le cercle trigonométrique, cos(a) = %s et sin(a) = %s,\ndonc tan(a) = sin(a) / cos(a) = %s.\n", VS(aa), xc, xs, xt);
-  else outf(W, "À la calculatrice (en radians) : cos(a) ≈ %s et sin(a) ≈ %s.\n", VIRG(G(cs)), VIRG(G(sn)));
-  if (!strcmp(mode, "cos")) outf(W, "cos(x) = cos(a) ⇔ x = a + 2kπ ou x = -a + 2kπ, avec k entier.\n");
-  else if (!strcmp(mode, "sin")) outf(W, "sin(x) = sin(a) ⇔ x = a + 2kπ ou x = π - a + 2kπ, avec k entier.\n");
-  else outf(W, "tan(x) = tan(a) ⇔ x = a + kπ, avec k entier.\n");
-  outf(W, "Les solutions sont : %s.\n", VS(sol));
-  COPIE_END
-  if (xs) answers(o, "! cos(a) = %s ; sin(a) = %s ; tan(a) = %s\n%s\n", xc, xs, xt, sol);
-  else answers(o, "! cos(a) ≈ %s ; sin(a) ≈ %s%s%s\n%s\n", G(cs), G(sn), isfinite(tn) ? " ; tan(a) ≈ " : "", isfinite(tn) ? G(tn) : "", sol);
-}
 
 /* ======================= Trigonométrie : le reste du chapitre ======================= */
 
@@ -2821,13 +2691,6 @@ static int is_pi_frac(double x) {
   if (fabs(q) < 1e-10) return 1;
   for (int d = 1; d <= 24; d++) if (fabs(q * d - round(q * d)) < 1e-8 && fabs(q * d) < 1e6) return 1;
   return 0;
-}
-/* « π/3 » ou « ≈ 1.159 » : une valeur d'angle lisible, exacte si possible */
-static const char *ang(double x) {
-  if (is_pi_frac(x)) return pi_frac(x);
-  char *b = tmpbuf();
-  fmt(b, 64, "≈ %s", G(x));
-  return b;
 }
 
 /* √(x2) écrit exactement si x2 est une fraction : 16/25 -> 4/5, 1/2 -> √2/2, 24/25 -> 2√6/5 ; sign = -1 pour le négatif */
@@ -3353,45 +3216,6 @@ static void run_trigeq(const double *v, const char *const *s, Out *o) {
   else answers(o, "! %s\n", sol);
 }
 
-/* cos² + sin² = 1 : on connaît cos a (ou sin a) et l'intervalle de a, on trouve l'autre et tan a. */
-static void run_trigpyth(const double *v, const char *const *s, Out *o) {
-  NEED(is_int(v[0]) && (v[0] == 1 || v[0] == 2), "Ce que tu connais : 1 = cos a ; 2 = sin a.");
-  double c = cval(s[1]);
-  NEED(isfinite(c) && fabs(c) <= 1 + 1e-12, "La valeur doit être entre -1 et 1 (ex : 3/5, -√(2)/2).");
-  NEED(is_int(v[2]) && v[2] >= 1 && v[2] <= 4, "Intervalle de a : 1 = [0 ; π/2] ; 2 = [π/2 ; π] ; 3 = [-π/2 ; 0] ; 4 = [-π ; -π/2].");
-  int known = (int)v[0], q = (int)v[2];
-  static const char *const Q[] = {"", "[0 ; π/2]", "[π/2 ; π]", "[-π/2 ; 0]", "[-π ; -π/2]"};
-  int cpos[] = {0, 1, -1, 1, -1}, spos[] = {0, 1, 1, -1, -1}; /* signes de cos et sin dans chaque quart */
-  int ksign = known == 1 ? cpos[q] : spos[q], osign = known == 1 ? spos[q] : cpos[q];
-  NEED(fabs(c) < 1e-12 || (c > 0) == (ksign > 0), "Impossible : sur cet intervalle, ce nombre n'a pas ce signe. Vérifie l'intervalle.");
-  const char *kn = known == 1 ? "cos" : "sin", *ot = known == 1 ? "sin" : "cos";
-  double o2 = 1 - c * c;
-  if (fabs(o2) < 1e-12) o2 = 0;
-  char cs[64], os[64]; /* (copies : les tampons temporaires sont réutilisés plus loin) */
-  fmt(cs, sizeof cs, "%s", kstr(c));
-  fmt(os, sizeof os, "%s", sqrt_frac(o2, osign));
-  double ov = osign * sqrt(o2);
-  double cosv = known == 1 ? c : ov, sinv = known == 1 ? ov : c;
-  outf(o, "= La relation\n! cos²(a) + sin²(a) = 1\n");
-  outf(o, "= Le carré\n%s²(a) = 1 - %s²(a) = 1 - (%s)² = 1 - %s = %s\n", ot, kn, cs, kstr(c * c), kstr(o2));
-  outf(o, "Donc %s(a) = %s ou %s(a) = %s.\n", ot, sqrt_frac(o2, 1), ot, sqrt_frac(o2, -1));
-  outf(o, "= Le signe\na est dans %s : %s(a) y est %s.\n", Q[q], ot, osign > 0 ? "positif (ou nul)" : "négatif (ou nul)");
-  outf(o, "! %s(a) = %s\n", ot, os);
-  char tn[64] = "non définie (cos a = 0)";
-  if (fabs(cosv) > 1e-12) {
-    double t = sinv / cosv;
-    fmt(tn, sizeof tn, "%s", sqrt_frac(t * t, t < 0 ? -1 : 1));
-    outf(o, "= tan(a)\ntan(a) = sin(a)/cos(a) = %s\n", tn);
-  }
-  double a = atan2(sinv, cosv);
-  outf(o, "= L'angle\na %s rad %s %s°\n", ang(a), EQ(a * 180 / PI), G(a * 180 / PI));
-  COPIE_BEGIN
-  outf(W, "Pour tout réel a, cos²(a) + sin²(a) = 1, donc %s²(a) = 1 - %s²(a) = 1 - %s = %s.\n", ot, kn, VS(kstr(c * c)), VS(kstr(o2)));
-  outf(W, "Comme a appartient à %s, %s(a) %s 0, donc %s(a) = %s.\n", Q[q], ot, osign > 0 ? "≥" : "≤", ot, VS(os));
-  if (fabs(cosv) > 1e-12) outf(W, "Enfin, tan(a) = sin(a) / cos(a) = %s.\n", VS(tn));
-  COPIE_END
-  answers(o, "! %s(a) = %s ; tan(a) = %s\n", ot, os, tn);
-}
 
 /* Degrés et radians, et la mesure principale (dans ]-π ; π]) avec le nombre de tours enlevés. */
 static void run_trigconv(const double *v, const char *const *s, Out *o) {
@@ -3440,79 +3264,6 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
   } else answers(o, "! %s rad = %s° ; mesure principale %s\n", pi_frac(r), G(d), pi_frac(p));
 }
 
-/* Fonction f(x) = a·cos(bx + c) + d (ou sin) : période, amplitude, extremums, dérivée, parité, zéros. */
-static void run_trigfn(const double *v, const char *const *s, Out *o) {
-  NEED(is_int(v[0]) && (v[0] == 1 || v[0] == 2), "Fonction : 1 = cos ; 2 = sin.");
-  double a = cval(s[1]), b = cval(s[2]), c = s[3][0] ? cval(s[3]) : 0, d = s[4][0] ? cval(s[4]) : 0;
-  NEED(isfinite(a) && a != 0 && isfinite(b) && b != 0 && isfinite(c) && isfinite(d), "Remplis a et b (non nuls), c et d (0 si absents). Ex : a = 3, b = 2, c = π/3, d = 1.");
-  int f = (int)v[0];
-  const char *fn = f == 1 ? "cos" : "sin", *df = f == 1 ? "sin" : "cos";
-  char in[64], fx[128];
-  if (fabs(c) < 1e-12) fmt(in, sizeof in, "%sx", b == 1 ? "" : b == -1 ? "-" : N(b));
-  else fmt(in, sizeof in, "%sx %s %s", b == 1 ? "" : b == -1 ? "-" : N(b), c > 0 ? "+" : "-", pi_frac(fabs(c)));
-  fmt(fx, sizeof fx, "%s%s(%s)", a == 1 ? "" : a == -1 ? "-" : N(a), fn, in);
-  if (fabs(d) > 1e-12) { size_t n = strlen(fx); fmt(fx + n, sizeof fx - n, " %s %s", d > 0 ? "+" : "-", N(fabs(d))); }
-  double T = 2 * PI / fabs(b), A = fabs(a);
-  outf(o, "= La fonction\nf(x) = %s\n", fx);
-  outf(o, "= Période\nT = 2π / |b| = 2π / %s = %s\nf(x + %s) = f(x) : on étudie f sur une période.\n", N(fabs(b)), pi_frac(T), pi_frac(T));
-  outf(o, "= Amplitude et extremums\n-1 ≤ %s(%s) ≤ 1, donc f oscille entre %s et %s.\n! maximum %s ; minimum %s\n", fn, in, N(d - A), N(d + A), N(d + A), N(d - A));
-  /* x du premier maximum dans [0 ; T[ : (bx + c) = u_max + 2kπ, u_max = 0 (cos) ou π/2 (sin), décalé de π si a < 0 */
-  double um = (f == 1 ? 0 : PI / 2) + (a < 0 ? PI : 0);
-  double xm = (um - c) / b;
-  xm = fmod(xm, T); if (xm < -1e-12) xm += T; if (fabs(xm - T) < 1e-9) xm = 0;
-  double xn = fmod(xm + T / 2, T);
-  outf(o, "Maximum atteint en x = %s (+ kT), minimum en x = %s (+ kT).\n", ang(xm), ang(xn));
-  outf(o, "= Dérivée\n(%s(u))' = %su' %s(u), avec u = %s et u' = %s\n", fn, f == 1 ? "-" : "", df, in, N(b));
-  double k = f == 1 ? -a * b : a * b;
-  outf(o, "! f'(x) = %s%s(%s)\n", k == 1 ? "" : k == -1 ? "-" : N(k), df, in);
-  outf(o, "= Variations sur une période\nf décroît de %s à %s sur [%s ; %s], puis croît jusqu'à %s sur [%s ; %s].\n",
-       N(d + A), N(d - A), ang(xm), ang(xm + T / 2), N(d + A), ang(xm + T / 2), ang(xm + T));
-  /* parité */
-  int even = 1, odd = 1;
-  for (int i = 1; i <= 7; i++) {
-    double x = 0.37 * i, p = a * (f == 1 ? cos(b * x + c) : sin(b * x + c)) + d, m = a * (f == 1 ? cos(-b * x + c) : sin(-b * x + c)) + d;
-    even &= fabs(p - m) < 1e-9; odd &= fabs(p + m) < 1e-9;
-  }
-  outf(o, "= Parité\nOn compare f(-x) à f(x) et à -f(x).\n! f %s\n", even ? "est paire (courbe symétrique par rapport à l'axe des ordonnées)" : odd ? "est impaire (courbe symétrique par rapport à l'origine)" : "n'est ni paire ni impaire");
-  /* zéros sur [0 ; T[ */
-  outf(o, "= Zéros sur [0 ; %s[\n", pi_frac(T));
-  double kk = -d / a;
-  char zs[160] = "";
-  size_t L = 0;
-  if (fabs(kk) > 1 + 1e-12) L += fmt(zs, sizeof zs, "aucun : %s(u) = %s est impossible", fn, kstr(kk));
-  else {
-    double al = f == 1 ? acos(fmax(-1, fmin(1, kk))) : asin(fmax(-1, fmin(1, kk))), z[8];
-    int nz = 0;
-    for (int t = -4; t <= 4; t++)
-      for (int w = 0; w < 2; w++) {
-        double u = (f == 1 ? (w ? -al : al) : (w ? PI - al : al)) + 2 * PI * t, x = (u - c) / b;
-        if (x < -1e-9 || x >= T - 1e-9) continue;
-        int dup = 0; for (int j = 0; j < nz; j++) dup |= fabs(z[j] - x) < 1e-9;
-        if (!dup && nz < 8) z[nz++] = x;
-      }
-    for (int i = 0; i < nz; i++) for (int j = i + 1; j < nz; j++) if (z[j] < z[i]) { double t = z[i]; z[i] = z[j]; z[j] = t; }
-    outf(o, "f(x) = 0 ⇔ %s(%s) = %s\n", fn, in, kstr(kk));
-    for (int i = 0; i < nz; i++) L += fmt(zs + L, sizeof zs - L, "%sx %s", i ? " ; " : "", ang(z[i]));
-    if (!nz) L += fmt(zs, sizeof zs, "aucun");
-  }
-  outf(o, "! %s\n", zs);
-  outf(o, "= Valeur en 0\nf(0) = %s%s(%s)%s%s %s %s\n", a == 1 ? "" : a == -1 ? "-" : N(a), fn, pi_frac(c), fabs(d) > 1e-12 ? (d > 0 ? " + " : " - ") : "",
-       fabs(d) > 1e-12 ? N(fabs(d)) : "", EQ(a * (f == 1 ? cos(c) : sin(c)) + d), G(a * (f == 1 ? cos(c) : sin(c)) + d));
-  COPIE_BEGIN
-  {
-    const char *dp = strchr(fx, ')') + 1; /* « + 1 » après la parenthèse, ou rien */
-    char t[200]; /* (phrases à recopier : toutes les décimales avec une virgule) */
-    fmt(t, sizeof t, "Pour tout réel x, f(x + %s) = %s%s(%s %s 2π)%s = f(x), car %s est 2π-périodique : f est %s-périodique",
-        pi_frac(T), a == 1 ? "" : a == -1 ? "-" : N(a), fn, in, b > 0 ? "+" : "-", dp, fn, pi_frac(T));
-    outf(W, "%s.\n", VS(t));
-    fmt(t, sizeof t, "f est dérivable sur R et f'(x) = %s%s(%s)", k == 1 ? "" : k == -1 ? "-" : N(k), df, in);
-    outf(W, "%s.\n", VS(t));
-    fmt(t, sizeof t, "Comme -1 ≤ %s(%s) ≤ 1, on a %s ≤ f(x) ≤ %s", fn, in, N(d - A), N(d + A));
-    outf(W, "%s.\n", VS(t));
-  }
-  COPIE_END
-  answers(o, "! Période %s ; max %s ; min %s\nf'(x) = %s%s(%s)\n", pi_frac(T), N(d + A), N(d - A), k == 1 ? "" : k == -1 ? "-" : N(k), df, in);
-}
 
 /* Génère une correction d'algorithme et de tableur pour u(n+1)=a*u(n)+b. */
 static void run_algo_suite(const double *v, const char *const *s, Out *o) {
@@ -3585,50 +3336,6 @@ static void run_algo_suite(const double *v, const char *const *s, Out *o) {
 
 /* Énoncé → suite : « chaque année, on retire t % et on ajoute b » devient u(n+1) = (1 + t/100) u(n) + b,
    avec la phrase qui le justifie, les premiers termes, la formule explicite et la limite. */
-static void run_enonce(const double *v, const char *const *s, Out *o) {
-  double u0 = v[0], t = v[1], b = isfinite(v[2]) ? v[2] : 0, n = v[3];
-  NEED(isfinite(u0), "Entre la valeur de départ u(0).");
-  NEED(isfinite(t) && t > -100, "Entre l'évolution en % : -5 pour une baisse de 5 %, 3 pour une hausse de 3 %.");
-  NEED(!s[3][0] || (is_int(n) && n >= 0 && n <= 500), "Le rang n : un entier entre 0 et 500 (ou vide).");
-  double q = 1 + t / 100, u1 = q * u0 + b, L = q != 1 ? b / (1 - q) : NAN;
-  int year = s[4] && s[4][0] && isfinite(v[4]) && v[4] == floor(v[4]);
-  char evo[64], add[64];
-  if (t < 0) fmt(evo, sizeof evo, "Retirer %s %%", N(-t)); else fmt(evo, sizeof evo, "Ajouter %s %%", N(t));
-  if (b < 0) fmt(add, sizeof add, "on enlève %s", N(-b)); else fmt(add, sizeof add, "on ajoute %s", N(b));
-  double un = u0;
-  int nn = s[3][0] ? (int)n : 0;
-  for (int k = 0; k < nn; k++) un = q * un + b;
-  COPIE_BEGIN
-  outf(W, "%s %s %%, c'est multiplier par 1 %s %s/100 = %s.\n", t < 0 ? "Retirer" : "Ajouter", CP(fabs(t)), t < 0 ? "-" : "+", CP(fabs(t)), CP(q));
-  if (b != 0) outf(W, "Puis %s chaque fois.\n", add);
-  outf(W, "Donc, pour tout entier n : u(n+1) = %s u(n)%s%s.\n", CP(q), b < 0 ? " - " : b > 0 ? " + " : "", b != 0 ? CP(fabs(b)) : "");
-  outf(W, "u(1) = %s × %s%s%s = %s.\n", CP(q), CP(u0), b < 0 ? " - " : b > 0 ? " + " : "", b != 0 ? CP(fabs(b)) : "", CP(u1));
-  if (year) outf(W, "u(1) correspond à l'année %s + 1 = %s.\n", N(v[4]), N(v[4] + 1));
-  if (q == 1) outf(W, "(u(n)) est arithmétique de raison %s : u(n) = %s + %s n.\n", CP(b), CP(u0), CP(b));
-  else if (b != 0) {
-    outf(W, "On pose v(n) = u(n) - %s (car %s = %s × %s + %s) : v(n+1) = %s v(n), (v(n)) est géométrique.\n", CP(L), CP(L), CP(q), CP(L), CP(b), CP(q));
-    outf(W, "Donc u(n) = %s %s %s × %s^n.\n", CP(L), u0 - L < 0 ? "-" : "+", CP(fabs(u0 - L)), CP(q));
-  } else if (b == 0) outf(W, "(u(n)) est géométrique de raison %s : u(n) = %s × %s^n.\n", CP(q), CP(u0), CP(q));
-  if (q > 0 && q < 1 && b != 0) outf(W, "Comme 0 < %s < 1, %s^n tend vers 0 : u(n) tend vers %s.\n", CP(q), CP(q), CP(L));
-  COPIE_END
-  outf(o, "= Ce que dit l'énoncé\n%s, c'est multiplier par le coefficient %s. Ensuite %s.\n", evo, N(q), b ? add : "on n'ajoute rien");
-  if (b != 0) outf(o, "Attention à l'ordre : ici on applique d'abord le pourcentage, puis l'ajout. Si l'énoncé ajoute avant de retirer, c'est u(n+1) = %s × (u(n) + %s).\n", N(q), N(b));
-
-  outf(o, "= Premiers termes\n");
-  double w = u0;
-  for (int k = 0; k <= 4; k++) {
-    if (year) outf(o, "u(%d) = %s (en %s)\n", k, N(w), N(v[4] + k));
-    else outf(o, "u(%d) = %s\n", k, N(w));
-    w = q * w + b;
-  }
-  char res[200];
-  fmt(res, sizeof res, "! u(n+1) = %s × u(n)%s%s", N(q), b < 0 ? " - " : b > 0 ? " + " : "", b != 0 ? N(fabs(b)) : "");
-  char extra[160] = "";
-  if (nn) fmt(extra, sizeof extra, "\n! u(%d) = %s%s", nn, N(un), "");
-  char lim[80] = "";
-  if (q > 0 && q < 1 && b != 0) fmt(lim, sizeof lim, "\nLimite : %s", N(L));
-  answers(o, "%s\nu(1) = %s%s%s\n", res, N(u1), extra, lim);
-}
 
 
 /* Angles associés : simplifie une somme de termes c·cos(±x + mπ/2) et c·sin(±x + mπ/2) en fonction de cos(x) et sin(x),
@@ -4019,173 +3726,14 @@ static void run_trigsigne(const double *v, const char *const *s, Out *o) {
   answers(o, "! Signes : %s\n%s%s%s%s%s%s", row, lp ? "E(x) > 0 sur " : "", lp ? pos : "", lp ? "\n" : "", ln ? "E(x) < 0 sur " : "", ln ? neg : "", ln ? "\n" : "");
 }
 
-/* cos(x) = c et sin(x) = s : le point (c ; s) du cercle, puis ses mesures dans l'intervalle. */
-static void run_cossin(const double *v, const char *const *s, Out *o) {
-  (void)v;
-  double c = cval(s[0]), sn = cval(s[1]), lo = -PI, hi = PI;
-  int lc = 0, hc = 1;
-  NEED(isfinite(c) && isfinite(sn), "Entre cos(x) et sin(x), ex : 1/2 et -√(3)/2 (touche √).");
-  int r = iv_parse(s[2], &lo, &hi, &lc, &hc);
-  NEED(r >= 0, "Intervalle : écris par exemple ]-π ; π] ou [0 ; 2π] (vide : ]-π ; π]).");
-  double n2 = c * c + sn * sn;
-  outf(o, "= Vérification\ncos²(x) + sin²(x) = %s\n", fabs(n2 - 1) < 1e-9 ? "1" : kstr(n2));
-  if (fabs(n2 - 1) > 1e-6) {
-    outf(o, "! Aucun x : il faudrait cos²(x) + sin²(x) = 1.\n");
-    COPIE_BEGIN
-    outf(W, "cos²(x) + sin²(x) = %s ≠ 1 : aucun réel x ne convient.\n", VS(kstr(n2)));
-    COPIE_END
-    answers(o, "! Aucune solution : cos²(x) + sin²(x) = %s ≠ 1\n", kstr(n2));
-    return;
-  }
-  double x0 = atan2(sn, c);
-  char ivc[64], a0[24];
-  fmt(ivc, sizeof ivc, "%s", iv_str(lo, hi, lc, hc));
-  fmt(a0, sizeof a0, "%s", pi_frac(x0));
-  double al = acos(c > 1 ? 1 : c < -1 ? -1 : c);
-  char al_[24];
-  fmt(al_, sizeof al_, "%s", pi_frac(al));
-  outf(o, "= Sur le cercle\ncos(x) = %s ⇔ x = %s + 2kπ ou x = -%s + 2kπ\n", kstr(c), al_, al_);
-  outf(o, "sin(x) = %s %s 0 : on garde %s.\n", kstr(sn), sn < -1e-12 ? "<" : sn > 1e-12 ? ">" : "=", sn < -1e-12 ? "le point du bas" : sn > 1e-12 ? "le point du haut" : "le point de l'axe");
-  outf(o, "Donc x = %s + 2kπ, k entier.\n", a0);
-  double xs[24];
-  int nxs = 0;
-  for (int t = (int)floor((lo - x0) / (2 * PI)) - 1; t <= (int)ceil((hi - x0) / (2 * PI)) + 1 && nxs < 24; t++) {
-    double xx = x0 + 2 * PI * t;
-    if (iv_in(xx, lo, hi, lc, hc)) xs[nxs++] = xx;
-  }
-  char sol[200];
-  size_t L = fmt(sol, sizeof sol, nxs ? "x = " : "Aucun x dans l'intervalle");
-  for (int i = 0; i < nxs; i++) L += fmt(sol + L, sizeof sol - L, "%s%s", i ? " ou x = " : "", pi_frac(xs[i]));
-  outf(o, "= Dans %s\n%s\n", ivc, sol);
-  COPIE_BEGIN
-  outf(W, "cos(x) = %s donne x = %s + 2kπ ou x = -%s + 2kπ (k entier).\n", VS(kstr(c)), al_, al_);
-  outf(W, "Comme sin(x) = %s, on garde x = %s + 2kπ.\n", VS(kstr(sn)), a0);
-  outf(W, "Dans %s : %s.\n", ivc, sol);
-  COPIE_END
-  answers(o, "! %s\n", sol);
-}
 
 /* cos et sin d'un angle qui dépend d'un entier n (2nπ, (2n+1)π, nπ/2...) : on remplace n par 0, 1, 2 pour lire
    θ = aπ + b·nπ, puis on regarde les cas selon le reste de n (le cercle ne tourne que par demi-tours ou quarts de tour). */
 /* θ = aπ + b·nπ lu dans le texte (n remplacé par 0, 1, 2) ; renvoie la période P en n (le point revient au même endroit
    tous les P pas), -1 si mal écrit, -2 si n n'est pas au premier degré, 0 si b n'est pas une fraction simple. */
-static int anglen_parse(const char *e, double *a_, double *bq_) {
-  double f[3];
-  for (int k = 0; k < 3; k++) {
-    char b[160];
-    size_t L = 0;
-    for (const char *p = e; *p && L < sizeof b - 8; p++) {
-      if (*p != 'n') { b[L++] = *p; continue; }
-      unsigned char pc = p > e ? (unsigned char)p[-1] : 0, nc = (unsigned char)p[1];
-      if (isdigit(pc) || pc == ')' || pc == 0x80) b[L++] = '*';
-      L += (size_t)fmt(b + L, sizeof b - L, "(%d)", k);
-      if (isdigit(nc) || nc == '(' || nc == 0xCF) b[L++] = '*';
-    }
-    b[L] = 0;
-    f[k] = cval(b);
-    if (!isfinite(f[k])) return -1;
-  }
-  if (fabs((f[2] - f[1]) - (f[1] - f[0])) >= 1e-9) return -2;
-  double bq = (f[1] - f[0]) / PI;
-  *a_ = f[0] / PI, *bq_ = bq;
-  for (int q = 1; q <= 24; q++) { double t = bq * q / 2; if (fabs(t - floor(t + 0.5)) < 1e-9) return q; }
-  return 0;
-}
-static void run_anglen(const double *v, const char *const *s, Out *o) {
-  (void)v;
-  const char *e = s[0];
-  NEED(strchr(e, 'n'), "Écris l'angle avec n, ex : (2n+1)π, nπ/2, -π/2 + 2nπ.");
-  double a, bq;
-  int P = anglen_parse(e, &a, &bq);
-  NEED(P != -1, "Angle mal écrit, ex : (2n+1)π, nπ/2, -π/2 + (2n+1)π.");
-  NEED(P != -2, "L'angle doit être de la forme aπ + b·nπ (n au premier degré).");
-  NEED(P > 0, "Le coefficient de nπ doit être une fraction simple (ex : 2, 1, 1/2, 2/3).");
-  char aa[24], bb[24];
-  fmt(aa, sizeof aa, "%s", pi_frac(a * PI)), fmt(bb, sizeof bb, "%s", pi_frac(bq * PI));
-  outf(o, "= L'angle\nθ = %s + n × %s (n entier)\n", aa, bb);
-  double cv[24], sv[24];
-  for (int r = 0; r < P; r++) cv[r] = cos((a + bq * r) * PI), sv[r] = sin((a + bq * r) * PI);
-  int cconst = 1, sconst = 1;
-  for (int r = 1; r < P; r++) { if (fabs(cv[r] - cv[0]) > 1e-9) cconst = 0; if (fabs(sv[r] - sv[0]) > 1e-9) sconst = 0; }
-#define EX(x) (rem_val(x, &q0, &q2, &q3) ? rem_str(q0, q2, q3) : G(x))
-  double q0, q2, q3;
-  char ans[300];
-  size_t la = 0;
-  if (P == 1) {
-    outf(o, "n × %s est un nombre entier de tours (2π) : on l'enlève.\nθ a la même image que %s.\n", bb, aa);
-    char c_[40];
-    fmt(c_, sizeof c_, "%s", EX(cv[0]));
-    la = fmt(ans, sizeof ans, "cos(θ) = %s et sin(θ) = %s, pour tout n", c_, EX(sv[0]));
-  } else if (P == 2) {
-    outf(o, "n × %s : un nombre entier de demi-tours (π).\nn pair : même point que %s ; n impair : le point opposé.\n", bb, aa);
-    char c_[40], s_[40];
-    fmt(c_, sizeof c_, "%s", EX(cv[0])), fmt(s_, sizeof s_, "%s", EX(sv[0]));
-    if (cconst && sconst) la = fmt(ans, sizeof ans, "cos(θ) = %s et sin(θ) = %s, pour tout n", c_, s_);
-    else {
-      if (fabs(cv[0]) < 1e-12) la += fmt(ans + la, sizeof ans - la, "cos(θ) = 0 ; ");
-      else la += fmt(ans + la, sizeof ans - la, "cos(θ) = %s(-1)ⁿ%s%s ; ", cv[0] < 0 ? "-" : "", fabs(fabs(cv[0]) - 1) < 1e-12 ? "" : " × ", fabs(fabs(cv[0]) - 1) < 1e-12 ? "" : (cv[0] < 0 ? c_ + 1 : c_));
-      if (fabs(sv[0]) < 1e-12) la += fmt(ans + la, sizeof ans - la, "sin(θ) = 0");
-      else la += fmt(ans + la, sizeof ans - la, "sin(θ) = %s(-1)ⁿ%s%s", sv[0] < 0 ? "-" : "", fabs(fabs(sv[0]) - 1) < 1e-12 ? "" : " × ", fabs(fabs(sv[0]) - 1) < 1e-12 ? "" : (sv[0] < 0 ? s_ + 1 : s_));
-      outf(o, "n pair : cos(θ) = %s, sin(θ) = %s\n", c_, s_);
-      fmt(c_, sizeof c_, "%s", EX(cv[1])), fmt(s_, sizeof s_, "%s", EX(sv[1]));
-      outf(o, "n impair : cos(θ) = %s, sin(θ) = %s\n", c_, s_);
-    }
-  } else {
-    outf(o, "Le point revient au même endroit tous les %d pas : on regarde le reste de n.\n", P);
-    la = fmt(ans, sizeof ans, "Selon le reste de n par %d (k entier) :", P);
-    for (int r = 0; r < P; r++) {
-      char c_[40];
-      fmt(c_, sizeof c_, "%s", EX(cv[r]));
-      char s_[40];
-      fmt(s_, sizeof s_, "%s", EX(sv[r]));
-      outf(o, "n = %dk + %d : θ ≡ %s, cos(θ) = %s, sin(θ) = %s\n", P, r, pi_frac(fmod((a + bq * r) * PI, 2 * PI)), c_, s_);
-      if (P <= 6) { char rr[8] = ""; if (r) fmt(rr, sizeof rr, " + %d", r); la += fmt(ans + la, sizeof ans - la, "\nn = %dk%s : cos = %s, sin = %s", P, rr, c_, s_); }
-    }
-  }
-#undef EX
-  COPIE_BEGIN
-  outf(W, "Pour n entier, θ = %s + n × %s.\n", aa, bb);
-  if (la) outf(W, "%s.\n", ans);
-  COPIE_END
-  if (P <= 6) answers(o, "! %s\n", ans);
-  else answers(o, "! %s (voir le détail)\n", ans);
-}
 
 /* Génère une fonction Python avec for et montre son exécution terme par terme.
    Le modèle est u(0)=u0 et u(n+1)=a*u(n)+b. */
-static void run_python_for_suite(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double u0 = v[0], a = v[1], b = v[2], nr = v[3];
-  NEED(isfinite(u0) && isfinite(a) && isfinite(b), "Entre u0, a et b.");
-  NEED(is_int(nr) && nr >= 0 && nr <= 500, "Le rang n doit être un entier entre 0 et 500.");
-  int n = (int)nr;
-  outf(o, "= Suite à programmer\nu(0) = %s\nu(n+1) = %s\n", N(u0), affine(a, b, "u(n)", " × "));
-  outf(o, "= Code Python\ndef suite(n):\n    u = %s\n    for i in range(1, n + 1):\n        u = %s\n    return u\n\nprint(suite(%d))\n", DEC(u0), affine(a, b, "u", "*"), n);
-  outf(o, "= Comprendre la boucle\n1. u reçoit le terme initial u(0).\n2. range(1, n + 1) fait parcourir i de 1 à n inclus.\n3. À chaque tour, u est remplacé par le terme suivant.\n4. Après n tours, u contient u(n).\n\n");
-  outf(o, "= Trace d'exécution\nu(0) = %s\n", N(u0));
-  double u = u0;
-  int shown = n <= 12 ? n : 10;
-  for (int i = 1; i <= n; i++) {
-    double previous = u;
-    double next = a * previous + b;
-    if (!isfinite(next)) {
-      outf(o, "! Dépassement numérique au rang %d : le calcul s'arrête.\n", i);
-      return;
-    }
-    u = next;
-    if (i <= shown) outf(o, "u(%d) = %s = %s\n", i, affine(a, b, NP(previous), " × "), N(u));
-    else if (i == shown + 1) outf(o, "... étapes intermédiaires masquées ...\n");
-  }
-  outf(o, "= Résultat\nu(%d) = %s\n", n, N(u));
-  if (n == 0) outf(o, "Vérification : avec n = 0, la boucle ne fait aucun tour ; u garde sa valeur de départ u(0).\n");
-  else outf(o, "Vérification : la boucle fait exactement %d tour%s, un par terme calculé.\n", n, n > 1 ? "s" : "");
-  COPIE_BEGIN
-  outf(W, "La variable u vaut d'abord u(0) = %s. La boucle for i in range(1, n + 1) s'exécute %d fois :\n", CP(u0), n);
-  outf(W, "à chaque tour, u est remplacé par %s × u + %s, c'est-à-dire par le terme suivant.\n", CP(a), CPP(b));
-  outf(W, "Après %d tours, u contient u(%d) : print(suite(%d)) affiche %s.\n", n, n, n, CP(u));
-  COPIE_END
-  answers(o, "! print(suite(%d)) affiche %s\nC'est u(%d), le terme de rang %d.\n", n, N(u), n, n);
-}
 
 /* Étude de la limite d'une suite affine u(n+1)=a*u(n)+b. */
 
@@ -4193,31 +3741,6 @@ static void run_python_for_suite(const double *v, const char *const *s, Out *o) 
    Écrits pour un élève qui débute : chaque résultat est suivi d'une phrase \"En clair\". */
 
 
-/* Plus grande (want_max) ou plus petite valeur de f sur [a ; b] : balayage puis affinage par trisection. */
-static double best_on(int f, double a, double b, int want_max, double *at) {
-  const int steps = 1000;
-  double bx = a, by = NAN;
-  for (int k = 0; k <= steps; k++) {
-    double x = a + (b - a) * k / steps, y = ev(f, x);
-    if (!isfinite(y)) continue;
-    if (isnan(by) || (want_max ? y > by : y < by)) { by = y; bx = x; }
-  }
-  if (isnan(by)) { *at = NAN; return NAN; }
-  double lo = bx - (b - a) / steps, hi = bx + (b - a) / steps;
-  if (lo < a) lo = a;
-  if (hi > b) hi = b;
-  for (int it = 0; it < 80; it++) {
-    double m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3, y1 = ev(f, m1), y2 = ev(f, m2);
-    if (!isfinite(y1) || !isfinite(y2)) break;
-    if (want_max ? y1 < y2 : y1 > y2) lo = m1;
-    else hi = m2;
-  }
-  double x = (lo + hi) / 2, y = ev(f, x);
-  if (isfinite(y) && (want_max ? y >= by : y <= by)) { by = y; bx = x; }
-  if (fabs(bx - round(bx)) < 1e-6) { bx = round(bx); by = ev(f, bx); } /* 10.0000001 -> 10 */
-  *at = bx;
-  return by;
-}
 
 /* Valeurs où f s'annule (changement de signe) sur [a ; b], au plus max. */
 static int roots_on(int f, double a, double b, double *r, int max) {
@@ -4245,181 +3768,8 @@ static int roots_on(int f, double a, double b, double *r, int max) {
   return n;
 }
 
-/* Écrit « nom(q) = expression », développée si c'est un polynôme plus lisible. */
-static void show_fn(Out *o, const char *name, int f) {
-  double c[PD];
-  outf(o, "%s(q) = ", name);
-  pr(o, f);
-  outf(o, "\n");
-  if (poly(f, c) >= 0) {
-    char t[200];
-    Out w = {t, sizeof t, 0};
-    t[0] = 0;
-    pr(&w, f);
-    if (strcmp(t, pstr(c))) outf(o, "  = %s\n", pstr(c));
-  }
-}
 
-static void cmarg(const double *v, const char *const *s, Out *o) {
-  cas_reset();
-  int C = cas_parse(s[0]);
-  NEED(C >= 0, "Je ne comprends pas C(q). Exemple : q^2 + 10q + 400 (touche q : alpha puis q, ou x,n,t).");
-  double q = v[1], p = v[2];
-  NEED(isfinite(q) && q > 0, "Quantité q : un nombre plus grand que 0 (ex : 20).");
-  int Cm = d(C), CM = mk('/', C, node('x', 0, -1, -1));
-  NEED(!perr, "Expression trop longue.");
-  double c = ev(C, q), cm = ev(Cm, q), cmoy = c / q, c1 = ev(C, q + 1);
-  NEED(isfinite(c) && isfinite(cm), "C(q) n'est pas calculable pour cette quantité.");
 
-  outf(o, "= Les réponses\n! Coût total C(%s) = %s ; coût moyen CM = %s ; coût marginal Cm = %s\n", N(q), M(c), M(cmoy), M(cm));
-  outf(o, cm < cmoy - 1e-9 ? "Cm < CM : produire plus fait baisser le coût moyen.\n" : cm > cmoy + 1e-9 ? "Cm > CM : produire plus fait monter le coût moyen.\n" : "Cm = CM : le coût moyen est à son minimum.\n");
-  outf(o, "= Pour la copie\nLe coût total de %s unités est C(%s) = %s.\n", CP(q), CP(q), CP(c));
-  outf(o, "Le coût moyen est CM(%s) = C(%s) / %s = %s / %s", CP(q), CP(q), CP(q), CP(c), CP(q));
-  outf(o, " = %s.\n", VIRG(M(cmoy)));
-  outf(o, "Le coût marginal est approché par la dérivée : Cm(%s) = C'(%s) = %s.\n", CP(q), CP(q), CP(cm));
-  outf(o, "(Exactement : la %s-ième unité coûte C(%s) - C(%s) = %s.)\n", CP(q + 1), CP(q + 1), CP(q), CP(c1 - c));
-  outf(o, cm < cmoy - 1e-9 ? "Cm < CM : produire une unité de plus fait baisser le coût moyen.\n" : cm > cmoy + 1e-9 ? "Cm > CM : produire une unité de plus fait augmenter le coût moyen.\n" : "Cm = CM : le coût moyen est à son minimum.\n");
-  outf(o, "= Ta fonction coût\n");
-  show_fn(o, "C", C);
-  outf(o, "C(q) = ce que coûte la fabrication de q unités, en tout.\n");
-
-  outf(o, "= 1) Coût total\nC(%s) = %s\n", N(q), M(c));
-  outf(o, "En clair : fabriquer %s unités coûte %s en tout.\n", N(q), M(c));
-
-  outf(o, "= 2) Coût moyen (par unité)\n! CM(q) = C(q) / q\n");
-  outf(o, "CM(%s) = %s / %s = %s\n", N(q), M(c), N(q), M(cmoy));
-  outf(o, "En clair : chaque unité coûte en moyenne %s.\n", M(cmoy));
-
-  outf(o, "= 3) Coût marginal\n! Cm(q) = C'(q) : la dérivée du coût\n");
-  outf(o, "C'(q) = ");
-  pr(o, Cm);
-  outf(o, "\n");
-  {
-    double pc[PD];
-    if (poly(Cm, pc) >= 0) {
-      char t[200];
-      Out w = {t, sizeof t, 0};
-      t[0] = 0;
-      pr(&w, Cm);
-      if (strcmp(t, pstr(pc))) outf(o, "  = %s\n", pstr(pc));
-    }
-  }
-  outf(o, "Cm(%s) = C'(%s) = %s\n", N(q), N(q), M(cm));
-  outf(o, "Vérification \"une unité de plus\" :\nC(%s) - C(%s) = %s - %s = %s\n", N(q + 1), N(q), M(c1), M(c), M(c1 - c));
-  outf(o, "En clair : fabriquer une unité de plus (la %se) coûte environ %s de plus.\n", N(q + 1), M(cm));
-
-  outf(o, "= 4) Comparer Cm et CM\n");
-  if (fabs(cm - cmoy) < 1e-9 * fmax(1, fabs(cmoy))) outf(o, "Cm = CM : le coût moyen est à son plus bas ici.\n");
-  else if (cm < cmoy) outf(o, "Cm = %s < CM = %s\nLa prochaine unité coûte moins que la moyenne : produire un peu plus fait BAISSER le coût moyen.\n", M(cm), M(cmoy));
-  else outf(o, "Cm = %s > CM = %s\nLa prochaine unité coûte plus que la moyenne : produire plus fait MONTER le coût moyen.\n", M(cm), M(cmoy));
-
-  double qmax = fmax(4 * q, 50), at, best = best_on(CM, qmax / 4000, qmax, 0, &at);
-  outf(o, "= 5) Coût moyen le plus bas\n");
-  if (isfinite(best) && at > qmax / 4000 * 1.5 && at < qmax * 0.999) {
-    outf(o, "Sur ]0 ; %s], CM est le plus bas pour q ≈ %s : CM ≈ %s.\n", N(qmax), M(at), M(best));
-    outf(o, "! À ce point, Cm = CM (ici Cm ≈ %s).\n", M(ev(Cm, at)));
-    outf(o, "En clair : c'est la quantité où chaque unité revient le moins cher.\n");
-  } else outf(o, "Sur ]0 ; %s], le coût moyen n'a pas de minimum à l'intérieur : il ne fait que %s.\n", N(qmax),
-              isfinite(best) && at >= qmax * 0.999 ? "baisser" : "monter");
-
-  if (isfinite(p)) {
-    double R = p * q, B = R - c;
-    outf(o, "= 6) Avec le prix de vente p = %s\n", M(p));
-    outf(o, "Recette : R(q) = p × q = %s × %s = %s\n", M(p), N(q), M(R));
-    outf(o, "Bénéfice : B(q) = R(q) - C(q) = %s - %s = %s\n", M(R), M(c), M(B));
-    outf(o, B >= 0 ? "En clair : l'entreprise gagne %s.\n" : "En clair : l'entreprise perd %s.\n", M(fabs(B)));
-    outf(o, "Recette marginale = p = %s (chaque unité vendue rapporte p).\n", M(p));
-    outf(o, cm < p ? "Cm = %s < p : une unité de plus rapporte plus qu'elle ne coûte. On a intérêt à produire plus.\n"
-                   : "Cm = %s ≥ p : une unité de plus coûte plus qu'elle ne rapporte. Produire plus fait perdre.\n", M(cm));
-    cas_reset(); /* nouvel arbre : B(q) = p×q - C(q) */
-    int C2 = cas_parse(s[0]), Bf = mk('-', mk('*', num(p), node('x', 0, -1, -1)), C2);
-    double bq, bb = best_on(Bf, 0, qmax, 1, &bq);
-    if (!perr && isfinite(bb)) {
-      outf(o, "Sur [0 ; %s], le bénéfice est le plus grand pour q ≈ %s : B ≈ %s.\n", N(qmax), M(bq), M(bb));
-      if (bq > 0 && bq < qmax * 0.999) outf(o, "! Au bénéfice maximal : Cm = p (coût marginal = prix).\n");
-    }
-  }
-}
-static void run_cmarg(const double *v, const char *const *s, Out *o) { VAR = 'q'; cmarg(v, s, o); VAR = 'x'; }
-
-static void benef(const double *v, const char *const *s, Out *o) {
-  cas_reset();
-  int C = cas_parse(s[0]);
-  NEED(C >= 0, "Je ne comprends pas C(q). Exemple : q^2 + 10q + 400.");
-  double price = v[1];
-  int R = isfinite(price) ? mk('*', num(price), node('x', 0, -1, -1)) : cas_parse(s[1]);
-  NEED(R >= 0, "R(q) : un prix (ex : 50) ou une expression (ex : 60q - 0.5q^2).");
-  double a = isfinite(v[2]) ? v[2] : 0, b = v[3];
-  NEED(isfinite(b) && b > a, "q max doit être plus grand que q min (ex : q min = 0, q max = 100).");
-  int B = mk('-', R, C), dB = d(B);
-  NEED(!perr, "Expression trop longue.");
-  {
-    double at0, best0 = best_on(B, a, b, 1, &at0), r0[8];
-    int nr0 = roots_on(B, a, b, r0, 8);
-    if (isfinite(best0)) {
-      outf(o, "= Les réponses\n! Bénéfice le plus grand pour q ≈ %s : B ≈ %s\n", M(at0), M(best0));
-      if (nr0 == 2) outf(o, "Rentable (B ≥ 0) pour q entre %s et %s.\n", M(r0[0]), M(r0[1]));
-      else if (!nr0) outf(o, best0 > 0 ? "Toujours rentable sur l'intervalle.\n" : "Jamais rentable sur l'intervalle.\n");
-    }
-  }
-
-  {
-    double at1, best1 = best_on(B, a, b, 1, &at1);
-    outf(o, "= Pour la copie\nLe bénéfice est B(q) = R(q) - C(q) = ");
-    prv(o, B);
-    outf(o, ".\nB'(q) = ");
-    prv(o, dB);
-    if (isfinite(best1)) {
-      outf(o, " s'annule en q %s %s en passant du positif au négatif.\n", EQ(at1), VIRG(M(at1)));
-      outf(o, "B est donc croissante puis décroissante : le bénéfice est maximal pour q %s %s, et vaut B %s %s.\n", EQ(at1), VIRG(M(at1)), EQ(best1), VIRG(M(best1)));
-    } else outf(o, ".\n");
-  }
-  outf(o, "= Les fonctions\n");
-  show_fn(o, "C", C);
-  show_fn(o, "R", R);
-  outf(o, "= Bénéfice\n! B(q) = R(q) - C(q)\n");
-  show_fn(o, "B", B);
-  outf(o, "En clair : B > 0, on gagne de l'argent ; B < 0, on en perd.\n");
-  outf(o, "= Dérivée\nB'(q) = ");
-  pr(o, dB);
-  outf(o, "\n");
-
-  /* Sens de variation : signe de B' entre ses zéros */
-  double z[8];
-  int nz = roots_on(dB, a, b, z, 8);
-  outf(o, "= Variations sur [%s ; %s]\n", N(a), N(b));
-  double pts[10];
-  int np = 0;
-  pts[np++] = a;
-  for (int i = 0; i < nz; i++) if (z[i] > a && z[i] < b) pts[np++] = z[i];
-  pts[np++] = b;
-  for (int i = 0; i + 1 < np; i++) {
-    double m = (pts[i] + pts[i + 1]) / 2, sg = ev(dB, m);
-    outf(o, "- sur [%s ; %s] : B' %s 0, B %s\n", M(pts[i]), M(pts[i + 1]), sg > 0 ? ">" : "<", sg > 0 ? "augmente" : "diminue");
-  }
-  double at, best = best_on(B, a, b, 1, &at);
-  outf(o, "= Bénéfice maximal\n");
-  NEED(isfinite(best), "B(q) n'est pas calculable sur cet intervalle.");
-  if (at > a && at < b) outf(o, "B'(q) = 0 pour q ≈ %s.\n", M(at));
-  outf(o, "! B est le plus grand pour q ≈ %s : B ≈ %s\n", M(at), M(best));
-  outf(o, best > 0 ? "En clair : en fabriquant et vendant %s unités, on gagne le plus : %s.\n"
-                   : "En clair : même au mieux (q = %s), on perd de l'argent (%s).\n", M(at), M(best));
-  double r[8];
-  int nr = roots_on(B, a, b, r, 8);
-  outf(o, "= Zone rentable (B ≥ 0)\n");
-  if (!nr) outf(o, ev(B, (a + b) / 2) > 0 ? "B > 0 sur tout l'intervalle : toujours rentable.\n" : "B < 0 sur tout l'intervalle : jamais rentable.\n");
-  else {
-    for (int i = 0; i < nr; i++) outf(o, "B(q) = 0 pour q ≈ %s\n", M(r[i]));
-    double edges[10];
-    int ne = 0;
-    edges[ne++] = a;
-    for (int i = 0; i < nr; i++) if (r[i] > a && r[i] < b) edges[ne++] = r[i];
-    edges[ne++] = b;
-    for (int i = 0; i + 1 < ne; i++)
-      if (ev(B, (edges[i] + edges[i + 1]) / 2) > 0) outf(o, "! Rentable pour q entre %s et %s.\n", M(edges[i]), M(edges[i + 1]));
-  }
-}
-static void run_benef(const double *v, const char *const *s, Out *o) { VAR = 'q'; benef(v, s, o); VAR = 'x'; }
 
 static void run_equil(const double *v, const char *const *s, Out *o) {
   (void)s;
@@ -4458,122 +3808,9 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
 
 /* ---------- Bases (Seconde) : pour reprendre confiance ---------- */
 
-static void run_regle3(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double a = v[0], b = v[1], c = v[2];
-  NEED(isfinite(a) && isfinite(b) && isfinite(c), "Remplis les trois nombres : a donne b, c donne ?");
-  NEED(a != 0, "a ne peut pas valoir 0 (on divise par a).");
-  double x = b * c / a;
-  outf(o, "= Le tableau\n%s → %s\n%s → ?\n", N(a), N(b), N(c));
-  outf(o, "= Produit en croix\n! ? = b × c / a\n? = %s × %s / %s\n? = %s / %s\n", N(b), N(c), N(a), N(b * c), N(a));
-  outf(o, "! ? = %s\n", N(x));
-  outf(o, "= Autre façon : le coefficient\nOn passe de la 1re ligne à la 2e en multipliant par k = b / a = %s.\n", N(b / a));
-  outf(o, "%s × %s = %s\n", N(c), N(b / a), N(x));
-  outf(o, "En clair : si %s donne %s, alors %s donne %s.\n", N(a), N(b), N(c), N(x));
-  outf(o, "Vérification : %s / %s = %s / %s ? oui, les deux font %s.\n", N(b), N(a), N(x), N(c), N(b / a));
-  COPIE_BEGIN
-  outf(W, "Les deux grandeurs sont proportionnelles, donc d'après l'égalité des produits en croix :\n? = %s × %s / %s", CP(b), CP(c), CP(a));
-  outf(W, " = %s / %s = %s.\n", CP(b * c), CP(a), CP(x));
-  outf(W, "Si %s correspond à %s, alors %s correspond à %s.\n", CP(a), CP(b), CP(c), CP(x));
-  COPIE_END
-  answers(o, "! ? = %s\nSi %s donne %s, alors %s donne %s.\n", N(x), N(a), N(b), N(c), N(x));
-}
-
-static void run_pourc(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double tot = v[0], t = v[1], part = v[2];
-  int n = isfinite(tot) + isfinite(t) + isfinite(part);
-  NEED(n >= 2, "Remplis 2 cases sur 3 et laisse la dernière vide.");
-  if (isfinite(tot) && isfinite(t)) {
-    double p = tot * t / 100;
-    outf(o, "= %s %% de %s\n! partie = total × t / 100\n  = %s × %s / 100 = %s\n", N(t), N(tot), N(tot), N(t), N(p));
-    outf(o, "En clair : %s %% de %s, c'est %s.\n", N(t), N(tot), N(p));
-    outf(o, "= Augmenter ou baisser de %s %%\n", N(t));
-    outf(o, "Hausse : × (1 + %s/100) = × %s\n%s → %s\n", N(t), N(1 + t / 100), N(tot), N(tot * (1 + t / 100)));
-    outf(o, "Baisse : × (1 - %s/100) = × %s\n%s → %s\n", N(t), N(1 - t / 100), N(tot), N(tot * (1 - t / 100)));
-    if (isfinite(part) && fabs(part - p) > 1e-9) outf(o, "(la partie que tu as donnée, %s, ne correspond pas : on garde le calcul)\n", N(part));
-    COPIE_BEGIN
-    outf(W, "Prendre %s %% de %s revient à multiplier par %s / 100 : ", CP(t), CP(tot), CP(t));
-    outf(W, "%s × %s / 100 = %s.\n", CP(tot), CP(t), CP(p));
-    outf(W, "Augmenter de %s %% revient à multiplier par 1 + %s / 100 = %s : ", CP(t), CP(t), CP(1 + t / 100));
-    outf(W, "%s × %s = %s.\n", CP(tot), CP(1 + t / 100), CP(tot * (1 + t / 100)));
-    outf(W, "Diminuer de %s %% revient à multiplier par 1 - %s / 100 = %s : ", CP(t), CP(t), CP(1 - t / 100));
-    outf(W, "%s × %s = %s.\n", CP(tot), CP(1 - t / 100), CP(tot * (1 - t / 100)));
-    COPIE_END
-    answers(o, "! %s %% de %s = %s\nAvec +%s %% : %s ; avec -%s %% : %s\n", N(t), N(tot), N(p), N(t), N(tot * (1 + t / 100)), N(t), N(tot * (1 - t / 100)));
-  } else if (isfinite(tot) && isfinite(part)) {
-    NEED(tot != 0, "Le total ne peut pas valoir 0.");
-    double tt = part / tot * 100;
-    outf(o, "= Quel pourcentage ?\n! t = partie / total × 100\n  = %s / %s × 100 %s %s %%\n", N(part), N(tot), EQ(tt), M(tt));
-    outf(o, "En clair : %s représente %s %% de %s.\n", N(part), M(tt), N(tot));
-    COPIE_BEGIN
-    outf(W, "La proportion est partie / total = %s / %s %s %s, soit %s %%.\n", CP(part), CP(tot), EQ(tt / 100), VIRG(G(tt / 100)), VIRG(M(tt)));
-    outf(W, "Donc %s représente %s%s %% de %s.\n", CP(part), EQ(tt)[0] == '=' ? "" : "environ ", VIRG(M(tt)), CP(tot));
-    COPIE_END
-    answers(o, "! %s représente %s%s %% de %s\n", N(part), EQ(tt)[0] == '=' ? "" : "environ ", M(tt), N(tot));
-  } else {
-    NEED(t != 0, "Le pourcentage ne peut pas valoir 0 ici.");
-    double tt = part * 100 / t;
-    outf(o, "= Retrouver le total\n! total = partie × 100 / t\n  = %s × 100 / %s = %s\n", N(part), N(t), N(tt));
-    outf(o, "En clair : si %s %% font %s, le total est %s.\n", N(t), N(part), N(tt));
-    COPIE_BEGIN
-    outf(W, "On note T le total : %s %% de T vaut %s, donc T × %s / 100 = %s.\n", CP(t), CP(part), CP(t), CP(part));
-    outf(W, "D'où T = %s × 100 / %s = %s.\n", CP(part), CP(t), CP(tt));
-    COPIE_END
-    answers(o, "! Total = %s\n%s %% de %s font bien %s.\n", N(tt), N(t), N(tt), N(tt * t / 100));
-  }
-}
 
 
-static void run_pythag(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double a = v[0], b = v[1], c = v[2];
-  int n = isfinite(a) + isfinite(b) + isfinite(c);
-  NEED(n >= 2, "Remplis 2 longueurs (ou les 3 pour vérifier). c = le plus grand côté (l'hypoténuse).");
-  NEED((!isfinite(a) || a > 0) && (!isfinite(b) || b > 0) && (!isfinite(c) || c > 0), "Les longueurs doivent être > 0.");
-  outf(o, "= Théorème de Pythagore\n! Triangle rectangle : a² + b² = c²\nc = l'hypoténuse, le côté en face de l'angle droit (le plus long).\n");
-  if (n == 3) {
-    double l = a * a + b * b, r = c * c;
-    outf(o, "= Vérifier si le triangle est rectangle\na² + b² = %s + %s = %s\nc² = %s\n", N(a * a), N(b * b), N(l), N(r));
-    NEED(c >= a && c >= b, "c doit être le plus grand côté (l'hypoténuse) : échange les cases.");
-    COPIE_BEGIN
-    outf(W, "Le plus grand côté mesure %s. D'une part, c² = %s² = %s.\n", CP(c), CP(c), CP(r));
-    outf(W, "D'autre part, a² + b² = %s² + %s² = %s.\n", CP(a), CP(b), CP(l));
-    if (fabs(l - r) < 1e-9 * fmax(1, r)) outf(W, "On constate que c² = a² + b², donc d'après la réciproque du théorème de Pythagore, le triangle est rectangle ; l'angle droit est en face du côté de longueur %s.\n", CP(c));
-    else outf(W, "On constate que c² ≠ a² + b², donc d'après la contraposée du théorème de Pythagore, le triangle n'est pas rectangle.\n");
-    COPIE_END
-    if (fabs(l - r) < 1e-9 * fmax(1, r)) { outf(o, "! Égalité : le triangle EST rectangle (réciproque de Pythagore).\n"); answers(o, "! Le triangle est rectangle (a² + b² = c²).\nL'angle droit est en face du côté c.\n"); }
-    else { outf(o, "! Pas égal : le triangle N'EST PAS rectangle.\n"); answers(o, "! Le triangle n'est pas rectangle : a² + b² = %s, mais c² = %s.\n", N(l), N(r)); }
-    return;
-  }
-  if (!isfinite(c)) {
-    double s2 = a * a + b * b;
-    outf(o, "= Calcul de l'hypoténuse c\nc² = a² + b² = %s + %s = %s\n", N(a * a), N(b * b), N(s2));
-    outf(o, "c = %s", root_str(s2));
-    if (is_int(sqrt(s2))) outf(o, "\n");
-    else outf(o, " ≈ %s\n", N(round(sqrt(s2) * 1000) / 1000));
-    outf(o, "En clair : le plus grand côté mesure %s %s.\n", is_int(sqrt(s2)) ? "exactement" : "environ", N(is_int(sqrt(s2)) ? sqrt(s2) : round(sqrt(s2) * 100) / 100));
-    COPIE_BEGIN
-    outf(W, "Le triangle est rectangle, donc d'après le théorème de Pythagore :\nc² = a² + b² = %s² + %s² = %s + %s = %s.\n", CP(a), CP(b), CP(a * a), CP(b * b), CP(s2));
-    outf(W, "c est une longueur, donc c > 0 et c = √%s = %s%s%s.\n", CP(s2), VS(root_str(s2)), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : CP(round(sqrt(s2) * 100) / 100));
-    COPIE_END
-    answers(o, "! c = %s%s%s\n", root_str(s2), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : G(sqrt(s2)));
-    return;
-  }
-  double k = isfinite(a) ? a : b;
-  NEED(c > k, "c (l'hypoténuse) doit être plus grand que l'autre côté.");
-  double s2 = c * c - k * k;
-  outf(o, "= Calcul du côté manquant\ncôté² = c² - %s² = %s - %s = %s\n", N(k), N(c * c), N(k * k), N(s2));
-  if (is_int(sqrt(s2))) outf(o, "côté = %s\n", root_str(s2));
-  else outf(o, "côté = %s ≈ %s\n", root_str(s2), N(round(sqrt(s2) * 1000) / 1000));
-  outf(o, "En clair : le côté manquant mesure %s %s.\n", is_int(sqrt(s2)) ? "exactement" : "environ", N(is_int(sqrt(s2)) ? sqrt(s2) : round(sqrt(s2) * 100) / 100));
-  COPIE_BEGIN
-  outf(W, "Le triangle est rectangle, d'hypoténuse %s, donc d'après le théorème de Pythagore :\n%s² = %s² + côté²,", CP(c), CP(c), CP(k));
-  outf(W, " d'où côté² = %s - %s = %s.\n", CP(c * c), CP(k * k), CP(s2));
-  outf(W, "Une longueur est positive, donc côté = √%s = %s%s%s.\n", CP(s2), VS(root_str(s2)), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : CP(round(sqrt(s2) * 100) / 100));
-  COPIE_END
-  answers(o, "! Côté manquant = %s%s%s\n", root_str(s2), is_int(sqrt(s2)) ? "" : " ≈ ", is_int(sqrt(s2)) ? "" : G(sqrt(s2)));
-}
+
 
 /* Lit "12 15 9.5 ; 10" : nombres séparés par des espaces ou des ; (au plus max) */
 static int parse_list(const char *s, double *x, int max) {
@@ -4839,272 +4076,18 @@ static void run_points(const double *v, const char *const *s, Out *o) {
   answers(o, "! Écart = %s%s points\nVariation du taux : %s%s %%\n", d >= 0 ? "+" : "", G(d), t >= 0 ? "+" : "", G(t));
 }
 
-/* Part d'un ensemble, avec la phrase de lecture */
-static void run_part(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double p = v[0], e = v[1];
-  NEED(isfinite(p) && isfinite(e) && e != 0, "Donne la partie et l'ensemble (non nul), dans la même unité.");
-  NEED(p >= 0 && p <= e, "La partie doit être entre 0 et l'ensemble (sinon, ce n'est pas une part).");
-  double t = p / e * 100;
-  outf(o, "= Part\n! Part = partie / ensemble × 100\n  = %s / %s × 100 %s %s %%\n", M(p), M(e), EQ(t), G(t));
-  double k = round(100 / t);
-  if (t > 0 && k >= 2 && k <= 20 && fabs(100 / t - k) < 0.08 * k) outf(o, "En clair : environ 1 sur %s.\n", N(k));
-  else if (t >= 45 && t <= 55) outf(o, "En clair : environ la moitié.\n");
-  else if (t >= 70 && t <= 80) outf(o, "En clair : environ les trois quarts.\n");
-  outf(o, "= Pour la copie\n\"En [année], en [pays], selon [source], [la partie] représente %s %% de [l'ensemble].\"\n", VIRG(G(t)));
-  outf(o, "Toujours : source, date, lieu, unité. Puis dire ce que le chiffre montre pour ta question.\n");
-  outf(o, "= Piège\nUne part se lit dans l'ensemble de référence : \"25 %% des chômeurs sont jeunes\" ≠ \"25 %% des jeunes sont chômeurs\".\n");
-  answers(o, "! Part = %s %%\n", G(t));
-}
 
-/* Rapport interdécile : D9/D1 (et D9/D5, D5/D1 si la médiane est donnée) */
-static void run_interdec(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double d1 = v[0], d5 = v[1], d9 = v[2];
-  NEED(isfinite(d1) && isfinite(d9) && d1 > 0 && d9 > d1, "Donne D1 et D9 (D9 plus grand que D1). La médiane est facultative.");
-  NEED(!isfinite(d5) || (d5 > d1 && d5 < d9), "La médiane doit être entre D1 et D9 (ou laisse-la vide).");
-  double r = d9 / d1;
-  outf(o, "= Rapport interdécile\n! D9 / D1 = %s / %s %s %s\n", M(d9), M(d1), EQ(r), G(r));
-  outf(o, "* D1 : niveau sous lequel se trouvent les 10 %% les plus modestes.\n* D9 : niveau au-dessus duquel se trouvent les 10 %% les plus aisés.\n");
-  outf(o, "= Pour la copie\n\"En [année], en France, selon l'INSEE, le niveau de vie plancher des 10 %% les plus aisés est %s fois plus élevé que le niveau de vie plafond des 10 %% les plus modestes.\"\n", VIRG(M(r)));
-  if (isfinite(d5)) {
-    double h = d9 / d5, b = d5 / d1;
-    outf(o, "= Haut et bas de l'échelle\nD9 / D5 %s %s (écart entre le haut et le milieu)\nD5 / D1 %s %s (écart entre le milieu et le bas)\n", EQ(h), G(h), EQ(b), G(b));
-    outf(o, "En clair : les inégalités sont plus fortes %s.\n", h > b ? "dans le haut de la distribution" : h < b ? "dans le bas de la distribution" : "de façon égale en haut et en bas");
-  }
-  outf(o, "= Limites\n- Ne dit rien des extrêmes : ni des 10 %% les plus pauvres entre eux, ni du top 1 %%.\n- À compléter par le coefficient de Gini (toute la distribution) et la part du top 1 %%.\n");
-  if (isfinite(d5)) answers(o, "! D9/D1 %s %s\nD9/D5 %s %s ; D5/D1 %s %s\n", EQ(r), G(r), EQ(d9 / d5), G(d9 / d5), EQ(d5 / d1), G(d5 / d1));
-  else answers(o, "! D9/D1 %s %s\n", EQ(r), G(r));
-}
 
-/* Tables de mobilité : lire une case (destinée ou recrutement). PCS de 1 à 6 (nomenclature INSEE). */
-static const char *const pcs_pere[6] = {"agriculteur", "artisan, commerçant ou chef d'entreprise", "cadre", "de profession intermédiaire", "employé", "ouvrier"};
-static const char *const pcs_pl[6] = {"agriculteurs", "artisans, commerçants ou chefs d'entreprise", "cadres", "de profession intermédiaire", "employés", "ouvriers"};
-static int pcs_rank(int k) { return k == 2 ? 3 : k == 3 ? 2 : k == 4 || k == 5 ? 1 : 0; } /* 0 : pas de hiérarchie claire */
-static void run_mobil(const double *v, const char *const *s, Out *o) {
-  double x = v[0], tb = v[1], og = v[2], ps = v[3];
-  NEED(isfinite(x) && x >= 0 && x <= 100, "La valeur lue dans la case : un pourcentage entre 0 et 100.");
-  NEED(tb == 1 || tb == 2, "Table : 1 = destinée (on lit en ligne), 2 = recrutement (on lit en colonne).");
-  NEED(is_int(og) && og >= 1 && og <= 6 && is_int(ps) && ps >= 1 && ps <= 6, "Origine et position : un numéro de PCS de 1 à 6 (1 agri., 2 artisans, 3 cadres, 4 prof. inter., 5 employés, 6 ouvriers).");
-  int a = (int)og - 1, b = (int)ps - 1;
-  char an[24];
-  if (s[4][0]) fmt(an, sizeof an, "En %s", s[4]); else fmt(an, sizeof an, "En [année]");
-  outf(o, "= Quelle table ?\n");
-  if (tb == 1) outf(o, "Table de destinée : on part de l'origine (le père) et on regarde ce que deviennent les enfants. Chaque ligne fait 100 %%.\n");
-  else outf(o, "Table de recrutement : on part de la position actuelle et on regarde d'où viennent les gens. Chaque colonne fait 100 %%.\n");
-  outf(o, "= Pour la copie\n");
-  if (tb == 1) outf(o, "\"%s, en France, selon l'INSEE, sur 100 hommes de 35 à 59 ans dont le père était %s, %s %s %s.\"\n",
-                    an, pcs_pere[a], VIRG(G(x)), a == b ? "sont eux-mêmes" : "sont", pcs_pl[b]);
-  else outf(o, "\"%s, en France, selon l'INSEE, sur 100 hommes %s de 35 à 59 ans, %s ont un père %s.\"\n", an, pcs_pl[b], VIRG(G(x)), pcs_pere[a]);
-  outf(o, "Adapte au document : hommes ou femmes, tranche d'âge, source.\n");
-  outf(o, "= Ce que la case montre\n");
-  if (a == b) outf(o, "Case sur la diagonale : immobilité sociale (reproduction). L'enfant a la même PCS que son père.\n");
-  else if (pcs_rank(a) && pcs_rank(b) && pcs_rank(a) != pcs_rank(b))
-    outf(o, "Mobilité %s : la position de l'enfant est %s que celle de son père.\n", pcs_rank(b) > pcs_rank(a) ? "ascendante" : "descendante", pcs_rank(b) > pcs_rank(a) ? "plus élevée" : "moins élevée");
-  else outf(o, "Mobilité %s : les deux PCS ne se classent pas clairement l'une au-dessus de l'autre.\n", a == 4 || a == 5 ? "horizontale" : "dont le sens se discute");
-  outf(o, "= Piège\nDestinée et recrutement ne se lisent pas pareil : \"sur 100 fils de cadres, 50 sont cadres\" ≠ \"sur 100 cadres, 50 sont fils de cadres\".\n");
-  outf(o, "Pour comparer les chances de deux groupes, utilise l'odds ratio (calculateur \"Odds ratio\").\n");
-  if (tb == 1) answers(o, "! Sur 100 fils %s, %s sont %s\n(table de destinée, lecture en ligne)\n", a == 1 ? "d'artisans ou commerçants" : a == 3 ? "de prof. intermédiaires" : a == 0 ? "d'agriculteurs" : a == 2 ? "de cadres" : a == 4 ? "d'employés" : "d'ouvriers", G(x), pcs_pl[b]);
-  else answers(o, "! Sur 100 %s, %s ont un père %s\n(table de recrutement, lecture en colonne)\n", pcs_pl[b], G(x), pcs_pere[a]);
-}
+ /* 0 : pas de hiérarchie claire */
 
-/* Odds ratio : comparer les chances relatives de deux groupes (fluidité sociale) */
-static void run_odds(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double aa = v[0], ab = v[1], ba = v[2], bb = v[3];
-  NEED(isfinite(aa) && isfinite(ab) && isfinite(ba) && isfinite(bb), "Remplis les 4 cases (en % ou en effectifs).");
-  NEED(aa > 0 && ab > 0 && ba > 0 && bb > 0, "Les 4 valeurs doivent être strictement positives.");
-  double ca = aa / ab, cb = ba / bb, r = ca / cb;
-  outf(o, "= Chances relatives de chaque groupe\nGroupe A (ex : fils de cadres) : %s / %s %s %s\n", N(aa), N(ab), EQ(ca), G(ca));
-  outf(o, "En clair : un fils de A a %s fois %s de chances de devenir A que de devenir B.\n", G(ca >= 1 ? ca : 1 / ca), ca >= 1 ? "plus" : "moins");
-  outf(o, "Groupe B (ex : fils d'ouvriers) : %s / %s %s %s\n", N(ba), N(bb), EQ(cb), G(cb));
-  outf(o, "= Odds ratio\n! OR = (%s / %s) / (%s / %s) %s %s\n", N(aa), N(ab), N(ba), N(bb), EQ(r), G(r));
-  outf(o, "= Pour la copie\n\"%s, un fils de cadre a environ %s fois plus de chances qu'un fils d'ouvrier de devenir cadre plutôt qu'ouvrier.\"\n", "En [année]", VIRG(G(r)));
-  outf(o, "(Remplace cadre et ouvrier par les groupes de ton document.)\n");
-  outf(o, "= Interpréter\n- OR = 1 : parfaite fluidité, l'origine ne change rien.\n- OR > 1 : l'origine pèse sur la position ; plus il est grand, plus la société est rigide.\n");
-  outf(o, "- S'il baisse au fil des enquêtes : la fluidité sociale (égalité des chances) progresse.\n");
-  outf(o, "En clair : l'odds ratio mesure la fluidité sans l'effet des changements de structure des emplois (mobilité structurelle).\n");
-  answers(o, "! OR %s %s\n%s\n", EQ(r), G(r), r > 1.05 ? "L'origine sociale pèse : la société n'est pas parfaitement fluide." : r < 0.95 ? "Le groupe B est avantagé (OR < 1)." : "Presque 1 : situation proche de la parfaite fluidité.");
-}
 
 /* ---------- Première spé : solveurs généraux ---------- */
 
 /* u(n) = P(n) / Q(n) : u(n+1) - u(n) mis au même dénominateur, comme on le fait à la main.
    Renvoie 0 (rien écrit) si ce n'est pas un quotient de polynômes ou si les signes ne sont pas constants. */
-static void pshift(const double *c, double *g) { /* g(n) = c(n + 1), développé */
-  memset(g, 0, sizeof(double) * PD);
-  for (int j = 0; j < PD; j++) { double bin = 1; for (int k = 0; k <= j; k++) { g[k] += c[j] * bin; bin = bin * (j - k) / (k + 1); } }
-}
-static void pmul_(const double *p, const double *q, double *r) {
-  memset(r, 0, sizeof(double) * PD);
-  for (int x = 0; x < PD; x++) for (int y = 0; x + y < PD; y++) r[x + y] += p[x] * q[y];
-}
-static double peval(const double *c, double x) { double t = 0; for (int j = PD - 1; j >= 0; j--) t = t * x + c[j]; return t; }
-static int rat_diff(int f, int n0, Out *o, char *concl, size_t cc, char *diff, size_t dcap) {
-  double P[PD], Q[PD], P1[PD], Q1[PD], A[PD], B[PD], Nm[PD];
-  if (ex[f].op != '/') return 0;
-  int dp = poly(ex[f].a, P), dq = poly(ex[f].b, Q);
-  if (dp < 0 || dq < 1 || dp + dq >= PD - 1) return 0;
-  pshift(P, P1), pshift(Q, Q1), pmul_(P1, Q, A), pmul_(P, Q1, B);
-  for (int k = 0; k < PD; k++) Nm[k] = A[k] - B[k];
-  int sq = 0, sn = 0, ok = 1; /* signes constants de Q(n) et du numérateur pour n ≥ n0 ? */
-  for (int k = n0; k < n0 + 2000 && ok; k++) {
-    double q = peval(Q, k), nn = peval(Nm, k);
-    int a = q > 1e-12 ? 1 : q < -1e-12 ? -1 : 0, b = nn > 1e-12 ? 1 : nn < -1e-12 ? -1 : 0;
-    if (!a || !b) ok = 0;
-    if (!sq) sq = a; else if (a != sq) ok = 0;
-    if (!sn) sn = b; else if (b != sn) ok = 0;
-  }
-  int dn = pdeg(Nm);
-  if (!ok || (dn > 0 && Nm[dn] * sn < 0)) return 0; /* (le signe final du numérateur doit être celui de son terme dominant) */
-  char sP[64], sQ[64], sP1[64], sQ1[64], sA[96], sB[96], sN[96];
-  #define RP(dst, c) do { const char *t_ = pstr(c); fmt(dst, sizeof dst, strchr(t_ + 1, ' ') ? "(%s)" : "%s", t_); } while (0) /* parenthèses si plusieurs termes */
-  RP(sP, P); RP(sQ, Q); RP(sP1, P1); RP(sQ1, Q1);
-  #undef RP
-  strcpy(sA, pstr(A)), strcpy(sB, pstr(B)), strcpy(sN, pstr(Nm));
-  outf(o, "= Pour la copie\nPour tout entier n ≥ %d :\nu(n+1) - u(n) = %s/%s - %s/%s\n", n0, sP1, sQ1, sP, sQ);
-  outf(o, "  = [%s × %s - %s × %s] / [%s × %s]\n", sP1, sQ, sP, sQ1, sQ, sQ1);
-  outf(o, "  = [%s - (%s)] / [%s × %s]\n", sA, sB, sQ, sQ1);
-  outf(o, "  = %s / [%s × %s]\n", sN, sQ, sQ1);
-  fmt(diff, dcap, "%s / [%s × %s]", sN, sQ, sQ1);
-  char q0[64], q1[64];
-  strcpy(q0, pstr(Q)), strcpy(q1, pstr(Q1)); /* (pstr rend toujours le même tampon) */
-  outf(o, "Dénominateur : pour n ≥ %d, %s et %s sont %s, donc leur produit est strictement positif.\n", n0, q0, q1, sq > 0 ? "strictement positifs" : "strictement négatifs");
-  if (dn == 0) outf(o, "Numérateur : %s %s 0.\n", sN, sn > 0 ? ">" : "<");
-  else outf(o, "Numérateur : %s est %s pour tout n ≥ %d.\n", sN, sn > 0 ? "strictement positif" : "strictement négatif", n0);
-  outf(o, "Donc u(n+1) - u(n) %s 0 pour tout n ≥ %d.\n", sn > 0 ? ">" : "<", n0);
-  fmt(concl, cc, "La suite (u(n)) est strictement %s.", sn > 0 ? "croissante" : "décroissante");
-  outf(o, "Conclusion : %s\n", concl);
-  return 1;
-}
 
 /* Sens de variation d'une suite donnée par u(n) = f(n), rédigé comme sur une copie : u(n+1) - u(n) = ..., son signe,
    la conclusion. Polynôme en n : calcul exact. A×q^n + B : factorisation par q^n. Sinon : la fonction associée f. */
-static void suitevar(const double *v, const char *const *s, Out *o) {
-  cas_reset();
-  int f = cas_parse(s[0]);
-  NEED(f >= 0, "Je ne comprends pas u(n). Exemple : n^2 - 4n + 1, 3×2^n, n/(n+1) (n : touche x,n,t).");
-  int n0 = isfinite(v[1]) ? (int)v[1] : 0;
-  NEED(!s[1][0] || (is_int(v[1]) && v[1] >= 0 && v[1] <= 1000), "Premier rang : un entier positif (0 en général).");
-  double u[14];
-  for (int k = 0; k < 14; k++) u[k] = ev(f, n0 + k);
-  NEED(isfinite(u[0]) && isfinite(u[1]) && isfinite(u[2]), "u(n) n'est pas définie pour les premiers rangs : change le premier rang.");
-  prl(o, "= La suite\nu(n) = ", f, "\n");
-  outf(o, "Premiers termes : ");
-  for (int k = 0; k < 6; k++) outf(o, "u(%d) = %s%s", n0 + k, M(u[k]), k < 5 ? " ; " : "\n");
-  char concl[160] = "", diff[160] = "";
-  double c[PD];
-  int dg = poly(f, c);
-  if (dg >= 0 && dg < PD - 1) { /* polynôme : u(n+1) = somme des c[j] (n+1)^j, développé */
-    double g[PD] = {0}, dl[PD];
-    for (int j = 0; j < PD; j++) {
-      double bin = 1; /* C(j, k) */
-      for (int k = 0; k <= j; k++) { g[k] += c[j] * bin; bin = bin * (j - k) / (k + 1); }
-    }
-    for (int k = 0; k < PD; k++) dl[k] = g[k] - c[k];
-    char sg[200], sc[200];
-    strcpy(sg, pstr(g));
-    strcpy(sc, pstr(c));
-    strcpy(diff, pstr(dl));
-    int dd = pdeg(dl);
-    outf(o, "= Pour la copie\nPour tout entier n ≥ %d :\nu(n+1) - u(n) = %s - (%s)\n  = %s\n", n0, sg, sc, diff);
-    int rk = n0, up = 0; /* rk : rang à partir duquel le signe ne change plus ; up : 1 croissante, -1 décroissante, 0 constante */
-    if (dd <= 0) {
-      up = dl[0] > 1e-12 ? 1 : dl[0] < -1e-12 ? -1 : 0;
-      outf(o, up ? "u(n+1) - u(n) = %s %s 0 pour tout n.\n" : "u(n+1) - u(n) = 0 pour tout n.\n", N(dl[0]), up > 0 ? ">" : "<");
-    } else if (dd == 1) {
-      double a = dl[1], b = dl[0], r = -b / a;
-      up = a > 0 ? 1 : -1;
-      rk = (int)ceil(r - 1e-9);
-      if (rk < n0) rk = n0;
-      outf(o, "%s %s 0 ⇔ n ≥ %s%s\n", diff, a > 0 ? "≥" : "≤", N(r), a < 0 ? " (on divise par un nombre négatif : le sens change)" : "");
-      if (rk > n0) outf(o, "Pour n ≥ %d, u(n+1) - u(n) %s 0.\n", rk, a > 0 ? "≥" : "≤");
-      else if (fabs(a * n0 + b) > 1e-9) /* au premier rang, déjà du bon signe, et ça ne fait que s'éloigner de 0 */
-        outf(o, "Pour n ≥ %d : %s %s %s %s 0, donc u(n+1) - u(n) %s 0 pour tout n.\n", n0, diff, a > 0 ? "≥" : "≤", N(a * n0 + b), a > 0 ? ">" : "<", a > 0 ? ">" : "<");
-      else outf(o, "Comme n ≥ %d, on a bien n ≥ %s : u(n+1) - u(n) %s 0 pour tout n.\n", n0, N(r), a > 0 ? "≥" : "≤");
-    } else if (dd == 2) {
-      double a = dl[2], b = dl[1], cc = dl[0], D = b * b - 4 * a * cc;
-      up = a > 0 ? 1 : -1;
-      outf(o, "C'est un trinôme en n : discriminant Δ = b² - 4ac = %s.\n", N(D));
-      if (D < 0) outf(o, "Δ < 0 : le trinôme est toujours du signe de a = %s, donc u(n+1) - u(n) %s 0 pour tout n.\n", N(a), a > 0 ? ">" : "<");
-      else {
-        double r1 = (-b - sqrt(D)) / (2 * a), r2 = (-b + sqrt(D)) / (2 * a);
-        if (r1 > r2) { double t = r1; r1 = r2; r2 = t; }
-        rk = (int)ceil(r2 - 1e-9);
-        if (rk < n0) rk = n0;
-        outf(o, "Racines : %s et %s. Le trinôme est du signe de a = %s à l'extérieur des racines.\n", M(r1), M(r2), N(a));
-        outf(o, "Donc pour n ≥ %d, u(n+1) - u(n) %s 0.\n", rk, a > 0 ? "≥" : "≤");
-      }
-    } else { /* degré 3 ou plus : signe final = celui du coefficient dominant ; rang trouvé en calculant */
-      up = dl[dd] > 0 ? 1 : -1;
-      rk = n0;
-      for (int k = n0; k < n0 + 1000; k++) { double t = 0; for (int j = dd; j >= 0; j--) t = t * k + dl[j]; if (t * up < 0) rk = k + 1; }
-      outf(o, "Le signe se lit sur le terme de plus haut degré : u(n+1) - u(n) %s 0 pour n ≥ %d (vérifié en calculant).\n", up > 0 ? "≥" : "≤", rk);
-    }
-    int strict = 1; /* u(n+1) - u(n) ne s'annule pour aucun entier n ≥ rk */
-    for (int k = rk; k < rk + 2000 && dd > 0; k++) { double t = 0; for (int j = dd; j >= 0; j--) t = t * k + dl[j]; if (fabs(t) < 1e-9) strict = 0; }
-    if (!up) fmt(concl, sizeof concl, "La suite est constante.");
-    else if (dd <= 0) fmt(concl, sizeof concl, "La suite (u(n)) est strictement %s.", up > 0 ? "croissante" : "décroissante");
-    else if (rk <= n0) fmt(concl, sizeof concl, "La suite (u(n)) est %s%s.", strict ? "strictement " : "", up > 0 ? "croissante" : "décroissante");
-    else fmt(concl, sizeof concl, "La suite (u(n)) est %s%s à partir du rang %d.", strict ? "strictement " : "", up > 0 ? "croissante" : "décroissante", rk);
-    outf(o, "Conclusion : %s\n", concl);
-    if (rk > n0) outf(o, "(Avant le rang %d, elle va dans l'autre sens : regarde les premiers termes.)\n", rk);
-  } else if (rat_diff(f, n0, o, concl, sizeof concl, diff, sizeof diff)) {
-  } else { /* A×q^n + B ? les écarts successifs forment une suite géométrique */
-    double d0 = u[1] - u[0], q = d0 != 0 ? (u[2] - u[1]) / d0 : NAN;
-    int geo = isfinite(q) && q != 1 && q != 0;
-    for (int k = 1; geo && k < 12; k++) {
-      double want = d0 * pow(q, k), got = u[k + 1] - u[k];
-      if (!isfinite(got) || fabs(got - want) > 1e-9 * fmax(1, fabs(want))) geo = 0;
-    }
-    if (geo) {
-      double A = d0 / ((q - 1) * pow(q, n0)), B = u[0] - A * pow(q, n0), K = A * (q - 1);
-      char sa[40], sq[40], sk[40];
-      fmt(sa, sizeof sa, A < 0 ? "(%s)" : "%s", N(A));
-      fmt(sq, sizeof sq, q < 0 ? "(%s)" : "%s", N(q));
-      if (fabs(K - 1) < 1e-12) sk[0] = 0; else fmt(sk, sizeof sk, "%s × ", N(K));
-      outf(o, "= Pour la copie\nu(n) s'écrit A × q^n + B avec A = %s, q = %s, B = %s.\nPour tout entier n ≥ %d :\n", N(A), N(q), N(B), n0);
-      outf(o, "u(n+1) - u(n) = %s × %s^(n+1) - %s × %s^n\n  = %s × %s^n × (%s - 1)\n  = %s%s^n\n", sa, sq, sa, sq, sa, sq, N(q), sk, sq);
-      fmt(diff, sizeof diff, "%s%s^n", sk, sq);
-      if (q > 0) {
-        outf(o, "Or %s^n > 0 pour tout n, donc u(n+1) - u(n) est du signe de %s : %s 0.\n", sq, N(K), K > 0 ? ">" : "<");
-        fmt(concl, sizeof concl, "La suite (u(n)) est strictement %s.", K > 0 ? "croissante" : "décroissante");
-      } else {
-        outf(o, "q < 0 : %s^n change de signe à chaque rang, donc u(n+1) - u(n) aussi.\n", sq);
-        fmt(concl, sizeof concl, "La suite n'est ni croissante ni décroissante.");
-      }
-      outf(o, "Conclusion : %s\n", concl);
-      if (B == 0 && q > 0 && A > 0) outf(o, "Autre méthode (termes positifs) : u(n+1) / u(n) = %s, %s 1.\n", N(q), q > 1 ? "plus grand que" : "plus petit que");
-    } else { /* fonction associée : si f est monotone sur [n0 ; +∞[, la suite l'est aussi */
-      int df = d(f);
-      VarSeg sg[12];
-      int ns = var_segments(f, df, n0, n0 + 1000, sg, 12);
-      int same = ns == 1 && sg[0].s && sg[0].s != 2;
-      outf(o, "= Pour la copie\nOn pose f(x) = ");
-      VAR = 'x'; /* la fonction associée s'écrit avec x */
-      pr(o, f);
-      outf(o, " sur [%d ; +∞[, de sorte que u(n) = f(n).\nf'(x) = ", n0);
-      pr(o, df);
-      VAR = 'n';
-      outf(o, "\n");
-      if (same) {
-        outf(o, "f'(x) %s 0 sur [%d ; +∞[ (à justifier : signe de chaque facteur), donc f est %s,\n", sg[0].s > 0 ? ">" : "<", n0, var_word(sg[0].s));
-        fmt(concl, sizeof concl, "La suite (u(n)) est %s.", var_word(sg[0].s));
-        outf(o, "et la suite (u(n)) aussi : si n < n+1, alors f(n) %s f(n+1).\nConclusion : %s\n", sg[0].s > 0 ? "<" : ">", concl);
-      } else {
-        int inc = 1, dec = 1; /* une égalité ne change pas le sens */
-        for (int k = 0; k < 13; k++) { if (u[k + 1] < u[k] - 1e-12) inc = 0; if (u[k + 1] > u[k] + 1e-12) dec = 0; }
-        int up = inc, ok = inc || dec;
-        fmt(concl, sizeof concl, ok ? "Sur les premiers rangs, la suite est %s." : "La suite change de sens sur les premiers rangs.", up ? "croissante" : "décroissante");
-        outf(o, "Le signe de f' change sur [%d ; +∞[ : on ne peut pas conclure avec f seule.\n%s\n", n0, concl);
-        outf(o, "Méthode : étudier le signe de u(n+1) - u(n), ou comparer u(n+1)/u(n) à 1 si tous les termes sont positifs.\n");
-      }
-    }
-  }
-  if (diff[0]) answers(o, "! %s\nu(n+1) - u(n) = %s\n", concl, diff);
-  else answers(o, "! %s\n", concl);
-}
-static void run_suitevar(const double *v, const char *const *s, Out *o) { VAR = 'n'; suitevar(v, s, o); VAR = 'x'; }
 
 /* Suite : on donne les premiers termes, le solveur trouve tout seul le type (on ajoute ? on multiplie ? les deux ?). */
 /* Deux termes éloignés, « u2=50 u6=51 » : la raison (arithmétique) ou la raison (géométrique), puis le terme demandé. */
@@ -5671,39 +4654,9 @@ static void run_droite_cart(const double *v, const char *const *s, Out *o) {
   else answers(o, "! Droite verticale x = %s\nDirecteur u(%s ; %s) ; normal n(%s ; %s)\n", N(-c / a), N(-b), N(a), N(a), N(b));
 }
 
-/* Python : une liste de nombres, et le code pour la parcourir (somme, moyenne, maximum). */
-static void run_liste(const double *v, const char *const *s, Out *o) {
-  (void)v;
-  double x[16];
-  int n = parse_list(s[0], x, 16);
-  NEED(n > 0, "Écris des nombres séparés par des espaces. Ex : 12 7 15 9");
-  outf(o, "= La liste en Python\nL = [");
-  for (int i = 0; i < n; i++) outf(o, "%s%s", N(x[i]), i + 1 < n ? ", " : "]\n");
-  outf(o, "len(L) = %d ; L[0] = %s ; L[%d] = %s (on compte à partir de 0)\n", n, N(x[0]), n - 1, N(x[n - 1]));
-  outf(o, "= Somme avec une boucle\ns = 0\nfor x in L:\n    s = s + x\n");
-  double sum = 0, mx = x[0];
-  for (int i = 0; i < n && i < 6; i++) { sum += x[i]; outf(o, "- tour %d : x = %s, s = %s\n", i + 1, N(x[i]), N(sum)); }
-  for (int i = 6; i < n; i++) sum += x[i];
-  if (n > 6) outf(o, "- ... (%d tours en tout)\n", n);
-  outf(o, "! s = %s ; moyenne = s / len(L) = %s\n", N(sum), N(sum / n));
-  outf(o, "= Maximum\nm = L[0]\nfor x in L:\n    if x > m:\n        m = x\n");
-  for (int i = 1; i < n; i++) if (x[i] > mx) mx = x[i];
-  outf(o, "! m = %s\n", N(mx));
-  outf(o, "= Liste en compréhension\n[x * 2 for x in L] = [");
-  for (int i = 0; i < n; i++) outf(o, "%s%s", N(2 * x[i]), i + 1 < n ? ", " : "]\n");
-  outf(o, "En clair : Python refait la même chose pour chaque élément de la liste.\n");
-  COPIE_BEGIN
-  outf(W, "La boucle for parcourt les %d éléments de L ; à chaque tour, s augmente de l'élément lu.\n", n);
-  outf(W, "À la fin, s contient la somme : s = %s. La moyenne vaut s / len(L) = %s / %d = %s.\n", CP(sum), CP(sum), n, CP(sum / n));
-  outf(W, "Le maximum, obtenu en gardant le plus grand élément rencontré, vaut %s.\n", CP(mx));
-  COPIE_END
-  answers(o, "! Somme = %s ; moyenne = %s ; maximum = %s\nlen(L) = %d éléments, numérotés de 0 à %d.\n", N(sum), N(sum / n), N(mx), n, n - 1);
-}
 
 const Solver solvers[] = {
   /* id, titre, phrase d'intro (une ligne), champs, valeurs d'exemple, aide du champ (une ligne), calcul */
-  {"trigo1", "Angle : cos, sin, tan", "cos, sin, tan, angles associés, équation.", 2, {"angle a", "fonction"}, {"π/3", "1"},
-   {"En radians : touche π (ex : π/3, 3π/4)", "1 = cos ; 2 = sin ; 3 = tan"}, run_trigo1},
   {"angles", "Angles associés", "Simplifie en cos(x) et sin(x).", 1, {"A(x)"}, {"cos(π-x)+sin(π+x)-cos(-x)"},
    {"Ex : cos(π-x) + sin(π/2-x) - 2sin(-x)"}, run_angles_assoc},
   {"trigquad", "a cos²x + b cos x + c = 0", "On pose X = cos x (ou sin x).", 5, {"a", "b", "c", "fonction", "intervalle"},
@@ -5712,32 +4665,16 @@ const Solver solvers[] = {
   {"trigsigne", "Signe en cos x ou sin x", "a cos²x + b cos x + c : tableau de signes.", 5, {"a", "b", "c", "fonction", "intervalle"},
    {"-4", "2√(3)-2", "√(3)", "1", "[0 ; 2π]"}, {"Devant cos²(x) ; 0 pour b cos(x) + c", "Devant cos(x) ; √ accepté", "Le nombre seul", "1 = cos ; 2 = sin",
     "Vide : [0 ; 2π] ; ou ]-π ; π]..."}, run_trigsigne},
-  {"cossin", "cos x = … et sin x = …", "Les deux connus : un seul point du cercle.", 3, {"cos(x)", "sin(x)", "intervalle"},
-   {"1/2", "-√(3)/2", "]-π ; π]"}, {"Ex : 1/2, -√(2)/2 (touche √)", "Ex : -√(3)/2, 0, -1", "Vide : ]-π ; π] ; ou [0 ; 2π]..."}, run_cossin},
-  {"anglen", "cos et sin d'un angle en n", "2nπ, (2n+1)π, nπ/2... avec n entier.", 1, {"angle"}, {"-π/2+(2n+1)π"},
-   {"Ex : (2n+1)π, nπ/2, π/3 + nπ"}, run_anglen},
   {"trigeq", "Équation, inéquation trigo", "sin(2x) = k, cos(x)^2 < k, 2tan(x)+1 ≥ k...", 4, {"f(x)", "signe", "k", "intervalle"}, {"sin(2x)", "1", "1/2", "3"},
    {"Ex : sin(2x), cos(x - π/4), sin(x)^2", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π;π] ; 3 = [0;2π[ ; ou [π;5π]"}, run_trigeq},
-  {"trigpyth", "cos² + sin² = 1", "On connaît cos a ou sin a : trouve l'autre.", 3, {"je connais", "valeur", "a est dans"}, {"1", "-3/5", "2"},
-   {"1 = cos a ; 2 = sin a", "Ex : 3/5, -√(2)/2 (touche √)", "1=[0;π/2] 2=[π/2;π] 3=[-π/2;0] 4=[-π;-π/2]"}, run_trigpyth},
   {"trigconv", "Radians, mesure principale", "Degrés et radians, mesure dans ]-π ; π].", 2, {"angle", "unité"}, {"37π/6", "1"},
    {"Ex : 37π/6, -5π/4, 150 (touche π)", "1 = radians ; 2 = degrés"}, run_trigconv},
-  {"trigfn", "Fonction a·cos(bx + c) + d", "Période, extremums, dérivée, parité, zéros.", 5, {"fonction", "a", "b", "c", "d"}, {"1", "3", "2", "0", "1"},
-   {"1 = cos ; 2 = sin", "Le coefficient devant cos/sin", "Le coefficient de x", "Le décalage (ex : π/3), 0 sinon", "La constante ajoutée, 0 sinon"}, run_trigfn},
   {"relative", "Position de deux courbes", "Où Cf est au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
    {"La 1re fonction (x : touche x,n,t)", "La 2e fonction"}, run_relative},
   {"algo_suite", "Seuil : Python et tableur", "Boucle while, termes et premier rang.", 6, {"u0", "a", "b", "seuil", "signe", "année u0"},
    {"42", "0.95", "6", "100", ">", ""},
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté à chaque étape", "La valeur à dépasser", ">, >=, <, <= ou =",
     "Facultatif : l'année de u(0) (ex. 2026)"}, run_algo_suite},
-  {"enonce", "Énoncé → suite", "Retirer t %, puis ajouter b : la suite.", 5, {"u0", "évol. %", "ajout", "rang n", "année u0"},
-   {"42", "-5", "6", "4", ""},
-   {"La valeur de départ u(0)", "-5 : baisse de 5 % ; 3 : hausse de 3 %", "Ce qu'on ajoute (négatif : ce qu'on enlève)",
-    "Facultatif : un terme à calculer", "Facultatif : l'année de u(0) (ex. 2026)"}, run_enonce},
-  {"python_for", "Python : suite avec for", "Écrit le code et montre chaque tour.", 4, {"u0", "a", "b", "n"}, {"7", "3", "-5", "3"},
-   {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté", "Jusqu'à quel rang ? (0 à 500)"}, run_python_for_suite},
-  {"suitevar", "Sens de variation (suite)", "u(n) donnée : la rédaction pour la copie.", 2, {"u(n)", "1er rang"}, {"n^2-4n+1", "0"},
-   {"Ex : n^2-4n+1, 3*2^n, n/(n+1)", "Premier rang (0 en général)"}, run_suitevar},
   {"suite", "Suites : solveur unique", "u(n+1) = a u(n) + c2 n² + c1 n + d", 6, {"u0", "a", "c2", "c1", "d", "n"}, {"42", "0.95", "0", "0", "6", "4"},
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Devant n² (0 si rien)", "Devant n (0 si rien)", "Le nombre ajouté", "Rang à calculer (0 à 500)"}, run_suite},
   {"deriv", "Dérivée pas à pas", "Dérivée, règles et sens de variation.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
@@ -5776,18 +4713,8 @@ const Solver solvers[] = {
   {"prod", "Coûts, recette, profit", "À partir d'un tableau : Cm, Rm, profit.", 4, {"q", "CT", "prix", "CI/unité"},
    {"0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "50", ""},
    {"Quantités produites", "Coûts totaux (un par quantité)", "Prix de vente d'une unité", "Facultatif : consommations interm."}, run_prod},
-  {"cmarg", "Coût marginal", "Coût total, moyen et marginal de q unités.", 3, {"C(q)", "q", "prix"}, {"q^2+10q+400", "20", ""},
-   {"Coût total. q : alpha puis q (ou x,n,t)", "Nombre d'unités fabriquées", "Facultatif : prix de vente d'une unité"}, run_cmarg},
-  {"benef", "Bénéfice maximal", "B = R - C : quand gagne-t-on le plus ?", 4, {"C(q)", "R(q)", "q min", "q max"}, {"q^2+10q+400", "60q", "0", "50"},
-   {"Coût total. q : alpha puis q", "Recette : un prix (ex : 60) ou 60q", "Plus petite quantité (souvent 0)", "Plus grande quantité possible"}, run_benef},
   {"equil", "Équilibre de marché", "Le prix où offre = demande.", 5, {"a", "b", "c", "d", "prix testé"}, {"100", "2", "10", "1", ""},
    {"Demande Qd = a - b×P : a", "Demande Qd = a - b×P : b", "Offre Qo = c + d×P : c", "Offre Qo = c + d×P : d", "Facultatif : un prix à tester"}, run_equil},
-  {"regle3", "Proportionnalité", "Règle de trois : a donne b, c donne ?", 3, {"a", "b", "c"}, {"4", "6", "10"},
-   {"Ex : 4 cahiers...", "...coûtent 6 euros", "Combien pour 10 cahiers ?"}, run_regle3},
-  {"pourc", "Pourcentages simples", "Remplis 2 cases sur 3.", 3, {"total", "%", "partie"}, {"80", "25", ""},
-   {"Le tout (100 %)", "Le pourcentage (25 pour 25 %)", "Le morceau (laisser vide si inconnu)"}, run_pourc},
-  {"pythag", "Pythagore", "Côté manquant, ou triangle rectangle ?", 3, {"a", "b", "c (grand)"}, {"3", "4", ""},
-   {"Un côté de l'angle droit", "L'autre côté de l'angle droit", "Hypoténuse (vide si inconnue)"}, run_pythag},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, écart-type.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Séparer par espace (touche virgule ok)", "Facultatif : combien de fois chacune"}, run_stats},
   {"suite_auto", "Suite : je trouve le type", "Donne 3 termes ou plus : je trouve la règle.", 5, {"termes", "1er rang", "rang n", "seuil", "signe"}, {"5 8 11 14", "0", "10", "", ">"},
@@ -5810,8 +4737,6 @@ const Solver solvers[] = {
    {"Valeurs de X, séparées par des espaces", "Leurs probabilités, dans le même ordre"}, run_va},
   {"droite_cart", "Droite ax + by + c = 0", "Vecteurs directeur et normal, pente.", 3, {"a", "b", "c"}, {"2", "-1", "3"},
    {"Le nombre devant x", "Le nombre devant y", "Le nombre seul (0 si vide)"}, run_droite_cart},
-  {"liste", "Python : listes", "Somme, moyenne, maximum avec une boucle.", 1, {"liste"}, {"12 7 15 9"},
-   {"Des nombres séparés par des espaces"}, run_liste},
   {"reel", "Volume, pouvoir d'achat", "Enlève la hausse des prix d'un montant.", 3, {"valeur", "CM prix", "indice"}, {"2000", "", "110"},
    {"Production ou revenu, en euros", "Ex : 1.05 (ou laisse vide)", "Ex : 105 (ou laisse vide)"}, run_reel},
   {"pib", "PIB par la demande", "PIB = C + FBCF + stocks + X - M", 5, {"C", "FBCF", "stocks", "X", "M"}, {"1200", "500", "10", "700", "750"},
@@ -5822,14 +4747,6 @@ const Solver solvers[] = {
    {"Nombre de chômeurs (ex : en millions)", "Actifs qui ont un emploi", "Ou : population active totale"}, run_chomage},
   {"points", "Points ou pourcentage ?", "Deux taux : écart en points et en %.", 2, {"taux 1 %", "taux 2 %"}, {"8", "10"},
    {"Le taux de départ, en % (ex : 8)", "Le taux d'arrivée, en % (ex : 10)"}, run_points},
-  {"part", "Part, proportion", "Quelle part de l'ensemble, en % ?", 2, {"partie", "ensemble"}, {"300", "1200"},
-   {"La partie (ex : nombre de cadres)", "L'ensemble (même unité)"}, run_part},
-  {"interdec", "Inégalités : D9/D1", "Rapport interdécile et sa phrase.", 3, {"D1", "médiane", "D9"}, {"12000", "23000", "40000"},
-   {"1er décile : plafond des 10 % du bas", "Médiane (facultatif)", "9e décile : plancher des 10 % du haut"}, run_interdec},
-  {"mobil", "Table de mobilité : lire", "Phrase de lecture d'une case.", 5, {"valeur %", "table", "origine", "position", "année"}, {"50", "1", "3", "3", "2015"},
-   {"Le chiffre de la case, en %", "1 = destinée, 2 = recrutement", "PCS du père : 1 à 6 (3 cadres, 6 ouvr.)", "PCS de l'enfant : 1 à 6", "Année de l'enquête (facultatif)"}, run_mobil},
-  {"odds", "Odds ratio (fluidité)", "Comparer les chances de deux groupes.", 4, {"A → A", "A → B", "B → A", "B → B"}, {"50", "10", "10", "45"},
-   {"% des fils de A devenus A (ex : cadres)", "% des fils de A devenus B (ex : ouvriers)", "% des fils de B devenus A", "% des fils de B devenus B"}, run_odds},
 };
 const int solver_count = sizeof solvers / sizeof solvers[0];
 
@@ -5975,15 +4892,6 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     trig_graph.f = 1; /* (graduations en π) */
     gr_fit(1);
     gr_out(o, "La courbe de E(x) : positif au-dessus de l'axe, négatif en dessous ; les points : les zéros.");
-  } else if (!strcmp(id, "trigfn")) {
-    double A = cval(s[1]), B = cval(s[2]), C = cval(s[3]), D = cval(s[4]);
-    if (!isfinite(A) || !isfinite(B) || !isfinite(C) || !isfinite(D) || B == 0) return;
-    double T = 2 * PI / fabs(B);
-    gr_begin(GR_COURBES, -T, T);
-    for (int k = 0; k < GR_N; k++) { double u = B * gr_x(k) + C; trig_graph.u.c.y[0][k] = (float)(A * (v[0] == 2 ? sin(u) : cos(u)) + D); }
-    trig_graph.u.c.nc = 1, trig_graph.f = 1;
-    gr_fit(1);
-    gr_out(o, "La courbe, sur deux périodes.");
   } else if (!strcmp(id, "suite") || !strcmp(id, "algo_suite") || !strcmp(id, "suite_auto")) {
     TrigGraph *g = &trig_graph;
     gr_begin(GR_SUITE, 0, 1);
@@ -6027,7 +4935,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     trig_graph.u.k.cx = (float)cx, trig_graph.u.k.cy = (float)cy, trig_graph.u.k.R = (float)R;
     fmt(leg, sizeof leg, "Le cercle de centre Ω(%s ; %s) et de rayon %s (repère orthonormé).", G(cx), G(cy), G(R));
     gr_out(o, leg);
-  } else if (!strcmp(id, "trigo1") || !strcmp(id, "trigconv")) {
+  } else if (!strcmp(id, "trigconv")) {
     double a = cval(s[0]);
     if (!isfinite(a)) return;
     if (!strcmp(id, "trigconv") && v[1] == 2) a = a * PI / 180;
@@ -6036,21 +4944,6 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     if (p <= -PI + 1e-9) p += 2 * PI;
     gr_angle(p);
     fmt(leg, sizeof leg, "Le point du cercle trigonométrique repéré par %s : cos en abscisse, sin en ordonnée.", pi_frac(p));
-    gr_out(o, leg);
-  } else if (!strcmp(id, "cossin")) {
-    double c = cval(s[0]), sn = cval(s[1]);
-    if (!isfinite(c) || !isfinite(sn) || fabs(c * c + sn * sn - 1) > 1e-6) return;
-    gr_trig_circle();
-    trig_graph.u.k.line = 3, trig_graph.u.k.k = (float)c, trig_graph.A = sn;
-    gr_angle(atan2(sn, c));
-    gr_out(o, "En pointillés x = cos(x) et y = sin(x) : ils se croisent en un seul point du cercle.");
-  } else if (!strcmp(id, "anglen")) {
-    double a, bq;
-    int P = anglen_parse(s[0], &a, &bq);
-    if (P <= 0 || P > 12) return;
-    gr_trig_circle();
-    for (int r = 0; r < P; r++) { double t = remainder((a + bq * r) * PI, 2 * PI); if (t <= -PI + 1e-9) t += 2 * PI; gr_angle(t); }
-    fmt(leg, sizeof leg, "Les %d point%s du cercle que prend l'angle quand n varie.", trig_graph.u.k.np, trig_graph.u.k.np > 1 ? "s" : "");
     gr_out(o, leg);
   } else if (!strcmp(id, "trigquad")) {
     double a = cval(s[0]), b = cval(s[1]), c = cval(s[2]), D = b * b - 4 * a * c;

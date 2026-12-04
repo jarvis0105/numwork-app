@@ -1,46 +1,41 @@
 # Solveur
 ## !historique Derniers calculs
-## Seconde
+## Équations, calcul
 ### !equa Équation pas à pas
 ### !dev Développer, réduire
 ### !sys2 Système 2×2
-### !relative Position de deux courbes
-### !droite Droite par 2 points
-### !droite_cart Droite ax + by + c = 0
-### !stats Moyenne, médiane, quartiles
-### !evol Pourcentages, évolutions
 ### !frac Fractions exactes
 ### !pgcd PGCD, PPCM, Bézout
-## Première spé
-### Algèbre et suites
-#### !trinome Second degré ax²+bx+c
-#### !suite_auto Suite : je trouve le type
+## Second degré
+### !trinome Second degré ax²+bx+c
+### !relative Position de deux courbes
+## Suites
+### !suite_auto Suite : je trouve le type
 ### !suite Suite avancée (avec n)
-### Analyse
-#### !deriv Dérivée pas à pas
-#### !tangente Tangente en un point
-#### !etude Étude de fonction
-### Trigonométrie
-#### !trigeq Équation, inéquation trigo
-#### !angles Angles associés
-#### !trigquad a cos²x + b cos x + c = 0
-#### !trigsigne Signe en cos x ou sin x
-#### !trigconv Radians, mesure principale
-### Géométrie
-#### !scal Produit scalaire
-#### !alkashi Al-Kashi
-#### !cercle Équation de cercle
-### Probabilités
-En bref : mesurer les chances qu'un événement arrive, entre 0 et 1.
-
-#### !probacond Arbre de probabilités
-#### !va Variable aléatoire
-### Python
-#### !algo_suite Seuil : Python et tableur
-## Terminale spé
-### !binom Loi binomiale
+### !algo_suite Seuil : Python et tableur
+## Dérivation, variations
+### !deriv Dérivée pas à pas
+### !tangente Tangente en un point
+### !etude Étude de fonction
+## Trigonométrie
+### !trigeq Équation, inéquation trigo
+### !angles Angles associés
+### !trigquad a cos²x + b cos x + c = 0
+### !trigsigne Signe en cos x ou sin x
+### !trigconv Radians, mesure principale
+## Géométrie
+### !scal Produit scalaire
+### !alkashi Al-Kashi
+### !droite Droite par 2 points
+### !droite_cart Droite ax + by + c = 0
+### !cercle Équation de cercle
 ### !vect Vecteurs de l'espace
-## SES et économie
+## Probabilités, statistiques
+### !probacond Arbre de probabilités
+### !va Variable aléatoire
+### !binom Loi binomiale
+### !stats Moyenne, médiane, quartiles
+## Pourcentages, SES
 ### !evol Taux d'évolution
 ### !points Points ou pourcentage ?
 ### !reel Volume, pouvoir d'achat

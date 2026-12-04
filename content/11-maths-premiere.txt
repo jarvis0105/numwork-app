@@ -377,6 +377,13 @@ Ex : cos(nπ) = (-1)ⁿ et sin(nπ) = 0 ; cos(2nπ) = 1.
 - Calculatrice en degrés au lieu de radians.
 - cos x = 2 : aucune solution, car -1 ≤ cos x ≤ 1.
 - sin(π - x) = sin x, mais cos(π - x) = -cos x.
+= Exemple corrigé (type épreuve anticipée)
+1) Mesure principale de 29π/6 : 29π/6 = 5π/6 + 2 × 2π, donc 5π/6.
+2) Valeurs exactes : cos(5π/6) = -√3/2 ; sin(5π/6) = 1/2.
+3) Résoudre 2sin(x) - √3 = 0 dans [0 ; 2π[ :
+sin x = √3/2 = sin(π/3), donc x = π/3 + 2kπ ou x = π - π/3 + 2kπ = 2π/3 + 2kπ.
+! Dans [0 ; 2π[ : S = {π/3 ; 2π/3}.
+Calculateurs : {{trigconv}} ; {{trigeq}}.
 #### Ch. 7 Produit scalaire
 ##### L'essentiel
 En bref : un nombre calculé avec deux vecteurs ; il vaut 0 quand ils forment un angle droit.
@@ -440,6 +447,14 @@ Calculateur : {{cercle}}.
 H projeté de A sur d : H est sur d et AH est normal à d.
 = Parabole
 y = ax² + bx + c : sommet d'abscisse -b/(2a).
+= Exemple corrigé (type épreuve anticipée)
+A(1 ; 2), B(5 ; 4). Équation de la médiatrice de [AB] ?
+1) Milieu I(3 ; 3) et vecteur normal AB(4 ; 2).
+2) 4x + 2y + c = 0 passe par I : 12 + 6 + c = 0, donc c = -18.
+! Médiatrice : 4x + 2y - 18 = 0, soit 2x + y - 9 = 0.
+Cercle de diamètre [AB] : centre I(3 ; 3), rayon AB/2 = √20/2 = √5.
+! (x - 3)² + (y - 3)² = 5.
+Calculateurs : {{droite_cart}} ; {{cercle}}.
 #### Ch. 9 Probabilités conditionnelles
 ##### L'essentiel
 En bref : la probabilité de B quand on sait déjà que A est arrivé ; un arbre aide à tout calculer.
@@ -519,7 +534,8 @@ Calculateur : {{probacond}}.
 Les valeurs (gains nets : gain - mise) puis leurs probabilités.
 Calculateur : {{va}}.
 = Suite donnée par l'énoncé (pourcentage, ajout)
-Ex : baisse de 10 % par an : u0 = 10000, évol. -10 ; rang et année voulus.
+Ex : baisse de 10 % puis ajout de 500 par an : u(n+1) = 0,9u(n) + 500, donc a = 0.9 et d = 500.
+Calculateur : {{suite}}.
 = Suite arithmétique ou géométrique, seuil, somme
 Trois termes qui se suivent (1 1.4 1.8), ou deux termes éloignés (u2=50 u6=51).
 Il donne la raison, u(n), le terme demandé et le premier rang qui dépasse un seuil.
