@@ -1616,6 +1616,7 @@ static int table_editor(const Solver *sv, char (*val)[FIELD_LEN], int fa, int fb
 }
 
 static void hist_push(const Solver *sv, char (*val)[FIELD_LEN]);
+static char event_letter(eadk_event_t e);
 static void solver_screen(const Solver *sv) {
   char (*val)[FIELD_LEN] = solver_values(sv);
   static const char *const keys[] = {"OK", "Suivant", "Retour", "Quitter"};
@@ -1675,8 +1676,8 @@ static void solver_screen(const Solver *sv) {
     else if (e == eadk_event_multiplication) one[0] = '*';
     else if (e == eadk_event_ee) one[0] = 'e';
     else if (e == eadk_event_space || e == eadk_event_comma) one[0] = ' '; /* séparateur de liste (statistiques) */
-    else if (e >= eadk_event_lower_a && e <= eadk_event_lower_f) one[0] = (char)('A' + (e - eadk_event_lower_a));
     else if (e >= eadk_event_upper_a && e <= eadk_event_upper_f) one[0] = (char)('A' + (e - eadk_event_upper_a));
+    else if (event_letter(e) >= 'a') one[0] = event_letter(e); /* f(3+h), hexadécimal en minuscules */
     else { /* calcul formel : x (ou q), puissances, fonctions */
       static const struct { eadk_event_t e; const char *s; } k[] = {
         {eadk_event_xnt, "x"}, {eadk_event_lower_x, "x"}, {eadk_event_lower_q, "q"}, {eadk_event_upper_q, "q"},
@@ -1698,7 +1699,13 @@ static void solver_screen(const Solver *sv) {
       fresh = 0;
       while (L && ((unsigned char)f[L - 1] & 0xC0) == 0x80) L--; /* caractère UTF-8 entier (√, π) */
       if (L) L--;
-      while (L && f[L - 1] >= 'a' && f[L - 1] <= 'z' && f[L - 1] != 'x' && f[L - 1] != 'e' && f[L - 1] != 'q') L--; /* "ln(" s'efface d'un coup */
+      if (f[L] == '(') { /* "ln(", "sin(" s'effacent d'un coup ; "f(" garde son f */
+        static const char *const fn[] = {"ln", "sin", "cos", "tan"};
+        for (int i = 0; i < 4; i++) {
+          size_t k = strlen(fn[i]);
+          if (L >= k && !strncmp(f + L - k, fn[i], k)) { L -= k; break; }
+        }
+      }
       f[L] = 0;
     } else if (e == eadk_event_clear) {
       f[0] = 0;

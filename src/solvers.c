@@ -2306,25 +2306,99 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
   }
 }
 
-static void run_dev(const double *v, const char *const *s, Out *o) {
-  (void)v;
+/* « f(3+h) » avec f(x) = 2x - 5 -> « (2(3+h) - 5) » ; 0 si la place manque ou une parenthèse ne ferme pas */
+static int dev_subst(const char *in, const char *fx, char *out, size_t cap) {
+  size_t n = 0;
+  while (*in) {
+    if (in[0] == 'f' && in[1] == '(') {
+      const char *a = in + 2, *e = a;
+      int depth = 1;
+      while (*e && depth) { if (*e == '(') depth++; else if (*e == ')') depth--; if (depth) e++; }
+      if (!*e) return 0;
+      if (n + 1 >= cap) return 0;
+      out[n++] = '(';
+      for (const char *c = fx; *c; c++) {
+        size_t need = *c == 'x' ? (size_t)(e - a) + 2 : 1;
+        if (n + need + 2 >= cap) return 0;
+        if (*c != 'x') { out[n++] = *c; continue; }
+        out[n++] = '(';
+        for (const char *d = a; d < e; d++) out[n++] = *d;
+        out[n++] = ')';
+      }
+      out[n++] = ')';
+      in = e + 1;
+      continue;
+    }
+    if (n + 2 >= cap) return 0;
+    out[n++] = *in++;
+  }
+  out[n] = 0;
+  return 1;
+}
+/* « f(1+h)-f(1) » -> « f(1 + h) - f(1) » : espaces autour des + et - entre deux termes */
+static void dev_spaced(const char *in, char *out, size_t cap) {
+  size_t n = 0;
+  char prev = 0;
+  for (; *in && n + 4 < cap; in++) {
+    if (*in == ' ') continue;
+    if ((*in == '+' || *in == '-') && prev && !strchr("(^*/+-", prev)) { out[n++] = ' '; out[n++] = *in; out[n++] = ' '; }
+    else out[n++] = *in;
+    prev = *in;
+  }
+  out[n] = 0;
+}
+static void dev_body(const char *const *s, char *in, Out *o) {
+  int fx = strstr(s[0], "f(") != NULL;
+  char lab[128], fs[128];
+  dev_spaced(s[0], lab, sizeof lab);
+  dev_spaced(s[1], fs, sizeof fs);
   cas_reset();
-  int f = cas_parse(s[0]);
+  int f = cas_parse(in);
   CAS_NEED(f);
-  prl(o, "= Expression\nA = ", f, "\n");
+  char sub[256];
+  if (fx) { /* le remplacement écrit tel quel (le calcul formel, lui, simplifierait 2(-3) - 5 en -11) */
+    size_t L = strlen(in), e = 1;
+    int depth = 1;
+    while (in[e] && depth) { depth += in[e] == '(' ? 1 : in[e] == ')' ? -1 : 0; if (depth) e++; }
+    if (in[0] == '(' && e == L - 1) { /* A n'est qu'un f(...) : sans les parenthèses du remplacement */
+      in[L - 1] = 0;
+      dev_spaced(in + 1, sub, sizeof sub);
+      in[L - 1] = ')';
+    } else dev_spaced(in, sub, sizeof sub);
+    outf(o, "= Expression\nf(x) = %s. On remplace chaque x par ce qu'il y a entre les parenthèses :\n%s = %s\n", VS(fs), VS(lab), VS(sub));
+  } else prl(o, "= Expression\nA = ", f, "\n");
   double c[PD];
   int dg = poly(f, c);
-  NEED(dg >= 0, "Seulement les polynômes en x (pas de ln, e^x, √, ni de x au dénominateur), degré 8 au plus.");
-  outf(o, "= Développé et réduit\nA = %s\n", pstr(c));
-  outf(o, "Degré %d.\n", dg);
-  outf(o, "Méthode : on enlève les parenthèses (distributivité, identités remarquables), puis on regroupe les termes de même degré.\n");
-  outf(o, "Vérification en x = 1 : l'expression de départ et le résultat valent tous les deux %s.\n", N(ev(f, 1)));
-  if (dg == 2) outf(o, "Pour le factoriser : le calculateur Second degré, avec a = %s, b = %s, c = %s.\n", N(c[2]), N(c[1]), N(c[0]));
+  NEED(dg >= 0, "Seulement les polynômes en x ou en h (pas de ln, e^x, √, ni de lettre au dénominateur), degré 8 au plus.");
+  const char *A = fx ? VS(lab) : "A";
+  outf(o, "= Développé et réduit\n%s = %s\n", A, pstr(c));
+  if (dg > 0) {
+    outf(o, "Degré %d.\n", dg);
+    outf(o, "Méthode : on enlève les parenthèses (distributivité, identités remarquables), puis on regroupe les termes de même degré.\n");
+    outf(o, "Vérification en %c = 1 : l'expression de départ et le résultat valent tous les deux %s.\n", VAR, CP(ev(f, 1)));
+    if (dg == 2) outf(o, "Pour le factoriser : le calculateur Second degré, avec a = %s, b = %s, c = %s.\n", CP(c[2]), CP(c[1]), CP(c[0]));
+  }
   COPIE_BEGIN
-  outf(W, "A = "); prv(W, f);
-  outf(W, "\nOn développe (distributivité, identités remarquables) puis on réduit en regroupant les termes de même degré :\nA = %s.\n", VS(pstr(c)));
+  if (fx) outf(W, "%s = %s", A, VS(sub)); else { outf(W, "%s = ", A); prv(W, f); }
+  if (dg > 0) outf(W, "\nOn développe (distributivité, identités remarquables) puis on réduit en regroupant les termes de même degré :\n%s = %s.\n", A, VS(pstr(c)));
+  else outf(W, "\n%s = %s.\n", A, VS(pstr(c)));
   COPIE_END
-  answers(o, "! A = %s\n", pstr(c));
+  answers(o, "! %s = %s\n", A, pstr(c));
+}
+/* Développer : A en x ou en h ; avec f(x) au 2e champ, A peut contenir f(-3), f(3+h)... */
+static void run_dev(const double *v, const char *const *s, Out *o) {
+  (void)v;
+  char in[256];
+  int fx = strstr(s[0], "f(") != NULL;
+  NEED(!fx || s[1][0], "Pour écrire f(-3) ou f(3+h), donne f(x) dans le 2e champ (ex : 2x-5).");
+  NEED(!fx || !strstr(s[1], "f("), "Dans le 2e champ, écris seulement l'expression de f(x) (ex : 2x-5).");
+  NEED(fx ? dev_subst(s[0], s[1], in, sizeof in) : fmt(in, sizeof in, "%s", s[0]) < sizeof in, "Saisie non comprise : vérifie les parenthèses.");
+  int hx = 0, hh = 0;
+  for (const char *c = in; *c; c++) hx |= *c == 'x', hh |= *c == 'h';
+  NEED(!(hx && hh), "Une seule lettre à la fois : x ou h.");
+  VAR = hh ? 'h' : 'x';
+  dev_body(s, in, o);
+  VAR = 'x';
 }
 
 static void run_equa(const double *v, const char *const *s, Out *o) {
@@ -4827,8 +4901,8 @@ const Solver solvers[] = {
    {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle (vide : -10)", "Fin de l'intervalle (vide : 10)"}, run_deriv},
   {"equa", "Équation pas à pas", "Résout gauche = droite (inconnue x).", 2, {"gauche", "droite"}, {"x^2+2x", "3"},
    {"x : touche x,n,t ; puissance : touche ^", "Vide = 0"}, run_equa},
-  {"dev", "Développer, réduire", "Enlève les parenthèses et regroupe.", 1, {"A"}, {"(x+1)^2-3(x-2)"},
-   {"x : touche x,n,t ; ^ : puissance"}, run_dev},
+  {"dev", "Développer, réduire", "Développe ; calcule aussi f(-3), f(3+h).", 2, {"A", "f(x)"}, {"(x+1)^2-3(x-2)", ""},
+   {"Ex : (x+1)^2, 2(3+h)-5, f(3+h)", "Facultatif : pour écrire f(...) dans A"}, run_dev},
   {"trinome", "Second degré ax²+bx+c", "Δ, racines, signe, variations, inéquations.", 3, {"a", "b", "c"}, {"1", "-5", "6"},
    {"Le nombre devant x² (0 permis)", "Le nombre devant x", "Le nombre tout seul"}, run_secdeg},
   {"sys2", "Système de 2 équations", "ax + by = c   et   dx + ey = f", 6, {"a", "b", "c", "d", "e", "f"}, {"2", "1", "5", "1", "-1", "1"},
