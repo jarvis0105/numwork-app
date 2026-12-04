@@ -293,7 +293,24 @@ static void graph_after_copie(Out *o) { /* « Le graphique » juste après « Po
   if (!gr_end && hi[-1] != '\n') return;
   rot_front(cp_end + 1, gr, hi);
 }
+static void copie_reorder_(Out *o);
+/* Virgule décimale dans « Les réponses » (3228.53 -> 3228,53) ; une adresse 192.168.1.1 ou une version 1.2.3 reste telle quelle. */
 void copie_reorder(Out *o) {
+  copie_reorder_(o);
+  char *b = o->buf;
+  if (strncmp(b, "= Les réponses\n", 15)) return;
+  char *end = strstr(b + 1, "\n= ");
+  if (!end) end = b + strlen(b);
+  for (char *x = b + 15; x < end; x++) {
+    if (*x != '.' || x == b || !isdigit((unsigned char)x[-1]) || !isdigit((unsigned char)x[1])) continue;
+    char *l = x - 1, *r = x + 1;
+    while (l > b && isdigit((unsigned char)l[-1])) l--;
+    while (isdigit((unsigned char)*r)) r++;
+    if ((l > b && l[-1] == '.') || (*r == '.' && isdigit((unsigned char)r[1]))) { x = r - 1; continue; }
+    *x = ',';
+  }
+}
+static void copie_reorder_(Out *o) {
   /* d'abord « Les réponses » tout en haut (certains calculateurs écrivent une présentation avant) */
   if (strncmp(o->buf, "= Les réponses\n", 15)) {
     char *a0 = strstr(o->buf, "\n= Les réponses\n");
