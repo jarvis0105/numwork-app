@@ -1669,8 +1669,18 @@ static int p_expr(void) {
   }
 }
 /* Renvoie l'arbre, ou -1 si la saisie n'est pas comprise. Ne remet pas le tableau à zéro (cas_reset). */
+static const char *skip_def(const char *t) { /* « f(x) = 2x - 5 », « y = ... » -> « 2x - 5 » */
+  const char *q = t;
+  while (*q == ' ') q++;
+  if (*q >= 'a' && *q <= 'z' && q[1] == '(' && q[2] && q[3] == ')') q += 4;
+  else if (*q == 'y') q++;
+  while (*q == ' ') q++;
+  return q != t && *q == '=' ? q + 1 : t;
+}
 static int cas_parse(const char *s) {
   pp = s;
+  skip();
+  pp = skip_def(pp); /* « f(x) = 2x - 5 » ou « y = 2x - 5 » : on garde ce qui suit le = */
   skip();
   if (!*pp) return -1;
   int r = p_expr();
@@ -2306,8 +2316,9 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
   }
 }
 
-/* « f(3+h) » avec f(x) = 2x - 5 -> « (2(3+h) - 5) » ; 0 si la place manque ou une parenthèse ne ferme pas */
-static int dev_subst(const char *in, const char *fx, char *out, size_t cap) {
+/* « f(3+h) » avec f(x) = 2x - 5 -> « (2(3+h) - 5) » ; 0 si la place manque ou une parenthèse ne ferme pas.
+   show : pour l'affichage, un nombre positif sans parenthèses et « × » après un nombre (2 × 1^2 - 1, 2 × (-3)). */
+static int dev_subst(const char *in, const char *fx, char *out, size_t cap, int show) {
   size_t n = 0;
   while (*in) {
     if (in[0] == 'f' && in[1] == '(') {
@@ -2321,9 +2332,20 @@ static int dev_subst(const char *in, const char *fx, char *out, size_t cap) {
         size_t need = *c == 'x' ? (size_t)(e - a) + 2 : 1;
         if (n + need + 2 >= cap) return 0;
         if (*c != 'x') { out[n++] = *c; continue; }
-        out[n++] = '(';
+        int plain = a < e, neg = *a == '-' && a + 1 < e;
+        for (const char *d = a; d < e; d++) {
+          int dig = (*d >= '0' && *d <= '9') || *d == '.';
+          plain &= dig;
+          if (d > a) neg &= dig;
+        }
+        if (show && (plain || neg) && n && ((out[n - 1] >= '0' && out[n - 1] <= '9') || out[n - 1] == ')')) {
+          if (n + 2 >= cap) return 0;
+          out[n++] = '*'; /* (écrit « × » par dev_spaced) */
+        }
+        if (n + (size_t)(e - a) + 3 >= cap) return 0;
+        if (!(show && plain)) out[n++] = '(';
         for (const char *d = a; d < e; d++) out[n++] = *d;
-        out[n++] = ')';
+        if (!(show && plain)) out[n++] = ')';
       }
       out[n++] = ')';
       in = e + 1;
@@ -2342,12 +2364,13 @@ static void dev_spaced(const char *in, char *out, size_t cap) {
   for (; *in && n + 4 < cap; in++) {
     if (*in == ' ') continue;
     if ((*in == '+' || *in == '-') && prev && !strchr("(^*/+-", prev)) { out[n++] = ' '; out[n++] = *in; out[n++] = ' '; }
+    else if (*in == '*') { if (n + 6 >= cap) break; memcpy(out + n, " × ", 4); n += 4; }
     else out[n++] = *in;
     prev = *in;
   }
   out[n] = 0;
 }
-static void dev_body(const char *const *s, char *in, Out *o) {
+static void dev_body(const char *const *s, const char *in, Out *o) {
   int fx = strstr(s[0], "f(") != NULL;
   char lab[128], fs[128];
   dev_spaced(s[0], lab, sizeof lab);
@@ -2356,15 +2379,14 @@ static void dev_body(const char *const *s, char *in, Out *o) {
   int f = cas_parse(in);
   CAS_NEED(f);
   char sub[256];
-  if (fx) { /* le remplacement écrit tel quel (le calcul formel, lui, simplifierait 2(-3) - 5 en -11) */
-    size_t L = strlen(in), e = 1;
+  if (fx) { /* le remplacement écrit tel quel (le calcul formel, lui, simplifierait 2 × (-3) - 5 en -11) */
+    char d[256];
+    if (!dev_subst(s[0], s[1], d, sizeof d, 1)) fmt(d, sizeof d, "%s", in);
+    size_t L = strlen(d), e = 1;
     int depth = 1;
-    while (in[e] && depth) { depth += in[e] == '(' ? 1 : in[e] == ')' ? -1 : 0; if (depth) e++; }
-    if (in[0] == '(' && e == L - 1) { /* A n'est qu'un f(...) : sans les parenthèses du remplacement */
-      in[L - 1] = 0;
-      dev_spaced(in + 1, sub, sizeof sub);
-      in[L - 1] = ')';
-    } else dev_spaced(in, sub, sizeof sub);
+    while (d[e] && depth) { depth += d[e] == '(' ? 1 : d[e] == ')' ? -1 : 0; if (depth) e++; }
+    if (d[0] == '(' && e == L - 1) d[L - 1] = 0; /* A n'est qu'un f(...) : sans les parenthèses du remplacement */
+    dev_spaced(d[0] == '(' && !d[L - 1] ? d + 1 : d, sub, sizeof sub);
     outf(o, "= Expression\nf(x) = %s. On remplace chaque x par ce qu'il y a entre les parenthèses :\n%s = %s\n", VS(fs), VS(lab), VS(sub));
   } else prl(o, "= Expression\nA = ", f, "\n");
   double c[PD];
@@ -2386,13 +2408,14 @@ static void dev_body(const char *const *s, char *in, Out *o) {
   answers(o, "! %s = %s\n", A, pstr(c));
 }
 /* Développer : A en x ou en h ; avec f(x) au 2e champ, A peut contenir f(-3), f(3+h)... */
-static void run_dev(const double *v, const char *const *s, Out *o) {
+static void run_dev(const double *v, const char *const *s0, Out *o) {
   (void)v;
+  const char *s[2] = {skip_def(s0[0]), skip_def(s0[1])};
   char in[256];
   int fx = strstr(s[0], "f(") != NULL;
   NEED(!fx || s[1][0], "Pour écrire f(-3) ou f(3+h), donne f(x) dans le 2e champ (ex : 2x-5).");
   NEED(!fx || !strstr(s[1], "f("), "Dans le 2e champ, écris seulement l'expression de f(x) (ex : 2x-5).");
-  NEED(fx ? dev_subst(s[0], s[1], in, sizeof in) : fmt(in, sizeof in, "%s", s[0]) < sizeof in, "Saisie non comprise : vérifie les parenthèses.");
+  NEED(fx ? dev_subst(s[0], s[1], in, sizeof in, 0) : fmt(in, sizeof in, "%s", s[0]) < sizeof in, "Saisie non comprise : vérifie les parenthèses.");
   int hx = 0, hh = 0;
   for (const char *c = in; *c; c++) hx |= *c == 'x', hh |= *c == 'h';
   NEED(!(hx && hh), "Une seule lettre à la fois : x ou h.");

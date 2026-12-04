@@ -103,13 +103,16 @@ int main(int argc, char **argv) {
   { const char *want[] = {"repéré par π/6 :", NULL}; HAS("trigconv", "390", "2", 0, 0, 0, 0); }
   { const char *want[] = {"valeur exacte (hors programme)", "Mesure principale : 3π/8 rad (67,5°)", NULL}; HAS("trigconv", "3π/8", "1", 0, 0, 0, 0); }
   { const char *want[] = {"Milieu I(3,5 ; -9)", "≈ 12,369", NULL}; HAS("droite", "2", "-3", "5", "-15", 0, 0); }
-  { const char *want[] = {"! f(-3) = -11", "f(-3) = 2(-3) - 5", NULL}; HAS("dev", "f(-3)", "2x-5", 0, 0, 0, 0); }
+  { const char *want[] = {"! f(-3) = -11", "f(-3) = 2 × (-3) - 5", NULL}; HAS("dev", "f(-3)", "2x-5", 0, 0, 0, 0); }
   { const char *want[] = {"! f(3 + h) = 2h + 1", "f(3 + h) = 2(3 + h) - 5", NULL}; HAS("dev", "f(3+h)", "2x-5", 0, 0, 0, 0); }
   { const char *want[] = {"! f(-2 + h) = h^2 - 7h + 11", NULL}; HAS("dev", "f(-2+h)", "x^2-3x+1", 0, 0, 0, 0); }
   { const char *want[] = {"! A = 2h + 1", NULL}; HAS("dev", "2(3+h)-5", "", 0, 0, 0, 0); }
-  { const char *want[] = {"! f(1 + h) - f(1) = 2h^2 + 3h", "(2(1 + h)^2 - (1 + h) + 3) - (2(1)^2 - (1) + 3)", NULL}; HAS("dev", "f(1+h)-f(1)", "2x^2-x+3", 0, 0, 0, 0); }
+  { const char *want[] = {"! f(1 + h) - f(1) = 2h^2 + 3h", "(2(1 + h)² - (1 + h) + 3) - (2 × 1² - 1 + 3)", NULL}; HAS("dev", "f(1+h)-f(1)", "2x^2-x+3", 0, 0, 0, 0); }
   { const char *want[] = {"donne f(x) dans le 2e champ", NULL}; HAS("dev", "f(2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"Une seule lettre", NULL}; HAS("dev", "x+h", "", 0, 0, 0, 0); }
+  { const char *want[] = {"! f'(1) = 3", NULL}; HAS("tauxvar", "f(x)=2x^2-x+3", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"! f(1 + h) = 2h^2 + 3h + 4", NULL}; HAS("dev", "f(1+h)", "f(x)=2x^2-x+3", 0, 0, 0, 0); }
+  { const char *want[] = {"! A = x^2 - x + 7", NULL}; HAS("dev", "y=(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"! A = x^2 - x + 7", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"cos = -√3/2 ; sin = -1/2", "-5π/6 = -π + t", "Deux réels positifs : 7π/6 et 19π/6.", "Deux réels négatifs : -5π/6 et -17π/6.", NULL}; HAS("trigconv", "-17π/6", "1", 0, 0, 0, 0); }
   { const char *want[] = {"C'est le point J(0 ; 1).", "Deux réels négatifs : -3π/2 et -7π/2.", NULL}; HAS("trigconv", "π/2", "1", 0, 0, 0, 0); }
