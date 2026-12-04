@@ -793,6 +793,12 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
   if (a==1 && c2==0 && c1==0) outf(o,"Cas particulier : suite arithmétique de raison r = %s, car on ajoute toujours le même nombre.\n",N(d0));
   else if (a!=0 && c2==0 && c1==0 && d0==0) outf(o,"Cas particulier : suite géométrique de raison q = %s, car on multiplie toujours par le même nombre.\n",N(a));
   else outf(o,"Il n'est pas nécessaire de classer la suite : on applique directement sa relation de récurrence.\n");
+  if (a > 0 && a != 1 && c2 == 0 && c1 == 0) { /* traduire un énoncé en pourcentage : « baisse de 10 % puis ajout de 500 » */
+    double pc = (a - 1) * 100;
+    outf(o,"= Traduire l'énoncé\nMultiplier par %s, c'est %s de %s %% (car %s = 1 %s %s/100).\n",N(a),pc>0?"une hausse":"une baisse",N(fabs(pc)),N(a),pc>0?"+":"-",N(fabs(pc)));
+    if (d0) outf(o,"Puis on %s %s à chaque étape.\nPour retenir : %s de %s %% puis %s de %s donne u(n+1) = %s.\n",d0>0?"ajoute":"retire",N(fabs(d0)),pc>0?"hausse":"baisse",N(fabs(pc)),d0>0?"ajout":"retrait",N(fabs(d0)),rec_expr(a,0,0,d0,"u(n)","n"));
+    if (d0 && a < 1) outf(o,"Le niveau d'équilibre L = d/(1-a) = %s est celui où la %s de %s %% (%s %% de %s = %s) compense exactement l'ajout de %s.\n",N(d0/(1-a)),"perte",N(fabs(pc)),N(fabs(pc)),N(d0/(1-a)),N(fabs(d0)),N(fabs(d0)));
+  }
   outf(o,"= Calcul des termes, étape par étape\nu(0) = %s\n",N(u0));
   double u=u0, prev=u0, first_diff=0, last_diff=0; int increasing=1,decreasing=1, constant=1;
   for(int k=0;k<(int)n;k++) {
@@ -869,14 +875,18 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
   }
   (void)prev;
   {
-    char var[80] = "", lim[64] = "";
+    char var[80] = "", lim[160] = "";
     if (n > 0) fmt(var, sizeof var, "%s", constant ? "Les termes calculés sont égaux." : increasing ? "Croissante sur les rangs calculés." : decreasing ? "Décroissante sur les rangs calculés." : "Ni croissante ni décroissante sur ces rangs.");
     if (glob) {
       if (grk == 0) fmt(var, sizeof var, "%s%s sur N (démontré plus bas).", gstrict ? "Strictement " : "", glob > 0 ? (gstrict ? "croissante" : "Croissante") : (gstrict ? "décroissante" : "Décroissante"));
       else fmt(var, sizeof var, "Pas monotone : %s à partir du rang %d.", glob > 0 ? "croissante" : "décroissante", grk);
     }
     if (a > 0 && a < 1 && c2 == 0 && c1 == 0 && u0 != d0 / (1 - a)) fmt(var, sizeof var, "Strictement %s (démontré plus bas).", u0 < d0 / (1 - a) ? "croissante" : "décroissante");
-    if (a != 1 && c2 == 0 && c1 == 0 && fabs(a) < 1) fmt(lim, sizeof lim, "\nLimite : u(n) tend vers %s.", N(d0 / (1 - a)));
+    if (a != 1 && c2 == 0 && c1 == 0 && d0 != 0) {
+      double L = d0 / (1 - a), C = u0 - L;
+      size_t m = C == 0 ? fmt(lim, sizeof lim, "\nu(n) = %s pour tout n", N(L)) : fmt(lim, sizeof lim, "\nu(n) = %s %s %s×%s^n", N(L), C < 0 ? "-" : "+", N(fabs(C)), PW(a));
+      if (fabs(a) < 1) fmt(lim + m, sizeof lim - m, "\nLimite : u(n) tend vers %s.", N(L));
+    } else if (a != 1 && c2 == 0 && c1 == 0 && fabs(a) < 1) fmt(lim, sizeof lim, "\nLimite : u(n) tend vers %s.", N(d0 / (1 - a)));
     COPIE_BEGIN
     if (a == 1 && c2 == 0 && c1 == 0) {
       outf(W, "Pour tout entier n, u(n+1) - u(n) = %s : la suite est arithmétique de raison r = %s.\n", CP(d0), CP(d0));
@@ -891,7 +901,7 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
       outf(W, " = %s (u(n) - %s) = %s v(n).\n", CP(a), CP(L), CP(a));
       outf(W, "Donc (v(n)) est géométrique de raison %s et de premier terme v(0) = %s - %s = %s.\n", CP(a), CP(u0), CP(L), CP(u0 - L));
       outf(W, "Ainsi v(n) = %s × %s^n ", CP(u0 - L), VIRG(PW(a)));
-      outf(W, "et u(n) = v(n) + %s = %s + %s × %s^n.\n", CP(L), CP(L), CPP(u0 - L), VIRG(PW(a)));
+      outf(W, "et u(n) = v(n) + %s = %s %s %s × %s^n.\n", CP(L), CP(L), u0 - L < 0 ? "-" : "+", CP(fabs(u0 - L)), VIRG(PW(a)));
       if (a > 0 && a < 1 && u0 != L) {
         outf(W, "u(n+1) - u(n) = %s × %s^n × (%s - 1) = %s × %s^n", CPP(u0 - L), VIRG(PW(a)), CP(a), CPP((u0 - L) * (a - 1)), VIRG(PW(a)));
         outf(W, " %s 0, donc la suite est strictement %s.\n", (u0 - L) * (a - 1) > 0 ? ">" : "<", (u0 - L) * (a - 1) > 0 ? "croissante" : "décroissante");

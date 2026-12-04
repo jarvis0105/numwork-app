@@ -110,7 +110,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Premier rang : n = 6, avec u(6) = 5.9375", NULL}; HAS("algo_suite", "2", "0.5", "3", "5.9", ">", 0); }
   { const char *want[] = {"Aucun rang ne convient", "se rapprochent de L = b/(1-a) = 6", NULL}; HAS("algo_suite", "2", "0.5", "3", "10", ">", 0); }
   { const char *want[] = {"= Les réponses\n! u(4) = 56.4685125\nStrictement croissante", "u(n) = L + (u(0)-L)×a^n = 120 - 78×0.95^n", NULL}; HAS("suite", "42", "0.95", "0", "0", "6", "4"); }
-  { const char *want[] = {"! u(5) = 3228.53", "u(n) = L + (u(0)-L)×a^n = 5000 - 3000×0.9^n", NULL}; HAS("suite", "2000", "0.9", "0", "0", "500", "5"); }
+  { const char *want[] = {"! u(5) = 3228.53\nStrictement croissante (démontré plus bas).\nu(n) = 5000 - 3000×0.9^n\nLimite", "une baisse de 10 %", "compense exactement l'ajout de 500", "u(n) = v(n) + 5000 = 5000 - 3000 × 0,9^n", NULL}; HAS("suite", "2000", "0.9", "0", "0", "500", "5"); }
   { const char *want[] = {"= Les réponses\n! (AB) : y = 2x", "Vérification avec B", NULL}; HAS("droite", "1", "2", "3", "6", 0, 0); }
   { const char *want[] = {"= Les réponses\n! PGCD(252 ; 198) = 18 ; PPCM = 2772", NULL}; HAS("pgcd", "252", "198", 0, 0, 0, 0); }
   { const char *want[] = {"= Les réponses\n! Prix d'équilibre P* = 30", "Vérification : Qd = 40 et Qo = 10 + 1 × 30 = 40", NULL}; HAS("equil", "100", "2", "10", "1", 0, 0); }
