@@ -348,10 +348,22 @@ En bref : avec peu de vendeurs, les prix montent et les quantités baissent ; l'
 * Abus de position dominante : une entreprise dominante utilise sa puissance pour évincer ses concurrents.
 * Politique de la concurrence : actions publiques pour empêcher les abus de pouvoir de marché.
 = D'où vient le pouvoir de marché ?
-- Peu d'offreurs, et des barrières à l'entrée qui empêchent d'autres de venir.
-- Barrières légales : brevets, licences, autorisations.
-- Barrières économiques : coûts fixes élevés, économies d'échelle, contrôle d'une ressource rare, effets de réseau (plus il y a d'utilisateurs, plus le service attire).
-- Stratégies des entreprises : différenciation des produits, innovation, publicité, fidélisation.
+! Peu d'offreurs, protégés par des barrières à l'entrée : tout ce qui empêche une nouvelle entreprise de venir concurrencer celles en place.
+= Barrières légales (créées par la loi)
+- Brevet : droit exclusif d'exploiter une invention pendant 20 ans (médicaments).
+- Droit d'auteur et marque déposée : personne ne peut copier une œuvre ou utiliser le nom d'une marque.
+- Monopole légal accordé par l'État : la Française des Jeux garde l'exclusivité des loteries.
+- Licences et autorisations : un nombre limité (fréquences de téléphonie mobile, taxis).
+= Barrières économiques (liées au marché)
+- Coûts fixes élevés : usine, réseau, recherche ; un nouvel entrant doit investir beaucoup avant de vendre.
+- Économies d'échelle : l'entreprise en place produit beaucoup, donc moins cher par unité ; le nouvel entrant ne peut pas suivre ses prix.
+- Contrôle d'une ressource rare : matière première, emplacement, réseau de distribution.
+- Effets de réseau : plus un service a d'utilisateurs, plus il attire (réseaux sociaux, moteurs de recherche).
+= Barrières stratégiques (choisies par les entreprises)
+- Différenciation et marque : le consommateur reste fidèle (Yoplait, Danone) ; il faut beaucoup de publicité pour se faire connaître.
+- Innovation continue et dépôt de nombreux brevets.
+- Prix bas temporaires pour décourager un nouvel entrant (prix prédateurs : illégal pour une entreprise dominante).
+- Coûts de changement : abonnements, fidélité, données difficiles à transférer.
 = Monopole : un exemple chiffré
 Coût de production : 20 € par unité. À chaque prix, les acheteurs prennent :
 - prix 80 € → 20 unités ; profit (80 - 20) × 20 = 1 200 €
@@ -370,20 +382,42 @@ Deux entreprises A et B choisissent un prix haut (entente) ou bas. Profits (A ; 
 ! Quoi que fasse l'autre, chacun gagne plus en baissant son prix (15 > 10 et 5 > 2) : les deux baissent et gagnent 5 au lieu de 10.
 - L'entente rapporterait plus aux deux, mais elle est instable : chacun a intérêt à tricher.
 - Pour tenir, une entente doit être surveillée et répétée dans le temps : c'est pourquoi les cartels s'organisent en secret.
+= Monopole naturel
+* Monopole naturel : marché où une seule entreprise produit moins cher que plusieurs, à cause de coûts fixes énormes (réseaux).
+- Ex : réseau ferré, lignes électriques, canalisations d'eau : construire un second réseau serait un gaspillage.
+- Plus la production augmente, plus le coût moyen baisse : une seule entreprise sert tout le marché au plus bas coût.
+! Risque : sans concurrent, elle peut fixer un prix trop élevé.
+- Réponses de l'État : entreprise publique (SNCF Réseau, RTE pour l'électricité), ou régulation des prix et de l'accès au réseau par une autorité (la CRE pour l'énergie, l'ARCEP pour les télécoms).
+- Ouverture à la concurrence : le réseau reste unique, mais plusieurs entreprises l'utilisent (plusieurs fournisseurs d'électricité sur le même réseau, plusieurs compagnies de train sur les mêmes rails).
+= L'Autorité de la concurrence
+* Autorité administrative indépendante française, chargée de faire respecter la concurrence ; la Commission européenne joue ce rôle pour l'Union européenne.
+- Sanctionne les ententes et les abus de position dominante.
+- Contrôle les fusions et rachats importants : elle peut les autoriser, les refuser ou imposer des conditions (revendre des magasins).
+- Donne des avis au gouvernement sur le fonctionnement des marchés.
+- Amende : jusqu'à 10 % du chiffre d'affaires mondial de l'entreprise.
+- Clémence : la première entreprise qui dénonce un cartel peut être dispensée d'amende ; les cartels deviennent plus risqués.
+= Moyens de concurrencer
+- Concurrence par les prix : vendre moins cher (low cost, marques de distributeur).
+- Concurrence hors prix : qualité, innovation, design, service après-vente, image de marque.
+- Différenciation : viser une clientèle précise (bio, local, haut de gamme).
+- Ex : en 2012, l'arrivée de Free dans la téléphonie mobile, avec des forfaits bien moins chers, a fait baisser les prix de tous les opérateurs.
 = L'action publique
-- Sanctionner les ententes : amendes, et programmes de clémence (la première entreprise qui dénonce le cartel est épargnée), ce qui rend les ententes encore plus instables.
-- Sanctionner les abus de position dominante.
+- Sanctionner les ententes et les abus de position dominante.
 - Contrôler les fusions qui créeraient un pouvoir de marché ; les interdire si besoin.
 - Encadrer les aides publiques aux entreprises (aides d'État) dans l'Union européenne.
-- Acteurs : Autorité de la concurrence (France), Commission européenne (Union européenne).
+- Réguler les monopoles naturels et ouvrir des marchés à la concurrence.
 = Exemples réels
+- 2015 : cartel des yaourts. Des fabricants de produits laitiers frais vendus sous marque de distributeur s'entendaient sur les prix (2006-2012) : 192,7 millions d'euros d'amendes. Yoplait, premier à dénoncer l'entente, est dispensé d'amende (clémence).
 - 2005 : Orange, SFR et Bouygues Telecom condamnés à 534 millions d'euros pour entente sur le marché du mobile.
 - 2017 : la Commission européenne inflige 2,42 milliards d'euros à Google pour abus de position dominante (comparateur de prix).
 - 2019 : la Commission européenne interdit la fusion Siemens-Alstom.
 = Limites et débats
-- Un monopole peut être naturel (réseau ferré, distribution d'eau) : un seul réseau coûte moins cher que plusieurs ; l'État le régule ou le gère.
 - Un brevet crée un monopole temporaire, mais il récompense l'innovation.
 - Une grande taille permet parfois des économies d'échelle qui baissent les prix.
+= Paragraphe AEI (exemple)
+A (affirmation) : Les ententes permettent aux entreprises d'augmenter leurs prix au détriment des consommateurs.
+E (explication) : En s'accordant au lieu de se faire concurrence, les entreprises d'un oligopole se comportent comme un monopole : elles fixent un prix supérieur au prix de concurrence et vendent moins. Les consommateurs paient plus cher et certains renoncent à acheter : c'est une perte de surplus pour la société. Mais l'entente est instable, car chacun a intérêt à tricher (dilemme du prisonnier), et la procédure de clémence pousse les membres à se dénoncer.
+I (illustration) : En 2015, l'Autorité de la concurrence a sanctionné de 192,7 millions d'euros le cartel des yaourts : des fabricants de produits laitiers vendus sous marque de distributeur s'entendaient sur les prix entre 2006 et 2012. Yoplait, qui a dénoncé l'entente le premier, a été dispensé d'amende.
 = Pour la copie
 1) Définir le pouvoir de marché et la structure (monopole, oligopole).
 2) Expliquer sa source : barrières à l'entrée ou stratégie.
