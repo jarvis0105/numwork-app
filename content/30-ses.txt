@@ -336,23 +336,59 @@ Calculateurs : {{equil}} ; {{elast}} ; {{prod}}.
 = Pour la copie
 Le marché concurrentiel maximise le surplus total : c'est un argument pour la concurrence, mais il suppose des hypothèses rarement réunies (concurrence pure et parfaite).
 #### Marchés imparfaits
-En bref : quand une entreprise a un pouvoir de marché, et que fait l'État ?
+En bref : avec peu de vendeurs, les prix montent et les quantités baissent ; l'État protège la concurrence.
 
 = Définitions à savoir
 * Pouvoir de marché : capacité d'une entreprise à fixer un prix supérieur au prix de concurrence.
+* Preneur de prix / faiseur de prix : en concurrence parfaite, l'entreprise subit le prix du marché ; en monopole, elle le fixe.
 * Monopole : un seul vendeur face à de nombreux acheteurs.
-* Oligopole : quelques vendeurs, chacun tient compte des décisions des autres.
+* Oligopole : quelques vendeurs, chacun tient compte des décisions des autres (interdépendance).
+* Concurrence monopolistique : beaucoup de vendeurs, mais des produits différenciés (marque, qualité, design) : chacun a un petit pouvoir de marché.
 * Entente (cartel) : accord entre entreprises pour fixer les prix ou se partager le marché ; elle est illégale.
+* Abus de position dominante : une entreprise dominante utilise sa puissance pour évincer ses concurrents.
 * Politique de la concurrence : actions publiques pour empêcher les abus de pouvoir de marché.
-= Mécanismes
-! Pouvoir de marché → prix plus élevé et quantité plus faible qu'en concurrence → perte de surplus pour les consommateurs et pour la société.
-- Barrières à l'entrée : brevets, coûts fixes élevés, économies d'échelle, contrôle d'une ressource.
-- Oligopole : tentation de l'entente ; mais chacun a intérêt à tricher (logique du dilemme du prisonnier).
+= D'où vient le pouvoir de marché ?
+- Peu d'offreurs, et des barrières à l'entrée qui empêchent d'autres de venir.
+- Barrières légales : brevets, licences, autorisations.
+- Barrières économiques : coûts fixes élevés, économies d'échelle, contrôle d'une ressource rare, effets de réseau (plus il y a d'utilisateurs, plus le service attire).
+- Stratégies des entreprises : différenciation des produits, innovation, publicité, fidélisation.
+= Monopole : un exemple chiffré
+Coût de production : 20 € par unité. À chaque prix, les acheteurs prennent :
+- prix 80 € → 20 unités ; profit (80 - 20) × 20 = 1 200 €
+- prix 60 € → 40 unités ; profit (60 - 20) × 40 = 1 600 €
+- prix 40 € → 60 unités ; profit (40 - 20) × 60 = 1 200 €
+- prix 20 € → 80 unités ; profit 0 € (prix de concurrence)
+! Le monopole choisit 60 € : le profit est maximal. Par rapport à la concurrence (20 €, 80 unités), le prix est plus élevé et la quantité plus faible.
+- Des consommateurs qui auraient acheté à 20 € renoncent : c'est une perte de surplus pour la société (perte sèche).
+- Une partie du surplus des consommateurs passe au producteur.
+= Oligopole : le dilemme du prisonnier
+Deux entreprises A et B choisissent un prix haut (entente) ou bas. Profits (A ; B) en millions d'euros :
+- les deux prix hauts : (10 ; 10)
+- A bas, B haut : (15 ; 2)
+- A haut, B bas : (2 ; 15)
+- les deux prix bas : (5 ; 5)
+! Quoi que fasse l'autre, chacun gagne plus en baissant son prix (15 > 10 et 5 > 2) : les deux baissent et gagnent 5 au lieu de 10.
+- L'entente rapporterait plus aux deux, mais elle est instable : chacun a intérêt à tricher.
+- Pour tenir, une entente doit être surveillée et répétée dans le temps : c'est pourquoi les cartels s'organisent en secret.
 = L'action publique
-- Sanctionner les ententes et les abus de position dominante (Autorité de la concurrence, Commission européenne).
-- Contrôler les fusions qui créeraient un pouvoir de marché.
+- Sanctionner les ententes : amendes, et programmes de clémence (la première entreprise qui dénonce le cartel est épargnée), ce qui rend les ententes encore plus instables.
+- Sanctionner les abus de position dominante.
+- Contrôler les fusions qui créeraient un pouvoir de marché ; les interdire si besoin.
+- Encadrer les aides publiques aux entreprises (aides d'État) dans l'Union européenne.
+- Acteurs : Autorité de la concurrence (France), Commission européenne (Union européenne).
+= Exemples réels
+- 2005 : Orange, SFR et Bouygues Telecom condamnés à 534 millions d'euros pour entente sur le marché du mobile.
+- 2017 : la Commission européenne inflige 2,42 milliards d'euros à Google pour abus de position dominante (comparateur de prix).
+- 2019 : la Commission européenne interdit la fusion Siemens-Alstom.
+= Limites et débats
+- Un monopole peut être naturel (réseau ferré, distribution d'eau) : un seul réseau coûte moins cher que plusieurs ; l'État le régule ou le gère.
+- Un brevet crée un monopole temporaire, mais il récompense l'innovation.
+- Une grande taille permet parfois des économies d'échelle qui baissent les prix.
 = Pour la copie
-Ex : un monopole peut aussi être naturel (réseau ferré, distribution d'eau) : un seul réseau coûte moins cher que plusieurs.
+1) Définir le pouvoir de marché et la structure (monopole, oligopole).
+2) Expliquer sa source : barrières à l'entrée ou stratégie.
+3) Montrer l'effet : prix plus élevé, quantité plus faible, perte de surplus.
+4) Conclure sur l'action publique, avec un exemple réel.
 #### Défaillances du marché
 En bref : les cas où le marché seul aboutit à un mauvais résultat pour la société.
 
