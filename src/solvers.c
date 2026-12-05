@@ -2338,6 +2338,8 @@ static int dev_subst(const char *in, const char *fx, char *out, size_t cap, int 
           plain &= dig;
           if (d > a) neg &= dig;
         }
+        int let = show && e - a == 1 && *a >= 'a' && *a <= 'z'; /* f(h) : 2h^2, sans parenthèses */
+        if (let) { out[n++] = *a; continue; }
         if (show && (plain || neg) && n && ((out[n - 1] >= '0' && out[n - 1] <= '9') || out[n - 1] == ')')) {
           if (n + 2 >= cap) return 0;
           out[n++] = '*'; /* (écrit « × » par dev_spaced) */
@@ -2369,6 +2371,15 @@ static void dev_spaced(const char *in, char *out, size_t cap) {
     prev = *in;
   }
   out[n] = 0;
+}
+/* f(arg) écrit avec le remplacement : fx = 2x^2-x+3, arg = 1 -> « 2 × 1^2 - 1 + 3 » ; "" si impossible */
+static const char *fx_show(const char *fx, const char *arg) {
+  static char out[200];
+  char call[64], d[256];
+  fmt(call, sizeof call, "f(%s)", arg);
+  out[0] = 0;
+  if (dev_subst(call, fx, d, sizeof d, 1)) { d[strlen(d) - 1] = 0; dev_spaced(d + 1, out, sizeof out); }
+  return out;
 }
 static void dev_body(const char *const *s, const char *in, Out *o) {
   int fx = strstr(s[0], "f(") != NULL;
@@ -4529,8 +4540,14 @@ static void run_tauxvar(const double *v, const char *const *s, Out *o) {
   outf(o, "= Ce qu'on cherche\nf(x) = %s. Le taux de variation de f entre %s et %s est [f(%s) - f(%s)]/h, avec h ≠ 0.\n", F, A, ah, ah, A);
   outf(o, "C'est la pente de la sécante (AM), avec A(%s ; f(%s)) et M(%s ; f(%s)) sur la courbe.\n", A, A, ah, ah);
   outf(o, "Quand h tend vers 0, M se rapproche de A : si ce taux tend vers un nombre m, f est dérivable en %s et f'(%s) = m, la pente de la tangente en A.\n", A, A);
-  outf(o, "= Étape 1 : f(%s)\nOn remplace x par %s : f(%s) = %s.\n", A, A, A, N(fa));
+  const char *fx = skip_def(s[0]);
+  char SA[200], SH[200];
+  fmt(SA, sizeof SA, "%s", fx_show(fx, A));
+  fmt(SH, sizeof SH, "%s", fx_show(fx, ah));
+  if (SA[0]) outf(o, "= Étape 1 : f(%s)\nOn remplace x par %s : f(%s) = %s = %s.\n", A, A, A, SA, N(fa));
+  else outf(o, "= Étape 1 : f(%s)\nOn remplace x par %s : f(%s) = %s.\n", A, A, A, N(fa));
   outf(o, "= Étape 2 : f(%s), développé\nOn remplace chaque x par (%s), puis on développe :\n", ah, ah);
+  if (SH[0]) outf(o, "f(%s) = %s\n", ah, SH);
   for (int k = dg; k >= 1; k--) {
     if (fabs(c[k]) < 1e-12) continue;
     double e[PD] = {0};
@@ -4567,13 +4584,14 @@ static void run_tauxvar(const double *v, const char *const *s, Out *o) {
   fmt(D, sizeof D, "%s", hstr(dlt));
   fmt(B, sizeof B, "%s", hstr(b));
   COPIE_BEGIN
-  outf(W, "Soit h un réel non nul. f(%s) = %s et\nf(%s) = %s.\n", VIRG(A), CP(fa), VIRG(ah), VS(B));
+  if (SA[0] && SH[0] && strcmp(SH, B)) outf(W, "Soit h un réel non nul. f(%s) = %s = %s et\nf(%s) = %s = %s.\n", VIRG(A), VS(SA), CP(fa), VIRG(ah), VS(SH), VS(B));
+  else outf(W, "Soit h un réel non nul. f(%s) = %s et\nf(%s) = %s.\n", VIRG(A), CP(fa), VIRG(ah), VS(B));
   outf(W, "Donc f(%s) - f(%s) = %s, et\n[f(%s) - f(%s)]/h = %s.\n", VIRG(ah), VIRG(A), VS(D), VIRG(ah), VIRG(A), VS(T));
   outf(W, "Quand h tend vers 0, %s tend vers %s.\n", VS(T), CP(m));
   outf(W, "Donc f est dérivable en %s et f'(%s) = %s.\n", VIRG(A), VIRG(A), CP(m));
   outf(W, "La tangente en A a pour équation y = f'(%s)(%s) + f(%s), soit y = %s.\n", VIRG(A), VIRG(xa), VIRG(A), VS(pstr(tg)));
   COPIE_END
-  answers(o, "! f'(%s) = %s\nTaux de variation : %s\nf(%s) = %s\nTangente en %s : y = %s\n", A, N(m), T, ah, B, A, pstr(tg));
+  answers(o, "! f'(%s) = %s\nTaux de variation : %s\nf(%s) = %s ; f(%s) = %s\nTangente en %s : y = %s\n", A, N(m), T, A, N(fa), ah, B, A, pstr(tg));
 }
 
 static void run_tangente(const double *v, const char *const *s, Out *o) {

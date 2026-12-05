@@ -110,7 +110,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! f(1 + h) - f(1) = 2h^2 + 3h", "(2(1 + h)² - (1 + h) + 3) - (2 × 1² - 1 + 3)", NULL}; HAS("dev", "f(1+h)-f(1)", "2x^2-x+3", 0, 0, 0, 0); }
   { const char *want[] = {"donne f(x) dans le 2e champ", NULL}; HAS("dev", "f(2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"Une seule lettre", NULL}; HAS("dev", "x+h", "", 0, 0, 0, 0); }
-  { const char *want[] = {"! f'(1) = 3", NULL}; HAS("tauxvar", "f(x)=2x^2-x+3", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"! f'(1) = 3", "f(1) = 4 ; f(1 + h) = 2h^2 + 3h + 4", "f(1) = 2 × 1^2 - 1 + 3 = 4", "f(1 + h) = 2(1 + h)^2 - (1 + h) + 3 = 2h^2 + 3h + 4", NULL}; HAS("tauxvar", "f(x)=2x^2-x+3", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"f(-3) = 2 × (-3) - 5 = -11", NULL}; HAS("tauxvar", "2x-5", "-3", 0, 0, 0, 0); }
   { const char *want[] = {"! f(1 + h) = 2h^2 + 3h + 4", NULL}; HAS("dev", "f(1+h)", "f(x)=2x^2-x+3", 0, 0, 0, 0); }
   { const char *want[] = {"! A = x^2 - x + 7", NULL}; HAS("dev", "y=(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"! A = x^2 - x + 7", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
