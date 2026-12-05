@@ -4520,10 +4520,23 @@ static const char *hstr(const double *c) { /* un polynôme écrit en h (tampon t
   return b;
 }
 static void run_tauxvar(const double *v, const char *const *s, Out *o) {
+  double a = v[1];
+  if (!isfinite(a)) { /* a écrit « f(-3) », « f(-3 + h) » ou « -3 + h » : on garde -3 */
+    char t2[FIELD_LEN];
+    size_t n = 0;
+    const char *q = s[1];
+    if (q[0] == 'f' && q[1] == '(') q += 2;
+    for (; *q && n < sizeof t2 - 1; q++) if (*q != ' ') t2[n++] = *q;
+    t2[n] = 0;
+    if (n && t2[n - 1] == ')' && s[1][0] == 'f') t2[--n] = 0;
+    if (n >= 2 && t2[n - 1] == 'h' && t2[n - 2] == '+') t2[n -= 2] = 0;
+    else if (n == 1 && t2[0] == 'h') t2[0] = '0';
+    a = cval(t2);
+  }
   cas_reset();
   int f = cas_parse(s[0]);
   CAS_NEED(f);
-  double c[PD], b[PD] = {0}, t[PD] = {0}, a = v[1], hv = v[2];
+  double c[PD], b[PD] = {0}, t[PD] = {0}, hv = v[2];
   int dg = poly(f, c);
   NEED(dg >= 0, "Ici f doit être un polynôme (degré 8 au plus). Pour e^x, ln, √ ou 1/x : calculateur Dérivée pas à pas.");
   NEED(isfinite(a) && fabs(a) <= 1e6, "Donne a, l'abscisse du point (ex : 1).");
@@ -4983,7 +4996,7 @@ const Solver solvers[] = {
   {"etude", "Étude de fonction", "Dérivée, variations, maximum, minimum.", 3, {"f(x)", "de", "à"}, {"x^3-3x+1", "-3", "3"},
    {"x : touche x,n,t", "Borne de gauche (vide : -10)", "Borne de droite (vide : 10)"}, run_etude},
   {"tauxvar", "Nombre dérivé (définition)", "f'(a) par le taux de variation", 3, {"f(x)", "a", "h (facultatif)"}, {"2x^2-x+3", "1", ""},
-   {"Un polynôme en x (touche x,n,t)", "L'abscisse du point A", "Facultatif : pente de la sécante"}, run_tauxvar},
+   {"Un polynôme en x (touche x,n,t)", "Ex : 1, f(-3) ou f(-3 + h)", "Facultatif : pente de la sécante"}, run_tauxvar},
   {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a), ou de pente m", 3, {"f(x)", "a", "ou pente m"}, {"x^2+1", "2", ""},
    {"x : touche x,n,t", "Abscisse du point (vide si pente m)", "Parallèle à y = mx + p ; 0 : horizontale"}, run_tangente},
   {"scal", "Produit scalaire", "u·v ou AB·AC : longueurs, angle.", 6, {"x de u ou xA", "y de u ou yA", "x de v ou xB", "y de v ou yB", "xC", "yC"}, {"3", "4", "-4", "3", "", ""},
