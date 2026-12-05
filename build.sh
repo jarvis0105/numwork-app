@@ -19,6 +19,11 @@ node tools/gen.js
 if [ "${1:-}" = test ]; then
   $HOSTCC -std=c99 -O1 -Wall -Wextra -Werror -Ioutput/src output/src/test.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/content.c output/src/unpack.c -lm -o output/test$EXE
   ./output/test$EXE
+  if [ -z "$EXE" ]; then # (Linux) les mêmes tests sous AddressSanitizer et UBSan : lectures hors tableau, débordements d'entiers...
+    $HOSTCC -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -Ioutput/src output/src/test.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/content.c output/src/unpack.c -lm -o output/test-asan
+    ./output/test-asan > /dev/null 2> output/test-asan.log || { cat output/test-asan.log; echo "ECHEC : erreur mémoire ou calcul indéfini (voir ci-dessus)"; exit 1; }
+    echo "Mémoire et calculs : 0 erreur (AddressSanitizer, UBSan)"
+  fi
   for a in trig_audit trig_audit2; do # (contrôle numérique de la trigonométrie, sur des milliers de cas)
     $HOSTCC -std=c99 -O1 -w -Ioutput/src test/$a.c output/src/fmt.c -lm -o output/$a$EXE && { ./output/$a$EXE > output/$a.log || { cat output/$a.log; exit 1; }; tail -1 output/$a.log; }
   done

@@ -87,6 +87,7 @@ static char *tmpbuf(void) {
 }
 
 static int to_frac(double x, ll *p, ll *q) {
+  if (!isfinite(x) || fabs(x) > 1e12) return 0; /* (au-delà, x * d ne tient plus dans un entier 64 bits) */
   for (ll d = 2; d <= 2000; d++) {
     double n = round(x * (double)d);
     if (fabs(x - n / (double)d) < 1e-12 * fmax(1.0, fabs(x))) { *p = (ll)n; *q = d; return 1; }

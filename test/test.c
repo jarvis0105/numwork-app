@@ -1,3 +1,4 @@
+#include <ctype.h>
 /* Tests PC : ./build.sh test  (ajoute "v" pour afficher les sorties : output/test.exe v) */
 #include <assert.h>
 #include <math.h>
@@ -408,6 +409,25 @@ int main(int argc, char **argv) {
     run(sv->id, sv->defaults[0], sv->defaults[1], sv->defaults[2], sv->defaults[3], sv->defaults[4], sv->defaults[5]);
     assert(strlen(buf) > 10 && strlen(buf) < sizeof buf - 1);
     run(sv->id, "", "", "", "", "", "");
+  }
+  /* Saisies pièges (CLAUDE.md), un champ à la fois, les autres à leur valeur d'exemple : ni plantage, ni débordement,
+     ni « nan » / « inf » affiché brut. */
+  static const char *const traps[] = {"", "0", "-1", "-0.5", "abc", "1e30", "-1e30", "10^30", "1/0", "((", "x", "999999999"};
+  for (int i = 0; i < solver_count; i++) {
+    const Solver *sv = &solvers[i];
+    for (int k = 0; k < sv->nfields; k++)
+      for (unsigned t = 0; t < sizeof traps / sizeof traps[0]; t++) {
+        const char *d[6];
+        for (int j = 0; j < 6; j++) d[j] = j < sv->nfields ? sv->defaults[j] : "";
+        d[k] = traps[t];
+        const char *r_ = run(sv->id, d[0], d[1], d[2], d[3], d[4], d[5]);
+        if (strlen(r_) >= sizeof buf - 1) { printf("ECHEC piège %s champ %d [%s] : texte trop long\n", sv->id, k + 1, traps[t]); fails++; }
+        for (const char *q = r_; *q; q++)
+          if ((!strncmp(q, "nan", 3) || !strncmp(q, "inf", 3) || !strncmp(q, "NaN", 3)) && (q == r_ || !isalpha((unsigned char)q[-1])) && !isalpha((unsigned char)q[3])) {
+            printf("ECHEC piège %s champ %d [%s] : %.40s\n", sv->id, k + 1, traps[t], q > r_ + 20 ? q - 20 : r_); fails++;
+            break;
+          }
+      }
   }
 
   /* Contenu : ids valides, menus non vides, lignes à la bonne largeur */
