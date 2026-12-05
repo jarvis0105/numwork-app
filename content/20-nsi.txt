@@ -93,6 +93,11 @@ def aire(l, L):
 - Spécification (docstring), préconditions : assert l >= 0
 = Tests
 assert aire(2, 3) == 6
+- Jeu de tests : cas courants, cas limites (liste vide, 0, négatif), cas d'erreur.
+= Mise au point
+- Lire le message d'erreur : type (NameError, TypeError, IndexError...) et numéro de ligne.
+- Afficher les valeurs intermédiaires avec print, ou suivre le programme pas à pas.
+- Erreurs fréquentes : indice hors de la liste, = au lieu de ==, oubli du return, boucle infinie.
 #### Types construits
 En bref : tuples, listes et dictionnaires pour ranger plusieurs valeurs.
 
@@ -201,6 +206,30 @@ Gère processus, mémoire, fichiers, périphériques. Linux : libre.
 - Modèle TCP/IP : application (HTTP), transport (TCP : fiable, accusés de réception ; UDP), réseau (IP : adresses, routage), liaison.
 - Protocole du bit alterné : retransmission si pas d'accusé.
 - Adresse IP v4 : 4 octets, ex 192.168.1.10/24 ; DNS : nom → IP.
+= Capteurs et actionneurs
+- Capteur : mesure une grandeur physique (température, lumière, distance) et la transmet au programme.
+- Actionneur : agit sur le monde (moteur, LED, haut-parleur).
+- Systèmes embarqués (carte micro:bit, robot) : le programme lit les capteurs en boucle et commande les actionneurs.
+#### Histoire de l'informatique
+En bref : quelques dates et personnes qui ont fait l'informatique.
+
+= Les idées
+- 1843 : Ada Lovelace écrit un programme pour la machine analytique de Babbage.
+- 1936 : Alan Turing décrit la machine de Turing, modèle de tout calcul.
+- 1945 : architecture de von Neumann (programme et données dans la même mémoire).
+= Les machines
+- 1946 : ENIAC, l'un des premiers ordinateurs électroniques.
+- 1947 : le transistor (laboratoires Bell).
+- 1958 : le circuit intégré.
+- 1971 : premier microprocesseur, l'Intel 4004.
+= Les langages et les systèmes
+- 1959 : COBOL, inspiré par Grace Hopper, pionnière des compilateurs.
+- 1969 : Unix ; 1972 : le langage C.
+- 1991 : Linux (Linus Torvalds) et Python (Guido van Rossum).
+= Les réseaux
+- 1969 : ARPANET, ancêtre d'Internet.
+- 1983 : ARPANET adopte TCP/IP.
+- 1989 : Tim Berners-Lee invente le Web au CERN.
 ### Terminale
 #### Structures linéaires
 En bref : piles, files et listes : ranger des données dans un ordre.
