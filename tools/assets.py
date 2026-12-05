@@ -18,6 +18,16 @@ def a4(im): return [min(15, (v + 8) // 17) for v in im.split()[-1].tobytes()]
 def pack(vals):
     if len(vals) % 2: vals = vals + [0]
     return bytes((vals[i] << 4) | vals[i + 1] for i in range(0, len(vals), 2))
+def rle(vals):  # police des titres : un 0 suivi de n = n + 1 zéros (1 à 16) ; les autres niveaux tels quels
+    out, i = [], 0
+    while i < len(vals):
+        if vals[i]:
+            out.append(vals[i]); i += 1
+            continue
+        j = i
+        while j < len(vals) and not vals[j] and j - i < 16: j += 1
+        out += [0, j - i - 1]; i = j
+    return pack(out)
 blob, icons, layers = bytearray(), [], []
 for n in ICONS:
     im = Image.open(os.path.join(icons_dir, n + '.png')).convert('RGBA')
@@ -68,7 +78,7 @@ for name, path, size, H, BASE, only in FONTS:
         if ch != ' ' and m.tobytes() == missing: continue
         adv = max(1, round(font.getlength(ch)))
         glyphs.append((ord(ch), adv, len(gblob)))
-        gblob += pack([min(15, (v + 8) // 17) for v in m.crop((4, 0, 4 + adv, H)).tobytes()])
+        gblob += rle([min(15, (v + 8) // 17) for v in m.crop((4, 0, 4 + adv, H)).tobytes()])
     fonts_out.append((name, H, BASE, glyphs))
     all_cps.update(g[0] for g in glyphs)
 glyphs = [g for f in fonts_out for g in f[3]]

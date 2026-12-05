@@ -949,13 +949,14 @@ static void run_binom(const double *v, const char *const *s, Out *o) {
   NEED(is_int(k), "k doit être un entier.");
   int N_ = (int)n, K = (int)k;
   /* P(X=i) en log pour éviter les dépassements */
-  double le = 0, below = 0, at = 0;
+  double le = 0, below = 0, at = 0, lc = 0; /* lc : ln C(n, i), de proche en proche */
   for (int i = 0; i <= N_; i++) {
     double pi;
+    if (i) lc += log((double)(N_ - i + 1) / i);
     if (p == 0) pi = i == 0;
     else if (p == 1) pi = i == N_;
     else {
-      le = lgamma(N_ + 1.0) - lgamma(i + 1.0) - lgamma(N_ - i + 1.0) + i * log(p) + (N_ - i) * log1p(-p);
+      le = lc + i * log(p) + (N_ - i) * log1p(-p);
       pi = exp(le);
     }
     if (i < K) below += pi;

@@ -627,15 +627,24 @@ static int geist_width(const GeistFont *f, const char *s, int len) {
   return w;
 }
 static int title_width(const char *s, int len) { return geist_width(F_TITLE, s, len); }
+/* Les glyphes Geist, niveaux de 0 à 15 sur 4 bits, compressés : un 0 suivi de n vaut n + 1 zéros (tools/assets.py). */
+typedef struct { const unsigned char *b; int i, run; } NibRd;
+static int nib_get(NibRd *r) {
+  if (r->run) { r->run--; return 0; }
+  int v = r->b[r->i >> 1] >> (r->i & 1 ? 0 : 4) & 15;
+  r->i++;
+  if (!v) { r->run = r->b[r->i >> 1] >> (r->i & 1 ? 0 : 4) & 15; r->i++; }
+  return v;
+}
 /* y : haut d'une boîte d'en-tête (18 px, ligne de base à 14) ; les petites tailles se posent sur la même ligne de base. */
 static void title_glyph_draw(const GeistFont *f, int g, int x, int y, const eadk_color_t *ramp) {
   eadk_color_t px[24 * TITLE_H];
   const TitleGlyph *gl = &f->glyphs[g];
   int w = gl->adv;
   if (w > 24) w = 24;
-  const unsigned char *b = title_bits + gl->off;
+  NibRd rd = {title_bits + gl->off, 0, 0};
   for (int i = 0; i < gl->adv * f->h; i++) {
-    int xx = i % gl->adv, a = (b[i >> 1] >> (i & 1 ? 0 : 4)) & 15;
+    int xx = i % gl->adv, a = nib_get(&rd);
     if (xx < w) px[(i / gl->adv) * w + xx] = ramp[a];
   }
   eadk_display_push_rect((eadk_rect_t){x, y + 14 - f->base, w, f->h}, px);
@@ -877,9 +886,9 @@ static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /*
     int g = title_glyph(f, title_cp(&p, end));
     if (g < 0) continue;
     const TitleGlyph *gl = &f->glyphs[g];
-    const unsigned char *b = title_bits + gl->off;
+    NibRd rd = {title_bits + gl->off, 0, 0};
     for (int i = 0; i < gl->adv * f->h; i++) {
-      int a = (b[i >> 1] >> (i & 1 ? 0 : 4)) & 15;
+      int a = nib_get(&rd);
       if (a) cv_mix(x + i % gl->adv, y + 14 - f->base + i / gl->adv, fg, a * 100 / 15);
     }
     x += gl->adv;
