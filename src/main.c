@@ -351,8 +351,18 @@ static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond (colonn
     eadk_display_push_rect((eadk_rect_t){x, y0, 1, h}, col);
   }
 }
+static eadk_color_t *row_buf; /* une ligne composée en mémoire (row_y) : fill() y écrit au lieu de l'écran */
+static int row_y, row_x0, row_x1;
 static void fill(int x, int y, int w, int h, rgb c) {
   if (w <= 0 || h <= 0) return;
+  if (row_buf) {
+    if (y > row_y || y + h <= row_y) return;
+    int a = x < 0 ? 0 : x, e = x + w > 320 ? 320 : x + w;
+    for (int i = a; i < e; i++) row_buf[i] = C(c);
+    if (a < row_x0) row_x0 = a;
+    if (e > row_x1) row_x1 = e;
+    return;
+  }
   if (glass_home && c == BG) { art_fill(x, y, w, h); return; }
   eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
 }
@@ -530,6 +540,30 @@ static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg
       eadk_display_push_rect_uniform((eadk_rect_t){x + w - 1, ym, 1, hm}, C(SH));
       return;
     }
+  }
+  if ((mode == 1 || mode == 2) && r >= 1 && w > 8) { /* enfoncé, même principe : coins au détail, le milieu en colonnes (5 couches empilées sinon) */
+    int ht = t ? 2 * r + 2 : 0, hb = b ? 2 * r + 2 : 0;
+    if (h > ht + hb) {
+      if (ht) soft_c(x, y, w, ht, r, mode, face, bg, 1);
+      if (hb) soft_c(x, y + h - hb, w, hb, r, mode, face, bg, 2);
+      int ym = y + ht, hm = h - ht - hb, ring = mode == 2;
+      if (ring) { eadk_display_push_rect_uniform((eadk_rect_t){x, ym, 1, hm}, C(BLUE)); eadk_display_push_rect_uniform((eadk_rect_t){x + w - 1, ym, 1, hm}, C(BLUE)); x++, w -= 2; }
+      eadk_display_push_rect_uniform((eadk_rect_t){x, ym, 1, hm}, C(SH));
+      eadk_display_push_rect_uniform((eadk_rect_t){x + 1, ym, 1, hm}, C(SH2));
+      eadk_display_push_rect_uniform((eadk_rect_t){x + 2, ym, w - 3, hm}, C(face));
+      eadk_display_push_rect_uniform((eadk_rect_t){x + w - 1, ym, 1, hm}, C(HI));
+      return;
+    }
+  }
+  if (!glass_home && !row_buf && x >= 0 && x + w <= 320) { /* les couches empilées, composées ligne par ligne : chaque pixel envoyé une fois */
+    eadk_color_t row[320];
+    for (int j = y; j < y + h; j++) {
+      row_buf = row, row_y = j, row_x0 = 320, row_x1 = 0;
+      soft_c(x, y, w, h, r, mode, face, bg, corners);
+      row_buf = NULL;
+      if (row_x1 > row_x0) eadk_display_push_rect((eadk_rect_t){row_x0, j, row_x1 - row_x0, 1}, row + row_x0);
+    }
+    return;
   }
   if (mode == 0 || mode == 3) { /* ombre 2 px en bas (proche puis lointaine), 1 px à droite */
     rbox(x, y, w, h, r, SH2, bg, corners);
@@ -1337,13 +1371,15 @@ static eadk_event_t reader(const char *title, const char *body) {
       if (!continues(src, k)) brief = k < first_head && starts(l, "En bref");
       if (y + h <= lo || y >= hi) { y += h; continue; } /* (déjà à l'écran, décalée) */
       if (k < first_head) { /* avant le premier titre : texte libre sur le fond, « En bref » dans un encadré glace */
-        fill(0, y, 312, h, BG);
         if (brief) {
           int t = !continues(src, k), b = k + 1 >= n || !continues(src, k + 1);
+          fill(0, y, 6, h, BG), fill(306, y, 6, h, BG); /* (le fond autour de l'encadré et sous ses coins : il couvre le reste) */
+          if (t) fill(6, y, R_CARD, R_CARD, BG), fill(306 - R_CARD, y, R_CARD, R_CARD, BG);
+          if (b) fill(6, y + h - R_CARD, R_CARD, R_CARD, BG), fill(306 - R_CARD, y + h - R_CARD, R_CARD, R_CARD, BG);
           soft_c(6, y, 300, h, R_CARD, 1, ICE, BG, t | b << 1);
           fill(8, y + (t ? 4 : 0), 2, h - (t ? 4 : 0) - (b ? 3 : 0), CYAN);
           bg = ICE;
-        } else bg = BG;
+        } else fill(0, y, 312, h, BG), bg = BG;
         x = 14;
       } else { /* dans une carte : du titre de partie jusqu'au suivant */
         int t = st == WRAP_HEAD, b = k + 1 >= n || lines[k + 1].style == WRAP_HEAD;
