@@ -1299,10 +1299,22 @@ static void plot_other(int y, int h, rgb bg) {
 
 /* Décale les lignes [y0, y1) de dy pixels (zone du texte, sans la barre de défilement) : défiler d'une ligne ne redessine
    que la ligne qui apparaît. */
-static void shift_rows(int y0, int y1, int dy) {
-  eadk_color_t row[312];
-  if (dy < 0) for (int y = y0; y < y1; y++) { eadk_display_pull_rect((eadk_rect_t){0, y, 312, 1}, row); eadk_display_push_rect((eadk_rect_t){0, y + dy, 312, 1}, row); }
-  else for (int y = y1 - 1; y >= y0; y--) { eadk_display_pull_rect((eadk_rect_t){0, y, 312, 1}, row); eadk_display_push_rect((eadk_rect_t){0, y + dy, 312, 1}, row); }
+static void shift_rows(int y0, int y1, int dy) { /* par blocs de SHIFT_K lignes de pixels : 4 fois moins d'échanges avec l'écran */
+#define SHIFT_K 4
+  eadk_color_t blk[312 * SHIFT_K];
+  int k = dy < 0 ? -dy : dy;
+  if (k > SHIFT_K) k = SHIFT_K; /* (un bloc ne doit pas recouvrir des lignes pas encore relues) */
+  if (k < 1) return;
+  if (dy < 0) for (int y = y0; y < y1; y += k) {
+    int h = y1 - y < k ? y1 - y : k;
+    eadk_display_pull_rect((eadk_rect_t){0, y, 312, h}, blk);
+    eadk_display_push_rect((eadk_rect_t){0, y + dy, 312, h}, blk);
+  }
+  else for (int y = y1; y > y0; y -= k) {
+    int h = y - y0 < k ? y - y0 : k;
+    eadk_display_pull_rect((eadk_rect_t){0, y - h, 312, h}, blk);
+    eadk_display_push_rect((eadk_rect_t){0, y - h + dy, 312, h}, blk);
+  }
 }
 static eadk_event_t held_event = EVENT_NONE; /* une touche lue d'avance pendant le défilement */
 static eadk_event_t reader(const char *title, const char *body) {
