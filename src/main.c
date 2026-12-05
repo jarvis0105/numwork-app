@@ -1295,6 +1295,7 @@ static void shift_rows(int y0, int y1, int dy) {
   if (dy < 0) for (int y = y0; y < y1; y++) { eadk_display_pull_rect((eadk_rect_t){0, y, 312, 1}, row); eadk_display_push_rect((eadk_rect_t){0, y + dy, 312, 1}, row); }
   else for (int y = y1 - 1; y >= y0; y--) { eadk_display_pull_rect((eadk_rect_t){0, y, 312, 1}, row); eadk_display_push_rect((eadk_rect_t){0, y + dy, 312, 1}, row); }
 }
+static eadk_event_t held_event = EVENT_NONE; /* une touche lue d'avance pendant le défilement */
 static eadk_event_t reader(const char *title, const char *body) {
   const char *src = body ? body : "(fiche vide)";
   int n = layout(src);
@@ -1314,12 +1315,13 @@ static eadk_event_t reader(const char *title, const char *body) {
     memcpy(bar_pos, pos, sizeof pos);
     bar_star = 0;
     int lo = 0, hi = 240; /* les lignes à dessiner : toutes, ou seulement celles qui apparaissent */
-    if (ptop >= 0 && top == ptop + 1 && pend - lh(ptop) > TEXT_TOP) {
-      int dy = lh(ptop);
+    int dy = 0; /* (plusieurs lignes d'un coup si la touche est restée appuyée : un seul décalage) */
+    if (ptop >= 0) for (int k = top < ptop ? top : ptop; k < (top < ptop ? ptop : top); k++) dy += lh(k);
+    if (ptop >= 0 && top > ptop && pend - dy > TEXT_TOP) {
       shift_rows(TEXT_TOP + dy, pend, -dy);
       lo = pend - dy;
-    } else if (ptop >= 0 && top == ptop - 1 && lh(top) < TEXT_H) {
-      int dy = lh(top), end = pend < 240 - dy ? pend : 240 - dy;
+    } else if (ptop >= 0 && top < ptop && dy < TEXT_H) {
+      int end = pend < 240 - dy ? pend : 240 - dy;
       shift_rows(TEXT_TOP, end, dy);
       hi = TEXT_TOP + dy;
     } else fill(0, HEADER_H, 320, TEXT_TOP - HEADER_H, BG);
@@ -1415,10 +1417,15 @@ static eadk_event_t reader(const char *title, const char *body) {
       rbox(314, TEXT_TOP + (hh - bh) * top / (maxtop ? maxtop : 1), 3, bh, 2, mix(BLUE, BG, 72), BG, 3);
     }
     for (;;) {
-      eadk_event_t e = next_event();
+      eadk_event_t e = held_event != EVENT_NONE ? held_event : next_event();
+      held_event = EVENT_NONE;
       int old = top;
-      if (e == eadk_event_down) top++;
-      else if (e == eadk_event_up) top--;
+      if (e == eadk_event_down || e == eadk_event_up) { /* les répétitions déjà en attente : on les prend toutes avant de redessiner */
+        eadk_event_t e2 = e;
+        int k = 0;
+        while (e2 == e && k < 8) { top += e == eadk_event_down ? 1 : -1; k++; e2 = wait_event(0); }
+        if (e2 != EVENT_NONE) held_event = e2; /* (la touche suivante, lue d'avance : traitée ensuite) */
+      }
       else if (e == eadk_event_right || e == eadk_event_shift_down) top += shown > 1 ? shown - 1 : 1;
       else if (e == eadk_event_left || e == eadk_event_shift_up) { /* recule d'un écran */
         int h = 0;
