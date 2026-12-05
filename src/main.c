@@ -295,51 +295,17 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 #define R_CTRL 5  /* champs, boutons, éléments de liste */
 #define R_PILL 4  /* petites étiquettes (touches, pages, En clair) */
 
-/* ---------- Fond de l'accueil : des rubans de lumière (façon menu de console) ----------
-   Un dégradé de la couleur choisie, et trois rubans lumineux qui ondulent dans la bande libre entre la recherche et les
-   tuiles (y de 41 à 116) : rien d'autre ne bouge, seule cette bande est redessinée à chaque image. Tout est calculé :
-   pas d'image stockée. fond_t : le temps de l'animation (en secondes), figé hors de l'accueil. */
-#define WAVE_Y0 41
-#define WAVE_Y1 117
-static float fond_t;
-static int fond_waves; /* les rubans : seulement pendant le dessin de l'accueil (ailleurs, le dégradé seul, plus calme) */
+/* ---------- Fond de l'accueil : un dégradé fixe de la couleur choisie (calculé, pas d'image stockée) ---------- */
 static rgb fond_base(int x, int y) { /* le dégradé : plus clair en haut à gauche, sombre en bas */
   rgb dk = fond_dark(), hi = FOND_BLANC ? 0xFFFFFF : FOND_NOIR ? 0x24262C : mix(deepen(fond_accent[FOND_I]), fond_accent[FOND_I], 70);
   int k = 62 - y * 46 / 240 - x * 12 / 320; /* % de couleur claire */
   return mix(hi, dk, k < 0 ? 0 : k);
 }
-static float wv_c[3], wv_w[3]; /* les rubans à la colonne wv_x : centre et demi-largeur */
-static int wv_x = -1;
-static float wv_tx = -1;
-static void wave_col(int x) {
-  if (x == wv_x && wv_tx == fond_t) return;
-  float t = fond_t, X = (float)x;
-  wv_c[0] = 80 + 15 * sinf(0.017f * X + 0.55f * t) + 6 * sinf(0.043f * X - 0.35f * t + 1.0f);
-  wv_c[1] = 76 + 12 * sinf(0.021f * X - 0.45f * t + 2.1f) + 5 * sinf(0.037f * X + 0.6f * t);
-  wv_c[2] = 82 + 9 * sinf(0.013f * X + 0.3f * t + 4.0f) + 7 * sinf(0.051f * X - 0.5f * t + 0.5f);
-  wv_w[0] = 11 + 4 * sinf(0.011f * X + 0.4f * t);
-  wv_w[1] = 7 + 3 * sinf(0.019f * X - 0.3f * t + 1.3f);
-  wv_w[2] = 15 + 5 * sinf(0.009f * X + 0.25f * t + 2.6f);
-  wv_x = x, wv_tx = t;
-}
 static rgb fond_rgb(int x, int y) { /* la couleur du fond en un pixel */
   if (x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
-  rgb c = fond_base(x, y);
-  if (!fond_waves || y < WAVE_Y0 || y >= WAVE_Y1) return c;
-  wave_col(x);
-  static const float amp[3] = {0.30f, 0.42f, 0.16f};
-  float g = 0, edge = fminf(1.0f, fminf((y - WAVE_Y0) / 10.0f, (WAVE_Y1 - 1 - y) / 10.0f));
-  for (int i = 0; i < 3; i++) {
-    float d = fabsf(y - wv_c[i]) / wv_w[i];
-    if (d < 1) { float q = 1 - d * d; g += amp[i] * q * q; }
-    if (fabsf(y - wv_c[i]) < 0.9f) g += 0.35f; /* le fil lumineux au milieu du ruban */
-  }
-  g *= edge;
-  if (g <= 0) return c;
-  int k = (int)(g * 100);
-  return mix(FOND_BLANC ? fond_accent[FOND_I] : mix(0xFFFFFF, fond_accent[FOND_I], 70), c, k > 85 ? 85 : k); /* (sur le blanc : des rubans bleus) */
+  return fond_base(x, y);
 }
-static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond (colonne par colonne : les rubans se calculent une fois) */
+static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond, colonne par colonne */
   if (x0 < 0) w += x0, x0 = 0;
   if (x0 + w > 320) w = 320 - x0;
   if (y0 < 0) h += y0, y0 = 0;
@@ -972,9 +938,9 @@ static void cv_chevron(int x, int y, rgb c) {
 static void glass_row(int x, int y, int w, int h, int ic, const char *title, const char *sub, int act, int chev, int star) {
   rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? mix(glass_sel_fg(), glass_sel_tint(), 70) : glass_muted();
   cv_begin(x, y, w, h);
-  cv_glass(x, y, w, h, 12, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
+  cv_glass(x, y, w, h, R_CTRL, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
   int iy = y + (h - 26) / 2;
-  cv_glass(x + 7, iy, 26, 26, 8, act ? mix(0x000000, BLUE, 30) : mix(BLUE, BG, 18), act ? 100 : 85, act ? glass_sel_fg() : mix(BLUE, BG, 45));
+  cv_glass(x + 7, iy, 26, 26, R_PILL, act ? mix(0x000000, BLUE, 30) : mix(BLUE, BG, 18), act ? 100 : 85, act ? glass_sel_fg() : mix(BLUE, BG, 45));
   cv_icon(ic, x + 11, iy + 4, act ? 0xFFFFFF : FOND_BLANC ? BLUE : mix(BLUE, 0xFFFFFF, 75));
   if (sub && sub[0]) {
     cv_label(F_CARD, title, x + 41, y + 2, w - 41 - 22, fg);
@@ -990,7 +956,7 @@ static void glass_header(const char *title, const char *desc, const char *right)
   int rw = 0, one = !desc || !desc[0], ty = one ? 12 : 4;
   if (right) {
     rw = width_chars(right) * SMALL_W + 12;
-    cv_glass(312 - rw, ty + 1, rw, 17, 8, mix(BLUE, BG, 25), 90, mix(BLUE, BG, 50));
+    cv_glass(312 - rw, ty + 1, rw, 17, R_PILL, mix(BLUE, BG, 25), 90, mix(BLUE, BG, 50));
     cv_native(right, -1, 8, 312 - rw + 6, ty + 2, 0, BLUE);
   }
   cv_label(F_TITLE, title, CX + 12, ty, 320 - CX - 30 - rw, glass_fg());
@@ -1002,7 +968,7 @@ static void glass_header(const char *title, const char *desc, const char *right)
 static void glass_say(int x, int y, const char *title, const char *msg) {
   int w = 312 - x;
   cv_begin(x, y, w + 2, 60);
-  cv_glass(x, y, w, 58, 14, glass_tint(), glass_k(), glass_rim(0));
+  cv_glass(x, y, w, 58, R_CARD, glass_tint(), glass_k(), glass_rim(0));
   int ty = y + 5;
   if (title) { cv_label(F_CARD, title, x + 10, ty, w - 20, CYAN); ty += 19; }
   Line l[5];
@@ -2199,7 +2165,7 @@ static int search_key_move(int selected, int direction) {
 static void search_draw_box(const char *q, int focus) {
   if (glass_home) {
     cv_begin(CX, 0, 320 - CX, 40);
-    cv_glass(CX + 8, 6, 320 - CX - 16, 28, 12, focus ? glass_sel_tint() : glass_tint(), focus ? 100 : glass_k(), glass_rim(focus));
+    cv_glass(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? glass_sel_tint() : glass_tint(), focus ? 100 : glass_k(), glass_rim(focus));
     rgb fg = focus ? glass_sel_fg() : glass_fg();
     cv_icon(ICON_SEARCH, CX + 16, 12, focus ? glass_sel_fg() : glass_muted());
     char shown[32];
@@ -2524,7 +2490,7 @@ static void settings_row(int i, int r, int act) {
   if (glass_home) { /* une plaque de verre par réglage : nom, valeur à droite, flèches quand elle est choisie */
     rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? glass_sel_fg() : glass_muted();
     cv_begin(x, y, w, SET_RH);
-    cv_glass(x, y, w, h, 9, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
+    cv_glass(x, y, w, h, R_CTRL, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
     cv_label(F_CARD, set_labels[i], x + 10, y + 3, 130, fg);
     if (i < SET_NV) {
       const char *v = set_value(i, *val[i]);
@@ -2674,7 +2640,7 @@ static void settings_screen(void) {
     if (glass_home) { /* l'aide du réglage, sur une bande de verre */
       fill(CX, hy, 320 - CX, 240 - hy, BG);
       cv_begin(CX + 8, hy + 2, 320 - CX - 16, 22);
-      cv_glass(CX + 8, hy + 2, 320 - CX - 16, 22, 9, glass_tint(), glass_k(), glass_rim(0));
+      cv_glass(CX + 8, hy + 2, 320 - CX - 16, 22, R_CTRL, glass_tint(), glass_k(), glass_rim(0));
       cv_native(hint, -1, 37, CX + 16, hy + 6, 0, !saved ? RED : done ? 0x12A57A : glass_muted());
       cv_end();
     } else {
@@ -2828,13 +2794,14 @@ static void hist_screen(void) {
 
 /* ---------- Accueil : 4 boutons d'accès rapide ---------- */
 
-/* ---------- L'accueil : le tableau en plein écran, la recherche (élément 0), 4 tuiles en grille 2 x 2 (1 à 4),
-   la roue des réglages (5). Marges de 8 px partout ; le haut reste libre pour le sujet du tableau. ---------- */
+/* ---------- L'accueil : une barre en haut (la recherche, élément 0, l'heure, puis la roue des réglages, élément 5),
+   4 grandes tuiles en grille 2 x 2 (1 à 4). Marges de 8 px partout. ---------- */
+#define BAR_GX 274 /* la roue : la fin de la barre, après un filet */
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
-  if (i == 0) { *x = 8, *y = 8, *w = clk_on ? 206 : 264, *h = 30; return; }   /* la recherche (plus courte avec l'horloge) */
-  if (i == 6) { *x = 220, *y = 8, *w = clk_on ? 52 : 0, *h = 30; return; }    /* l'horloge */
-  if (i == 5) { *x = 280, *y = 8, *w = 32, *h = 30; return; }  /* les réglages */
-  *w = 148, *h = 52, *x = 8 + ((i - 1) % 2) * 156, *y = 120 + ((i - 1) / 2) * 60;
+  if (i == 0) { *x = 8, *y = 8, *w = BAR_GX - 8, *h = 30; return; }
+  if (i == 5) { *x = BAR_GX, *y = 8, *w = 312 - BAR_GX, *h = 30; return; }
+  if (i == 6) { *x = *y = *w = *h = 0; return; } /* (l'heure est dans la barre) */
+  *w = 148, *h = 88, *x = 8 + ((i - 1) % 2) * 156, *y = 48 + ((i - 1) / 2) * 96;
 }
 /* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
 #define HOME_SEL (FOND_BLANC ? mix(fond_accent[FOND_I], 0xFFFFFF, 28) : 0xF4F6FA)
@@ -2852,45 +2819,35 @@ static void focus_ring(int x, int y, int w, int h, int r) {
 }
 /* L'icône posée sur une pastille de la couleur du tableau : blanche, ou sombre si cette couleur est claire. */
 #define ICON_ON_ACCENT (rgb_lum(BLUE) > 150 ? 0x1A1A1A : 0xFFFFFF)
-/* La recherche : une pastille de verre, son libellé et son raccourci (taper une lettre). */
-static void dash_search(int act) { /* choisie : la même barre que la Recherche ouverte (pleine, couleur du tableau, curseur) */
-  int x, y, w, h;
-  dash_rect(0, &x, &y, &w, &h);
-  cv_begin(x - 2, y - 2, w + 4, h + 4);
-  rgb fg = act ? ICON_ON_ACCENT : HOME_FG;
-  cv_glass(x, y, w, h, h / 2, act ? BLUE : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
-  cv_icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg);
-  cv_label(F_CARD, act ? "_" : "Rechercher", x + 34, y + (h - 18) / 2, w - 44, act ? fg : mix(HOME_FG, HOME_TINT, 85));
-  cv_end();
-}
+/* La barre : la recherche (choisie : pleine, couleur du tableau, curseur), l'heure, la roue (choisie : une plaque claire). */
 static int clk_shown = -1; /* la minute affichée à l'accueil */
-static void fond_frame(void) { /* une image de l'animation : seule la bande des rubans change */
-  fond_t = (float)(eadk_timing_millis() % 3600000) / 1000.0f;
-  fond_waves = 1;
-  art_fill(0, WAVE_Y0, 320, WAVE_Y1 - WAVE_Y0);
-  fond_waves = 0;
-}
-static void dash_clock(void) {
-  int x, y, w, h, m = clock_now();
-  dash_rect(6, &x, &y, &w, &h);
-  if (m < 0 || !w) return;
-  char c[8];
-  clock_text(c, m);
+static int bar_part; /* 0 : rien de choisi, 1 : la recherche, 2 : la roue */
+static void dash_bar(int part) {
+  int x = 8, y = 8, w = 304, h = 30, m = clock_now();
+  bar_part = part;
   cv_begin(x - 2, y - 2, w + 4, h + 4);
-  cv_glass(x, y, w, h, h / 2, HOME_TINT, HOME_K, (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
-  cv_label(F_CARD, c, x + (w - geist_width(F_CARD, c, -1)) / 2, y + (h - 18) / 2, w - 4, HOME_FG);
-  cv_end();
+  rgb fg = part == 1 ? ICON_ON_ACCENT : HOME_FG, rim = FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60);
+  cv_glass(x, y, w, h, R_CTRL, part == 1 ? BLUE : HOME_TINT, part == 1 ? 100 : HOME_K, part == 1 ? BLUE : rim);
+  cv_icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg);
+  int end = BAR_GX - 8;
+  if (m >= 0) {
+    char c[8];
+    clock_text(c, m);
+    end -= geist_width(F_CARD, c, -1);
+    cv_label(F_CARD, c, end, y + (h - 18) / 2, 60, fg);
+    end -= 8;
+  }
   clk_shown = m;
-}
-static void dash_gear(int act) {
-  int x, y, w, h;
-  dash_rect(5, &x, &y, &w, &h);
-  cv_begin(x - 2, y - 2, w + 4, h + 4);
-  cv_glass(x, y, w, h, h / 2, act ? HOME_SEL : HOME_TINT, act ? 100 : HOME_K, act ? BLUE : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
-  if (act) focus_ring(x, y, w, h, h / 2);
-  cv_icon(ICON_SETTINGS, x + (w - 18) / 2, y + (h - 18) / 2, act ? HOME_SEL_FG : HOME_FG);
+  cv_label(F_CARD, part == 1 ? "_" : "Rechercher", x + 34, y + (h - 18) / 2, end - x - 34, part == 1 ? fg : mix(HOME_FG, HOME_TINT, 85));
+  if (part == 2) {
+    cv_glass(BAR_GX, y, x + w - BAR_GX, h, R_CTRL, HOME_SEL, 100, BLUE);
+    focus_ring(BAR_GX, y, x + w - BAR_GX, h, R_CTRL);
+  } else for (int j = y + 7; j < y + h - 7; j++) cv_mix(BAR_GX, j, fg, 35);
+  cv_icon(ICON_SETTINGS, BAR_GX + (x + w - BAR_GX - 18) / 2, y + (h - 18) / 2, part == 2 ? HOME_SEL_FG : fg);
   cv_end();
 }
+static void dash_search(int act) { dash_bar(act ? 1 : 0); }
+static void dash_gear(int act) { dash_bar(act ? 2 : 0); }
 /* Les tuiles, dans l'ordre d'usage : Matières et Solveur en haut, Favoris et Jeux en bas. */
 enum { DASH_MATIERES, DASH_SOLVEUR, DASH_FAVORIS, DASH_JEUX };
 static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée */
@@ -2899,6 +2856,11 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
   int x, y, w, h;
   dash_rect(i + 1, &x, &y, &w, &h);
   int g = act ? 2 : 0, gx = x - 3, gy = y - 3, gw = w + 6, gh = h + 6; /* choisie : elle grossit de 2 px */
+  char sub[24] = ""; /* sous le nom : ce qu'on y trouve */
+  if (i == DASH_MATIERES) fmt(sub, sizeof sub, "Cours et fiches");
+  else if (i == DASH_SOLVEUR) fmt(sub, sizeof sub, "Calculs pas à pas");
+  else if (i == DASH_FAVORIS) fmt(sub, sizeof sub, nfav ? "%d enregistré%s" : "Aucun favori", nfav, nfav > 1 ? "s" : "");
+  else if (sec_node[SEC_GAMES] >= 0) fmt(sub, sizeof sub, "%d jeux", nodes[sec_node[SEC_GAMES]].count);
   x -= g, y -= g, w += 2 * g, h += 2 * g;
   rgb tint = act ? HOME_SEL : HOME_TINT;
   int k = act ? 100 : HOME_K;
@@ -2907,30 +2869,23 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
   cv_begin(gx, gy, gw, gh); /* (toujours la zone agrandie : le tableau revient autour quand elle rétrécit) */
   for (int j = 0; j < gh && act; j++) /* un halo doux autour de la tuile choisie */
     for (int q = 0; q < gw; q++) {
-      float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)gw, (float)gh, 18);
+      float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)gw, (float)gh, R_CARD + 3);
       if (sd > -3 && sd < 0.5f) cv_mix(gx + q, gy + j, 0xFFFFFF, (int)(22 * (3 + sd) / 3));
     }
-  cv_glass(x, y, w, h, 16, tint, k, act ? 0xFFFFFF : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
-  if (act) focus_ring(x, y, w, h, 16);
-  int ts = 32, tx = x + 9, ty = y + (h - ts) / 2; /* la pastille d'icône, de la couleur du tableau ; le nom à côté */
-  cv_glass(tx, ty, ts, ts, 9, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
+  cv_glass(x, y, w, h, R_CARD, tint, k, act ? 0xFFFFFF : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
+  if (act) focus_ring(x, y, w, h, R_CARD);
+  int ts = 32, tx = x + 12, ty = y + 12; /* la pastille d'icône, de la couleur du tableau ; le nom et le sous-titre dessous */
+  cv_glass(tx, ty, ts, ts, R_CTRL, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
   int sz = icon_info[icons_[i]].size;
   cv_icon(icons_[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, ICON_ON_ACCENT);
-  int tw = geist_width(F_CARD, titles[i], -1);
-  if (tw > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
-  else cv_native(titles[i], -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
-  if (i == DASH_FAVORIS && nfav) { /* le nombre de favoris : un badge */
-    char nb[8];
-    fmt(nb, sizeof nb, "%d", nfav);
-    int bw = width_chars(nb) * SMALL_W + 8;
-    cv_glass(tx + ts - bw / 2 - 2, ty - 5, bw, 15, 7, 0xFF3B30, 100, 0xFF8A80);
-    cv_native(nb, -1, 3, tx + ts - bw / 2 + 2, ty - 5, 0, 0xFFFFFF);
-  }
+  int ny = y + h - 40;
+  if (geist_width(F_CARD, titles[i], -1) > 0) cv_text(F_CARD, titles[i], tx + 1, ny, fg);
+  else cv_native(titles[i], -1, 9, tx + 1, ny + 2, 0, fg);
+  cv_native(sub, -1, (w - 26) / SMALL_W, tx + 1, ny + 19, 0, mix(fg, tint, 62));
   cv_end();
 }
 static void dash_rect(int i, int *x, int *y, int *w, int *h);
 static void dashboard_page(int sel) {
-  fond_waves = 1;
   for (int x = 0; x < 320; x++) { /* le fond, colonne par colonne, sauf sous les éléments (leur dessin le contient) */
     unsigned char cov[240] = {0};
     for (int i = 0; i < 7; i++) {
@@ -2947,11 +2902,8 @@ static void dashboard_page(int sel) {
       y0 = y1;
     }
   }
-  fond_waves = 0;
-  dash_search(sel == 0);
+  dash_bar(sel == 0 ? 1 : sel == 5 ? 2 : 0);
   for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
-  dash_gear(sel == 5);
-  dash_clock();
 }
 static void enter(int s);
 static void dash_item(int i, int act) { if (i == 0) dash_search(act); else if (i == 5) dash_gear(act); else dash_card(i - 1, act); }
@@ -2965,8 +2917,8 @@ static void dashboard(void) {
     }
     full = 0;
     psel = sel;
-    eadk_event_t e = wait_event(40); /* (sans touche : une image des rubans, et l'horloge) */
-    if (e == EVENT_NONE) { fond_frame(); if (clock_now() != clk_shown) dash_clock(); continue; }
+    eadk_event_t e = wait_event(1000); /* (sans touche : l'heure, si elle a changé) */
+    if (e == EVENT_NONE) { if (clock_now() != clk_shown) dash_bar(bar_part); continue; }
     int d = event_digit(e);
     char ch = event_letter(e);
     if (ch >= 'a' && ch <= 'z') { search_first = ch; search_screen(); full = 1; continue; } /* une lettre : la recherche s'ouvre avec elle */

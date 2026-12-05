@@ -112,7 +112,7 @@ N'utiliser que ces trois rayons.
 
 ## 7. À éviter
 
-- glassmorphism, flous, transparences, **sauf sur l'accueil** : son verre sur le fond animé (rubans de lumière, `cv_glass`, `fond_rgb`) est la direction artistique de l'appli. Ailleurs (pages, cours, solveurs), pas de verre ;
+- glassmorphism, flous, transparences, **sauf sur l'accueil et ses listes** : leur verre sur un dégradé fixe (`cv_glass`, `fond_rgb`), aux rayons `R_CARD`/`R_CTRL`/`R_PILL` comme partout, est la direction artistique de l'appli. Pas d'animation de fond. Ailleurs (pages, cours, solveurs), pas de verre ;
 - grandes ombres floues ou reliefs de plus de 2 px ;
 - dégradés décoratifs (le relief n'est pas un dégradé) ;
 - gros arrondis, formes en capsule ;
