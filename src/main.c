@@ -2795,13 +2795,13 @@ static void hist_screen(void) {
 /* ---------- Accueil : 4 boutons d'accès rapide ---------- */
 
 /* ---------- L'accueil : une barre en haut (la recherche, élément 0, l'heure, puis la roue des réglages, élément 5),
-   4 grandes tuiles en grille 2 x 2 (1 à 4). Marges de 8 px partout. ---------- */
+   4 tuiles en grille 2 x 2 (1 à 4) en bas ; le milieu reste libre. Marges de 8 px partout. ---------- */
 #define BAR_GX 274 /* la roue : la fin de la barre, après un filet */
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   if (i == 0) { *x = 8, *y = 8, *w = BAR_GX - 8, *h = 30; return; }
   if (i == 5) { *x = BAR_GX, *y = 8, *w = 312 - BAR_GX, *h = 30; return; }
   if (i == 6) { *x = *y = *w = *h = 0; return; } /* (l'heure est dans la barre) */
-  *w = 148, *h = 88, *x = 8 + ((i - 1) % 2) * 156, *y = 48 + ((i - 1) / 2) * 96;
+  *w = 148, *h = 52, *x = 8 + ((i - 1) % 2) * 156, *y = 120 + ((i - 1) / 2) * 60;
 }
 /* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
 #define HOME_SEL (FOND_BLANC ? mix(fond_accent[FOND_I], 0xFFFFFF, 28) : 0xF4F6FA)
@@ -2857,8 +2857,8 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
   dash_rect(i + 1, &x, &y, &w, &h);
   int g = act ? 2 : 0, gx = x - 3, gy = y - 3, gw = w + 6, gh = h + 6; /* choisie : elle grossit de 2 px */
   char sub[24] = ""; /* sous le nom : ce qu'on y trouve */
-  if (i == DASH_MATIERES) fmt(sub, sizeof sub, "Cours et fiches");
-  else if (i == DASH_SOLVEUR) fmt(sub, sizeof sub, "Calculs pas à pas");
+  if (i == DASH_MATIERES) fmt(sub, sizeof sub, "Cours, fiches");
+  else if (i == DASH_SOLVEUR) fmt(sub, sizeof sub, "Pas à pas");
   else if (i == DASH_FAVORIS) fmt(sub, sizeof sub, nfav ? "%d enregistré%s" : "Aucun favori", nfav, nfav > 1 ? "s" : "");
   else if (sec_node[SEC_GAMES] >= 0) fmt(sub, sizeof sub, "%d jeux", nodes[sec_node[SEC_GAMES]].count);
   x -= g, y -= g, w += 2 * g, h += 2 * g;
@@ -2874,14 +2874,14 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
     }
   cv_glass(x, y, w, h, R_CARD, tint, k, act ? 0xFFFFFF : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
   if (act) focus_ring(x, y, w, h, R_CARD);
-  int ts = 32, tx = x + 12, ty = y + 12; /* la pastille d'icône, de la couleur du tableau ; le nom et le sous-titre dessous */
+  int ts = 32, tx = x + 9, ty = y + (h - ts) / 2; /* la pastille d'icône, de la couleur du tableau ; le nom et le sous-titre à côté */
   cv_glass(tx, ty, ts, ts, R_CTRL, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
   int sz = icon_info[icons_[i]].size;
   cv_icon(icons_[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, ICON_ON_ACCENT);
-  int ny = y + h - 40;
-  if (geist_width(F_CARD, titles[i], -1) > 0) cv_text(F_CARD, titles[i], tx + 1, ny, fg);
-  else cv_native(titles[i], -1, 9, tx + 1, ny + 2, 0, fg);
-  cv_native(sub, -1, (w - 26) / SMALL_W, tx + 1, ny + 19, 0, mix(fg, tint, 62));
+  int ny = y + 8, nx = tx + ts + 9;
+  if (geist_width(F_CARD, titles[i], -1) > 0) cv_text(F_CARD, titles[i], nx, ny, fg);
+  else cv_native(titles[i], -1, 9, nx, ny + 2, 0, fg);
+  cv_native(sub, -1, (x + w - 6 - nx) / SMALL_W, nx, ny + 19, 0, mix(fg, tint, 62));
   cv_end();
 }
 static void dash_rect(int i, int *x, int *y, int *w, int *h);
