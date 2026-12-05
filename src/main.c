@@ -2856,11 +2856,6 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
   int x, y, w, h;
   dash_rect(i + 1, &x, &y, &w, &h);
   int g = act ? 2 : 0, gx = x - 3, gy = y - 3, gw = w + 6, gh = h + 6; /* choisie : elle grossit de 2 px */
-  char sub[24] = ""; /* sous le nom : ce qu'on y trouve */
-  if (i == DASH_MATIERES) fmt(sub, sizeof sub, "Cours, fiches");
-  else if (i == DASH_SOLVEUR) fmt(sub, sizeof sub, "Pas à pas");
-  else if (i == DASH_FAVORIS) fmt(sub, sizeof sub, nfav ? "%d enregistré%s" : "Aucun favori", nfav, nfav > 1 ? "s" : "");
-  else if (sec_node[SEC_GAMES] >= 0) fmt(sub, sizeof sub, "%d jeux", nodes[sec_node[SEC_GAMES]].count);
   x -= g, y -= g, w += 2 * g, h += 2 * g;
   rgb tint = act ? HOME_SEL : HOME_TINT;
   int k = act ? 100 : HOME_K;
@@ -2874,14 +2869,19 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
     }
   cv_glass(x, y, w, h, R_CARD, tint, k, act ? 0xFFFFFF : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
   if (act) focus_ring(x, y, w, h, R_CARD);
-  int ts = 32, tx = x + 9, ty = y + (h - ts) / 2; /* la pastille d'icône, de la couleur du tableau ; le nom et le sous-titre à côté */
+  int ts = 32, tx = x + 9, ty = y + (h - ts) / 2; /* la pastille d'icône, de la couleur du tableau ; le nom à côté */
   cv_glass(tx, ty, ts, ts, R_CTRL, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
   int sz = icon_info[icons_[i]].size;
   cv_icon(icons_[i], tx + (ts - sz) / 2, ty + (ts - sz) / 2, ICON_ON_ACCENT);
-  int ny = y + 8, nx = tx + ts + 9;
-  if (geist_width(F_CARD, titles[i], -1) > 0) cv_text(F_CARD, titles[i], nx, ny, fg);
-  else cv_native(titles[i], -1, 9, nx, ny + 2, 0, fg);
-  cv_native(sub, -1, (x + w - 6 - nx) / SMALL_W, nx, ny + 19, 0, mix(fg, tint, 62));
+  if (geist_width(F_CARD, titles[i], -1) > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
+  else cv_native(titles[i], -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
+  if (i == DASH_FAVORIS && nfav) { /* le nombre de favoris : un badge */
+    char nb[8];
+    fmt(nb, sizeof nb, "%d", nfav);
+    int bw = width_chars(nb) * SMALL_W + 8;
+    cv_glass(tx + ts - bw / 2 - 2, ty - 5, bw, 15, R_PILL, 0xFF3B30, 100, 0xFF8A80);
+    cv_native(nb, -1, 3, tx + ts - bw / 2 + 2, ty - 5, 0, 0xFFFFFF);
+  }
   cv_end();
 }
 static void dash_rect(int i, int *x, int *y, int *w, int *h);
