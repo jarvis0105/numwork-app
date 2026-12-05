@@ -334,6 +334,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! S = ]-π/4 ; π/4[", "]7π/4 ; 9π/4[", NULL}; HAS("trigeq", "cos(x)", "4", "1/√2", "[-π;3π]", 0, 0); }
   { const char *want[] = {"! S = {2π/3 + 2kπ ; -2π/3 + 2kπ, k entier}", "2X² + 9X + 4 = 0", "cos(x) = -4 est impossible", NULL}; HAS("trigeq", "2cos(x)^2+9cos(x)+4", "1", "0", "1", 0, 0); }
   { const char *want[] = {"! S = {π/6 + 2kπ ; 5π/6 + 2kπ ; π/3 + 2kπ ; 2π/3 + 2kπ, k entier}", NULL}; HAS("trigeq", "4sin(x)^2-2(1+√(3))sin(x)+√(3)", "1", "0", "1", 0, 0); }
+  { const char *want[] = {"Sur ]-π ; π] : S = [-π/3 ; π/3] ∪ {π}", NULL}; HAS("trigeq", "2cos^2(x)+cos(x)-1", "5", "0", "1", 0, 0); }
+  { const char *want[] = {"deux bornes", NULL}; HAS("trigeq", "2cos(x)^2+cos(x)-1", "1", "0", "[3;1]", 0, 0); }
+  { const char *want[] = {"Δ = 16 - 8√3", "4X^2 - (2√3 + 2)X + √3 = 0", NULL}; HAS("trigeq", "4sin(x)^2-2(1+√(3))sin(x)+√(3)", "1", "0", "1", 0, 0); }
   { const char *want[] = {"! S = {π/6 ; 2π/3 ; 4π/3 ; 11π/6}", NULL}; HAS("trigeq", "-4cos(x)^2+(2√(3)-2)cos(x)+√(3)", "1", "0", "[0;2π]", 0, 0); }
   { const char *want[] = {"! x = 3π/4 + 2kπ ou x = -3π/4 + 2kπ, k entier", "! Dans [-π ; π] : S = {-3π/4 ; 3π/4}", "k = 0 donne 3π/4", NULL}; HAS("trigeq", "cos(x)", "1", "-√2/2", "1", 0, 0); }
   { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite_auto", "5 8 11 14", "0", "", 0, 0, 0); }

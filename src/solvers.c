@@ -3029,6 +3029,7 @@ static const char *kper(double P) {
 }
 
 static void run_trigquad(const double *v, const char *const *s, Out *o);
+static int iv_parse(const char *s, double *lo, double *hi, int *lc, int *hc);
 static void run_trigsigne(const double *v, const char *const *s, Out *o);
 static int ts_rel; /* 2 <, 3 ≤, 4 >, 5 ≥ : run_trigsigne donne aussi S (appelé par l'équation, inéquation trigo) */
 /* Un coefficient lu sur des valeurs (donc à 1e-15 près) remis à sa valeur exacte : entier, fraction, ±√(p/q),
@@ -3050,7 +3051,9 @@ static double tq_snap(double q, char *str, size_t cap, int paren) {
       else fmt(a_, sizeof a_, "%s√%d", N(S), rad[i]);
       fmt(b_, sizeof b_, "%s", T == 0 ? "" : N(fabs(T)));
       char m[56];
-      if (T == 0) fmt(m, sizeof m, "%s", a_); else fmt(m, sizeof m, "%s %s %s", a_, T < 0 ? "-" : "+", b_);
+      if (T == 0) fmt(m, sizeof m, "%s", a_);
+      else if (S < 0) fmt(m, sizeof m, "%s - %s", b_, a_ + 1); /* 16 - 8√3 plutôt que -8√3 + 16 */
+      else fmt(m, sizeof m, "%s %s %s", a_, T < 0 ? "-" : "+", b_);
       if (v < 0) fmt(str, cap, paren && T != 0 ? "-(%s)" : "-%s", m); else fmt(str, cap, "%s", m);
       return v;
     }
@@ -3085,6 +3088,8 @@ static int trig_quad(const double *v, const char *const *s, Out *o) {
     int rel = (int)v[1], custom = s[3][0] == '[' || s[3][0] == ']';
     if (!custom && !(is_int(v[3]) && v[3] >= 1 && v[3] <= 3)) { outf(o, "! Intervalle : 1 = R ; 2 = ]-π ; π] ; 3 = [0 ; 2π[ ; ou écris-le : [π ; 5π].\n"); return 1; }
     int iv = custom ? 4 : (int)v[3];
+    { double l_, h_; int a_, b_;
+      if (custom && iv_parse(s[3], &l_, &h_, &a_, &b_) != 1) { outf(o, "! Intervalle : deux bornes, la plus petite d'abord (ex : [-π ; 3π]).\n"); return 1; } }
     char A[64], B[64], C[64], F[2] = {(char)('0' + f), 0}, I[FIELD_LEN];
     q[2] = tq_snap(q[2], A, sizeof A, 1), q[1] = tq_snap(q[1], B, sizeof B, 0), q[0] = tq_snap(q[0] - K, C, sizeof C, 1) + K;
     fmt(I, sizeof I, "%s", custom ? s[3] : iv == 2 ? "]-π ; π]" : iv == 3 ? "[0 ; 2π[" : rel == 1 ? "" : "]-π ; π]");
@@ -3760,24 +3765,9 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
 /* a·cos²(x) + b·cos(x) + c = 0 (ou avec sin) : on pose X = cos(x), on résout le trinôme, on garde les racines de [-1 ; 1],
    puis chaque cos(x) = X sur R (ou sur un intervalle écrit [a ; b]). */
 static void run_trigquad(const double *v, const char *const *s, Out *o) { /* (appelé par trig_quad : v = a, b, c exacts) */
-  double a = v[0], b = v[1], c = v[2];
-  NEED(isfinite(a) && isfinite(b) && isfinite(c) && a != 0, "Entre a (non nul), b et c : a·cos²(x) + b·cos(x) + c = 0. √ et π acceptés.");
-  NEED(is_int(v[3]) && (v[3] == 1 || v[3] == 2), "Fonction : 1 = cos ; 2 = sin.");
-  int f = (int)v[3], custom = s[4][0] == '[' || s[4][0] == ']';
+  double a = v[0], b = v[1], c = v[2], lo = 0, hi = 0;
+  int f = (int)v[3], lc = 1, hc = 1, custom = iv_parse(s[4], &lo, &hi, &lc, &hc) == 1; /* (vide : R) */
   const char *fn = f == 1 ? "cos" : "sin";
-  double lo = 0, hi = 0;
-  int lc = 1, hc = 1;
-  if (custom) {
-    char a_[48], b_[48];
-    const char *sc = strchr(s[4], ';');
-    size_t L4 = strlen(s[4]);
-    NEED(sc && L4 >= 4, "Intervalle : écris par exemple [0 ; 2π], ou laisse vide pour R.");
-    size_t la = (size_t)(sc - s[4]) - 1, lb = L4 - (size_t)(sc - s[4]) - 2;
-    NEED(la < sizeof a_ && lb < sizeof b_, "Intervalle trop long.");
-    memcpy(a_, s[4] + 1, la), a_[la] = 0, memcpy(b_, sc + 1, lb), b_[lb] = 0;
-    lo = cval(a_), hi = cval(b_), lc = s[4][0] == '[', hc = s[4][L4 - 1] == ']';
-    NEED(isfinite(lo) && isfinite(hi) && lo < hi && hi - lo < 200, "Intervalle : deux bornes, la plus petite d'abord.");
-  }
   double D = b * b - 4 * a * c;
   char eq[160]; /* « 2X² + 9X + 4 » */
   {
@@ -3789,8 +3779,10 @@ static void run_trigquad(const double *v, const char *const *s, Out *o) { /* (ap
     if (c) m += fmt(eq + m, sizeof eq - m, " %s %s", c < 0 ? "-" : "+", s[2] + (s[2][0] == '-'));
   }
   outf(o, "= On pose X = %s(x)\nL'équation devient %s = 0, avec X dans [-1 ; 1].\n", fn, eq);
-  int Dap = strchr(kstr(D), '.') != NULL; /* Δ = 16 - 8√3 n'a pas d'écriture simple : valeur approchée */
-  outf(o, "= Le trinôme en X\nΔ = b² - 4ac %s %s\n", Dap ? "≈" : "=", kstr(D));
+  char Ds[64]; /* Δ exact, même avec des racines : 16 - 8√3 */
+  tq_snap(D, Ds, sizeof Ds, 0);
+  int Dap = strchr(Ds, '.') != NULL;
+  outf(o, "= Le trinôme en X\nΔ = b² - 4ac %s %s\n", Dap ? "≈" : "=", Ds);
   double X[2];
   int nx = 0;
   if (D > 1e-12) { X[0] = (-b - sqrt(D)) / (2 * a), X[1] = (-b + sqrt(D)) / (2 * a), nx = 2; if (X[0] > X[1]) { double t = X[0]; X[0] = X[1]; X[1] = t; } }
@@ -3835,7 +3827,7 @@ static void run_trigquad(const double *v, const char *const *s, Out *o) { /* (ap
   outf(o, "! %s\n", sol);
   COPIE_BEGIN
   outf(W, "On pose X = %s(x). L'équation devient %s = 0.\n", fn, VS(eq));
-  outf(W, "Δ %s %s", Dap ? "≈" : "=", VS(kstr(D)));
+  outf(W, "Δ %s %s", Dap ? "≈" : "=", VS(Ds));
   if (nx == 2) outf(W, " > 0 : X1 = %s et X2 = %s.\n", VS(kstr(X[0])), VS(kstr(X[1])));
   else if (nx == 1) outf(W, " = 0 : X0 = %s.\n", VS(kstr(X[0])));
   else outf(W, " < 0 : pas de solution.\n");
@@ -3885,14 +3877,10 @@ static const char *minus_k(const char *fn, double k) { /* « cos(x) - 1/2 », «
   return b;
 }
 static void run_trigsigne(const double *v, const char *const *s, Out *o) { /* (appelé par trig_quad : v = a, b, c exacts) */
-  double a = v[0], b = v[1], c = v[2];
-  NEED(isfinite(a) && isfinite(b) && isfinite(c) && (a != 0 || b != 0), "Entre a, b et c : a·cos²(x) + b·cos(x) + c (a = 0 pour b·cos(x) + c). √ et π acceptés.");
-  NEED(is_int(v[3]) && (v[3] == 1 || v[3] == 2), "Fonction : 1 = cos ; 2 = sin.");
+  double a = v[0], b = v[1], c = v[2], lo = 0, hi = 2 * PI;
   int f = (int)v[3], lc = 1, hc = 1;
   const char *fn = f == 1 ? "cos" : "sin";
-  double lo = 0, hi = 2 * PI;
-  int r = iv_parse(s[4], &lo, &hi, &lc, &hc);
-  NEED(r >= 0, "Intervalle : écris par exemple [0 ; 2π] ou ]-π ; π] (vide : [0 ; 2π]).");
+  iv_parse(s[4], &lo, &hi, &lc, &hc);
   char ex_s[160];
   {
     size_t m = 0;
@@ -3909,7 +3897,9 @@ static void run_trigsigne(const double *v, const char *const *s, Out *o) { /* (a
   int nx = 0;
   if (a) {
     double D = b * b - 4 * a * c;
-    outf(o, "Trinôme en X : Δ = b² - 4ac %s %s\n", strchr(kstr(D), '.') ? "≈" : "=", kstr(D));
+    char Ds[64];
+    tq_snap(D, Ds, sizeof Ds, 0);
+    outf(o, "Trinôme en X : Δ = b² - 4ac %s %s\n", strchr(Ds, '.') ? "≈" : "=", Ds);
     if (D > 1e-12) { X[0] = (-b - sqrt(D)) / (2 * a), X[1] = (-b + sqrt(D)) / (2 * a), nx = 2; if (X[0] > X[1]) { double t = X[0]; X[0] = X[1]; X[1] = t; } }
     else if (fabs(D) <= 1e-12) X[0] = -b / (2 * a), nx = 1;
     if (nx == 2) outf(o, "X1 = %s ; X2 = %s\nDonc E(x) = %s(%s)(%s)\n", kstr(X[0]), kstr(X[1]), a == 1 ? "" : a == -1 ? "-" : kstr(a), minus_k(fn, X[0]), minus_k(fn, X[1]));
@@ -5155,6 +5145,7 @@ static int gr_expr(int c, const char *e) { /* échantillonne f(x) (texte) dans l
 static double gr_eval(const char *e, double x) { cas_reset(); int i = cas_parse(e); return i < 0 ? NAN : ev(i, x); }
 static void gr_mark(double x, double y) {
   TrigGraph *g = &trig_graph;
+  for (int i = 0; i < g->u.c.nm; i++) if (fabs(g->u.c.mx[i] - x) < 1e-6 && fabs(g->u.c.my[i] - y) < 1e-6) return; /* (déjà marqué) */
   if (g->u.c.nm < 8 && isfinite(x) && isfinite(y)) g->u.c.mx[g->u.c.nm] = (float)x, g->u.c.my[g->u.c.nm++] = (float)y;
 }
 static double gr_nice(double span, int maxn) { /* un pas 1, 2 ou 5 × 10^k : au plus maxn graduations */
@@ -5259,13 +5250,23 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     gr_out(o, "En couleur Cf, en vert Cg ; les points : là où elles se coupent.");
   } else if (!strcmp(id, "trigsigne")) {
     double lo = 0, hi = 2 * PI, a = v[0], b = v[1], c = v[2];
-    int lc, hc;
+    int lc = 1, hc = 1;
     if (iv_parse(s[4], &lo, &hi, &lc, &hc) != 1) lo = 0, hi = 2 * PI;
     gr_begin(GR_COURBES, lo, hi);
     for (int k = 0; k < GR_N; k++) { double X = v[3] == 2 ? sin(gr_x(k)) : cos(gr_x(k)); trig_graph.u.c.y[0][k] = (float)(a * X * X + b * X + c); }
     trig_graph.u.c.nc = 1;
     const float *y = trig_graph.u.c.y[0];
-    for (int k = 1; k < GR_N; k++) if ((y[k - 1] > 0) != (y[k] > 0)) gr_mark(gr_x(k - 1) + (gr_x(k) - gr_x(k - 1)) * y[k - 1] / (y[k - 1] - y[k]), 0);
+    (void)y;
+    double D = b * b - 4 * a * c, X[2] = {a ? (-b - sqrt(fmax(D, 0))) / (2 * a) : -c / b, a ? (-b + sqrt(fmax(D, 0))) / (2 * a) : -c / b};
+    for (int i = 0; i < (a && D > 0 ? 2 : 1) && D >= -1e-12; i++) { /* les zéros, même là où la courbe touche l'axe sans le traverser */
+      if (X[i] < -1 - 1e-9 || X[i] > 1 + 1e-9) continue;
+      double al = v[3] == 2 ? asin(fmax(-1, fmin(1, X[i]))) : acos(fmax(-1, fmin(1, X[i]))), fam[2] = {al, v[3] == 2 ? PI - al : -al};
+      for (int j = 0; j < 2; j++)
+        for (int t = (int)floor((lo - fam[j]) / (2 * PI)) - 1; t <= (int)ceil((hi - fam[j]) / (2 * PI)) + 1; t++) {
+          double xx = fam[j] + 2 * PI * t;
+          if (iv_in(xx, lo, hi, lc, hc)) gr_mark(xx, 0);
+        }
+    }
     trig_graph.f = 1; /* (graduations en π) */
     gr_fit(1);
     gr_out(o, "La courbe de E(x) : positif au-dessus de l'axe, négatif en dessous ; les points : les zéros.");

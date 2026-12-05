@@ -1691,6 +1691,11 @@ static void solver_screen(const Solver *sv) {
       /* x,n,t dans une suite : n (le champ d'exemple s'écrit avec n et sans x) */
       if (e == eadk_event_xnt && sv->defaults[cur] && strchr(sv->defaults[cur], 'n') && !strchr(sv->defaults[cur], 'x')) add = "n";
     }
+    if (e == eadk_event_square && !fresh && L >= 4 && f[L - 1] == '(' && L + 2 < FIELD_LEN &&
+        (!strncmp(f + L - 4, "sin", 3) || !strncmp(f + L - 4, "cos", 3) || !strncmp(f + L - 4, "tan", 3))) {
+      strcpy(f + L - 1, "^2("); /* cos puis x² : cos²( comme on l'écrit, avant l'angle */
+      add = NULL, e = EVENT_NONE;
+    }
     if (add && *add) {
       if (fresh) { f[0] = 0; L = 0; } /* on tape une nouvelle valeur : l'ancienne s'efface */
       if (L + strlen(add) < FIELD_LEN) strcat(f, add);
@@ -1699,11 +1704,12 @@ static void solver_screen(const Solver *sv) {
       fresh = 0;
       while (L && ((unsigned char)f[L - 1] & 0xC0) == 0x80) L--; /* caractère UTF-8 entier (√, π) */
       if (L) L--;
-      if (f[L] == '(') { /* "ln(", "sin(" s'effacent d'un coup ; "f(" garde son f */
+      if (f[L] == '(') { /* "ln(", "sin(", "cos^2(" s'effacent d'un coup ; "f(" garde son f */
         static const char *const fn[] = {"ln", "sin", "cos", "tan"};
+        size_t M = L >= 5 && f[L - 1] == '2' && f[L - 2] == '^' ? L - 2 : L;
         for (int i = 0; i < 4; i++) {
           size_t k = strlen(fn[i]);
-          if (L >= k && !strncmp(f + L - k, fn[i], k)) { L -= k; break; }
+          if (M >= k && !strncmp(f + M - k, fn[i], k)) { L = M - k; break; }
         }
       }
       f[L] = 0;
