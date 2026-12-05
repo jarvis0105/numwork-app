@@ -340,7 +340,7 @@ En clair : sin croît avec l'angle de 0 à π/2 : 0, 1/2, √2/2, √3/2, 1 ; co
 = Dérivées
 ! (cos x)' = -sin x et (sin x)' = cos x
 - (cos(ax + b))' = -a sin(ax + b) ; (sin(ax + b))' = a cos(ax + b)
-Calculateurs : {{trigeq}}, {{angles}}, {{trigquad}}, {{trigsigne}}, {{trigconv}}.
+Calculateurs : {{trigeq}}, {{angles}}, {{trigconv}}.
 ##### Trigonométrie
 En bref : les trois exercices types, mesure principale, angles associés, équation, pas à pas.
 
@@ -382,19 +382,19 @@ Ex : 2cos²(x) + 9cos(x) + 4 = 0.
 2) Résoudre avec Δ : X = -4 ou X = -1/2.
 3) Garder les X de [-1 ; 1] : cos(x) = -4 est impossible.
 4) Résoudre cos(x) = -1/2 : x = 2π/3 + 2kπ ou x = -2π/3 + 2kπ.
-Calculateur : {{trigquad}}.
+Calculateur : {{trigeq}} (f(x) = 2cos(x)^2+9cos(x)+4, signe =, k = 0).
 = Signe d'une expression en cos x
 Ex : E(x) = -4cos²(x) + (2√3 - 2)cos(x) + √3 sur [0 ; 2π].
 1) Factoriser comme un trinôme en X = cos(x) : E(x) = -4(cos x + 1/2)(cos x - √3/2).
 2) Trouver les zéros sur l'intervalle : cos x = -1/2 et cos x = √3/2.
 3) Faire le tableau de signes : le signe change à chaque zéro simple.
-Calculateur : {{trigsigne}} (avec a = 0, il fait aussi 2cos(x) + 1).
+Calculateur : {{trigeq}} (signe > et k = 0 : tableau de signes et S).
 = Inéquation cos x ≥ k ou sin x ≥ k
 Ex : cos x ≥ 1/2 dans ]-π ; π].
 1) Résoudre l'égalité : cos x = 1/2 donne x = -π/3 ou x = π/3.
 2) Sur le cercle, garder l'arc où l'abscisse est ≥ 1/2 (la partie droite).
 3) S = [-π/3 ; π/3]. Pour sin, on regarde l'ordonnée (haut ou bas).
-Calculateur : {{trigsigne}}.
+Calculateur : {{trigeq}}.
 = cos x et sin x donnés en même temps
 Ex : cos x = 1/2 et sin x = -√3/2 dans ]-π ; π].
 1) cos x = 1/2 donne x = π/3 ou x = -π/3 (à 2π près).
