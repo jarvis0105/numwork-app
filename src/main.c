@@ -2522,7 +2522,7 @@ static const char about_text[] =
   "= Crédits\n"
   "- Icônes : Lucide (lucide.dev, licence ISC).\n"
   "- Titres : police Geist de Vercel (SIL Open Font License).\n"
-  "- Snake, Puissance 4 et Crossy Road viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Ici, tous les personnages et couleurs sont débloqués.\n"
+  "- Snake, Puissance 4 et Moto X3M viennent de NumPlay, par Mason363 (licence GPL-3.0, github.com/Mason363/NumPlay). Ici, toutes les motos et couleurs sont débloquées.\n"
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
