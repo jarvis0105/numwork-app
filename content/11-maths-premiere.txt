@@ -553,6 +553,76 @@ X = gain net : 8 (p = 1/6) ou -2 (p = 5/6).
 E(X) = 8/6 - 10/6 = -1/3 ≈ -0,33 : jeu défavorable.
 E(X²) = 64/6 + 20/6 = 14 ; V(X) = 14 - 1/9 = 125/9 ≈ 13,9 ; σ(X) ≈ 3,73.
 Calculateur : {{va}}.
+#### Contrôles : exercices types
+##### Second degré
+En bref : les questions qui reviennent dans les évaluations sur le second degré, avec la rédaction attendue.
+
+= Racine évidente, puis l'autre racine
+Ex : f(x) = x² - 7x + 10. f(2) = 4 - 14 + 10 = 0, donc 2 est une racine évidente.
+Somme des racines : -b/a = 7, donc x2 = 7 - 2 = 5 (ou produit c/a = 10 : 2 × x2 = 10).
+Forme factorisée : f(x) = a(x - x1)(x - x2) = (x - 2)(x - 5).
+= Forme canonique, minimum ou maximum
+α = -b/(2a), β = f(α), puis f(x) = a(x - α)² + β.
+Ex : f(x) = x² - 8x + 7 : α = 4, β = f(4) = -9, donc f(x) = (x - 4)² - 9.
+! f(x) < -9 est impossible : (x - 4)² < 0 n'a pas de solution, car un carré n'est jamais négatif.
+= Parabole donnée par son sommet et un point
+Sommet S(2 ; 5) : f(x) = a(x - 2)² + 5.
+Elle passe par (4 ; -3) : a × 4 + 5 = -3, donc a = -2 et f(x) = -2(x - 2)² + 5.
+= Trajectoire (saut, lancer, plongeon)
+Les instants où la hauteur vaut 0 sont les racines : f(t) = a(t - t1)(t - t2).
+Ex : départ en t = 0, retour dans l'eau en t = 4, hauteur 3 m en t = 1.
+f(t) = a t(t - 4) ; f(1) = -3a = 3, donc a = -1.
+Hauteur maximale au sommet, en t = (0 + 4)/2 = 2 : f(2) = 4 m.
+= Inéquation sur un intervalle de temps
+Se ramener à « ... ≥ 0 », factoriser, faire le tableau de signes, puis garder les t ≥ 0 seulement.
+= Position de deux courbes
+Étudier le signe de d(x) = f(x) - g(x) : d(x) > 0 signifie que Cf est au-dessus de Cg.
+= Problème d'aire
+1) Donner l'intervalle de x (une longueur est positive et plus petite que le côté).
+2) Exprimer l'aire en fonction de x et développer.
+3) Traduire la condition en inéquation, la résoudre, garder les solutions de l'intervalle.
+##### Suites
+En bref : explicite ou récurrente, sens de variation, modélisation et calculatrice.
+
+= Explicite ou récurrente ?
+Explicite : u(n) = f(n), on calcule directement le terme voulu (u(n) = 3n² - n).
+Récurrente : u(n+1) = f(u(n)), il faut le terme précédent (u0 = 2 et u(n+1) = 3u(n) - 1).
+= Exprimer u(n+1) en fonction de n
+Remplacer n par n + 1 partout, puis développer.
+Ex : u(n) = 2n² + n donne u(n+1) = 2(n + 1)² + (n + 1) = 2n² + 5n + 3.
+= Sens de variation
+Étudier le signe de u(n+1) - u(n) : positif pour tout n, la suite est croissante.
+Ex : u(n) = 2n² + n : u(n+1) - u(n) = 4n + 3 > 0, donc (u(n)) est croissante.
+- Si u(n) = f(n) et f est croissante sur [0 ; +∞[, alors (u(n)) est croissante.
+- Si tous les termes sont positifs, on peut aussi comparer u(n+1)/u(n) à 1.
+= Modéliser avec un pourcentage et un ajout
+« Chaque année, 10 % disparaissent et on en ajoute 300 » : u(n+1) = 0,9u(n) + 300.
+Justifier : enlever 10 %, c'est multiplier par 1 - 0,1 = 0,9 ; puis on ajoute 300.
+= Avec la calculatrice
+- Seuil : table des valeurs (menu Suites), premier n qui convient ; vérifier que le rang d'avant ne convient pas.
+- Limite : regarder des rangs très grands, puis interpréter (« le nombre se stabilise autour de 3000 »).
+Ex : u(n+1) = 0,9u(n) + 300 se rapproche de 300/(1 - 0,9) = 3000.
+= Lire un programme Python
+Valeur initiale : avant la boucle. Relation de récurrence : dans la boucle. Nombre de tours : le range.
+##### Coût, recette, bénéfice
+En bref : un problème complet d'optimisation, de la recette à la rentabilité.
+
+= Définitions
+- Recette : R(x) = prix de vente × quantité vendue.
+- Bénéfice : B(x) = R(x) - C(x).
+- Rentable : B(x) > 0.
+= Méthode
+1) Calculer C, R puis B pour la quantité demandée.
+2) Variations de B : forme canonique (ou dérivée), tableau de variations.
+3) Bénéfice maximal : le maximum du tableau, et pour quelle quantité.
+4) Bénéfice imposé : résoudre B(x) = valeur.
+5) Rentabilité : résoudre B(x) > 0 et garder les x de l'intervalle d'étude.
+= Exemple corrigé
+C(x) = x² + 10x + 400, chaque objet vendu 70 €.
+B(x) = 70x - (x² + 10x + 400) = -x² + 60x - 400.
+Maximum en x = -60/(-2) = 30 : B(30) = 500 €.
+B(x) > 0 : Δ = 3600 - 1600 = 2000, racines ≈ 7,64 et 52,36.
+! Rentable de 8 à 52 objets (B(7) = -29 < 0 et B(8) = 16 > 0).
 #### Épreuve anticipée : quel calculateur ?
 En bref : les questions qui reviennent dans les sujets 2026 (et les E3C), et le calculateur qui y répond en une seule saisie.
 
@@ -648,3 +718,82 @@ for k in range(1, n+1):
 = Méthode de Monte-Carlo
 from random import random
 Simuler N fois, compter les succès, fréquence = succès/N ≈ probabilité.
+##### Automatismes : les réflexes
+En bref : les calculs rapides de la partie automatismes, sans calculatrice.
+
+= Pourcentages et coefficients
+- Hausse de t % : multiplier par 1 + t/100 (hausse de 20 % : × 1,2).
+- Baisse de t % : multiplier par 1 - t/100 (baisse de 10 % : × 0,9).
+- Évolutions successives : on multiplie les coefficients. Deux hausses de 20 % : × 1,2² = × 1,44, soit +44 % (et non +40 %).
+- Évolution réciproque : diviser par le coefficient. Après une baisse de 50 %, il faut × 2, soit +100 %.
+- Doubler, c'est +100 % ; tripler, c'est +200 %.
+- Prix avant une hausse de 10 % : 110 / 1,1 = 100 €.
+- Coefficient entre deux valeurs : arrivée / départ (de 250 à 200 : × 0,8).
+- Pourcentage d'un pourcentage : 80 % de 25 % = 0,8 × 0,25 = 0,2 = 20 %.
+= Proportionnalité et conversions
+- Passer par l'unité : 4 objets pour 6 €, donc 1,50 € l'unité, donc 15 € les 10.
+- Durées : 75 min = 1 h 15 = 1,25 h (15 min = 0,25 h ; 6 min = 0,1 h).
+- 750 mL = 0,75 L ; si 1 L pèse 900 g, 0,75 L pèse 0,75 × 900 = 675 g.
+= Fractions et puissances
+- Priorités : 1/2 - 1/2 × 4/3 = 1/2 - 2/3 = -1/6 (la multiplication d'abord).
+- Diviser par une fraction, c'est multiplier par son inverse.
+- 10^a × 10^b = 10^(a+b) ; 10^30 + 10^(-30) ≈ 10^30 (le petit terme ne compte presque pas).
+- 1/100 + 1/1000 = 0,01 + 0,001 = 0,011.
+= Isoler une variable
+- Faire la même opération des deux côtés : V = (1/3)πr²h donne h = 3V/(πr²).
+- C = (1 + t)² avec 1 + t > 0 : 1 + t = √C, donc t = √C - 1.
+- 3x = 0 donne x = 0 (et non x = -3).
+= Fonctions et droites
+- Antécédent de 0 : chercher x tel que f(x) = 0 ; tester les propositions (f(1) = 0 ?).
+- Coefficient directeur : m = (yB - yA)/(xB - xA). A(1 ; 100), B(4 ; 106) : m = 6/3 = 2.
+- y = mx + p : p est l'ordonnée à l'origine ; si m < 0, la droite descend.
+- ax + b s'annule en -b/a et a le signe de a à droite de cette valeur.
+= Statistiques
+- Moyenne visée m sur n notes : il faut un total de n × m.
+- Même moyenne mais valeurs plus étalées : écart-type plus grand (7 ; 10 ; 10 ; 13 est plus dispersée que 9 ; 10 ; 10 ; 11).
+- Parts d'un total : 1/4 = 25 %, 1/3 ≈ 33,3 % ; le reste = 100 % moins la somme des autres.
+##### Automatismes : QCM d'entraînement
+En bref : 14 questions corrigées, dans le style de l'épreuve. Cherche chaque question avant de lire sa réponse.
+
+= Q1
+A = 1/3 - 1/3 × 3/2 vaut : a) 0 b) -1/6 c) 1/6 d) -1/2
+! b) : 1/3 × 3/2 = 1/2, puis 1/3 - 1/2 = 2/6 - 3/6 = -1/6.
+= Q2
+Cinq stylos coûtent 4 €. Huit stylos coûtent : a) 6,40 € b) 7 € c) 32 € d) 6 €
+! a) : un stylo coûte 4/5 = 0,80 €, donc 8 × 0,80 = 6,40 €.
+= Q3
+Un prix a triplé. Il a augmenté de : a) 200 % b) 300 % c) 30 % d) 150 %
+! a) : × 3 = × (1 + 2), soit +200 %.
+= Q4
+Après une baisse de 20 %, un article coûte 64 €. Avant, il coûtait : a) 76,80 € b) 80 € c) 84 € d) 51,20 €
+! b) : 64 / 0,8 = 80 €.
+= Q5
+Deux baisses successives de 10 % correspondent à : a) -20 % b) -19 % c) -21 % d) -1 %
+! b) : 0,9 × 0,9 = 0,81 = 1 - 0,19.
+= Q6
+Après une hausse de 25 %, pour revenir au prix de départ, il faut une baisse de : a) 25 % b) 20 % c) 75 % d) 80 %
+! b) : 1 / 1,25 = 0,8, soit une baisse de 20 %.
+= Q7
+90 minutes, c'est : a) 1,3 h b) 1,5 h c) 0,9 h d) 1,9 h
+! b) : 90/60 = 1,5 h.
+= Q8
+La droite (AB) avec A(2 ; 5) et B(6 ; 3) a pour coefficient directeur : a) 2 b) -2 c) 0,5 d) -0,5
+! d) : (3 - 5)/(6 - 2) = -2/4 = -0,5.
+= Q9
+La forme développée de (x + 4)(x - 1) est : a) x² + 3x - 4 b) x² - 3x - 4 c) x² + 5x - 4 d) x² + 3x + 4
+! a) : x² - x + 4x - 4 = x² + 3x - 4.
+= Q10
+A = πr² avec r > 0. Alors : a) r = A/π b) r = √(A/π) c) r = √A/π d) r = πA²
+! b) : r² = A/π, puis r = √(A/π) car r > 0.
+= Q11
+Notes : 12 ; 14 ; x. Pour une moyenne de 15, il faut : a) x = 15 b) x = 17 c) x = 19 d) c'est impossible
+! c) : total voulu 3 × 15 = 45, donc x = 45 - 26 = 19.
+= Q12
+Un antécédent de 0 par f(x) = x² - 5x + 6 est : a) 1 b) 2 c) -2 d) 6
+! b) : f(2) = 4 - 10 + 6 = 0.
+= Q13
+30 % des élèves font du sport, et 40 % d'entre eux jouent au foot. Part des élèves qui jouent au foot : a) 70 % b) 12 % c) 10 % d) 1,2 %
+! b) : 0,3 × 0,4 = 0,12.
+= Q14
+10^20 + 10^(-20) est environ égal à : a) 10^20 b) 0 c) 1 d) 2
+! a) : 10^(-20) est minuscule devant 10^20.
