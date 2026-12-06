@@ -1,10 +1,12 @@
-# Débloque tous les personnages de Crossy Road et toutes les motos / couleurs de Rider (copie des sources NumPlay).
+# Débloque tous les personnages de Crossy Road, tous les skins et 150 niveaux de Stickman Hook, toutes les motos / couleurs de Rider (copie des sources NumPlay).
 # Usage : python3 tools/unlock.py <jeu> <dossier_du_jeu_copié>. S'arrête si le code attendu n'est pas trouvé.
 import sys, os
 game, d = sys.argv[1], sys.argv[2]
 PATCHES = {
   'crossyroad': [('src/crossy.c', '  load_save();\n  build_char(chr);',
                   '  load_save();\n  owned = (1u << NCHARS) - 1; /* Nova : tous les personnages dès le début */\n  build_char(chr);')],
+  'stickman': [('src/main.c', '  save_load(&prof);\n',
+                '  save_load(&prof);\n  if (prof.done < 150) prof.done = 150; /* Nova : tous les skins (le dernier s\'ouvre au niveau 150) et 150 niveaux au choix */\n')],
   'rider': [('src/main.c', 'static bool owned(int b) { return sv.owned[b >> 3] >> (b & 7) & 1; }',
              'static bool owned(int b) { (void)b; return true; } /* Nova : toutes les motos dès le début */'),
             ('src/main.c', 'static bool scape_open(int k) { return k < 3 || (scape_unlock[k] && sv.challenges >= scape_unlock[k]); }',

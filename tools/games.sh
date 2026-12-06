@@ -49,16 +49,17 @@ game() { # nom, options en plus, fichiers... (ignoré si absent de RN_SOURCE)
   link_game $n
 }
 unlocked() { # nom : recompilé depuis les sources NumPlay, avec tous les skins débloqués (tools/unlock.py)
-  local n=$1 M=output/np
+  local n=$1 M=output/np g=$1
+  [ $n = stickman ] && g=stickmanhook # (le dossier NumPlay ne porte pas le nom du jeu)
   mkdir -p $M/games output/games-raw
   for d in launcher platform sdk tools assets customize; do [ -e $NP/$d ] && ln -sfn "$(realpath $NP/$d)" $M/$d; done
   ln -sfn "$(realpath $NP/games/common)" $M/games/common
-  rm -rf $M/games/$n && cp -r $NP/games/$n $M/games/$n && rm -rf $M/games/$n/output
-  python3 tools/unlock.py $n $M/games/$n
+  rm -rf $M/games/$g && cp -r $NP/games/$g $M/games/$g && rm -rf $M/games/$g/output
+  python3 tools/unlock.py $n $M/games/$g
   local arena=""
   [ $n = rider ] && arena="DEVICE_ARENA=-DPH_ARENA=92000" # comme la version déjà compilée : de la RAM pour Nova
-  PATH="$(realpath "$(dirname "$(command -v ${ARM}gcc)")"):$PATH" make -s -C $M/games/$n NWLINK="$(realpath $TOOLS/node_modules/.bin/nwlink)" $arena output/$n.nwa
-  cp $M/games/$n/output/$n.nwa output/games-raw/$n.o
+  PATH="$(realpath "$(dirname "$(command -v ${ARM}gcc)")"):$PATH" make -s -C $M/games/$g NWLINK="$(realpath $TOOLS/node_modules/.bin/nwlink)" $arena output/$g.nwa
+  cp $M/games/$g/output/$g.nwa output/games-raw/$n.o
   link_game $n
 }
 prebuilt() { # nom : prebuilt/<nom>.nwa, une appli NumPlay déjà compilée (objet ELF relogeable), reprise telle quelle
@@ -82,7 +83,7 @@ game connectfour "-std=c11" $NP/games/connectfour/src/main.c
 game splash "-std=gnu11 -O2" games/splash/splash.c games/splash/plat_eadk.c
 # Jeux déjà compilés (NumPlay 1.24) : ceux de prebuilt/ qui sont présents sont ajoutés (voir README)
 for n in ${RN_PREBUILT:-motox3m jetpack stickman}; do
-  case " ${RN_UNLOCK-crossyroad} " in *" $n "*) unlocked $n ;; *) prebuilt $n ;; esac
+  case " ${RN_UNLOCK-crossyroad stickman} " in *" $n "*) unlocked $n ;; *) prebuilt $n ;; esac
 done
 echo "#define RN_ARENA $ARENA" >> output/games/arena.h
 echo "#define RN_DATA_TOTAL $DATA" >> output/games/arena.h
