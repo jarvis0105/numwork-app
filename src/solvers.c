@@ -304,12 +304,16 @@ static void copie_reorder_(Out *o);
 /* Virgule décimale dans « Les réponses » (3228.53 -> 3228,53) ; une adresse 192.168.1.1 ou une version 1.2.3 reste telle quelle. */
 void copie_reorder(Out *o) {
   copie_reorder_(o);
-  char *b = o->buf;
-  if (strncmp(b, "= Les réponses\n", 15)) return;
-  char *end = strstr(b + 1, "\n= ");
-  if (!end) end = b + strlen(b);
-  for (char *x = b + 15; x < end; x++) {
-    if (*x != '.' || x == b || !isdigit((unsigned char)x[-1]) || !isdigit((unsigned char)x[1])) continue;
+  /* Virgule décimale dans tout le texte (7.59 -> 7,59), sauf dans le code Python (« Exemple de code : » jusqu'à la
+     rubrique suivante), où le point est obligatoire. Les adresses IP (plusieurs points) restent telles quelles. */
+  char *b = o->buf, *end = b + strlen(b);
+  int code = 0;
+  for (char *x = b; x < end; x++) {
+    if (x == b || x[-1] == '\n') {
+      if (!strncmp(x, "= ", 2)) code = 0;
+      else if (!strncmp(x, "Exemple de code :", 17)) code = 1;
+    }
+    if (code || *x != '.' || x == b || !isdigit((unsigned char)x[-1]) || !isdigit((unsigned char)x[1])) continue;
     char *l = x - 1, *r = x + 1;
     while (l > b && isdigit((unsigned char)l[-1])) l--;
     while (isdigit((unsigned char)*r)) r++;
@@ -477,14 +481,7 @@ static void linear_sign_table(Out *o, double b, double root) {
   sign_table_linear(o, "P(x)", b, root);
 }
 
-/* Virgule décimale dans tout le texte d'un calculateur (7.59 -> 7,59) : même écriture dans le détail que dans « Les réponses ». */
-static void comma_all(Out *o) {
-  for (size_t i = 1; i + 1 < o->len; i++)
-    if (o->buf[i] == '.' && isdigit((unsigned char)o->buf[i - 1]) && isdigit((unsigned char)o->buf[i + 1])) o->buf[i] = ',';
-}
-static void secdeg_body(const double *v, const char *const *s, Out *o);
-static void run_secdeg(const double *v, const char *const *s, Out *o) { secdeg_body(v, s, o); comma_all(o); }
-static void secdeg_body(const double *v, const char *const *s, Out *o) {
+static void run_secdeg(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1], c = v[2];
   /* Le solveur choisit lui-même les étapes : équation, signes et quatre inéquations. */
