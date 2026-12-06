@@ -63,11 +63,12 @@ Une seule fonction dessine tous les reliefs, toujours à l'intérieur du rectang
 
 | Mode | Rendu | Usage |
 |---|---|---|
-| 0, surélevé | lumière 1 px en haut et à gauche, ombre 1 px à droite, 2 px dégradée en bas | cartes, bulles, fenêtres, touches |
+| 0, surélevé | lumière 1 px en haut et à gauche, ombre 1 px à droite, tranche 3D de 3 px en bas | cartes, bulles, fenêtres, touches |
 | 1, enfoncé | ombre 2 px en haut et à gauche, lumière 1 px en bas et à droite | champs de saisie, recherche, « En bref » |
 | 2, enfoncé et choisi | comme 1, entouré d'un anneau bleu de 1 px | élément sélectionné, champ actif, touche activée |
 
-- Ombres de **1 à 2 px au maximum**, sans flou ni grande ombre pré-rendue.
+- **Relief 3D** : sous chaque carte, une tranche nette de 3 px (deux tons sombres, un clair), sans flou ni grande ombre pré-rendue.
+- Sur l'accueil et ses listes (verre), même idée avec `cv_slab()` : tranche de 3 à 4 px sous chaque plaque ; la tuile choisie se soulève de 3 px (tranche de 7 px, de la couleur d'accent), appuyée elle s'enfonce. Les pastilles d'icône sont de petits cubes (tranche de 3 px).
 - Le bouton principal (`button()`, EXE) est bleu, avec 1 px de lumière et d'ombre, et un texte en Geist.
 - Les touches de la barre du bas sont de petites touches en relief (`keycap()`).
 - La sélection doit se voir **sans** le relief : anneau bleu, icône pleine en bleu, texte en `INK`.
@@ -112,8 +113,8 @@ N'utiliser que ces trois rayons.
 
 ## 7. À éviter
 
-- glassmorphism, flous, transparences, **sauf sur l'accueil et ses listes** : leur verre sur un dégradé fixe (`cv_glass`, `fond_rgb`), aux rayons `R_CARD`/`R_CTRL`/`R_PILL` comme partout, est la direction artistique de l'appli. Pas d'animation de fond. Ailleurs (pages, cours, solveurs), pas de verre ;
-- grandes ombres floues ou reliefs de plus de 2 px ;
+- glassmorphism, flous, transparences, **sauf sur l'accueil et ses listes** : leur verre en relief 3D sur un dégradé fixe (`cv_glass`, `cv_slab`, `fond_rgb`), aux rayons `R_CARD`/`R_CTRL`/`R_PILL` comme partout, est la direction artistique de l'appli. Pas d'animation de fond. Ailleurs (pages, cours, solveurs), pas de verre ;
+- grandes ombres floues, ou reliefs plus épais que la tranche 3D (4 px, 7 px pour la tuile soulevée) ;
 - dégradés décoratifs (le relief n'est pas un dégradé) ;
 - gros arrondis, formes en capsule ;
 - esthétique gaming : néons, couleurs saturées, effets (à réserver aux jeux NumPlay) ;
