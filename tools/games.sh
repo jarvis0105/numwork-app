@@ -56,6 +56,8 @@ unlocked() { # nom : recompilé depuis les sources NumPlay, avec tous les skins 
   ln -sfn "$(realpath $NP/games/common)" $M/games/common
   rm -rf $M/games/$g && cp -r $NP/games/$g $M/games/$g && rm -rf $M/games/$g/output
   python3 tools/unlock.py $n $M/games/$g
+  # Stickman : grosse tête personnelle si ../perso/stickman-tete.png existe (jamais dans le dépôt)
+  [ $n = stickman ] && [ -f ../perso/stickman-tete.png ] && python3 tools/face.py ../perso/stickman-tete.png $M/games/$g/src/face.h && echo "stickman : grosse tête ajoutée"
   local arena=""
   [ $n = rider ] && arena="DEVICE_ARENA=-DPH_ARENA=92000" # comme la version déjà compilée : de la RAM pour Nova
   PATH="$(realpath "$(dirname "$(command -v ${ARM}gcc)")"):$PATH" make -s -C $M/games/$g NWLINK="$(realpath $TOOLS/node_modules/.bin/nwlink)" $arena output/$g.nwa
