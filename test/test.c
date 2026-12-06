@@ -126,7 +126,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"150° = 150 × π/180 = 5π/6 rad", "mesure principale 5π/6", NULL}; HAS("trigconv", "150", "2", 0, 0, 0, 0); }
   { const char *want[] = {"-15π/4 = π/4 + 2 × 2π", "-15π/4 = π/4 - 2 × 2π", NULL}; const char *r_ = run("trigconv", "-15π/4", "1", 0, 0, 0, 0); if (!strstr(r_, "π/4 - 2 × 2π")) { printf("ECHEC trigconv -15π/4\n%s\n", r_); fails++; } (void)want; }
 
-  { const char *want[] = {"x = 1 ou x = 2", "f(x) = (x - 1)(x - 2)", "= Tableau de signes", "Sommet S(1.5 ; -0.25)", "= x² - 3x + 2", NULL}; HAS("trinome", "1", "-3", "2", 0, 0, 0); }
+  { const char *want[] = {"x = 1 ou x = 2", "f(x) = (x - 1)(x - 2)", "= Tableau de signes", "Sommet S(1,5 ; -0,25)", "= x² - 3x + 2", NULL}; HAS("trinome", "1", "-3", "2", 0, 0, 0); }
   { const char *want[] = {"Df = R", "f'(x) = 2ax + b", "minimum", "Variations", "décroît sur", NULL}; HAS("trinome", "1", "-4", "3", 0, 0, 0); }
   { const char *want[] = {"f'(x) = 3", "strictement croissante", "x = -c/b", NULL}; HAS("trinome", "0", "3", "6", 0, 0, 0); }
   { const char *want[] = {"f est constante égale à 7", "S = ensemble vide", NULL}; HAS("trinome", "0", "0", "7", 0, 0, 0); }
@@ -155,7 +155,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x = ±√2", NULL}; HAS("trinome", "1", "0", "-2", 0, 0, 0); }
   { const char *want[] = {"x = (1 ± √5)/2", NULL}; HAS("trinome", "1", "-1", "-1", 0, 0, 0); }
   { const char *want[] = {"z = -1 ± 2i", "z = -1 ± 2i", NULL}; HAS("trinome", "1", "2", "5", 0, 0, 0); }
-  { const char *want[] = {"racine double", "x0 = -b/(2a) = -0.5", "= Tableau de signes", "f(x) = 4(x + 0.5)²\n", NULL}; HAS("trinome", "4", "4", "1", 0, 0, 0); }
+  { const char *want[] = {"racine double", "x0 = -b/(2a) = -0,5", "= Tableau de signes", "f(x) = 4(x + 0,5)²\n", NULL}; HAS("trinome", "4", "4", "1", 0, 0, 0); }
   /* calcul formel : saisies tordues, sans planter et toujours une réponse */
   { static const char *const odd[] = {"x^x", "((((x", "tan(x)", "e^(x^2)", "x^2^3", "ln(ln(x))", "2^x", "1/x", "√(x+1)", "π x", "-", "x)", "3..2x",
       "ln(", "sin(cos(tan(e^(√(x)))))", "(x+1)^8", "(x+1)^9", "x/0", "0/0", "e", "x^-1", "((((((((((x+1)^2)^2)^2)^2)^2)", NULL};
@@ -242,7 +242,7 @@ int main(int argc, char **argv) {
     HAS("relative", "x^3+x+1", "0", 0, 0, 0, 0); }
 
   /* Sujet 2025 : g(x)=x²-5x+4, racines 1 et 4, factorisation et minimum. */
-  { const char *want[] = {"Δ = 9", "x = 1 ou x = 4", "f(x) = (x - 1)(x - 4)", "Sommet S(2.5", "minimum de f", NULL};
+  { const char *want[] = {"Δ = 9", "x = 1 ou x = 4", "f(x) = (x - 1)(x - 4)", "Sommet S(2,5", "minimum de f", NULL};
     HAS("trinome", "1", "-5", "4", 0, 0, 0); }
   /* Sujet 2025 : an = 2n-4, suite arithmétique de raison 2. */
 
@@ -291,6 +291,10 @@ int main(int argc, char **argv) {
   { const char *want[] = {"while u <= seuil and n < n_max:", "if u > seuil:", "Premier rang :", "n = 0", NULL}; HAS("algo_suite", "10", "0.5", "0", "5", ">", 0); }
   { const char *want[] = {"while u >= seuil and n < n_max:", "if u < seuil:", "Premier rang :", "n = 0", NULL}; HAS("algo_suite", "1", "0.5", "0", "5", "<", 0); }
 
+  /* Virgule décimale aussi dans le détail du second degré ; « - 7 » et non « + -7 » ; Les réponses d'une équation parlent de l'équation */
+  { const char *want[] = {"S = {6,749519176 ; 193,2504808}", NULL}; HAS("trinome", "-0.23", "46", "-300", 0, 0, 0); }
+  { const char *want[] = {"= 2 u(n) - 7 - 7 = 2 (u(n) - 7)", "v(0) = -4 - 7 = -11", NULL}; HAS("suite", "-4", "2", "0", "0", "-7", "2"); }
+  { const char *want[] = {"! L'équation est vérifiée pour x = 50 ou x = 150", "Avec f(x) = (gauche) - (droite)", NULL}; HAS("equa", "-0.23x^2+46x-300", "1425", 0, 0, 0, 0); }
   /* Chaque calculateur tourne avec ses valeurs par défaut et des champs vides */
   /* chaque calculateur, avec ses valeurs d'exemple : « Les réponses » sur la première page */
   for (int i = 0; i < solver_count; i++) {

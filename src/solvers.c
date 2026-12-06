@@ -257,6 +257,12 @@ static const char *VIRG(const char *x) {
    (COPIE_BEGIN ... COPIE_END) puis se place en tête de la sortie ; answers(), appelé ensuite, passe au-dessus :
    on obtient Les réponses, Pour la copie, puis le détail. */
 #define CP(x) VIRG(N(x))
+static const char *PMV(double x) { /* « + 7 » ou « - 7 » : un terme ajouté, sans « + -7 » */
+  char *b = tmpbuf();
+  fmt(b, 64, "%s %s", x < 0 ? "-" : "+", CP(fabs(x)));
+  return b;
+}
+#define MNV(x) PMV(-(x))
 #define CPP(x) VIRG(NP(x))
 static const char *VS(const char *t) { /* une expression entière, virgules décimales (tampon tournant) */
 #ifdef SCRATCH_ON
@@ -471,7 +477,14 @@ static void linear_sign_table(Out *o, double b, double root) {
   sign_table_linear(o, "P(x)", b, root);
 }
 
-static void run_secdeg(const double *v, const char *const *s, Out *o) {
+/* Virgule décimale dans tout le texte d'un calculateur (7.59 -> 7,59) : même écriture dans le détail que dans « Les réponses ». */
+static void comma_all(Out *o) {
+  for (size_t i = 1; i + 1 < o->len; i++)
+    if (o->buf[i] == '.' && isdigit((unsigned char)o->buf[i - 1]) && isdigit((unsigned char)o->buf[i + 1])) o->buf[i] = ',';
+}
+static void secdeg_body(const double *v, const char *const *s, Out *o);
+static void run_secdeg(const double *v, const char *const *s, Out *o) { secdeg_body(v, s, o); comma_all(o); }
+static void secdeg_body(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1], c = v[2];
   /* Le solveur choisit lui-même les étapes : équation, signes et quatre inéquations. */
@@ -915,11 +928,12 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
       outf(W, "Donc u(n) = u(0) × q^n = %s × %s^n, et u(%s) = %s.\n", CP(u0), VIRG(PW(a)), CP(n), CP(u));
     } else if (a != 1 && c2 == 0 && c1 == 0) {
       double L = d0 / (1 - a);
-      outf(W, "On pose v(n) = u(n) - %s. Pour tout n :\nv(n+1) = u(n+1) - %s = %s u(n) + %s - %s", CP(L), CP(L), CP(a), CP(d0), CP(L));
-      outf(W, " = %s (u(n) - %s) = %s v(n).\n", CP(a), CP(L), CP(a));
-      outf(W, "Donc (v(n)) est géométrique de raison %s et de premier terme v(0) = %s - %s = %s.\n", CP(a), CP(u0), CP(L), CP(u0 - L));
+      outf(W, "On pose v(n) = u(n) %s. Pour tout n :\n", MNV(L));
+      outf(W, "v(n+1) = u(n+1) %s = %s u(n) %s %s", MNV(L), CP(a), PMV(d0), MNV(L));
+      outf(W, " = %s (u(n) %s) = %s v(n).\n", CP(a), MNV(L), CP(a));
+      outf(W, "Donc (v(n)) est géométrique de raison %s et de premier terme v(0) = %s %s = %s.\n", CP(a), CP(u0), MNV(L), CP(u0 - L));
       outf(W, "Ainsi v(n) = %s × %s^n ", CP(u0 - L), VIRG(PW(a)));
-      outf(W, "et u(n) = v(n) + %s = %s %s %s × %s^n.\n", CP(L), CP(L), u0 - L < 0 ? "-" : "+", CP(fabs(u0 - L)), VIRG(PW(a)));
+      outf(W, "et u(n) = v(n) %s = %s %s %s × %s^n.\n", PMV(L), CP(L), u0 - L < 0 ? "-" : "+", CP(fabs(u0 - L)), VIRG(PW(a)));
       if (a > 0 && a < 1 && u0 != L) {
         outf(W, "u(n+1) - u(n) = %s × %s^n × (%s - 1) = %s × %s^n", CPP(u0 - L), VIRG(PW(a)), CP(a), CPP((u0 - L) * (a - 1)), VIRG(PW(a)));
         outf(W, " %s 0, donc la suite est strictement %s.\n", (u0 - L) * (a - 1) > 0 ? ">" : "<", (u0 - L) * (a - 1) > 0 ? "croissante" : "décroissante");
@@ -2480,7 +2494,7 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
       answers(o, "! x = %s\nS = { %s }\n", N(-c[0] / c[1]), N(-c[0] / c[1]));
       return;
     }
-    outf(o, "2nd degré : a = %s, b = %s, c = %s.\n", N(c[2]), N(c[1]), N(c[0]));
+    outf(o, "On pose f(x) = (gauche) - (droite) : l'équation équivaut à f(x) = 0, du 2nd degré avec a = %s, b = %s, c = %s.\n", N(c[2]), N(c[1]), N(c[0]));
     double w[3] = {c[2], c[1], c[0]};
     run_secdeg(w, s, o);
     { /* le second degré a écrit « Les réponses » après nos étapes : on les remonte en tête */
@@ -2495,6 +2509,24 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
           for (char *x = mid, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
           for (char *x = lo, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
         }
+      }
+      /* « Les réponses » parlent de l'équation tapée, pas de f(x) = 0 */
+      static const char from[] = "! f(x) = 0 pour x", to[] = "! L'équation est vérifiée pour x";
+      char *at = strstr(o->buf, from);
+      size_t lf = sizeof from - 1, lt = sizeof to - 1;
+      if (at && o->len + lt - lf + 1 < o->cap) {
+        memmove(at + lt, at + lf, o->len - (size_t)(at - o->buf) - lf + 1);
+        memcpy(at, to, lt);
+        o->len += lt - lf;
+      }
+      char def[160]; /* et d'où vient f : f(x) = (gauche) - (droite) */
+      size_t ld = fmt(def, sizeof def, "Avec f(x) = (gauche) - (droite) = %s :\n", VS(pstr(c)));
+      char *hd = strstr(o->buf, "= Les réponses\n");
+      if (hd && o->len + ld + 1 < o->cap) {
+        hd += sizeof "= Les réponses\n" - 1;
+        memmove(hd + ld, hd, o->len - (size_t)(hd - o->buf) + 1);
+        memcpy(hd, def, ld);
+        o->len += ld;
       }
     }
     return;
