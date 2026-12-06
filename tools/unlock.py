@@ -7,9 +7,9 @@ PATCHES = {
                   '  load_save();\n  owned = (1u << NCHARS) - 1; /* Nova : tous les personnages dès le début */\n  build_char(chr);')],
   'stickman': [('src/main.c', '  save_load(&prof);\n',
                 '  save_load(&prof);\n  if (prof.done < 150) prof.done = 150; /* Nova : tous les skins (le dernier s\'ouvre au niveau 150) et 150 niveaux au choix */\n'),
-               # Nova : la difficulté monte avec le niveau : la gravité passe de 1 (niveau 10) à 2,2 (niveau 310 et au-delà)
+               # Nova : la difficulté monte avec le niveau : la gravité passe de 1 (niveau 10) à 2,2 (niveau 90 et au-delà)
                ('src/game.c', 'static void hook(sh_game *g, sh_vec h) {',
-                'static float nova_g(const sh_game *g) { float d = g->level < 9 ? 0 : (float)(g->level - 9); return 1 + 0.004f * (d < 300 ? d : 300); }\nstatic void hook(sh_game *g, sh_vec h) {'),
+                'static float nova_g(const sh_game *g) { float d = g->level < 9 ? 0 : (float)(g->level - 9); return 1 + 0.015f * (d < 80 ? d : 80); }\nstatic void hook(sh_game *g, sh_vec h) {'),
                ('src/game.c', '    g->omega += -sinf(g->theta) / g->r * t;', '    g->omega += -sinf(g->theta) / g->r * t * nova_g(g);'),
                ('src/game.c', '    if (!g->completed) g->vy += t;   /* gravity (0, 1); none after the finish */',
                 '    if (!g->completed) g->vy += t * nova_g(g);   /* gravity (0, 1), plus forte aux niveaux élevés (Nova) ; none after the finish */')],
