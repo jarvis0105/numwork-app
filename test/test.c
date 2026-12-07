@@ -118,6 +118,17 @@ int main(int argc, char **argv) {
   { const char *want[] = {"f'(-3) = 2", NULL}; HAS("tauxvar", "2x-5", "-3+h", 0, 0, 0, 0); }
   { const char *want[] = {"Donne a", NULL}; HAS("tauxvar", "2x-5", "f(", 0, 0, 0, 0); }
   { const char *want[] = {"Donne a", NULL}; HAS("tauxvar", "2x-5", "f(x)", 0, 0, 0, 0); }
+  { /* recherche : des mots d'énoncé mènent au bon calculateur (mots « ? » de content/90-calculateurs.txt) */
+    static const char *const qs[][2] = {{"taux de variation", "tauxvar"}, {"fah", "tauxvar"}, {"nombre derive", "tauxvar"}, {"tangente", "tangente"},
+      {"mesure principale", "trigconv"}, {"point image", "trigconv"}, {"placer sur le cercle", "trigconv"}, {"equation reduite", "droite"},
+      {"second degre", "trinome"}, {"discriminant", "trinome"}, {"suite geometrique", "suite_auto"}, {"seuil", "algo_suite"}, {"pourcentage", "evol"}};
+    for (int i = 0; i < 13; i++) {
+      int ok = 0;
+      for (int j = 0; j < notion_count && !ok; j++)
+        ok = notions[j].kind == 3 && strstr(notions[j].name, qs[i][0]) && nodes[notions[j].node].solver && !strcmp(nodes[notions[j].node].solver, qs[i][1]);
+      if (!ok) { printf("ECHEC recherche : %s ne mène pas à %s\n", qs[i][0], qs[i][1]); fails++; }
+    }
+  }
   /* lettre de fonction de l'énoncé : g, h... */
   { const char *want[] = {"! g(-2 + h) = h^2 - 7h + 11", "g(x) = x^2 - 3x + 1", NULL}; HAS("dev", "g(-2+h)", "g(x) = x^2-3x+1", 0, 0, 0, 0); }
   { const char *want[] = {"! g(3) = 1", NULL}; HAS("dev", "g(3)", "x^2-3x+1", 0, 0, 0, 0); }
@@ -138,6 +149,16 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! A = x^2 - x + 7", NULL}; HAS("dev", "y=(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"! A = x^2 - x + 7", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"cos = -√3/2 ; sin = -1/2", "-5π/6 = -π + t", "Deux réels positifs : 7π/6 et 19π/6.", "Deux réels négatifs : -5π/6 et -17π/6.", NULL}; HAS("trigconv", "-17π/6", "1", 0, 0, 0, 0); }
+  /* plusieurs angles sur le même cercle, et les symétries */
+  { const char *want[] = {"2π → 0", "-5π → π", "11π/4 → 3π/4", "Même point image : 0 ; 2π", "Même point image : π ; -π ; 3π ; -5π", "@@G", NULL};
+    HAS("trigconv", "0 2π π -π 3π -5π π/4 -3π/4 11π/4", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"! π/2 et -π/2 : symétriques par rapport à l'axe des abscisses et à O", "cos(-x) = cos(x)", NULL}; HAS("trigconv", "π/2 ; -π/2", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"π/4 et 3π/4 : symétriques par rapport à l'axe des ordonnées", "π/4 et -3π/4 : symétriques par rapport à O", NULL}; HAS("trigconv", "π/4 3π/4 -3π/4", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"Image de -x (-π/6)", "Image de π - x (5π/6)", "Image de π + x (-5π/6)", NULL}; HAS("trigconv", "π/6", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"390° → π/6", NULL}; HAS("trigconv", "30 390", "2", 0, 0, 0, 0); }
+  { const char *want[] = {"Angle n° 2 non compris : abc", NULL}; HAS("trigconv", "π abc", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"12 angles au plus", NULL}; HAS("trigconv", "1 2 3 4 5 6 7 8 9 10 11 12 13", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"! ", NULL}; HAS("trigconv", "π 10^30", "1", 0, 0, 0, 0); { const char *r_ = run("trigconv", "π (2", "1", 0, 0, 0, 0); if (!strstr(r_, "Mesure principale")) { printf("ECHEC trigconv (2\n"); fails++; } } HAS("trigconv", " ", "1", 0, 0, 0, 0); HAS("trigconv", "π π", "", 0, 0, 0, 0); }
   { const char *want[] = {"C'est le point J(0 ; 1).", "Deux réels négatifs : -3π/2 et -7π/2.", NULL}; HAS("trigconv", "π/2", "1", 0, 0, 0, 0); }
   { const char *want[] = {"150° = 150 × π/180 = 5π/6 rad", "mesure principale 5π/6", NULL}; HAS("trigconv", "150", "2", 0, 0, 0, 0); }
   { const char *want[] = {"-15π/4 = π/4 + 2 × 2π", "-15π/4 = π/4 - 2 × 2π", NULL}; const char *r_ = run("trigconv", "-15π/4", "1", 0, 0, 0, 0); if (!strstr(r_, "π/4 - 2 × 2π")) { printf("ECHEC trigconv -15π/4\n%s\n", r_); fails++; } (void)want; }

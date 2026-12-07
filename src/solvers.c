@@ -3518,12 +3518,128 @@ static const char *degpi(double dg) {
   if (q == 1) fmt(b, 64, "%s", num); else fmt(b, 64, "%s/%lld", num, q);
   return b;
 }
+#define PF(x) VIRG(deg ? degpi((x) * 180 / PI) : pi_frac(x))
+static double princ(double r) { /* mesure principale, dans ]-π ; π] */
+  double p = r - round(r / (2 * PI)) * 2 * PI;
+  if (p <= -PI + 1e-9) p += 2 * PI;
+  if (p > PI + 1e-9) p -= 2 * PI;
+  return fabs(p) < 1e-12 ? 0 : p;
+}
+static int same_pt(double a, double b) { return fabs(remainder(a - b, 2 * PI)) < 1e-7; }
+/* « 0 2π π -π » ou « π/2 ; -π/2 » : les angles un par un (0 si un seul) ; -1 si trop ou illisible */
+#define TRIG_MAX 12
+static int trig_split(const char *s, double *r, char tok[][24]) {
+  int n = 0, semi = strchr(s, ';') != NULL;
+  while (*s) {
+    while (*s == ' ' || *s == ';') s++;
+    if (!*s) break;
+    size_t k = 0;
+    while (*s && *s != ';' && (semi || *s != ' ')) { if (k >= 23 || n >= TRIG_MAX) return -1; tok[n][k++] = *s++; }
+    while (k && tok[n][k - 1] == ' ') k--;
+    tok[n][k] = 0;
+    r[n] = cval(tok[n]);
+    if (!isfinite(r[n]) || fabs(r[n]) >= 1e7) return -2 - n;
+    n++;
+  }
+  return n;
+}
+/* Les symétries du cercle entre deux points images (un réel et son opposé, π - x, π + x) */
+static const char *trig_sym(double a, double b) {
+  char *t = tmpbuf();
+  size_t n = 0;
+  t[0] = 0;
+  if (same_pt(a, -b)) n += fmt(t + n, 64 - n, "l'axe des abscisses");
+  if (same_pt(a, PI - b)) n += fmt(t + n, 64 - n, "%sl'axe des ordonnées", n ? " et à " : "");
+  if (same_pt(a, PI + b)) fmt(t + n, 64 - n, "%sO", n ? " et à " : "");
+  return t;
+}
+static void run_trigmulti(int deg, const double *r0, char tok[][24], int n, Out *o) {
+  double r[TRIG_MAX], p[TRIG_MAX];
+  for (int i = 0; i < n; i++) r[i] = deg ? r0[i] * PI / 180 : r0[i], p[i] = princ(r[i]);
+  char A[700];
+  size_t na = 0;
+  A[0] = 0;
+  outf(o, "= Mesures principales\nOn enlève des tours complets (2π) pour arriver dans ]-π ; π] : deux réels qui diffèrent de 2kπ ont le même point image.\n");
+  for (int i = 0; i < n; i++) {
+    ll kk = (ll)round((r[i] - p[i]) / (2 * PI));
+    if (kk) outf(o, "%s%s = %s %s %lld × 2π\n", tok[i], deg ? "°" : "", PF(p[i]), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk);
+    else outf(o, "%s%s : déjà dans ]-π ; π]\n", tok[i], deg ? "°" : "");
+    na += fmt(A + na, sizeof A - na, "%s%s%s → %s\n", i ? "" : "Mesure principale de chaque angle :\n", tok[i], deg ? "°" : "", PF(p[i]));
+    if (na >= sizeof A) na = sizeof A - 1;
+  }
+  outf(o, "= Sur le cercle\n");
+  for (int i = 0; i < n; i++) {
+    int j = 0;
+    while (j < i && !same_pt(p[j], p[i])) j++;
+    if (j < i) continue; /* point déjà décrit */
+    double cs = fabs(cos(p[i])) < 1e-12 ? 0 : cos(p[i]), sn = fabs(sin(p[i])) < 1e-12 ? 0 : sin(p[i]);
+    const char *nm = fabs(p[i]) < 1e-9 ? " = I" : fabs(p[i] - PI / 2) < 1e-9 ? " = J" : fabs(p[i] - PI) < 1e-9 ? " = I'" : fabs(p[i] + PI / 2) < 1e-9 ? " = J'" : "";
+    outf(o, "%s : point (%s ; %s)%s", PF(p[i]), VIRG(kstr(cs)), VIRG(kstr(sn)), nm);
+    int same = 0;
+    for (int k = i + 1; k < n; k++) if (same_pt(p[k], p[i])) outf(o, "%s%s", same++ ? ", " : ", image aussi de ", tok[k]);
+    if (same) { /* les réels qui tombent sur ce point */
+      char L[160];
+      size_t nl = fmt(L, sizeof L, "Même point image : %s", tok[i]);
+      for (int k = i + 1; k < n; k++) if (same_pt(p[k], p[i])) nl += fmt(L + nl, sizeof L - nl, " ; %s", tok[k]);
+      if (nl < sizeof L) na += fmt(A + na, sizeof A - na, "%s\n", L);
+      if (na >= sizeof A) na = sizeof A - 1;
+    }
+    outf(o, "\n");
+  }
+  int first[TRIG_MAX], nf = 0; /* un réel par point image */
+  for (int i = 0; i < n; i++) {
+    int j = 0;
+    while (j < nf && !same_pt(p[first[j]], p[i])) j++;
+    if (j == nf) first[nf++] = i;
+  }
+  int ns = 0;
+  for (int fi = 0; fi < nf; fi++)
+    for (int fj = fi + 1, i = first[fi], j; fj < nf && ns < 6; fj++) {
+      j = first[fj];
+      const char *sy = trig_sym(p[i], p[j]);
+      if (!*sy) continue;
+      if (!ns++) outf(o, "= Symétries\n-x : axe des abscisses ; π - x : axe des ordonnées ; π + x : centre O.\n");
+      outf(o, "%s et %s : symétriques par rapport à %s.\n", tok[i], tok[j], sy);
+      if (ns <= 3) na += fmt(A + na, sizeof A - na, "! %s et %s : symétriques par rapport à %s\n", tok[i], tok[j], sy);
+      if (na >= sizeof A) na = sizeof A - 1;
+    }
+  outf(o, "= Sur ta feuille (à la main)\nTrace le cercle de centre O et de rayon 1, place I(1 ; 0) et J(0 ; 1). Pour chaque mesure principale, pars de I et tourne dans le sens direct (inverse des aiguilles d'une montre) si elle est positive, dans l'autre sens sinon.\nRepères : π/2 = un quart de tour (J), π = un demi-tour (I'), π/4 = la moitié de l'angle IOJ, π/6 et π/3 = son tiers et ses deux tiers.\n");
+  COPIE_BEGIN
+  outf(W, "On ramène chaque réel dans ]-π ; π] en enlevant des tours complets (2π) :\n");
+  for (int i = 0; i < n; i++) {
+    ll kk = (ll)round((r[i] - p[i]) / (2 * PI));
+    if (kk) outf(W, "%s%s = %s %s %lld × 2π, donc son point image est celui de %s.\n", VIRG(tok[i]), deg ? "°" : "", PF(p[i]), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk, PF(p[i]));
+    else outf(W, "%s%s est déjà dans ]-π ; π].\n", VIRG(tok[i]), deg ? "°" : "");
+  }
+  for (int fi = 0, ns2 = 0; fi < nf; fi++)
+    for (int fj = fi + 1, i = first[fi], j; fj < nf && ns2 < 3; fj++) {
+      j = first[fj];
+      if (!*trig_sym(p[i], p[j])) continue;
+      ns2++;
+      if (same_pt(p[i], -p[j])) outf(W, "%s et %s ont des images symétriques par rapport à l'axe des abscisses, car cos(-x) = cos(x) et sin(-x) = -sin(x).\n", VIRG(tok[i]), VIRG(tok[j]));
+      else if (same_pt(p[i], PI - p[j])) outf(W, "%s et %s ont des images symétriques par rapport à l'axe des ordonnées, car cos(π - x) = -cos(x) et sin(π - x) = sin(x).\n", VIRG(tok[i]), VIRG(tok[j]));
+      else outf(W, "%s et %s ont des images symétriques par rapport à O, car cos(π + x) = -cos(x) et sin(π + x) = -sin(x).\n", VIRG(tok[i]), VIRG(tok[j]));
+    }
+  COPIE_END
+  answers(o, "%s", A);
+}
 static void run_trigconv(const double *v, const char *const *s, Out *o) {
+  {
+    double rr[TRIG_MAX];
+    char tok[TRIG_MAX][24];
+    int n = trig_split(s[0], rr, tok);
+    NEED(n != -1, "12 angles au plus, séparés par des espaces (ex : 0 2π π/4).");
+    if (n < -1) { outf(o, "! Angle n° %d non compris : %s (ex : 37π/6, -5π/4, 150).\n", -1 - n, tok[-2 - n]); return; }
+    if (n >= 2) {
+      NEED(is_int(v[1]) && (v[1] == 1 || v[1] == 2), "Unité : 1 = radians ; 2 = degrés.");
+      run_trigmulti(v[1] == 2, rr, tok, n, o);
+      return;
+    }
+  }
   double a = cval(s[0]);
   NEED(isfinite(a) && fabs(a) < 1e7, "Écris l'angle (ex : 37π/6, -5π/4, 150).");
   NEED(is_int(v[1]) && (v[1] == 1 || v[1] == 2), "Unité : 1 = radians ; 2 = degrés.");
   int deg = v[1] == 2;
-#define PF(x) VIRG(deg ? degpi((x) * 180 / PI) : pi_frac(x))
   double r = deg ? a * PI / 180 : a, d = deg ? a : a * 180 / PI;
   outf(o, "= Conversion\n! π rad = 180°\n");
   if (deg) outf(o, "%s° = %s × π/180 = %s rad %s %s rad\n", CP(a), CP(a), PF(r), EQ(r), VIRG(G(r)));
@@ -3579,6 +3695,10 @@ static void run_trigconv(const double *v, const char *const *s, Out *o) {
     outf(o, "! %s + 2kπ, k ∈ Z\nDeux réels positifs : %s et %s.\n", PF(p), PF(p1), PF(p1 + 2 * PI));
     outf(o, "Deux réels négatifs : %s et %s.\n", PF(n1), PF(n1 - 2 * PI));
     outf(o, "= Longueur d'arc\nLe cercle a pour rayon 1 et pour périmètre 2π : la longueur de l'arc IM vaut la mesure de l'angle IOM en radians.\nIci : %s %s %s (le plus court chemin de I à M).\n", PF(fabs(p)), EQ(fabs(p)), VIRG(G(fabs(p))));
+    outf(o, "= Points symétriques\nImage de -x (%s) : symétrique de M par rapport à l'axe des abscisses.\n", PF(princ(-p)));
+    outf(o, "Image de π - x (%s) : symétrique de M par rapport à l'axe des ordonnées.\n", PF(princ(PI - p)));
+    outf(o, "Image de π + x (%s) : symétrique de M par rapport à O.\n", PF(princ(PI + p)));
+    outf(o, "Plusieurs angles d'un coup : tape-les séparés par des espaces (ex : 0 2π -π 3π/4).\n");
   }
   COPIE_BEGIN
   if (deg) outf(W, "%s° = %s × π / 180 rad = %s rad.\n", VS(N(a)), VS(N(a)), PF(r));
@@ -5112,7 +5232,7 @@ const Solver solvers[] = {
   {"trigeq", "Équation, inéquation trigo", "Résout, et fait le tableau de signes.", 4, {"f(x)", "signe", "k", "intervalle"}, {"sin²(x)", "1", "1/2", "3"},
    {"Ex : sin²(x), 2cos²(x)+cos(x)-1", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π;π] ; 3 = [0;2π[ ; ou [π;5π]"}, run_trigeq},
   {"trigconv", "Radians, mesure principale", "Degrés et radians, mesure dans ]-π ; π].", 2, {"angle", "unité"}, {"37π/6", "1"},
-   {"Ex : 37π/6, -5π/4, 150 (touche π)", "1 = radians ; 2 = degrés"}, run_trigconv},
+   {"Ex : 37π/6, ou plusieurs : 0 π/4 -3π/4", "1 = radians ; 2 = degrés"}, run_trigconv},
   {"relative", "Position de deux courbes", "Où Cf est au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
    {"La 1re fonction (x : touche x,n,t)", "La 2e fonction"}, run_relative},
   {"algo_suite", "Seuil : Python et tableur", "Boucle while, termes et premier rang.", 6, {"u0", "a", "b", "seuil", "signe", "année u0"},
@@ -5393,6 +5513,16 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     fmt(leg, sizeof leg, "Le cercle de centre Ω(%s ; %s) et de rayon %s (repère orthonormé).", G(cx), G(cy), G(R));
     gr_out(o, leg);
   } else if (!strcmp(id, "trigconv")) {
+    double rr[TRIG_MAX];
+    char tok[TRIG_MAX][24];
+    int n = trig_split(s[0], rr, tok);
+    if (n >= 2) {
+      gr_trig_circle();
+      for (int i = 0; i < n; i++) gr_angle(princ(v[1] == 2 ? rr[i] * PI / 180 : rr[i]));
+      fmt(leg, sizeof leg, "Les points images sur le cercle trigonométrique, repérés par leur mesure principale.");
+      gr_out(o, leg);
+      return;
+    }
     double a = cval(s[0]);
     if (!isfinite(a)) return;
     int deg = v[1] == 2;
