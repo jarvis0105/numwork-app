@@ -2329,12 +2329,39 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
   }
 }
 
+/* Nom de la fonction tapé par l'élève : g, h... (la variable reste x). */
+static int alpha_b(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (unsigned char)c >= 0x80; }
+static char def_letter(const char *t) { /* « g(x) = ... » -> 'g' ; 0 sinon */
+  while (*t == ' ') t++;
+  if (!(*t >= 'a' && *t <= 'z' && *t != 'x' && t[1] == '(' && t[2] && t[3] == ')')) return 0;
+  const char *q = t + 4;
+  while (*q == ' ') q++;
+  return *q == '=' ? *t : 0;
+}
+/* Lettre seule suivie de « ( » : g(3) (pas sin(, ni x(x+1)) ; h seulement si aucune autre, et si hok */
+static char call_letter(const char *t, int hok, char skipl) {
+  char hseen = 0;
+  for (const char *p = t; *p; p++)
+    if (*p >= 'a' && *p <= 'z' && p[1] == '(' && (p == t || !alpha_b(p[-1])) && *p != 'x' && *p != 'e' && *p != skipl) {
+      if (*p != 'h') return *p;
+      hseen = 1;
+    }
+  return hseen && hok ? 'h' : 0;
+}
+/* Les phrases du calculateur disent f : on les réécrit avec la lettre de l'élève (f seul, pas dans un mot ni Cf). */
+static void fn_rename(Out *o, char L) {
+  if (!L || L == 'f') return;
+  for (size_t i = 0; i < o->len; i++)
+    if (o->buf[i] == 'f' && (!i || !alpha_b(o->buf[i - 1])) && !alpha_b(o->buf[i + 1])) o->buf[i] = L;
+}
+
 /* « f(3+h) » avec f(x) = 2x - 5 -> « (2(3+h) - 5) » ; 0 si la place manque ou une parenthèse ne ferme pas.
    show : pour l'affichage, un nombre positif sans parenthèses et « × » après un nombre (2 × 1^2 - 1, 2 × (-3)). */
-static int dev_subst(const char *in, const char *fx, char *out, size_t cap, int show) {
+static int dev_subst(const char *in, const char *fx, char *out, size_t cap, int show, char L) {
   size_t n = 0;
+  const char *in0 = in;
   while (*in) {
-    if (in[0] == 'f' && in[1] == '(') {
+    if (in[0] == L && in[1] == '(' && (in == in0 || !alpha_b(in[-1]))) {
       const char *a = in + 2, *e = a;
       int depth = 1;
       while (*e && depth) { if (*e == '(') depth++; else if (*e == ')') depth--; if (depth) e++; }
@@ -2391,11 +2418,11 @@ static const char *fx_show(const char *fx, const char *arg) {
   char call[64], d[256];
   fmt(call, sizeof call, "f(%s)", arg);
   out[0] = 0;
-  if (dev_subst(call, fx, d, sizeof d, 1)) { d[strlen(d) - 1] = 0; dev_spaced(d + 1, out, sizeof out); }
+  if (dev_subst(call, fx, d, sizeof d, 1, 'f')) { d[strlen(d) - 1] = 0; dev_spaced(d + 1, out, sizeof out); }
   return out;
 }
-static void dev_body(const char *const *s, const char *in, Out *o) {
-  int fx = strstr(s[0], "f(") != NULL;
+static void dev_body(const char *const *s, const char *in, Out *o, char L) {
+  int fx = L != 0;
   char lab[128], fs[128];
   dev_spaced(s[0], lab, sizeof lab);
   dev_spaced(s[1], fs, sizeof fs);
@@ -2405,7 +2432,7 @@ static void dev_body(const char *const *s, const char *in, Out *o) {
   char sub[256];
   if (fx) { /* le remplacement écrit tel quel (le calcul formel, lui, simplifierait 2 × (-3) - 5 en -11) */
     char d[256];
-    if (!dev_subst(s[0], s[1], d, sizeof d, 1)) fmt(d, sizeof d, "%s", in);
+    if (!dev_subst(s[0], s[1], d, sizeof d, 1, L)) fmt(d, sizeof d, "%s", in);
     size_t L = strlen(d), e = 1;
     int depth = 1;
     while (d[e] && depth) { depth += d[e] == '(' ? 1 : d[e] == ')' ? -1 : 0; if (depth) e++; }
@@ -2432,20 +2459,30 @@ static void dev_body(const char *const *s, const char *in, Out *o) {
   answers(o, "! %s = %s\n", A, pstr(c));
 }
 /* Développer : A en x ou en h ; avec f(x) au 2e champ, A peut contenir f(-3), f(3+h)... */
-static void run_dev(const double *v, const char *const *s0, Out *o) {
-  (void)v;
+static void run_dev1(const char *const *s0, Out *o, char *pL) {
   const char *s[2] = {skip_def(s0[0]), skip_def(s0[1])};
-  char in[256];
-  int fx = strstr(s[0], "f(") != NULL;
+  char in[256], D = def_letter(s0[1]), C = call_letter(s[0], s[1][0] != 0, 0);
+  NEED(!D || !C || C == D, "La fonction du 2e champ n'a pas le même nom que dans A (ex : g(x) et g(3)).");
+  char L = C;
+  *pL = L ? L : 'f';
+  int fx = L != 0;
   NEED(!fx || s[1][0], "Pour écrire f(-3) ou f(3+h), donne f(x) dans le 2e champ (ex : 2x-5).");
-  NEED(!fx || !strstr(s[1], "f("), "Dans le 2e champ, écris seulement l'expression de f(x) (ex : 2x-5).");
-  NEED(fx ? dev_subst(s[0], s[1], in, sizeof in, 0) : fmt(in, sizeof in, "%s", s[0]) < sizeof in, "Saisie non comprise : vérifie les parenthèses.");
+  NEED(!fx || !call_letter(s[0], 1, L), "Une seule fonction à la fois dans A.");
+  NEED(!fx || !call_letter(s[1], 1, 0), "Dans le 2e champ, écris seulement l'expression de f(x) (ex : 2x-5).");
+  NEED(fx ? dev_subst(s[0], s[1], in, sizeof in, 0, L) : fmt(in, sizeof in, "%s", s[0]) < sizeof in, "Saisie non comprise : vérifie les parenthèses.");
   int hx = 0, hh = 0;
   for (const char *c = in; *c; c++) hx |= *c == 'x', hh |= *c == 'h';
+  NEED(L != 'h' || !hh, "Ta fonction s'appelle h, comme l'accroissement h : renomme-la (g par exemple).");
   NEED(!(hx && hh), "Une seule lettre à la fois : x ou h.");
   VAR = hh ? 'h' : 'x';
-  dev_body(s, in, o);
+  dev_body(s, in, o, L);
   VAR = 'x';
+}
+static void run_dev(const double *v, const char *const *s0, Out *o) {
+  (void)v;
+  char L = 'f';
+  run_dev1(s0, o, &L);
+  fn_rename(o, L);
 }
 
 static void run_equa(const double *v, const char *const *s, Out *o) {
@@ -4647,16 +4684,22 @@ static const char *hstr(const double *c) { /* un polynôme écrit en h (tampon t
   VAR = 'x';
   return b;
 }
-static void run_tauxvar(const double *v, const char *const *s, Out *o) {
+static void run_tauxvar1(const double *v, const char *const *s, Out *o, char *pL) {
   double a = v[1];
-  if (!isfinite(a)) { /* a écrit « f(-3) », « f(-3 + h) » ou « -3 + h » : on garde -3 */
+  const char *q1 = s[1];
+  while (*q1 == ' ') q1++;
+  char DL = def_letter(s[0]), C = *q1 >= 'a' && *q1 <= 'z' && *q1 != 'x' && *q1 != 'e' && q1[1] == '(' ? *q1 : 0;
+  NEED(!DL || !C || C == DL, "Le champ a n'utilise pas le même nom que la fonction (ex : g(x) et g(3)).");
+  *pL = DL ? DL : C ? C : 'f';
+  NEED(*pL != 'h', "Ta fonction s'appelle h, comme l'accroissement h du taux de variation : renomme-la (g par exemple).");
+  if (!isfinite(a)) { /* a écrit « f(-3) », « g(-3 + h) » ou « -3 + h » : on garde -3 */
     char t2[FIELD_LEN];
     size_t n = 0;
-    const char *q = s[1];
-    if (q[0] == 'f' && q[1] == '(') q += 2;
+    const char *q = q1;
+    if (C) q += 2;
     for (; *q && n < sizeof t2 - 1; q++) if (*q != ' ') t2[n++] = *q;
     t2[n] = 0;
-    if (n && t2[n - 1] == ')' && s[1][0] == 'f') t2[--n] = 0;
+    if (n && t2[n - 1] == ')' && C) t2[--n] = 0;
     if (n >= 2 && t2[n - 1] == 'h' && t2[n - 2] == '+') t2[n -= 2] = 0;
     else if (n == 1 && t2[0] == 'h') t2[0] = '0';
     a = cval(t2);
@@ -4733,6 +4776,11 @@ static void run_tauxvar(const double *v, const char *const *s, Out *o) {
   outf(W, "La tangente en A a pour équation y = f'(%s)(%s) + f(%s), soit y = %s.\n", VIRG(A), VIRG(xa), VIRG(A), VS(pstr(tg)));
   COPIE_END
   answers(o, "! f'(%s) = %s\nTaux de variation : %s\nf(%s) = %s ; f(%s) = %s\nTangente en %s : y = %s\n", A, N(m), T, A, N(fa), ah, B, A, pstr(tg));
+}
+static void run_tauxvar(const double *v, const char *const *s, Out *o) {
+  char L = 'f';
+  run_tauxvar1(v, s, o, &L);
+  fn_rename(o, L);
 }
 
 static void run_tangente(const double *v, const char *const *s, Out *o) {
@@ -5078,7 +5126,7 @@ const Solver solvers[] = {
   {"equa", "Équation pas à pas", "Résout gauche = droite (inconnue x).", 2, {"gauche", "droite"}, {"x^2+2x", "3"},
    {"x : touche x,n,t ; puissance : touche ^", "Vide = 0"}, run_equa},
   {"dev", "Développer, réduire", "Développe ; calcule aussi f(-3), f(3+h).", 2, {"A", "f(x)"}, {"(x+1)^2-3(x-2)", ""},
-   {"Ex : (x+1)^2, 2(3+h)-5, f(3+h)", "Facultatif : pour écrire f(...) dans A"}, run_dev},
+   {"Ex : (x+1)^2, 2(3+h)-5, f(3+h), g(3)", "Facultatif : f(x) = ... ou g(x) = ..."}, run_dev},
   {"trinome", "Second degré ax²+bx+c", "Δ, racines, signe, variations, inéquations.", 3, {"a", "b", "c"}, {"1", "-5", "6"},
    {"Le nombre devant x² (0 permis)", "Le nombre devant x", "Le nombre tout seul"}, run_secdeg},
   {"sys2", "Système de 2 équations", "ax + by = c   et   dx + ey = f", 6, {"a", "b", "c", "d", "e", "f"}, {"2", "1", "5", "1", "-1", "1"},
@@ -5118,7 +5166,7 @@ const Solver solvers[] = {
   {"etude", "Étude de fonction", "Dérivée, variations, maximum, minimum.", 3, {"f(x)", "de", "à"}, {"x^3-3x+1", "-3", "3"},
    {"x : touche x,n,t", "Borne de gauche (vide : -10)", "Borne de droite (vide : 10)"}, run_etude},
   {"tauxvar", "Nombre dérivé (définition)", "f'(a) par le taux de variation", 3, {"f(x)", "a", "h (facultatif)"}, {"2x^2-x+3", "1", ""},
-   {"Un polynôme en x (touche x,n,t)", "Ex : 1, f(-3) ou f(-3 + h)", "Facultatif : pente de la sécante"}, run_tauxvar},
+   {"Un polynôme en x (touche x,n,t)", "Ex : 1, f(-3), g(-3 + h)", "Facultatif : pente de la sécante"}, run_tauxvar},
   {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a), ou de pente m", 3, {"f(x)", "a", "ou pente m"}, {"x^2+1", "2", ""},
    {"x : touche x,n,t", "Abscisse du point (vide si pente m)", "Parallèle à y = mx + p ; 0 : horizontale"}, run_tangente},
   {"scal", "Produit scalaire", "u·v ou AB·AC : longueurs, angle.", 6, {"x de u ou xA", "y de u ou yA", "x de v ou xB", "y de v ou yB", "xC", "yC"}, {"3", "4", "-4", "3", "", ""},

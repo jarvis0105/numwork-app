@@ -118,6 +118,22 @@ int main(int argc, char **argv) {
   { const char *want[] = {"f'(-3) = 2", NULL}; HAS("tauxvar", "2x-5", "-3+h", 0, 0, 0, 0); }
   { const char *want[] = {"Donne a", NULL}; HAS("tauxvar", "2x-5", "f(", 0, 0, 0, 0); }
   { const char *want[] = {"Donne a", NULL}; HAS("tauxvar", "2x-5", "f(x)", 0, 0, 0, 0); }
+  /* lettre de fonction de l'énoncé : g, h... */
+  { const char *want[] = {"! g(-2 + h) = h^2 - 7h + 11", "g(x) = x^2 - 3x + 1", NULL}; HAS("dev", "g(-2+h)", "g(x) = x^2-3x+1", 0, 0, 0, 0); }
+  { const char *want[] = {"! g(3) = 1", NULL}; HAS("dev", "g(3)", "x^2-3x+1", 0, 0, 0, 0); }
+  { const char *want[] = {"! h(3) = 1", NULL}; HAS("dev", "h(3)", "h(x)=x^2-3x+1", 0, 0, 0, 0); }
+  { const char *want[] = {"accroissement h", NULL}; HAS("dev", "h(2+h)", "x^2", 0, 0, 0, 0); }
+  { const char *want[] = {"! A = h^2 + 2h", NULL}; HAS("dev", "h(2+h)", "", 0, 0, 0, 0); }
+  { const char *want[] = {"donne g(x) dans le 2e champ", NULL}; HAS("dev", "g(3)", "", 0, 0, 0, 0); }
+  { const char *want[] = {"même nom", NULL}; HAS("dev", "f(3)", "g(x)=x^2", 0, 0, 0, 0); }
+  { const char *want[] = {"! g'(-3) = 2", "g(-3 + h) = 2(-3 + h) - 5 = 2h - 11", "g est dérivable", NULL}; HAS("tauxvar", "g(x) = 2x-5", "g(-3 + h)", 0, 0, 0, 0); }
+  { const char *want[] = {"! g'(1) = 3", NULL}; HAS("tauxvar", "2x^2-x+3", "g(1)", 0, 0, 0, 0); }
+  { const char *want[] = {"accroissement h", NULL}; HAS("tauxvar", "h(x)=x^2", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"même nom", NULL}; HAS("tauxvar", "g(x)=x^2", "f(1)", 0, 0, 0, 0); }
+  { const char *const in[][2] = {{"g(", "x^2"}, {"g(3", "g(x)=x^2"}, {"g(10^30)", "x^2"}, {"g(abc)", "x^2"}, {"g()", "x^2"}, {"g(3)", "g(x)="}, {"", "g(x)=x"}};
+    for (int i = 0; i < 7; i++) { const char *r_ = run("dev", in[i][0], in[i][1], 0, 0, 0, 0); if (!strstr(r_, "! ")) { printf("ECHEC dev piège %d\n%s\n", i, r_); fails++; } }
+    for (int i = 0; i < 7; i++) { const char *r_ = run("tauxvar", in[i][1], in[i][0], 0, 0, 0, 0); if (!strstr(r_, "! ")) { printf("ECHEC tauxvar piège %d\n%s\n", i, r_); fails++; } } }
+  { const char *r_ = run("tauxvar", "g(x)=2x^2-x+3", "1", 0, 0, 0, 0); if (strstr(r_, "f(") || strstr(r_, "f'")) { printf("ECHEC tauxvar : f au lieu de g\n%s\n", r_); fails++; } }
   { const char *want[] = {"! f(1 + h) = 2h^2 + 3h + 4", NULL}; HAS("dev", "f(1+h)", "f(x)=2x^2-x+3", 0, 0, 0, 0); }
   { const char *want[] = {"! A = x^2 - x + 7", NULL}; HAS("dev", "y=(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"! A = x^2 - x + 7", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
