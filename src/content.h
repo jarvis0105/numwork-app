@@ -16,7 +16,8 @@ extern const Node nodes[];
 extern const int node_count;
 const char *node_body(const Node *n); /* NULL si la rubrique n'a pas de texte */
 
-/* Index de la recherche (tools/gen.js) : kind 0 = titre de section, 1 = définition (« * Notion : »), 2 = auteur. */
+/* Index de la recherche (tools/gen.js) : kind 0 = titre de section, 1 = définition (« * Notion : »), 2 = auteur,
+   3 = mot d'énoncé d'un calculateur (« ? ... » sous son titre ; la recherche ouvre le calculateur). */
 typedef struct {
   const char *name;
   unsigned short node; /* rubrique dont le texte contient la notion */

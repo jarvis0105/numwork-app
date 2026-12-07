@@ -44,6 +44,8 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt')).sort()) {
     const m = /^(#+)\s+(.*)$/.exec(line);
     if (!m) {
       if (line.startsWith('//')) return;
+      const top = stack[stack.length - 1];
+      if (top.solver && line.startsWith('? ')) { (top.keys = top.keys || []).push(...line.slice(2).split(';')); return; } // mots de la recherche
       if (stack.length === 1) { if (line.trim()) throw new Error(`${f}:${i + 1}: texte hors d'une rubrique`); return; }
       stack[stack.length - 1].body.push(line.replace(/\s+$/, ''));
       return;
@@ -184,9 +186,15 @@ flat.forEach((n, i) => {
     notions.push([name, i, kind]);
   }
 });
+// Mots d'énoncé d'un calculateur (« ? taux de variation ; f(a+h) » sous son titre) : kind 3, la recherche l'ouvre
+// directement. Écrits comme la recherche les tape : minuscules sans accents, lettres et chiffres (f(a+h) -> fah).
+flat.forEach((n, i) => (n.keys || []).forEach(k => {
+  const t = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  if (t) notions.push([t, i, 3]);
+}));
 out += 'const Notion notions[] = {\n' + notions.map(([t, i, k]) => `  {${c(t)}, ${i}, ${k}},\n`).join('') + '};\n';
 out += `const int notion_count = ${notions.length};\n`;
-console.log(`recherche : ${notions.length} notions indexées (${notions.filter(x => x[2] === 1).length} définitions, ${notions.filter(x => x[2] === 2).length} auteurs)`);
+console.log(`recherche : ${notions.length} notions indexées (${notions.filter(x => x[2] === 1).length} définitions, ${notions.filter(x => x[2] === 2).length} auteurs, ${notions.filter(x => x[2] === 3).length} mots de calculateurs)`);
 fs.writeFileSync(path.join(outDir, 'content.c'), out);
 const maxBody = Math.max(...rawlen);
 fs.writeFileSync(path.join(outDir, 'content_size.h'),

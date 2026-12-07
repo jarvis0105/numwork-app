@@ -2246,9 +2246,17 @@ static void search_screen(void) {
         char t[64];
         /* d'abord ce qui correspond exactement ou mot à mot, puis, s'il reste de la place, à une faute près */
         for (int round = 0; round < 2; round++)
-        for (int pass = 0; pass < 3; pass++) /* titres de fiches, puis notions dans les fiches, puis calculateurs */
+        for (int pass = 0; pass < 3; pass++) { /* titres de fiches, puis notions dans les fiches, puis calculateurs */
+          if (pass == 0) /* d'abord les calculateurs dont un mot d'énoncé correspond (« taux de variation ») */
+            for (int j = 0; j < notion_count && nres < MAX_RESULTS; j++) {
+              int sc = notions[j].kind == 3 && strlen(q) >= 3 ? qmatch(notions[j].name, q) : 0, dup = 0; /* (pas dès la 1re lettre) */
+              if (round ? sc != 1 : sc < 2) continue;
+              for (int r = 0; r < nres; r++) dup |= res[r] == notions[j].node;
+              if (!dup) res[nres++] = (short)notions[j].node;
+            }
           if (pass == 1) {
             for (int j = 0; j < notion_count && nres < MAX_RESULTS; j++) {
+              if (notions[j].kind == 3) continue;
               simplify(notions[j].name, t, sizeof t);
               int sc = qmatch(t, q);
               if (!sc && strchr(q, ' ')) { /* « derivee produit » : produit dans la notion, dérivée dans le titre de la fiche */
@@ -2288,6 +2296,7 @@ static void search_screen(void) {
             int sc = qmatch(t, q);
             if (!dup && (round ? sc == 1 : sc >= 2)) res[nres++] = (short)i;
           }
+        }
       }
       dirty = 0;
     }

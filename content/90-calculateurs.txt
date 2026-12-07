@@ -3,29 +3,37 @@
 ## Équations, calcul
 ### !equa Équation pas à pas
 ### !dev Développer, réduire
+? développer ; réduire ; f(a+h)
 ### !sys2 Système 2×2
 ### !frac Fractions exactes
 ### !pgcd PGCD, PPCM, Bézout
 ## Second degré
 ### !trinome Second degré ax²+bx+c
+? second degré ; discriminant ; trinôme ; racines ; forme canonique ; parabole
 ### !relative Position de deux courbes
 ## Suites
 ### !suite_auto Suite : je trouve le type
+? suite géométrique ; suite arithmétique ; raison
 ### !suite Suite avancée (avec n)
 ### !algo_suite Seuil : Python et tableur
+? seuil ; algorithme de seuil
 ## Dérivation, variations
 ### !tauxvar Nombre dérivé (définition)
+? taux de variation ; f(a+h) ; nombre dérivé ; limite quand h tend vers 0 ; sécante
 ### !deriv Dérivée pas à pas
 ### !tangente Tangente en un point
+? tangente ; équation de la tangente
 ### !etude Étude de fonction
 ## Trigonométrie
 ### !trigeq Équation, inéquation trigo
 ### !angles Angles associés
 ### !trigconv Radians, mesure principale
+? mesure principale ; point image ; placer sur le cercle ; cercle trigonométrique ; enroulement ; symétrique
 ## Géométrie
 ### !scal Produit scalaire
 ### !alkashi Al-Kashi
 ### !droite Droite par 2 points
+? équation réduite ; coefficient directeur ; droite passant par
 ### !droite_cart Droite ax + by + c = 0
 ### !cercle Équation de cercle
 ### !vect Vecteurs de l'espace
@@ -36,6 +44,7 @@
 ### !stats Moyenne, médiane, quartiles
 ## Pourcentages, SES
 ### !evol Taux d'évolution
+? pourcentage ; coefficient multiplicateur ; hausse ; baisse
 ### !points Points ou pourcentage ?
 ### !reel Volume, pouvoir d'achat
 ### !chomage Taux de chômage
