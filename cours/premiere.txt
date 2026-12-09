@@ -114,8 +114,8 @@ Calculateur : {{algo_suite}}.
 = Exemple corrigé : population qui dépasse un seuil
 Une population vaut 20 000 au départ et augmente de 3 % par an. Alors u(0) = 20 000 et q = 1 + 3/100 = 1,03.
 La formule est u(n) = 20 000 × 1,03^n. Pour dépasser 30 000, on cherche le premier entier n tel que 20 000 × 1,03^n > 30 000.
-On obtient n > ln(1,5)/ln(1,03), soit n > 13,72 environ. Le premier entier convenable est donc n = 14.
-Vérification : u(13) ≈ 29 371, inférieur à 30 000, et u(14) ≈ 30 252, supérieur à 30 000.
+On calcule les termes avec le tableau de la calculatrice ou la boucle while ci-dessus : u(13) ≈ 29 371, inférieur à 30 000, et u(14) ≈ 30 252, supérieur à 30 000.
+Le premier entier convenable est donc n = 14.
 @@ Suites géométriques
 = Définition
 * Définition : une suite est géométrique s'il existe un réel q (la raison) tel que, pour tout n, u(n+1) = q × u(n).

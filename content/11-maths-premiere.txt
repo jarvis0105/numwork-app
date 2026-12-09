@@ -154,7 +154,8 @@ Une ville de 20 000 habitants gagne 3 % par an. Population dans 10 ans ?
 u(n+1) = 1,03 u(n) : géométrique, q = 1,03.
 u(10) = 20 000 × 1,03^10 ≈ 26 878.
 Au bout de combien d'années dépasse-t-on 30 000 ?
-1,03^n > 1,5 ⇔ n > ln 1,5/ln 1,03 ≈ 13,7.
+On calcule les termes (tableau de la calculatrice ou boucle while) :
+u(13) ≈ 29 371 < 30 000 et u(14) ≈ 30 252 > 30 000.
 ! Réponse : n = 14 ans.
 #### Ch. 3 Dérivation
 ##### L'essentiel
