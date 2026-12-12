@@ -816,6 +816,20 @@ int main(int argc, char **argv) {
   VERD("Je ne vérifie pas encore", "suite", "5 8 11", "", "", "4", "", "17");
   VERD("Faux", "suite", "3", "2", "", "5", "", "10^30");
   { const char *want[] = {"Premier rang : n = 16", NULL}; HAS("suite", "1000", "0.9", "50", "", "<600", ""); }
+  /* nombre dérivé par la définition : 1/x (même dénominateur) et √x (quantité conjuguée) */
+  { const char *want[] = {"! f'(2) = -1/4", "= -h / [2(2 + h)]", "Taux de variation : -1 / [2(2 + h)]", "= [1 × 2 - 1(2 + h)] / [2(2 + h)] = -h / [2(2 + h)]", "= Pour la copie", NULL}; HAS("tauxvar", "1/x", "2", "", 0, 0, 0); }
+  { const char *want[] = {"! f'(-1) = -3", "[3 × (-1) - 3 × (-1 + h)] / [(-1)(-1 + h)]", NULL}; HAS("tauxvar", "3/x", "-1", "", 0, 0, 0); }
+  { const char *want[] = {"n'est pas définie en 0", NULL}; HAS("tauxvar", "1/x", "0", "", 0, 0, 0); }
+  { const char *want[] = {"! f'(4) = 1/4", "quantité conjuguée √(4 + h) + 2", "= 1 / (√(4 + h) + 2)", "le taux tend vers 1/(2 × 2)", NULL}; HAS("tauxvar", "√(x)", "4", "", 0, 0, 0); }
+  { const char *want[] = {"! f'(3) = 1/√3 ≈ 0,5774", "f(3) = 2√3.", "= 2h / [h(√(3 + h) + √3)]", NULL}; HAS("tauxvar", "2√(x)", "3", "", 0, 0, 0); }
+  { const char *want[] = {"! f n'est pas dérivable en 0", "tangente verticale", NULL}; HAS("tauxvar", "√(x)", "0", "", 0, 0, 0); }
+  { const char *want[] = {"n'est définie que pour x ≥ 0", NULL}; HAS("tauxvar", "√(x)", "-1", "", 0, 0, 0); }
+  { const char *want[] = {"Ici f doit être un polynôme, k/x ou k√x", NULL}; HAS("tauxvar", "e^x", "1", "", 0, 0, 0); }
+  VERD("! Juste.", "tauxvar", "1/x", "2", "", "-1/4", 0, 0);
+  VERD("! Juste.", "tauxvar", "1/x", "2", "", "-1/(2(2+h))", 0, 0);
+  VERD("! Juste.", "tauxvar", "√(x)", "4", "", "1/(√(4+h)+2)", 0, 0);
+  VERD("f(a) au lieu de f'(a)", "tauxvar", "√(x)", "4", "", "2", 0, 0);
+  VERD("Pas fini : c'est égal, mais h n'est pas encore simplifié", "tauxvar", "2x^2-x+3", "1", "", "(3h+2h^2)/h", 0, 0);
   { const char *r_ = run("trinome", "2", "-4", "-6", "x = 3", 0, 0); if (!strstr(r_, "= Ta réponse\n") || strstr(r_, "= Les réponses\n") < strstr(r_, "= Ta réponse\n") || !strstr(r_, "= Pour la copie")) { printf("ECHEC verdict : ordre des rubriques\n%s\n", r_); fails++; } }
   {
     const char *want[] = {"Premier rang : n = 1, avec u(1) = 1×10^28", NULL};

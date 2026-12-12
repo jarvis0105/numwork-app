@@ -5493,6 +5493,99 @@ static const char *hstr(const double *c) { /* un polynôme écrit en h (tampon t
   VAR = 'x';
   return b;
 }
+static const char *Q(double x) { /* -1/4 plutôt que -0.25 ; sinon comme N */
+  ll p, q;
+  return !is_int(x) && to_frac(x, &p, &q) && q <= 1000 ? FR(p, q) : N(x);
+}
+/* √a écrit « √3 », « √(2/3) », ou sa valeur si a est un carré (√4 = 2). */
+static const char *sqrt_txt(double a) {
+  char *b = tmpbuf();
+  if (is_int(sqrt(a))) fmt(b, 64, "%s", N(sqrt(a)));
+  else if (is_int(a)) fmt(b, 64, "√%s", N(a));
+  else fmt(b, 64, "√(%s)", N(a));
+  return b;
+}
+/* Nombre dérivé par la définition, pour k/x et k√x (exercices classiques de Première) : même dénominateur pour k/x,
+   quantité conjuguée pour k√x. Renvoie 0 si f n'est pas de cette forme. */
+static int tauxvar_inv_sqrt(Out *o, int f, double a, double hv) {
+  static const double X1[4] = {0.5, 1.5, 3, -2}, X2[4] = {0.5, 2, 3, 7};
+  double k = ev(f, 1);
+  int inv = isfinite(k) && k != 0, sq = inv;
+  for (int i = 0; i < 4; i++) {
+    inv &= fabs(ev(f, X1[i]) * X1[i] - k) < 1e-9 * fmax(1, fabs(k));
+    sq &= fabs(ev(f, X2[i]) / sqrt(X2[i]) - k) < 1e-9 * fmax(1, fabs(k));
+  }
+  if (!inv && !sq) return 0;
+  char K[32], A[24], ah[40], Ap[32], kk[40];
+  fmt(K, sizeof K, "%s", N(k)), fmt(A, sizeof A, "%s", N(a)), fmt(Ap, sizeof Ap, "%s", NP(a));
+  if (a == 0) fmt(ah, sizeof ah, "h"); else fmt(ah, sizeof ah, "%s + h", A);
+  fmt(kk, sizeof kk, k == 1 ? "" : k == -1 ? "-" : "%s", K); /* k devant √ : « », « - », « 3 » */
+  if (inv) {
+    if (!(isfinite(a) && a != 0 && fabs(a) <= 1e6)) { outf(o, "! f(x) = %s/x n'est pas définie en 0 : choisis a ≠ 0.\n", K); return 1; }
+    double fa = k / a, m = -k / (a * a), tg[PD] = {fa - m * a, m};
+    char nh[40]; /* le numérateur -k × h : « -h », « h », « -3h » */
+    fmt(nh, sizeof nh, k == 1 ? "-h" : k == -1 ? "h" : "%sh", N(-k));
+    outf(o, "= Ce qu'on cherche\nf(x) = %s/x, définie pour x ≠ 0. Le taux de variation entre %s et %s est [f(%s) - f(%s)]/h, avec h ≠ 0 et %s ≠ 0.\n", K, A, ah, ah, A, ah);
+    outf(o, "= Étape 1 : f(%s)\nf(%s) = %s/%s = %s.\n", A, A, K, Ap, Q(fa));
+    outf(o, "= Étape 2 : f(%s)\nf(%s) = %s/(%s).\n", ah, ah, K, ah);
+    outf(o, "= Étape 3 : la différence, au même dénominateur\nf(%s) - f(%s) = %s/(%s) - %s/%s\n  = [%s × %s - %s × (%s)] / [%s(%s)]\n  = %s / [%s(%s)].\n",
+         ah, A, K, ah, K, Ap, K, Ap, K, ah, Ap, ah, nh, Ap, ah);
+    outf(o, "= Étape 4 : le taux de variation\nOn divise par h (h ≠ 0), h se simplifie :\n[f(%s) - f(%s)]/h = %s / [%s(%s)].\n", ah, A, N(-k), Ap, ah);
+    if (isfinite(hv) && hv != 0 && a + hv != 0) outf(o, "Avec h = %s : taux = %s (pente de la sécante).\n", N(hv), Q(-k / (a * (a + hv))));
+    outf(o, "= Étape 5 : la limite quand h tend vers 0\n%s(%s) tend vers %s × %s = %s, donc le taux tend vers %s/%s = %s.\n", Ap, ah, Ap, Ap, N(a * a), N(-k), NP(a * a), Q(m));
+    outf(o, "Donc f est dérivable en %s et f'(%s) = %s (formule du cours : (1/x)' = -1/x²).\n", A, A, Q(m));
+    outf(o, "= Tangente\ny = f'(%s)(x - %s) + f(%s) = %s\n", A, Ap, A, pstr(tg));
+    COPIE_BEGIN
+    outf(W, "Soit h un réel non nul, avec %s ≠ 0. f(%s) = %s et f(%s) = %s/(%s).\n", ah, A, Q(fa), ah, K, ah);
+    outf(W, "f(%s) - f(%s) = %s/(%s) - %s/%s = [%s × %s - %s(%s)] / [%s(%s)] = %s / [%s(%s)].\n", ah, A, K, ah, K, Ap,
+         K, Ap, K, ah, Ap, ah, nh, Ap, ah);
+    outf(W, "Donc [f(%s) - f(%s)]/h = %s / [%s(%s)].\n", ah, A, N(-k), Ap, ah);
+    outf(W, "Quand h tend vers 0, %s(%s) tend vers %s, donc le taux tend vers %s.\n", Ap, ah, N(a * a), Q(m));
+    outf(W, "Donc f est dérivable en %s et f'(%s) = %s.\n", A, A, Q(m));
+    COPIE_END
+    answers(o, "! f'(%s) = %s\nTaux de variation : %s / [%s(%s)]\nTangente en %s : y = %s\n", A, Q(m), N(-k), Ap, ah, A, pstr(tg));
+    return 1;
+  }
+  if (!(isfinite(a) && a >= 0 && a <= 1e6)) { outf(o, "! f(x) = %s√x n'est définie que pour x ≥ 0 : choisis a ≥ 0.\n", kk); return 1; }
+  if (a == 0) {
+    outf(o, "= En 0\nf(h) - f(0) = %s√h, donc [f(h) - f(0)]/h = %s√h/h = %s/√h (h > 0).\n", kk, kk, K);
+    outf(o, "Quand h tend vers 0, √h tend vers 0 : %s/√h n'a pas de limite finie (il tend vers %s∞).\n", K, k > 0 ? "+" : "-");
+    outf(o, "Donc f n'est pas dérivable en 0 : la courbe a une tangente verticale.\n");
+    COPIE_BEGIN
+    outf(W, "Pour h > 0 : [f(h) - f(0)]/h = %s√h/h = %s/√h. Quand h tend vers 0, ce quotient tend vers %s∞ : f n'est pas dérivable en 0.\n", kk, K, k > 0 ? "+" : "-");
+    COPIE_END
+    answers(o, "! f n'est pas dérivable en 0\nLe taux %s/√h tend vers %s∞ : tangente verticale.\n", K, k > 0 ? "+" : "-");
+    return 1;
+  }
+  char RA[40], RAH[48], M[64], FA[48], KH[40], R2[48];
+  fmt(RA, sizeof RA, "%s", sqrt_txt(a)), fmt(RAH, sizeof RAH, "√(%s)", ah), fmt(KH, sizeof KH, "%sh", kk);
+  fmt(R2, sizeof R2, is_int(sqrt(a)) ? "2 × %s" : "2%s", RA); /* 2√a */
+  double fa = k * sqrt(a), m = k / (2 * sqrt(a)), tg[PD] = {fa - m * a, m};
+  if (is_int(sqrt(a))) fmt(FA, sizeof FA, "%s", Q(fa)), fmt(M, sizeof M, "%s", Q(m));
+  else if (is_int(k / 2)) fmt(FA, sizeof FA, "%s%s", kk, RA), fmt(M, sizeof M, "%s/%s ≈ %s", N(k / 2), RA, G(m));
+  else fmt(FA, sizeof FA, "%s%s", kk, RA), fmt(M, sizeof M, "%s/(%s) ≈ %s", K, R2, G(m));
+  outf(o, "= Ce qu'on cherche\nf(x) = %s√x, définie pour x ≥ 0. Le taux de variation entre %s et %s est [f(%s) - f(%s)]/h, avec h ≠ 0 et %s ≥ 0.\n", kk, A, ah, ah, A, ah);
+  outf(o, "= Étape 1 : f(%s)\nf(%s) = %s.\n", A, A, FA);
+  outf(o, "= Étape 2 : le taux de variation\n[f(%s) - f(%s)]/h = %s[%s - %s]/h.\nOn ne peut pas encore simplifier par h : on multiplie en haut et en bas par la quantité conjuguée %s + %s.\n", ah, A, kk, RAH, RA, RAH, RA);
+  outf(o, "= Étape 3 : la quantité conjuguée\n(%s - %s)(%s + %s) = (%s)² - (%s)² = (%s) - %s = h, car (a - b)(a + b) = a² - b².\n", RAH, RA, RAH, RA, RAH, RA, ah, A);
+  outf(o, "Donc [f(%s) - f(%s)]/h = %s / [h(%s + %s)] = %s / (%s + %s).\n", ah, A, KH, RAH, RA, K, RAH, RA);
+  if (isfinite(hv) && hv != 0 && a + hv >= 0) outf(o, "Avec h = %s : taux ≈ %s (pente de la sécante).\n", N(hv), G(k / (sqrt(a + hv) + sqrt(a))));
+  outf(o, "= Étape 4 : la limite quand h tend vers 0\n%s tend vers %s, donc %s + %s tend vers %s et le taux tend vers %s/(%s).\n", RAH, RA, RAH, RA, R2, K, R2);
+  outf(o, "Donc f est dérivable en %s et f'(%s) = %s (formule du cours : (√x)' = 1/(2√x)).\n", A, A, M);
+  char TG[96]; /* la tangente, arrondie si √a n'est pas entier */
+  if (is_int(sqrt(a))) fmt(TG, sizeof TG, "= %s", pstr(tg));
+  else fmt(TG, sizeof TG, "≈ %sx %s %s", G(m), tg[0] < 0 ? "-" : "+", G(fabs(tg[0])));
+  outf(o, "= Tangente\ny = f'(%s)(x - %s) + f(%s) %s\n", A, Ap, A, TG);
+  COPIE_BEGIN
+  outf(W, "Soit h un réel non nul, avec %s ≥ 0.\n[f(%s) - f(%s)]/h = %s(%s - %s)/h = %s(%s - %s)(%s + %s) / [h(%s + %s)]\n", ah, ah, A, kk, RAH, RA, kk,
+       RAH, RA, RAH, RA, RAH, RA);
+  outf(W, "= %s / [h(%s + %s)] = %s / (%s + %s).\n", KH, RAH, RA, K, RAH, RA);
+  outf(W, "Quand h tend vers 0, %s tend vers %s, donc le taux tend vers %s/(%s).\n", RAH, RA, K, R2);
+  outf(W, "Donc f est dérivable en %s et f'(%s) = %s.\n", A, A, M);
+  COPIE_END
+  answers(o, "! f'(%s) = %s\nTaux de variation : %s / (%s + %s)\nTangente en %s : y %s\n", A, M, K, RAH, RA, A, TG);
+  return 1;
+}
 static void run_tauxvar1(const double *v, const char *const *s, Out *o, char *pL) {
   double a = v[1];
   const char *q1 = s[1];
@@ -5518,7 +5611,8 @@ static void run_tauxvar1(const double *v, const char *const *s, Out *o, char *pL
   CAS_NEED(f);
   double c[PD], b[PD] = {0}, t[PD] = {0}, hv = v[2];
   int dg = poly(f, c);
-  NEED(dg >= 0, "Ici f doit être un polynôme (degré 8 au plus). Pour e^x, ln, √ ou 1/x : calculateur Dérivée et variations.");
+  if (dg < 0 && tauxvar_inv_sqrt(o, f, a, hv)) return;
+  NEED(dg >= 0, "Ici f doit être un polynôme, k/x ou k√x. Pour e^x ou ln : calculateur Dérivée et variations.");
   NEED(isfinite(a) && fabs(a) <= 1e6, "Donne a, l'abscisse du point (ex : 1).");
   for (int k = 0; k <= dg; k++) /* (a+h)^k = somme des C(k,j) a^(k-j) h^j */
     for (int j = 0, cb = 1; j <= k; j++) { b[j] += c[k] * cb * pow(a, k - j); cb = cb * (k - j) / (j + 1); }
@@ -6099,7 +6193,8 @@ static void ck_tauxvar(Out *o, const double *v, const char *const *s) {
     if (st < 0) { ck_say(o, -1, NULL, "4 + 2h"); return; }
     for (int k = 0; k < 6; k++) R[k] = (ev(f, a + CK_X[k]) - fa) / CK_X[k];
     int r = ck_vals(st, R);
-    if (r) { ck_say(o, r > 0 ? (ck_paren(ans) ? 4 : 2) : -1, "c'est égal, mais il reste des parenthèses", r > 0 ? (ck_paren(ans) ? "développe et simplifie par h." : NULL) : "4 + 2h"); return; }
+    int fin = isfinite(ev(st, 0)); /* simplifié par h : il existe en h = 0 */
+    if (r) { ck_say(o, r > 0 ? (fin ? 2 : 4) : -1, "c'est égal, mais h n'est pas encore simplifié", r > 0 ? (fin ? NULL : "développe, puis simplifie par h.") : "4 + 2h"); return; }
     for (int k = 0; k < 6; k++) R[k] = ev(f, a + CK_X[k]) - fa;
     if (ck_vals(st, R) == 1) ck_say(o, 0, "l'oubli de la division par h", "le taux de variation est (f(a + h) - f(a)) / h.");
     else ck_say(o, 0, NULL, "développe f(a + h), retire f(a), puis simplifie par h.");
@@ -6340,7 +6435,7 @@ const Solver solvers[] = {
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, σ.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Séparer par espace (touche virgule ok)", "Facultatif : combien de fois chacune"}, run_stats},
   {"tauxvar", "Nombre dérivé (définition)", "f'(a) avec le taux de variation.", 4, {"f(x)", "a", "h (facultatif)", "ta réponse"}, {"2x^2-x+3", "1", "", ""},
-   {"Un polynôme en x (touche x,n,t)", "Ex : 1, f(-3), g(-3 + h)", "Facultatif : pente de la sécante", "Facultatif : f'(a), ou le taux : 4 + 2h"}, vr_tauxvar},
+   {"Polynôme, k/x ou k√(x) ; x : touche x,n,t", "Ex : 1, f(-3), g(-3 + h)", "Facultatif : pente de la sécante", "Facultatif : f'(a), ou le taux : 4 + 2h"}, vr_tauxvar},
   {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a)", 4, {"f(x)", "a", "ou pente m", "ta réponse"}, {"x^2+1", "2", "", ""},
    {"x : touche x,n,t", "Abscisse du point (vide si pente m)", "Parallèle à y = mx + p ; 0 : horizontale", "Facultatif : y = 4x - 3"}, vr_tangente},
   {"scal", "Produit scalaire", "u·v ou AB·AC : longueurs, angle.", 6, {"x de u ou xA", "y de u ou yA", "x de v ou xB", "y de v ou yB", "xC", "yC"}, {"3", "4", "-4", "3", "", ""},
