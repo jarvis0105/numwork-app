@@ -108,6 +108,13 @@ N'utiliser que ces trois rayons.
 - **Champs** : des creux (fond `ICE`) où l'on écrit. Le champ actif est entouré de bleu et a un curseur.
 - **En-tête et barre du bas** : posés sur le fond et séparés par un pli d'un pixel. Sur le verre (listes, recherche),
   la barre du bas garde les mêmes touches, en petites plaques de verre avec leur tranche (`glass_footer`), sans pli.
+- **Accueil** : la barre (recherche, heure, réglages), puis une grille de tuiles 2 × 3 de même taille : « Reprendre »
+  (la dernière fiche à sa page, le dernier calculateur avec ses valeurs, ou la série Réviser en cours) et « Réviser »,
+  puis Matières, Solveur, Favoris, Jeux. Sans rien à reprendre, Réviser prend toute la largeur. Reprendre est choisie
+  à l'ouverture : OK suffit pour continuer.
+- **Réviser** : une carte « Question » en relief, puis la réponse dans un creux au filet cyan (comme « En bref »), sous
+  la question qui ne bouge pas. Police de la calculatrice, en grand si tout tient. En bas : OK, puis OK « Je savais »
+  ou Effacer « À revoir ». La fin de série est une liste : « Nouvelle série », puis un chapitre à revoir par carte.
 - **Archimède** : il aide sans décorer. Il apparaît sur l'accueil, dans la recherche, dans « Comment faire ? »
   et dans les erreurs, jamais au milieu d'un résultat.
 - **Interactions** : rapides et discrètes. Pas d'animation, et on ne redessine que ce qui change.

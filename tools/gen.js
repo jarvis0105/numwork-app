@@ -162,6 +162,7 @@ flat.forEach((n, i) => { n.index = i; });
 
 // Réviser : un paquet de questions par chapitre (la rubrique de niveau 4 : « Ch. 1 Second degré », « Calcul littéral »...).
 // Les QCM « = Qn » (énoncé, puis « ! réponse ») deviennent aussi des questions.
+const LV = { 'Première spé': '1re', 'Première': '1re', 'Seconde': '2de', 'Terminale spé': 'Tle', 'Terminale': 'Tle', 'Méthodes et calculs': 'méthodes' };
 const deckOf = new Map();
 const nfd = t => t.normalize('NFD');
 flat.forEach(n => {
@@ -175,7 +176,7 @@ flat.forEach(n => {
   if (ch.depth !== 4) throw new Error(`questions hors d'un chapitre : « ${n.title} »`);
   if (!deckOf.has(ch)) {
     const lv = ch.parent, sub = lv.parent;
-    deckOf.set(ch, { ch, title: ch.title.replace(/^Ch\. \d+ /, ''), group: (sub.title === nfd('Mathématiques') ? 'Maths' : sub.title) + ' ' + lv.title, cards: [] });
+    deckOf.set(ch, { ch, title: ch.title.replace(/^Ch\. \d+ /, ''), group: (sub.title === nfd('Mathématiques') ? 'Maths' : sub.title) + ' ' + (LV[lv.title.normalize('NFC')] || lv.title), cards: [] });
   }
   for (const [q, a, where] of cards) {
     if (q.length > 160 || a.length > 220) throw new Error(`question ou réponse trop longue (${where}) : ${q}`);
@@ -183,7 +184,7 @@ flat.forEach(n => {
   }
 });
 // L'ordre : Première d'abord (le niveau de l'élève), puis Seconde, NSI, SES, Terminale.
-const rank = d => /^Maths Premi/.test(d.group) ? 0 : /^Maths Seconde/.test(d.group) ? 1 : /^NSI/.test(d.group) ? 2 : /^SES/.test(d.group) ? 3 : 4;
+const rank = d => d.group === 'Maths 1re' ? 0 : d.group === 'Maths 2de' ? 1 : /^NSI/.test(d.group) ? 2 : /^SES/.test(d.group) ? 3 : 4;
 const decks = [...deckOf.values()].map((d, k) => [d, k]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].ch.index - b[0].ch.index).map(x => x[0]);
 const H64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const hashq = q => { let h = 5381; for (const ch of q) h = (h * 33 + ch.codePointAt(0)) >>> 0; return H64[h % 64]; };
