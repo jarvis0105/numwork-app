@@ -1836,6 +1836,18 @@ static void solver_screen(const Solver *sv) {
       if (out_buf[0] == '!' && !strchr(out_buf, '=')) guide_popup(out_buf + 2); /* saisie à corriger : une carte le dit */
       else {
         hist_push(sv, val); /* (Derniers calculs) */ /* d'abord les réponses et « Pour la copie » ; le détail des calculs est replié derrière OK */
+        { /* « Ta réponse » fausse : le verdict seul (l'erreur probable, la piste) ; la correction attend OK */
+          static const char ta[] = "= Ta réponse\nFaux", corr[] = "= La correction\nOK : afficher la correction.\n";
+          char *vend = strncmp(out_buf, ta, sizeof ta - 1) ? NULL : strstr(out_buf + 1, "\n= ");
+          if (vend && strlen(vend + 1) > sizeof corr) {
+            char save[sizeof corr];
+            memcpy(save, vend + 1, sizeof corr);
+            memcpy(vend + 1, corr, sizeof corr);
+            eadk_event_t r = reader(sv->title, out_buf);
+            memcpy(vend + 1, save, sizeof corr);
+            if (r != eadk_event_ok && r != eadk_event_exe) { full = 1; continue; }
+          }
+        }
         char *cut = NULL, *cp = strstr(out_buf, "\n= Pour la copie\n");
         if (cp) cut = strstr(cp + 1, "\n= ");
         if (cut && !strncmp(cut, "\n= Le graphique\n", 16)) cut = strstr(cut + 1, "\n= "); /* (le graphique reste visible) */
