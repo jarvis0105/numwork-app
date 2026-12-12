@@ -69,16 +69,9 @@ static ll gcdll(ll a, ll b) {
 static int is_int(double x) { return isfinite(x) && fabs(x) < 1e9 && x == floor(x); }
 
 /* Petite rotation de tampons : permet plusieurs N(...) dans un même outf. */
-#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM)
-#include "../games/arena.h"
-extern char rn_arena[];
-#if RN_ARENA >= SCRATCH_OFFSET + SCRATCH_BYTES
-#define SCRATCH_ON 1
-#endif
-#endif
 static char *tmpbuf(void) {
 #ifdef SCRATCH_ON
-  char(*bufs)[64] = (char(*)[64])(void *)(rn_arena + SCRATCH_OFFSET);
+  char(*bufs)[64] = (char(*)[64])(void *)(rn_arena + SCR_NUM);
 #else
   static char bufs[12][64];
 #endif
@@ -275,7 +268,7 @@ static const char *PMV(double x) { /* « + 7 » ou « - 7 » : un terme ajouté,
 #define CPP(x) VIRG(NP(x))
 static const char *VS(const char *t) { /* une expression entière, virgules décimales (tampon tournant) */
 #ifdef SCRATCH_ON
-  char(*b)[220] = (char(*)[220])(void *)(rn_arena + SCRATCH_OFFSET + SCRATCH_NUM_BYTES);
+  char(*b)[220] = (char(*)[220])(void *)(rn_arena + SCR_TXT);
 #else
   static char b[4][220];
 #endif
@@ -3538,7 +3531,9 @@ static void piece_str(char *b, size_t cap, const Piece *p, const char *const *lo
 /* Équation et inéquation : cos x = k, sin x < k, tan x ≥ k... sur R, ]-π ; π] ou [0 ; 2π[ */
 /* ---- Équation et inéquation : A·f(ax + b)ⁿ + B (f = cos, sin ou tan ; n = 1 ou 2), comparé à k, sur R,
    ]-π ; π] ou [0 ; 2π[ ; avec le détail (on isole, le carré, u = ax + b, l'angle de base, retour à x) et un graphique. */
+#ifndef SCRATCH_ON
 TrigGraph trig_graph;
+#endif
 const char *trig_pi(double x) { return is_pi_frac(x) ? pi_frac(x) : G(x); }
 
 typedef struct { int f, p; double A, a, b, B; } TrigExpr;

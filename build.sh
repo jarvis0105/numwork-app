@@ -87,7 +87,15 @@ $NWLINK png-icon-o $ICON output/icon.o
 [ -f output/games/arena.h ] || bash tools/games.sh
 # shellcheck disable=SC2086
 $GCC $CFLAGS $LDFLAGS output/src/main.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/save.c output/src/content.c output/src/unpack.c output/src/assets.c output/icon.o $GAMES_O -lm -o output/$OUT.nwa
+# La calculatrice donne 133 652 octets de RAM à l'appli et aux jeux (data + bss) : au-delà, elle plante au lancement.
+read -r _ RAM_D RAM_B _ < <(${ARM}size output/$OUT.nwa | tail -1)
+RAM=$((RAM_D + RAM_B))
+[ $RAM -le 133652 ] || { echo "ERREUR : RAM $RAM octets, au-dessus de 133 652 (data + bss)."; exit 1; }
 # Allège le fichier : retire debug et symboles inutiles ; le binaire installé (nwlink nwa-bin) reste identique octet pour octet.
 [ -n "${KEEP_SYMS:-}" ] && cp output/$OUT.nwa output/$OUT.elf
 ${ARM}objcopy --strip-debug --strip-unneeded -R .comment   --keep-symbol=main --keep-symbol=eadk_app_name --keep-symbol=eadk_app_icon --keep-symbol=eadk_api_level output/$OUT.nwa
-echo "OK : output/$OUT.nwa ($(wc -c < output/$OUT.nwa) octets)"
+# Taille de l'appli installée : 1 984 Ko au plus (au-delà, elle ne s'installe pas).
+$NWLINK nwa-bin output/$OUT.nwa output/$OUT.bin
+BIN=$(wc -c < output/$OUT.bin)
+[ "$BIN" -le 2031616 ] || { echo "ERREUR : appli installée de $BIN octets, au-dessus de 2 031 616 (1 984 Ko)."; exit 1; }
+echo "OK : output/$OUT.nwa ($(wc -c < output/$OUT.nwa) octets ; installée $BIN octets ; RAM $RAM sur 133 652)"

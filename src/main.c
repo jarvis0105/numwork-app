@@ -176,6 +176,9 @@ static int game_run(const char *id) {
       memcpy(g[i].data, init + off[i], g[i].data_end - g[i].data); /* comme le lanceur NumPlay : chaque partie part de zéro */
       memset(rn_arena, 0, g[i].bss);
       g[i].run();
+#ifdef SCRATCH_ON
+      memset(rn_arena + SCR_BASE, 0, SCR_END - SCR_BASE); /* le jeu a écrit par-dessus les données de l'appli */
+#endif
       for (int k = 0; k < 200 && eadk_keyboard_scan(); k++) eadk_timing_msleep(10); /* OK de "Quitter" ne rouvre pas le jeu */
       return 1;
     }
@@ -1086,6 +1089,7 @@ static char out_buf[OUT_BUF_SIZE];
 _Static_assert(sizeof(Line) * MAX_LINES + OUT_BUF_SIZE <= CAS_ARENA_OFFSET && CAS_ARENA_OFFSET + CAS_ARENA_BYTES <= RN_ARENA,
                "lecteur et calcul formel doivent tenir dans rn_arena");
 _Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= RN_ARENA, "le texte décompressé d'une fiche doit tenir dans rn_arena");
+_Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= SCR_BASE && CV_MAX * 4 <= SCR_BASE, "verre, lecteur et fiches ne doivent pas toucher aux données de SCR_BASE");
 #endif
 
 static int g_n, g_fh; /* texte en cours de mise en page : nombre de lignes, premier titre */
@@ -1549,7 +1553,13 @@ static void guide_popup(const char *msg) {
 
 /* Valeurs saisies, gardées pour les 6 derniers calculateurs ouverts (1,5 Ko, sans limite de nombre de calculateurs). */
 #define VSLOTS 6
-static struct { short id; unsigned short age; char v[SOLVER_MAX_FIELDS][FIELD_LEN]; } vslot[VSLOTS];
+typedef struct { short id; unsigned short age; char v[SOLVER_MAX_FIELDS][FIELD_LEN]; } VSlot;
+#ifdef SCRATCH_ON /* dans l'arène (voir solvers.h) : un jeu les efface, elles repartent de zéro */
+_Static_assert(sizeof(VSlot) * VSLOTS <= SCR_SAVE - SCR_VSLOT, "les valeurs retenues débordent de leur place dans l'arène");
+#define vslot ((VSlot *)(void *)(rn_arena + SCR_VSLOT))
+#else
+static VSlot vslot[VSLOTS];
+#endif
 static unsigned short vclock;
 static char (*solver_values(const Solver *sv))[FIELD_LEN] {
   int id = (int)(sv - solvers) + 1, pick = 0; /* id 0 = emplacement libre */
@@ -1611,8 +1621,9 @@ static int list_field(const Solver *sv, int f, int *pair) {
 #define TROWS 16
 #define TCELL 12
 #define TVIS 7 /* lignes visibles */
-#if RN_ARENA >= SCRATCH_OFFSET + SCRATCH_BYTES /* la table de saisie vit dans l'arène (voir solvers.h) */
-#define tcell ((char(*)[TROWS][TCELL])(void *)(rn_arena + SCRATCH_OFFSET + SCRATCH_NUM_BYTES + SCRATCH_TXT_BYTES))
+#ifdef SCRATCH_ON /* la table de saisie vit dans l'arène (voir solvers.h) */
+_Static_assert(2 * TROWS * TCELL <= SCR_END - SCR_TAB, "la table de saisie déborde de sa place dans l'arène");
+#define tcell ((char(*)[TROWS][TCELL])(void *)(rn_arena + SCR_TAB))
 #else
 static char tcell[2][TROWS][TCELL];
 #endif
@@ -2704,7 +2715,12 @@ static void kb_str(char *b, int cap, int bytes) { /* 1210 -> « 1,2 Ko » ; 296 
   else { int t = (bytes * 10 + 512) / 1024; fmt(b, (size_t)cap, "%d,%d Ko", t / 10, t % 10); }
 }
 static void memory_screen(void) {
+#ifdef SCRATCH_ON
+  _Static_assert(sizeof(SaveEntry) * 40 <= SCR_NUM - SCR_SAVE, "la liste des fichiers déborde de sa place dans l'arène");
+  SaveEntry *f = (SaveEntry *)(void *)(rn_arena + SCR_SAVE);
+#else
   static SaveEntry f[40];
+#endif
   static const char *const keys[] = {"Effacer", "Supprimer", "Retour", "Revenir"};
   static const char *const ask[] = {"OK", "Oui, supprimer", "Retour", "Non"};
   int sel = 0, top = 0, confirm = 0;
@@ -3162,6 +3178,9 @@ int main(int argc, char *argv[]) {
   if (__builtin_setjmp(quit_jmp)) return rn_app_end(); /* Home */
 #endif
   rn_app_begin();
+#ifdef SCRATCH_ON
+  memset(rn_arena + SCR_BASE, 0, SCR_END - SCR_BASE); /* (la RAM garde les restes d'un lancement ou d'un jeu précédent) */
+#endif
   settings_load();
   fav_load();
   clock_load();

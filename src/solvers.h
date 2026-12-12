@@ -7,13 +7,17 @@
 /* Calcul formel sur la calculatrice : place de son arbre dans rn_arena (main.c vérifie que tout tient) */
 #define CAS_ARENA_OFFSET 16384
 #define CAS_ARENA_BYTES 17408
-/* Tampons de mise en forme, éphémères : dans rn_arena, au-delà du tampon du verre (110 000 octets, le plus loin que vont
-   l'accueil, le lecteur et le calcul formel). Sans cette place dans l'arène, ils restent des statiques (RAM en plus). */
-#define SCRATCH_OFFSET 1000000 /* (désactivé : ces tampons restent statiques ; dans l'arène, l'appli plantait au lancement sur la calculatrice) */
-#define SCRATCH_NUM_BYTES (12 * 64)
-#define SCRATCH_TXT_BYTES (4 * 220)
-#define SCRATCH_TAB_BYTES (2 * 16 * 12)
-#define SCRATCH_BYTES (SCRATCH_NUM_BYTES + SCRATCH_TXT_BYTES + SCRATCH_TAB_BYTES)
+/* Données de l'appli qui n'ont pas à survivre à un jeu : dans rn_arena (la zone des jeux), après tout ce que l'appli y
+   met déjà (tampon du verre : 0 à 110 000 ; lecteur, calcul formel, texte des fiches : plus bas). main.c le vérifie,
+   les remet à zéro au lancement et au retour d'un jeu. Arène trop petite (jeux plus légers) : de simples statiques. */
+#define SCR_BASE 110000
+#define SCR_TRIG SCR_BASE           /* trig_graph (1 016 o) ; multiples de 8 : il contient des double */
+#define SCR_VSLOT (SCR_TRIG + 1024) /* valeurs retenues des calculateurs (3 480 o) */
+#define SCR_SAVE (SCR_VSLOT + 3488) /* liste des fichiers de l'écran Mémoire (40 x 44 o) */
+#define SCR_NUM (SCR_SAVE + 1760)   /* 12 chaînes de 64 o (tmpbuf) */
+#define SCR_TXT (SCR_NUM + 12 * 64) /* 4 chaînes de 220 o (VS) */
+#define SCR_TAB (SCR_TXT + 4 * 220) /* table de saisie : 2 x 16 x 12 o */
+#define SCR_END (SCR_TAB + 2 * 16 * 12)
 
 typedef struct {
   char *buf;
@@ -61,7 +65,19 @@ typedef struct {
     struct { int np, trig, line; float cx, cy, R, k, px[12], py[12]; double ang[12]; } k;
   } u;
 } TrigGraph;
+#if defined(PLATFORM_DEVICE) && !defined(REVIA_SIM) && !defined(REVIA_WEB)
+#include "../games/arena.h"
+extern char rn_arena[];
+#if RN_ARENA >= SCR_END
+#define SCRATCH_ON 1
+#endif
+#endif
+#ifdef SCRATCH_ON
+_Static_assert(sizeof(TrigGraph) <= SCR_VSLOT - SCR_TRIG, "trig_graph déborde de sa place dans l'arène");
+#define trig_graph (*(TrigGraph *)(void *)(rn_arena + SCR_TRIG))
+#else
 extern TrigGraph trig_graph;
+#endif
 /* Après un calcul : le graphique de la réponse quand il aide (parabole, courbes, suite, cercle), ajouté à la sortie. */
 void solver_graph(const char *id, const double *v, const char *const *s, Out *o);
 const char *trig_pi(double x); /* π/6, -5π/6, ou un décimal */ /* "3", "-2.5", "1/3", "2e-3" -> double, NAN if invalid */
