@@ -35,6 +35,12 @@ static rgb BG, CARD, LINE, TEXT, MUTED, RED, ICE, CYAN, BLUE, HOME, HI, SH, SH2,
 static rgb BTN; /* fond du bouton principal (EXE) */
 /* Style : forme des cartes et des touches. Doux = relief (DESIGN.md) ; les autres dessinent des aplats (flat_c). */
 static int dark_ui;
+/* Direction visuelle (prototypes) : 0 actuelle (verre et relief), 1 Papier, 2 Nuit, 3 Couleur par matière. */
+#ifndef DIR
+#define DIR 0
+#endif
+#define FLAT (DIR != 0)
+static rgb EDGE, EDGE_IN; /* (aplats) le filet des cartes et celui des creux ; égal à la face : pas de filet */
 #define WHITE 0xFFFFFF
 #define CALC BLUE
 
@@ -255,6 +261,11 @@ static rgb deepen(rgb c) { /* la même teinte, plus saturée et plus sombre : ne
   }
   return out;
 }
+#if DIR == 3
+static int g_subj; /* 0 neutre (la couleur choisie), 1 Maths, 2 NSI, 3 SES, 4 Solveur, 5 Favoris, 6 Jeux */
+static const rgb subj_col[7] = {0, 0x3169D6, 0x188A5A, 0xD66129, 0x6B4DCE, 0xB57108, 0xD6416B};
+static rgb subj_rgb(void) { return g_subj ? subj_col[g_subj] : deepen(fond_accent[FOND_I]); }
+#endif
 static void apply_theme(void) {
   rgb dk = fond_dark(), acc = fond_accent[FOND_I], li = mix(acc, 0xFFFFFF, 30), acc2;
   if (glass_home && FOND_BLANC) { /* l'accueil sur fond blanc : encre sombre, accent bleu */
@@ -284,8 +295,28 @@ static void apply_theme(void) {
   ON = dark_ui ? BG : WHITE;
   BTN = INK;
   HOME = BLUE;
+#if FLAT
+  rgb a = fond_accent[FOND_I];
+#if DIR == 1 /* Papier : blanc cassé, encre, un filet fin, l'accent profond */
+  dark_ui = 0;
+  BG = 0xF7F7EF; CARD = 0xFFFFFF; EDGE = 0xDEDBCE; EDGE_IN = 0xCECFC6; LINE = EDGE; TEXT = 0x212021; MUTED = 0x6B6D63;
+  RED = 0xC62828; BLUE = deepen(a); ICE = mix(BLUE, 0xFFFFFF, 9); INK = mix(BLUE, TEXT, 78); CYAN = mix(BLUE, 0xFFFFFF, 55);
+  ON = WHITE; BTN = INK;
+#elif DIR == 2 /* Nuit : noir profond, surfaces sans filet, l'accent lumineux */
+  dark_ui = 1;
+  BG = 0x080C10; CARD = 0x181C21; EDGE = CARD; EDGE_IN = 0x293039; LINE = 0x293039; TEXT = 0xEFF3F7; MUTED = 0x9CA2AD;
+  RED = 0xFF8A80; BLUE = lum_fix(a, 1); ICE = 0x101418; INK = BLUE; CYAN = mix(BLUE, BG, 70);
+  ON = BG; BTN = BLUE;
+#else /* Couleur par matière : fond clair neutre, la couleur de la matière en bandeau et en accent */
+  dark_ui = 0;
+  BG = 0xEFF3F7; CARD = 0xFFFFFF; EDGE = 0xDEE3E7; EDGE_IN = 0xCED7E7; LINE = EDGE; TEXT = 0x182031; MUTED = 0x637184;
+  RED = 0xC62828; BLUE = subj_rgb(); ICE = mix(BLUE, 0xFFFFFF, 10); INK = mix(BLUE, TEXT, 80); CYAN = mix(BLUE, 0xFFFFFF, 55);
+  ON = WHITE; BTN = BLUE;
+#endif
+  HI = SH = SH2 = LINE; HOME = BLUE;
+#endif
 }
-static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_theme(); } } /* (l'accueil et les pages n'ont pas les mêmes couleurs) */
+static void set_home(int on) { if (FLAT) return; if (glass_home != on) { glass_home = on; apply_theme(); } } /* (l'accueil et les pages n'ont pas les mêmes couleurs) */
 
 #define HEADER_H 26
 #define FOOTER_H 20
@@ -312,6 +343,7 @@ static rgb fond_base(int x, int y) { /* le dégradé : plus clair en haut à gau
   return last;
 }
 static rgb fond_rgb(int x, int y) { /* la couleur du fond en un pixel */
+  if (FLAT) return BG;
   if (x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
   return fond_base(x, y);
 }
@@ -510,8 +542,47 @@ static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, r
    mode 0 : surélevé (lumière 1 px en haut à gauche, ombre 2 px en bas à droite) ;
    mode 1 : enfoncé (ombre 2 px en haut à gauche, lumière 1 px en bas à droite) ; mode 2 : enfoncé et choisi (anneau bleu 1 px).
    corners : 1 = haut, 2 = bas (cartes de fiche découpées ligne par ligne). */
+#if FLAT
+/* Aplat arrondi, avec un filet de bw px de couleur e (0 : sans filet). Coins composés ligne par ligne, le milieu en
+   2 ou 3 rectangles : chaque pixel envoyé une fois. */
+static void flat_box(int x, int y, int w, int h, int r, rgb face, rgb e, int bw, rgb bg, int corners) {
+  int t = corners & 1, b = corners >> 1 & 1;
+  if (w <= 0 || h <= 0) return;
+  if (row_buf) {
+    if (bw) { rbox(x, y, w, h, r, e, bg, corners); rbox(x + bw, y + bw * t, w - 2 * bw, h - bw * (t + b), r - bw, face, e, corners); }
+    else rbox(x, y, w, h, r, face, bg, corners);
+    return;
+  }
+  int ht = t ? r + bw : 0, hb = b ? r + bw : 0;
+  if (ht + hb > h) ht = h, hb = 0;
+  eadk_color_t row[320];
+  for (int j = y; j < y + h; j++) {
+    if (j == y + ht && h - ht - hb > 0) { /* le milieu */
+      int hm = h - ht - hb;
+      if (bw) {
+        eadk_display_push_rect_uniform((eadk_rect_t){x, j, bw, hm}, C(e));
+        eadk_display_push_rect_uniform((eadk_rect_t){x + w - bw, j, bw, hm}, C(e));
+      }
+      eadk_display_push_rect_uniform((eadk_rect_t){x + bw, j, w - 2 * bw, hm}, C(face));
+      j += hm - 1;
+      continue;
+    }
+    row_buf = row, row_y = j, row_x0 = 320, row_x1 = 0;
+    flat_box(x, y, w, h, r, face, e, bw, bg, corners);
+    row_buf = NULL;
+    if (row_x1 > row_x0) eadk_display_push_rect((eadk_rect_t){row_x0, j, row_x1 - row_x0, 1}, row + row_x0);
+  }
+}
+#endif
 static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
   int t = corners & 1, b = corners >> 1 & 1;
+#if FLAT
+  { rgb e = mode == 2 ? BLUE : mode == 1 ? EDGE_IN : EDGE;
+    int bw = mode == 2 ? 2 : e == face || (mode != 1 && EDGE == CARD) ? 0 : 1;
+    (void)t, (void)b;
+    flat_box(x, y, w, h, r, face, e, bw, bg, corners);
+    return; }
+#endif
   if (mode == 0 && r >= 1) { /* (rapide : les coins comme d'habitude, le milieu en 3 aplats ; chaque pixel une seule fois) */
     int ht = t ? 2 * r + 1 : 0, hb = b ? 2 * r + 4 : 0;
     if (h > ht + hb) {
@@ -571,6 +642,7 @@ static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg
 static void soft(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg) { soft_c(x, y, w, h, r, mode, face, bg, 3); }
 /* Bouton principal : bleu, légèrement surélevé (lumière et ombre d'un pixel). */
 static void button(int x, int y, int w, int h, rgb bg) {
+  if (FLAT) { rbox(x, y, w, h, R_CTRL, BTN, bg, 3); return; }
   rbox(x, y, w, h, R_CTRL, SH, bg, 3);
   rbox(x, y, w - 1, h - 1, R_CTRL, mix(0xFFFFFF, INK, 30), bg, 3);
   rbox(x + 1, y + 1, w - 2, h - 2, R_CTRL - 1, INK, INK, 3);
@@ -744,14 +816,20 @@ static int cur_node; /* (définis avec les favoris, plus bas) */
 static int fav_index(int idx);
 static void fav_toggle(int idx);
 static void top_bar(const char *title, const char *right) {
+#if DIR == 3 /* le bandeau de la matière */
+  rgb hb = BLUE, hf = WHITE;
+  fill(0, 0, 320, HEADER_H, hb);
+#else
+  rgb hb = BG, hf = TEXT;
   fill(0, 0, 320, HEADER_H - 2, BG);
-  fill(0, HEADER_H - 2, 320, 1, SH2);
-  fill(0, HEADER_H - 1, 320, 1, HI);
-  chevron(10, 8, -1, INK);
+  fill(0, HEADER_H - 2, 320, 1, FLAT ? BG : SH2);
+  fill(0, HEADER_H - 1, 320, 1, FLAT ? LINE : HI);
+#endif
+  chevron(10, 8, -1, DIR == 3 ? hf : INK);
   int rw = right ? width_chars(right) * SMALL_W + 10 : 0, sw = bar_star ? 22 : 0;
-  title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, TEXT, BG);
-  if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, BG);
-  if (right) pill(right, 312 - rw, 5, INK, ICE, BG);
+  title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, hf, hb);
+  if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, DIR == 3 ? WHITE : GOLD, hb);
+  if (right) pill(right, 312 - rw, 5, DIR == 3 ? WHITE : INK, DIR == 3 ? mix(WHITE, hb, 22) : ICE, hb);
 }
 
 /* Barre du bas : paires (touche, action) en pastilles ; primary = bouton bleu à droite (ou NULL). */
@@ -760,8 +838,8 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
   int y = 240 - FOOTER_H;
   if (glass_home && !primary) { glass_footer(items, n); return; }
   fill(x0, y, 320 - x0, FOOTER_H, BG);
-  fill(x0, y, 320 - x0, 1, SH2);
-  fill(x0, y + 1, 320 - x0, 1, HI);
+  fill(x0, y, 320 - x0, 1, FLAT ? LINE : SH2);
+  fill(x0, y + 1, 320 - x0, 1, FLAT ? BG : HI);
   int x = x0 + (primary ? 4 : 8);
   for (int i = 0; i < n; i++) {
     x += keycap(items[2 * i], x, y + 2, BG) + 4;
@@ -1055,19 +1133,27 @@ static void glass_say(int x, int y, const char *title, const char *msg) {
 /* En-tête de la zone de contenu : titre en Geist, puis « 03 · description » en petit. */
 static void content_header(const char *title, int num, const char *desc, const char *right) {
   if (glass_home) { (void)num; glass_header(title, desc, right); return; }
+#if DIR == 3
+  rgb hb = BLUE, hf = WHITE, hm = mix(WHITE, BLUE, 78);
+  fill(CX, 0, 320 - CX, 42, hb);
+  fill(CX, 42, 320 - CX, 2, BG);
+#else
+  rgb hb = BG, hf = TEXT, hm = MUTED;
   fill(CX, 0, 320 - CX, 44, BG);
+  if (FLAT) fill(CX + 12, 42, 320 - CX - 24, 1, LINE);
+#endif
   int rw = right ? width_chars(right) * SMALL_W + 10 : 0;
-  title_text(title, -1, CX + 12, 6, 320 - CX - 24 - rw, TEXT, BG);
-  if (right) pill(right, 312 - rw, 7, INK, ICE, BG);
+  title_text(title, -1, CX + 12, 6, 320 - CX - 24 - rw, hf, hb);
+  if (right) pill(right, 312 - rw, 7, DIR == 3 ? WHITE : INK, DIR == 3 ? mix(WHITE, hb, 22) : ICE, hb);
   if (desc) {
     char b[64];
     fmt(b, sizeof b, "%s", desc); /* (num : la rubrique, déjà montrée par la barre de gauche) */
     (void)num;
-    text(b, -1, (320 - CX - 24) / SMALL_W, CX + 12, 26, 0, MUTED, BG);
+    text(b, -1, (320 - CX - 24) / SMALL_W, CX + 12, 26, 0, hm, hb);
   }
 }
 
-static void list_pos(const char *pos) { pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); } /* (hors verre) */
+static void list_pos(const char *pos) { pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, DIR == 3 ? WHITE : INK, DIR == 3 ? mix(WHITE, BLUE, 22) : ICE, DIR == 3 ? BLUE : BG); } /* (hors verre) */
 
 /* ---------- Lecteur de fiche et résultats en cartes ---------- */
 
@@ -1890,6 +1976,14 @@ static void solver_screen(const Solver *sv) {
 
 static void open_node(int idx);
 static int parent_of(int idx);
+#if DIR == 3
+static int subj_of(int idx);
+#define SUBJ_ENTER(idx) int subj_was = g_subj; g_subj = subj_of(idx); apply_theme()
+#define SUBJ_LEAVE() (g_subj = subj_was, apply_theme())
+#else
+#define SUBJ_ENTER(idx) (void)0
+#define SUBJ_LEAVE() (void)0
+#endif
 static void home(void);
 static int cur_node = -1;  /* la fiche ou le calculateur ouvert (touche + : favori) */
 
@@ -2006,17 +2100,28 @@ static int card_star; /* la carte suivante est un favori : une étoile à droite
 static void list_card(int i, int icon_id, const char *title, const char *sub, int act, int chev) {
   int x = CX + 8, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
   if (glass_home) { glass_row(CX + 8, y, w, h, icon_id, title, sub, act, chev, card_star); card_star = 0; return; }
-  rgb in = act ? ICE : CARD;
+  rgb in = act ? ICE : CARD, tx = TEXT, mu = MUTED, pb = act ? BLUE : ICE, pf = act ? ON : INK;
   fill(CX + 8, y, w + 8, h, BG);
+#if DIR == 2 /* Nuit : la carte choisie est pleine, de l'accent */
+  if (act) in = act == 2 ? mix(BLUE, BG, 80) : BLUE, tx = ON, mu = mix(ON, in, 75), pb = mix(BG, in, 85), pf = BLUE;
+  else pb = mix(BLUE, CARD, 14), pf = BLUE;
+  soft(x, y, w, h, R_CARD, 0, in, BG);
+#else
   soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
+#endif
+#if DIR == 1 /* Papier : l'icône seule, à l'encre de l'accent */
+  pb = in, pf = INK;
+#elif DIR == 3 /* la pastille de la couleur de la matière */
+  pb = BLUE, pf = WHITE;
+#endif
   int iy = y + (h - 26) / 2;
-  rbox(x + 7, iy, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
-  icon(icon_id, x + 11, iy + 4, act ? ON : INK, act ? BLUE : ICE);
+  rbox(x + 7, iy, 26, 26, R_CTRL, pb, in, 3);
+  icon(icon_id, x + 11, iy + 4, pf, pb);
   if (sub && sub[0]) {
-    geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
-    text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 19, MUTED, in);
-  } else geist_text(F_CARD, title, -1, x + 41, y + (h - 16) / 2 - 1, w - 41 - 22, TEXT, in);
-  if (chev) chevron(x + w - 16, y + (h - 9) / 2, 1, act ? INK : mix(MUTED, in, 45));
+    geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, tx, in);
+    text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 19, mu, in);
+  } else geist_text(F_CARD, title, -1, x + 41, y + (h - 16) / 2 - 1, w - 41 - 22, tx, in);
+  if (chev) chevron(x + w - 16, y + (h - 9) / 2, 1, act ? (DIR == 2 ? tx : INK) : mix(mu, in, 45));
   else if (card_star) icon(ICON_STAR, x + w - 24, y + (h - 18) / 2, GOLD, in);
   card_star = 0;
 }
@@ -2080,6 +2185,7 @@ static void menu(int idx, int num) {
   unsigned char pg[MENU_CACHE];
   memset(pg, 0, sizeof pg);
   static const char *const keys[] = {"OK", "Ouvrir", "+", "Favori", "Retour", "Revenir"};
+  SUBJ_ENTER(idx);
   for (;;) {
     if (sel < top) top = sel;
     if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
@@ -2102,7 +2208,7 @@ static void menu(int idx, int num) {
     else if (e == eadk_event_right || e == eadk_event_ok || e == eadk_event_exe) { press_card(idx, sel, sel - top, pg); open_node(m->first + sel); full = 1; }
     else if (d >= 1 && d <= n) { sel = d - 1; open_node(m->first + sel); full = 1; }
     else if (e == eadk_event_plus && fav_ok(m->first + sel)) { fav_toggle(m->first + sel); full = 1; }
-    else if (e == eadk_event_back || e == eadk_event_left) return;
+    else if (e == eadk_event_back || e == eadk_event_left) { SUBJ_LEAVE(); return; }
   }
 }
 
@@ -2495,12 +2601,27 @@ static const char *fiche_title(int idx) {
   return title_width(t, (int)strlen(t)) > 0 && title_width(t, (int)strlen(t)) <= 240 ? t : nodes[p].title;
 }
 
+#if DIR == 3
+static int subj_of(int idx) { /* la matière d'une rubrique : celle de ses parents */
+  for (int k = idx; k > 0; k = parent_of(k)) {
+    const char *t = nodes[k].title;
+    if (!strncmp(t, "Math", 4)) return 1;
+    if (!strcmp(t, "NSI")) return 2;
+    if (!strcmp(t, "SES")) return 3;
+    if (!strcmp(t, "Solveur")) return 4;
+    if (!strcmp(t, "Jeux")) return 6;
+  }
+  return 0;
+}
+#endif
 static void open_node_(int idx);
 static void open_node(int idx) { /* les listes restent en verre ; fiches, calculateurs, jeux et paramètres : fond normal */
   const Node *c = &nodes[idx];
   int g = glass_home;
   if ((!c->count || c->solver) && !(c->solver && !strcmp(c->solver, "historique"))) set_home(0); /* (Derniers calculs : une liste) */
+  SUBJ_ENTER(idx);
   open_node_(idx);
+  SUBJ_LEAVE();
   set_home(g);
 }
 static void hist_screen(void);
@@ -2985,6 +3106,7 @@ static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   if (i == 0) { *x = 8, *y = 8, *w = BAR_GX - 8, *h = 30; return; }
   if (i == 5) { *x = BAR_GX, *y = 8, *w = 312 - BAR_GX, *h = 30; return; }
   if (i == 6) { *x = *y = *w = *h = 0; return; } /* (l'heure est dans la barre) */
+  if (FLAT) { *w = 148, *h = 84, *x = 8 + ((i - 1) % 2) * 156, *y = 50 + ((i - 1) / 2) * 92; return; }
   *w = 148, *h = 50, *x = 8 + ((i - 1) % 2) * 156, *y = 118 + ((i - 1) / 2) * 62;
 }
 /* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
@@ -3006,6 +3128,29 @@ static void focus_ring(int x, int y, int w, int h, int r) {
 /* La barre : la recherche (choisie : pleine, couleur du tableau, curseur), l'heure, la roue (choisie : une plaque claire). */
 static int clk_shown = -1; /* la minute affichée à l'accueil */
 static int bar_part; /* 0 : rien de choisi, 1 : la recherche, 2 : la roue */
+#if FLAT
+static void dash_bar(int part) { /* un creux : la loupe, « Rechercher », l'heure, un filet, la roue */
+  int x = 8, y = 8, w = 304, h = 30, m = clock_now();
+  bar_part = part;
+  soft(x, y, w, h, R_CTRL, part == 1 ? 2 : 1, ICE, BG);
+  rgb fg = part == 1 ? INK : MUTED;
+  icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg, ICE);
+  int end = BAR_GX - 8;
+  if (m >= 0) {
+    char c[8];
+    clock_text(c, m);
+    end -= geist_width(F_CARD, c, -1);
+    geist_text(F_CARD, c, -1, end, y + (h - 18) / 2, 60, TEXT, ICE);
+    end -= 8;
+  }
+  clk_shown = m;
+  geist_text(F_CARD, part == 1 ? "_" : "Rechercher", -1, x + 34, y + (h - 18) / 2, end - x - 34, part == 1 ? TEXT : MUTED, ICE);
+  int gx = BAR_GX + 3, gw = x + w - BAR_GX - 6;
+  if (part == 2) rbox(gx, y + 4, gw, h - 8, R_PILL, BLUE, ICE, 3);
+  else { fill(gx, y + 4, gw, h - 8, ICE); fill(BAR_GX, y + 7, 1, h - 14, EDGE_IN); }
+  icon(ICON_SETTINGS, BAR_GX + (x + w - BAR_GX - 18) / 2, y + (h - 18) / 2, part == 2 ? ON : MUTED, part == 2 ? BLUE : ICE);
+}
+#else
 static void dash_bar(int part) {
   int x = 8, y = 8, w = 304, h = 30, m = clock_now();
   bar_part = part;
@@ -3031,10 +3176,44 @@ static void dash_bar(int part) {
   cv_icon(ICON_SETTINGS, BAR_GX + (x + w - BAR_GX - 18) / 2, y + (h - 18) / 2, part == 2 ? HOME_SEL_FG : fg);
   cv_end();
 }
+#endif
 static void dash_search(int act) { dash_bar(act ? 1 : 0); }
 static void dash_gear(int act) { dash_bar(act ? 2 : 0); }
 /* Les tuiles, dans l'ordre d'usage : Matières et Solveur en haut, Favoris et Jeux en bas. */
 enum { DASH_MATIERES, DASH_SOLVEUR, DASH_FAVORIS, DASH_JEUX };
+#if FLAT
+static void dash_card(int i, int act) { /* une grande tuile : l'icône en haut, le nom et une ligne d'aide en bas */
+  static const unsigned char icons_[4] = {ICON_SIGMA, ICON_CALCULATOR, ICON_STAR, ICON_GAMEPAD_2};
+  static const char *const titles[4] = {"Matières", "Solveur", "Favoris", "Jeux"};
+  static const char *const subs[4] = {"Cours et fiches", "Pas à pas", "Tes raccourcis", "Une pause"};
+  int x, y, w, h, mode = 0;
+  dash_rect(i + 1, &x, &y, &w, &h);
+  rgb face = CARD, fg = TEXT, mu = MUTED, ic = INK, pb = ICE;
+#if DIR == 1
+  if (act) face = ICE, mode = 2;
+  pb = face;
+#elif DIR == 2
+  pb = mix(BLUE, CARD, 14), ic = BLUE;
+  if (act) face = BLUE, fg = ON, mu = mix(ON, BLUE, 75), pb = mix(BG, BLUE, 85);
+#else
+  static const unsigned char tile_subj[4] = {1, 4, 5, 6};
+  rgb col = subj_col[tile_subj[i]];
+  face = act ? col : CARD, pb = act ? mix(WHITE, col, 20) : col, ic = WHITE;
+  if (act) fg = WHITE, mu = mix(WHITE, col, 82);
+#endif
+  if (act == 2) face = mix(0x000000, face, 10), pb = DIR == 1 ? face : pb;
+  soft(x, y, w, h, R_CARD, mode, face, BG);
+  rbox(x + 10, y + 10, 32, 32, R_CTRL, pb, face, 3);
+  icon(icons_[i], x + 17, y + 17, ic, pb);
+  geist_text(F_TITLE, titles[i], -1, x + 12, y + h - 40, w - 24, fg, face);
+  text(subs[i], -1, (w - 24) / SMALL_W, x + 12, y + h - 21, 0, mu, face);
+  if (i == DASH_FAVORIS && nfav) { /* le nombre de favoris */
+    char nb[8];
+    fmt(nb, sizeof nb, "%d", nfav);
+    pill(nb, x + w - 12 - (width_chars(nb) * SMALL_W + 10), y + 12, fg, act ? pb : ICE, face);
+  }
+}
+#else
 static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée */
   static const unsigned char icons_[4] = {ICON_SIGMA, ICON_CALCULATOR, ICON_STAR, ICON_GAMEPAD_2};
   static const char *const titles[4] = {"Matières", "Solveur", "Favoris", "Jeux"};
@@ -3066,12 +3245,13 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
   }
   cv_end();
 }
+#endif
 static void dash_rect(int i, int *x, int *y, int *w, int *h);
 static void dashboard_page(int sel) {
   for (int x = 0; x < 320; x++) { /* le fond, colonne par colonne, sauf sous les éléments (leur dessin le contient) */
     unsigned char cov[240] = {0};
     for (int i = 0; i < 7; i++) {
-      int ix, iy, w, h, m = i == 0 || i >= 5 ? 2 : 3;
+      int ix, iy, w, h, m = FLAT ? 0 : i == 0 || i >= 5 ? 2 : 3;
       dash_rect(i, &ix, &iy, &w, &h);
       if (!w || x < ix - m || x >= ix + w + m) continue;
       for (int q = iy - m; q < iy + h + m; q++) if (q >= 0 && q < 240) cov[q] = 1;
@@ -3184,7 +3364,7 @@ int main(int argc, char *argv[]) {
   settings_load();
   fav_load();
   clock_load();
-  glass_home = 1; apply_theme(); /* (l'accueil d'abord : ses couleurs) */
+  glass_home = !FLAT; apply_theme(); /* (l'accueil d'abord : ses couleurs) */
   sections_init();
   wrap_head_fits = head_fits;
   home();
