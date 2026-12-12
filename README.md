@@ -12,9 +12,6 @@ chaque étape et donnent la phrase à recopier, des jeux, et Archimède, un guid
   <img src="docs/img/fiche.png" width="320" alt="Une fiche de cours">
   <img src="docs/img/saisie.png" width="320" alt="Saisie d'un calculateur">
 </p>
-<p align="center">
-  <img src="docs/img/reviser.png" width="320" alt="Réviser : une question flash et sa réponse">
-</p>
 
 Captures de l'aperçu PC (`./build.sh apercu`). Règles de design : [DESIGN.md](DESIGN.md).
 Historique des versions : [CHANGELOG.md](CHANGELOG.md).

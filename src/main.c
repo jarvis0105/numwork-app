@@ -189,7 +189,6 @@ static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0,
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static int last_node = -1; /* dernière fiche lue */
-static int last_open = -1; /* la dernière fiche ou le dernier calculateur ouvert (« Reprendre », sur l'accueil) */
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
@@ -1173,7 +1172,6 @@ static int continues(const char *text, int k) { return k > 0 && lines[k].p > tex
 static int starts(const Line *l, const char *w) { size_t n = strlen(w); return l->len >= n && !strncmp(l->p, w, n); }
 
 static int g_jump = -1; /* notion de la recherche à montrer à l'ouverture de la fiche (index dans notions[]) */
-static int rd_top; /* la première ligne montrée : donnée à l'ouverture (la page où l'on était), rendue à la sortie */
 /* Première ligne de la fiche qui porte la notion j : son titre de section, sa définition ou sa ligne d'auteur. */
 static int jump_line(int j, int n) {
   const Notion *nt = &notions[j];
@@ -1384,9 +1382,7 @@ static eadk_event_t held_event = EVENT_NONE; /* une touche lue d'avance pendant 
 static eadk_event_t reader(const char *title, const char *body) {
   const char *src = body ? body : "(fiche vide)";
   int n = layout(src);
-  int top = rd_top, maxtop = last_top(n), cur, first_head = g_fh;
-  rd_top = 0;
-  if (top > maxtop) top = maxtop;
+  int top = 0, maxtop = last_top(n), cur, first_head = g_fh;
   if (g_jump >= 0) { top = jump_line(g_jump, n); if (top > maxtop) top = maxtop; g_jump = -1; }
   int total = pages(n, 0, NULL);
   char bar_pos[16] = "";
@@ -1517,7 +1513,7 @@ static eadk_event_t reader(const char *title, const char *body) {
       else if (e == eadk_event_left || e == eadk_event_shift_up) { /* recule d'un écran */
         int h = 0;
         while (top > 0 && h + lh(top - 1) <= TEXT_H - LINE_H) h += lh(--top);
-      } else if (e == eadk_event_back || e == eadk_event_ok || e == eadk_event_exe) { rd_top = top; return e; }
+      } else if (e == eadk_event_back || e == eadk_event_ok || e == eadk_event_exe) return e;
       else if (e == eadk_event_plus && cur_node >= 0) { fav_toggle(cur_node); ptop = -1; break; } /* (puis on redessine tout) */
       else continue;
       if (top > maxtop) top = maxtop;
@@ -1555,8 +1551,6 @@ static void guide_popup(const char *msg) {
 #define VSLOTS 6
 static struct { short id; unsigned short age; char v[SOLVER_MAX_FIELDS][FIELD_LEN]; } vslot[VSLOTS];
 static unsigned short vclock;
-static int solver_restore(const Solver *sv, char (*v)[FIELD_LEN]);
-static void rep_calc(const Solver *sv, char (*v)[FIELD_LEN]);
 static char (*solver_values(const Solver *sv))[FIELD_LEN] {
   int id = (int)(sv - solvers) + 1, pick = 0; /* id 0 = emplacement libre */
   for (int i = 0; i < VSLOTS; i++) {
@@ -1570,7 +1564,6 @@ static char (*solver_values(const Solver *sv))[FIELD_LEN] {
     strncpy(vslot[pick].v[i], d, FIELD_LEN - 1);
     vslot[pick].v[i][FIELD_LEN - 1] = 0;
   }
-  solver_restore(sv, vslot[pick].v); /* (les dernières valeurs tapées, gardées dans la calculatrice) */
   return vslot[pick].v;
 }
 
@@ -1870,7 +1863,6 @@ static void solver_screen(const Solver *sv) {
       }
       full = 1;
     } else if (e == eadk_event_back) {
-      rep_calc(sv, val); /* (Reprendre : ce calculateur et ses valeurs) */
       return;
     }
   }
@@ -2479,87 +2471,6 @@ static void settings_screen(void);
 
 /* Titre affiché pour une fiche : « L'essentiel », « Cours », « Méthode » ne disent pas de quoi on parle ->
    le nom du chapitre (« Ch. 2 Suites »), suivi de « · Cours » s'il reste de la place. */
-/* ---------- Reprendre : la dernière chose ouverte, et la page de chaque fiche ----------
-   Un petit fichier de la calculatrice, comme les favoris : « #R » la dernière fiche (f), le dernier calculateur et ses
-   valeurs (c) ou une série Réviser en cours (r) ; « #P » la page des 8 dernières fiches lues. Chaque rubrique est notée
-   avec une lettre tirée de son titre : après une mise à jour du contenu, un numéro qui a changé n'ouvre pas une autre fiche. */
-#define REP_FILE "numrrep.py"
-#define REP_BUF 1000
-#define REP_PAGES 8
-static const char rep_head[] = "# NumR : reprendre ou tu en etais (garde ce fichier)\n";
-static char rep_kind; /* 'f', 'c', 'r' ou 0 : ce que propose « Reprendre » */
-static char node_tag(int idx) {
-  unsigned h = 5381;
-  for (const char *p = nodes[idx].title; *p; p++) h = h * 33 + (unsigned char)*p;
-  return (char)('A' + h % 26);
-}
-static int rd_int(const char **p) {
-  int v = 0;
-  while (**p == ' ') (*p)++;
-  while (**p >= '0' && **p <= '9' && v < 100000) v = v * 10 + *(*p)++ - '0';
-  return v;
-}
-static int rep_node(const char **p) { /* « 123K » : la rubrique 123, si sa lettre est toujours K ; -1 sinon */
-  int idx = rd_int(p);
-  char t = **p;
-  if (t) (*p)++;
-  return idx > 0 && idx < node_count && node_tag(idx) == t ? idx : -1;
-}
-static int rep_lines(char *buf, char **ln, int max) { /* lit le fichier ; ln : ses lignes « #R ... » et « #P ... » */
-  int n = save_read(REP_FILE, buf, REP_BUF), k = 0;
-  if (n <= 0) return 0;
-  for (char *p = buf, *e; k < max && (e = memchr(p, '\n', (size_t)(buf + n - p))); p = e + 1) {
-    *e = 0;
-    if (p[0] == '#' && (p[1] == 'R' || p[1] == 'P') && p[2] == ' ') ln[k++] = p;
-  }
-  return k;
-}
-/* Réécrit le fichier : la ligne R (sinon l'ancienne), puis la page de la fiche pidx (si pidx > 0) devant les autres. */
-static void rep_save(const char *R, int pidx, int ptop) {
-  char buf[REP_BUF], out[REP_BUF], *ln[REP_PAGES + 2];
-  int k = rep_lines(buf, ln, REP_PAGES + 2), n = 0, np = 0;
-  out[n++] = 0; /* (l'octet d'état des scripts Python) */
-  n += fmt(out + n, sizeof out - n, "%s", rep_head);
-  if (R) n += fmt(out + n, sizeof out - n, "#R %s\n", R);
-  for (int i = 0; i < k; i++) if (!R && ln[i][1] == 'R') n += fmt(out + n, sizeof out - n, "%s\n", ln[i]);
-  if (pidx > 0) n += fmt(out + n, sizeof out - n, "#P %d%c %d\n", pidx, node_tag(pidx), ptop), np++;
-  for (int i = 0; i < k && np < REP_PAGES; i++) {
-    const char *p = ln[i] + 3;
-    if (ln[i][1] != 'P' || (pidx > 0 && rep_node(&p) == pidx)) continue;
-    if (n + (int)strlen(ln[i]) + 3 >= (int)sizeof out) break;
-    n += fmt(out + n, sizeof out - n, "%s\n", ln[i]), np++;
-  }
-  if (n >= (int)sizeof out - 1) return; /* (ne devrait pas arriver : rien n'est écrit plutôt qu'un fichier coupé) */
-  out[n++] = 0;
-  save_write(REP_FILE, out, n);
-}
-static int rep_page(int idx) { /* la page où l'on était dans cette fiche (sa première ligne), 0 sinon */
-  char buf[REP_BUF], *ln[REP_PAGES + 2];
-  int k = rep_lines(buf, ln, REP_PAGES + 2);
-  for (int i = 0; i < k; i++) {
-    const char *p = ln[i] + 3;
-    if (ln[i][1] == 'P' && rep_node(&p) == idx) return rd_int(&p);
-  }
-  return 0;
-}
-static void rep_fiche(int idx, int top) { /* on lit cette fiche : Reprendre la propose, à cette page */
-  char R[16];
-  fmt(R, sizeof R, "f %d%c", idx, node_tag(idx));
-  rep_save(R, top >= 0 ? idx : 0, top);
-  rep_kind = 'f';
-}
-static void rep_load(void) { /* au lancement : ce que propose Reprendre */
-  char buf[REP_BUF], *ln[REP_PAGES + 2];
-  int k = rep_lines(buf, ln, REP_PAGES + 2);
-  for (int i = 0; i < k; i++) {
-    if (ln[i][1] != 'R') continue;
-    const char *p = ln[i] + 4;
-    char c = ln[i][3];
-    if (c == 'r') rep_kind = 'r';
-    else if ((c == 'f' || c == 'c') && p[0] == ' ' && (p++, last_open = rep_node(&p)) >= 0) rep_kind = c;
-  }
-}
-
 static const char *fiche_title(int idx) {
   static char t[80];
   const char *n = nodes[idx].title;
@@ -2594,18 +2505,15 @@ static void open_node_(int idx) {
   else if (is_game(c->solver)) { if (!game_run(c->solver)) reader(c->title, GAME_MISSING); }
   else if (c->solver) {
     const Solver *sv = solver_find(c->solver);
-    cur_node = last_open = idx;
+    cur_node = idx;
     if (sv) solver_screen(sv);
     else reader(c->title, "! Calculateur introuvable.");
     cur_node = was;
   } else if (c->count) menu(idx, 0);
   else {
-    last_node = last_open = idx;
+    last_node = idx;
     cur_node = idx;
-    rep_fiche(idx, -1); /* (dès l'ouverture : la touche Home quitte sans repasser par ici) */
-    rd_top = rep_page(idx); /* on retrouve la page où l'on était */
     reader(fiche_title(idx), node_body(c));
-    rep_fiche(idx, rd_top);
     cur_node = was;
   }
 }
@@ -2970,14 +2878,6 @@ static int hist_entries(char *buf, char **ent) { /* lit le fichier ; ent[i] : «
   }
   return k;
 }
-static int hist_first_node(void) { /* le calculateur du dernier calcul gardé (rubrique), -1 sinon */
-  char buf[HIST_BUF], *ent[HIST_MAX], id[32];
-  if (!hist_entries(buf, ent)) return -1;
-  char *bar = strchr(ent[0], '|');
-  copy_n(id, sizeof id, ent[0], bar ? (int)(bar - ent[0]) : (int)strlen(ent[0]));
-  for (int i = 0; i < node_count; i++) if (nodes[i].solver && !strcmp(nodes[i].solver, id)) return i;
-  return -1;
-}
 static void hist_push(const Solver *sv, char (*val)[FIELD_LEN]) {
   char buf[HIST_BUF], out[HIST_BUF], line[300], *ent[HIST_MAX];
   int L = fmt(line, sizeof line, "%s", sv->id);
@@ -2993,50 +2893,6 @@ static void hist_push(const Solver *sv, char (*val)[FIELD_LEN]) {
   }
   out[n++] = 0;
   save_write(HIST_FILE, out, n);
-}
-static int solver_node(const char *id) { /* la rubrique de ce calculateur (la première), -1 sinon */
-  if (cur_node > 0 && nodes[cur_node].solver && !strcmp(nodes[cur_node].solver, id)) return cur_node;
-  for (int i = 0; i < node_count; i++) if (nodes[i].solver && !strcmp(nodes[i].solver, id)) return i;
-  return -1;
-}
-static void vals_split(const char *bar, char (*v)[FIELD_LEN], int nf) { /* « |2|9|4 » -> les champs */
-  for (int i = 0; i < nf && bar && *bar == '|'; i++) {
-    const char *q = strchr(bar + 1, '|');
-    copy_n(v[i], FIELD_LEN, bar + 1, q ? (int)(q - bar - 1) : (int)strlen(bar + 1));
-    bar = q;
-  }
-}
-/* On quitte un calculateur : Reprendre le rouvrira avec ces valeurs. */
-static void rep_calc(const Solver *sv, char (*v)[FIELD_LEN]) {
-  int idx = solver_node(sv->id);
-  if (idx < 0) return;
-  char R[REP_BUF - 80];
-  int L = fmt(R, sizeof R, "c %d%c ", idx, node_tag(idx));
-  for (int i = 0; i < sv->nfields; i++) L += fmt(R + L, sizeof R - L, "|%s", v[i]);
-  if (L >= (int)sizeof R - 1) return;
-  last_open = idx;
-  rep_save(R, 0, 0);
-  rep_kind = 'c';
-}
-/* Un calculateur pas encore ouvert depuis le lancement : ses dernières valeurs (Reprendre, sinon Derniers calculs). */
-static int solver_restore(const Solver *sv, char (*v)[FIELD_LEN]) {
-  char buf[HIST_BUF], *ent[HIST_MAX];
-  int k = rep_lines(buf, ent, HIST_MAX);
-  for (int i = 0; i < k; i++) {
-    const char *p = ent[i] + 5;
-    int idx;
-    if (strncmp(ent[i], "#R c ", 5) || (idx = rep_node(&p)) < 0 || strcmp(nodes[idx].solver ? nodes[idx].solver : "", sv->id)) continue;
-    vals_split(p + 1, v, sv->nfields);
-    return 1;
-  }
-  k = hist_entries(buf, ent);
-  for (int i = 0; i < k; i++) {
-    const char *bar = strchr(ent[i], '|');
-    if (!bar || (int)strlen(sv->id) != (int)(bar - ent[i]) || strncmp(ent[i], sv->id, (size_t)(bar - ent[i]))) continue;
-    vals_split(bar, v, sv->nfields);
-    return 1;
-  }
-  return 0;
 }
 static void hist_card(const char *p, int i, int act) { /* le calculateur, puis ses valeurs : « 2 ; 9 ; 4 » */
   char id[32], sub[64];
@@ -3102,306 +2958,15 @@ static void hist_screen(void) {
   }
 }
 
-/* ---------- Réviser : des questions flash, par chapitre ou tout mélangé ----------
-   La question, OK : la réponse, puis OK (je savais) ou Effacer (à revoir). Répétition espacée simple : chaque question a
-   une boîte de 0 (jamais vue) à 5 ; ratée, elle revient en boîte 1 et passe en tête des séries suivantes ; ratée dans
-   une série, elle y revient quelques questions plus loin. Tout est dans un fichier de la calculatrice (2 octets par
-   question : une lettre tirée de la question, puis la boîte), avec la série en cours : on la reprend où on l'a laissée. */
-#define REV_FILE "numrrev.py"
-#define REV_CARDS 500 /* (au-delà, la sauvegarde ne suit plus : gen.js peut en produire jusque-là) */
-#define REV_BUF (2 * REV_CARDS + 200)
-#define REV_N 10      /* questions par série */
-#define REV_MAX 20    /* avec les questions ratées qui reviennent */
-#define REV_AGAIN 0x4000 /* (une question ratée qui revient dans la série) */
-typedef struct { short deck, pos, n, item[REV_MAX]; } Series; /* deck -1 : tout mélangé */
-static const char rev_head[] = "# NumR : tes revisions (garde ce fichier)\n";
-static short rev_due = -1; /* questions à revoir (ratées la dernière fois) ; -1 : pas encore lu */
-static signed char rev_open_deck = -2; /* la série en cours : son chapitre (-1 tout mélangé), -2 aucune */
-static unsigned char rev_open_pos, rev_open_n;
-static int deck_of(int card) {
-  for (int d = 0; d < deck_count; d++) if (card < decks[d].first + decks[d].count) return d;
-  return deck_count - 1;
-}
-/* Lit le fichier : les boîtes (retrouvées par leur lettre, même si des questions ont été ajoutées ou retirées) et la série. */
-static void rev_load(unsigned char *box, Series *s) {
-  char buf[REV_BUF];
-  int n = save_read(REV_FILE, buf, sizeof buf);
-  memset(box, 0, (size_t)card_count);
-  s->deck = -2, s->pos = s->n = 0;
-  if (n <= 0) return;
-  const char *b = strstr(buf + 1, "\n#B "), *e = b ? strchr(b + 4, '\n') : NULL;
-  if (b && e) {
-    int np = (int)(e - b - 4) / 2, j = 0;
-    b += 4;
-    for (int i = 0; i < card_count && i < REV_CARDS; i++)
-      for (int t = j; t < np && t < j + 8; t++)
-        if (b[2 * t] == card_hash[i]) { int v = b[2 * t + 1] - '0'; box[i] = (unsigned char)(v >= 0 && v <= 5 ? v : 0); j = t + 1; break; }
-  }
-  const char *p = strstr(buf + 1, "\n#S ");
-  if (!p || (p += 4, rd_int(&p)) != card_count) return; /* (le contenu a changé : la série est oubliée) */
-  int d = rd_int(&p) - 1, pos = rd_int(&p), m = rd_int(&p);
-  if (d < -1 || d >= deck_count || m < 1 || m > REV_MAX || pos >= m) return;
-  for (int i = 0; i < m; i++) {
-    int c = rd_int(&p);
-    if (c >= card_count) return;
-    s->item[i] = (short)(c | (*p == 'r' ? REV_AGAIN : 0));
-    if (*p == 'r') p++;
-  }
-  s->deck = (short)d, s->pos = (short)pos, s->n = (short)m;
-}
-static void rev_note(const unsigned char *box, const Series *s) { /* ce que montre l'accueil */
-  int due = 0;
-  for (int i = 0; i < card_count; i++) due += box[i] == 1;
-  rev_due = (short)due;
-  rev_open_deck = (signed char)(s && s->pos < s->n ? s->deck : -2);
-  if (s) rev_open_pos = (unsigned char)s->pos, rev_open_n = (unsigned char)s->n;
-}
-static void rev_save(const unsigned char *box, const Series *s) {
-  char out[REV_BUF];
-  int n = 0;
-  rev_note(box, s);
-  if (card_count > REV_CARDS) return;
-  out[n++] = 0;
-  n += fmt(out + n, sizeof out - n, "%s#B ", rev_head);
-  for (int i = 0; i < card_count; i++) out[n++] = card_hash[i], out[n++] = (char)('0' + box[i]);
-  out[n++] = '\n';
-  if (s && s->pos < s->n) {
-    n += fmt(out + n, sizeof out - n, "#S %d %d %d %d", card_count, s->deck + 1, s->pos, s->n);
-    for (int i = 0; i < s->n; i++) n += fmt(out + n, sizeof out - n, " %d%s", s->item[i] & ~REV_AGAIN, s->item[i] & REV_AGAIN ? "r" : "");
-    out[n++] = '\n';
-  }
-  out[n++] = 0;
-  save_write(REV_FILE, out, n);
-}
-static void rev_info(void) { /* (une fois : l'accueil affiche le nombre de questions à revoir et la série en cours) */
-  if (rev_due >= 0) return;
-  unsigned char box[REV_CARDS];
-  Series s;
-  rev_load(box, &s);
-  rev_note(box, &s);
-}
-/* Une nouvelle série : d'abord les questions ratées, puis les nouvelles, puis les mieux sues (un peu de hasard). */
-static void rev_new(Series *s, int deck, const unsigned char *box) {
-  int lo = deck < 0 ? 0 : decks[deck].first, hi = deck < 0 ? card_count : lo + decks[deck].count, m = 0;
-  unsigned char key[REV_N];
-  for (int i = lo; i < hi && i < REV_CARDS; i++) {
-    int k = (box[i] == 1 ? 0 : box[i] == 0 ? 1 : box[i]) * 10 + (int)(eadk_random() % 15), j = m < REV_N ? m++ : REV_N;
-    while (j > 0 && key[j - 1] > k) { if (j < REV_N) key[j] = key[j - 1], s->item[j] = s->item[j - 1]; j--; }
-    if (j < REV_N) key[j] = (unsigned char)k, s->item[j] = (short)i;
-  }
-  s->deck = (short)deck, s->pos = 0, s->n = (short)m;
-}
-static void rev_text(int card, char *q, char *a, int cap) { /* la question et sa réponse */
-  const Deck *d = &decks[deck_of(card)];
-  const char *p = node_body(&d->text);
-  for (int k = 0; p && k < 2 * (card - d->first); k++) if ((p = strchr(p, '\n'))) p++;
-  const char *e = p ? strchr(p, '\n') : NULL, *e2 = e ? strchr(e + 1, '\n') : NULL;
-  copy_n(q, cap, p ? p : "", e ? (int)(e - p) : 0);
-  copy_n(a, cap, e ? e + 1 : "", e ? (e2 ? (int)(e2 - e - 1) : (int)strlen(e + 1)) : 0);
-}
-/* La carte : la question, puis (montrée) la réponse dans un creux au filet cyan. Grande police si tout tient. */
-#define REV_TOP (HEADER_H + 6)
-#define REV_BOTTOM (240 - FOOTER_H - 4)
-static int rev_layout(const char *q, const char *a, int *qlarge, int *alarge, int *qh, int *ah) {
-  Line l[12];
-  for (int c = 0; c < 3; c++) { /* grand + grand, grand + petit, petit + petit */
-    int ql = c < 2, al = c == 0;
-    int nq = wrap_text(q, ql ? 27 : 39, l, 12), na = wrap_text(a, al ? 27 : 39, l, 12);
-    *qh = 26 + nq * (ql ? 20 : 15) + 6, *ah = 26 + na * (al ? 20 : 15) + 6;
-    *qlarge = ql, *alarge = al;
-    if (REV_TOP + *qh + CARD_GAP + *ah <= REV_BOTTOM) return 1;
-  }
-  return 0;
-}
-static void rev_lines(const char *t, int large, int x, int y, int maxy, rgb fg, rgb bg) {
-  Line l[12];
-  int n = wrap_text(t, large ? 27 : 39, l, 12), lh = large ? 20 : 15;
-  for (int i = 0; i < n && y + lh <= maxy + 2; i++, y += lh) {
-    int len = l[i].len;
-    while (len && (l[i].p[len - 1] == '\n' || l[i].p[len - 1] == ' ')) len--;
-    text_rich(l[i].p, len, x, y, large, fg, bg);
-  }
-}
-static void rev_draw(const char *title, int pos, int n, const char *q, const char *a, int part) { /* part : 0 tout, 1 la réponse */
-  int ql, al, qh, ah;
-  rev_layout(q, a, &ql, &al, &qh, &ah);
-  int ya = REV_TOP + qh + CARD_GAP;
-  if (ya + ah > REV_BOTTOM) ah = REV_BOTTOM - ya; /* (ne devrait pas arriver : gen.js limite la longueur) */
-  if (!part) {
-    char p[16];
-    fmt(p, sizeof p, "%d/%d", pos, n);
-    top_bar(title, p);
-    fill(0, HEADER_H, 320, REV_TOP - HEADER_H, BG);
-    fill(0, REV_TOP, 8, qh, BG), fill(312, REV_TOP, 8, qh, BG);
-    soft(8, REV_TOP, 304, qh, R_CARD, 0, CARD, BG);
-    geist_text(F_UI, "Question", -1, 20, REV_TOP + 4, 200, MUTED, CARD);
-    rev_lines(q, ql, 20, REV_TOP + 24, REV_TOP + qh - 6, TEXT, CARD);
-    fill(0, REV_TOP + qh, 320, 240 - FOOTER_H - REV_TOP - qh, BG);
-    static const char *const k0[] = {"OK", "Voir la réponse", "Retour", "Plus tard"};
-    footer_at(0, k0, 2, NULL);
-    return;
-  }
-  fill(0, ya, 8, ah, BG), fill(312, ya, 8, ah, BG);
-  soft(8, ya, 304, ah, R_CARD, 1, ICE, BG);
-  fill(14, ya + 7, 3, ah - 14, CYAN);
-  geist_text(F_UI, "Réponse", -1, 24, ya + 4, 200, INK, ICE);
-  rev_lines(a, al, 24, ya + 24, ya + ah - 6, TEXT, ICE);
-  static const char *const k1[] = {"OK", "Je savais", "Effacer", "À revoir"};
-  footer_at(0, k1, 2, NULL);
-}
-/* Joue la série ; 1 si elle est finie, 0 si l'élève la laisse pour plus tard (elle est gardée). */
-static int rev_play(Series *s, unsigned char *box) {
-  char q[240], a[240];
-  int g = glass_home;
-  set_home(0);
-  rep_save("r", 0, 0), rep_kind = 'r';
-  while (s->pos < s->n) {
-    int it = s->item[s->pos], c = it & ~REV_AGAIN;
-    rev_text(c, q, a, sizeof q);
-    const char *title = decks[deck_of(c)].title;
-    rev_draw(title, s->pos + 1, s->n, q, a, 0);
-    eadk_event_t e;
-    while ((e = next_event()) != eadk_event_ok && e != eadk_event_exe && e != eadk_event_back) {}
-    if (e == eadk_event_back) break;
-    rev_draw(title, s->pos + 1, s->n, q, a, 1);
-    while ((e = next_event()) != eadk_event_ok && e != eadk_event_exe && e != eadk_event_backspace && e != eadk_event_back) {}
-    if (e == eadk_event_back) break;
-    if (e == eadk_event_backspace) { /* à revoir : boîte 1, et elle revient 4 questions plus loin (une fois) */
-      box[c] = 1;
-      if (!(it & REV_AGAIN) && s->n < REV_MAX) {
-        int at = s->pos + 4 < s->n ? s->pos + 4 : s->n;
-        memmove(s->item + at + 1, s->item + at, sizeof s->item[0] * (size_t)(s->n - at));
-        s->item[at] = (short)(c | REV_AGAIN), s->n++;
-      }
-    } else if (!(it & REV_AGAIN)) box[c] = (unsigned char)(box[c] == 0 ? 3 : box[c] < 5 ? box[c] + 1 : 5);
-    s->pos++;
-    rev_save(box, s); /* (après chaque réponse : la touche Home quitte sans prévenir) */
-  }
-  set_home(g);
-  if (s->pos < s->n) return 0;
-  rep_kind = 0, last_open = -1; /* (série finie : Reprendre ne la propose plus) */
-  rep_save("-", 0, 0);
-  return 1;
-}
-/* La fin de série : le score, puis une carte par chapitre à revoir (OK : sa fiche) ; la première relance une série. */
-static int rev_end(const Series *s) {
-  short dk[REV_N], dn[REV_N], df[REV_N];
-  int nd = 0, first = 0, tot = 0;
-  for (int i = 0; i < s->n; i++) {
-    if (s->item[i] & REV_AGAIN) continue;
-    int c = s->item[i], miss = 0;
-    tot++;
-    for (int j = 0; j < s->n; j++) miss |= s->item[j] == (c | REV_AGAIN);
-    if (!miss) { first++; continue; }
-    int d = deck_of(c), k = 0;
-    while (k < nd && dk[k] != d) k++;
-    if (k == nd) dk[nd] = (short)d, dn[nd] = 0, df[nd++] = (short)card_fiche[c];
-    dn[k]++;
-  }
-  char desc[64], sub[48];
-  fmt(desc, sizeof desc, first == tot ? "%d/%d du premier coup : bravo !" : "%d/%d du premier coup", first, tot);
-  static const char *const keys[] = {"OK", "Ouvrir", "Retour", "Revenir"};
-  int sel = 0, n = 1 + nd, full = 1, psel = 0, top = 0, ptop = -1;
-  for (;;) {
-    if (sel < top) top = sel;
-    if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
-    if (full || top != ptop) {
-      content_header("Série terminée", 0, desc, NULL);
-      list_bg(n - top < MENU_ROWS ? n - top : MENU_ROWS);
-      footer_at(CX, keys, 2, NULL);
-    }
-    for (int i = top; i < n && i < top + MENU_ROWS; i++) {
-      if (!full && top == ptop && i != sel && i != psel) continue;
-      if (!i) list_card(0, ICON_GRADUATION_CAP, "Nouvelle série", "D'abord les questions à revoir", sel == 0, 1);
-      else {
-        fmt(sub, sizeof sub, dn[i - 1] > 1 ? "%d questions à revoir : la fiche" : "%d question à revoir : la fiche", dn[i - 1]);
-        list_card(i - top, ICON_BOOK_OPEN, decks[dk[i - 1]].title, sub, sel == i, 1);
-      }
-    }
-    full = 0, psel = sel, ptop = top;
-    eadk_event_t e = next_event();
-    if (e == eadk_event_down) sel = (sel + 1) % n;
-    else if (e == eadk_event_up) sel = (sel + n - 1) % n;
-    else if (e == eadk_event_ok || e == eadk_event_exe || e == eadk_event_right) {
-      if (!sel) return 1;
-      open_node(df[sel - 1]);
-      full = 1;
-    } else if (e == eadk_event_back || e == eadk_event_left) return 0;
-  }
-}
-static void rev_go(Series *s, unsigned char *box) { /* joue, puis la fin de série ; « Nouvelle série » recommence */
-  while (rev_play(s, box) && rev_end(s)) {
-    rev_new(s, s->deck, box);
-    if (!s->n) return;
-  }
-}
-static void revise_resume(void) { /* Reprendre : la série en cours, là où elle s'est arrêtée */
-  unsigned char box[REV_CARDS];
-  Series s;
-  rev_load(box, &s);
-  if (s.deck >= -1) rev_go(&s, box);
-}
-/* Le choix : tout mélangé, ou un chapitre (avec ce qu'il reste à revoir). */
-static void revise_screen(void) {
-  unsigned char box[REV_CARDS];
-  Series s;
-  rev_load(box, &s);
-  rev_note(box, &s);
-  static const char *const keys[] = {"OK", "Commencer", "Retour", "Revenir"};
-  int n = 1 + deck_count, sel = 0, top = 0, full = 1, psel = 0, ptop = -1;
-  for (;;) {
-    if (sel < top) top = sel;
-    if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
-    char pos[16], sub[48], hd[48];
-    fmt(pos, sizeof pos, "%d/%d", sel + 1, n);
-    fmt(hd, sizeof hd, rev_due > 0 ? "%d questions à revoir" : "Questions flash : 5 minutes suffisent", rev_due);
-    if (full || top != ptop) {
-      content_header("Réviser", 0, hd, pos);
-      list_bg(n - top < MENU_ROWS ? n - top : MENU_ROWS);
-      footer_at(CX, keys, 2, NULL);
-    } else if (glass_home) content_header("Réviser", 0, hd, pos);
-    for (int i = top; i < n && i < top + MENU_ROWS; i++) {
-      if (!full && top == ptop && i != sel && i != psel) continue;
-      int lo = i ? decks[i - 1].first : 0, cnt = i ? decks[i - 1].count : card_count, due = 0;
-      for (int c = lo; c < lo + cnt && c < REV_CARDS; c++) due += box[c] == 1;
-      const char *g = i ? decks[i - 1].group : "Tous les chapitres";
-      if (due) fmt(sub, sizeof sub, "%s · %d à revoir", g, due);
-      else fmt(sub, sizeof sub, "%s · %d questions", g, cnt);
-      int ic = !i ? ICON_GRADUATION_CAP : g[0] == 'N' ? ICON_CODE : g[0] == 'S' ? ICON_TRENDING_UP : ICON_SIGMA;
-      list_card(i - top, ic, i ? decks[i - 1].title : "Tout mélangé", sub, i == sel, 1);
-    }
-    full = 0, psel = sel, ptop = top;
-    eadk_event_t e = next_event();
-    if (e == eadk_event_down) sel = (sel + 1) % n;
-    else if (e == eadk_event_up) sel = (sel + n - 1) % n;
-    else if (e == eadk_event_ok || e == eadk_event_exe || e == eadk_event_right) {
-      rev_new(&s, sel - 1, box);
-      if (s.n) rev_go(&s, box);
-      full = 1;
-    } else if (e == eadk_event_back || e == eadk_event_left) return;
-  }
-}
-
 /* ---------- Accueil : 4 boutons d'accès rapide ---------- */
 
 /* ---------- L'accueil : une barre en haut (la recherche, élément 0, l'heure, puis la roue des réglages, élément 5),
-   puis une grille de tuiles 2 x 3 : Reprendre (6) et Réviser (7), puis les 4 rubriques (1 à 4). Sans rien à reprendre,
-   Réviser prend toute la largeur. Marges de 8 px partout. ---------- */
+   4 tuiles en grille 2 x 2 (1 à 4) en bas ; le milieu reste libre. Marges de 8 px partout. ---------- */
 #define BAR_GX 274 /* la roue : la fin de la barre, après un filet */
-static int hist_first_node(void);
-static int resume_kind(void) { /* ce que « Reprendre » rouvre : 'r' la série Réviser, 'f' une fiche, 'c' un calculateur, 0 rien */
-  static int from_hist = -2;
-  rev_info();
-  if (rep_kind == 'r' && rev_open_deck >= -1) return 'r';
-  if (last_open < 0 && from_hist == -2) from_hist = hist_first_node(); /* (sinon : le dernier calcul gardé) */
-  if (last_open < 0 && from_hist >= 0) last_open = from_hist, from_hist = -1;
-  return last_open < 0 ? 0 : nodes[last_open].solver ? 'c' : 'f';
-}
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   if (i == 0) { *x = 8, *y = 8, *w = BAR_GX - 8, *h = 30; return; }
   if (i == 5) { *x = BAR_GX, *y = 8, *w = 312 - BAR_GX, *h = 30; return; }
-  if (i == 6 && !resume_kind()) { *x = *y = *w = *h = 0; return; } /* (rien à reprendre : pas de tuile) */
-  if (i >= 6) { *w = i == 7 && !resume_kind() ? 304 : 148, *h = 50, *x = i == 7 && *w == 148 ? 164 : 8, *y = 56; return; }
+  if (i == 6) { *x = *y = *w = *h = 0; return; } /* (l'heure est dans la barre) */
   *w = 148, *h = 50, *x = 8 + ((i - 1) % 2) * 156, *y = 118 + ((i - 1) / 2) * 62;
 }
 /* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
@@ -3452,10 +3017,11 @@ static void dash_search(int act) { dash_bar(act ? 1 : 0); }
 static void dash_gear(int act) { dash_bar(act ? 2 : 0); }
 /* Les tuiles, dans l'ordre d'usage : Matières et Solveur en haut, Favoris et Jeux en bas. */
 enum { DASH_MATIERES, DASH_SOLVEUR, DASH_FAVORIS, DASH_JEUX };
-static void dash_tile(int r, int ic, const char *title, const char *sub, int badge, int act) { /* act : 0 repos, 1 choisie, 2 appuyée */
+static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée */
+  static const unsigned char icons_[4] = {ICON_SIGMA, ICON_CALCULATOR, ICON_STAR, ICON_GAMEPAD_2};
+  static const char *const titles[4] = {"Matières", "Solveur", "Favoris", "Jeux"};
   int x, y, w, h;
-  dash_rect(r, &x, &y, &w, &h);
-  if (!w) return;
+  dash_rect(i + 1, &x, &y, &w, &h);
   rgb tint = act ? HOME_SEL : HOME_TINT;
   int k = act ? 100 : HOME_K, lift = act == 1 ? 3 : act == 2 ? -2 : 0, depth = 4 + lift; /* choisie : soulevée ; appuyée : enfoncée */
   if (act == 2) tint = mix(0x000000, tint, 12);
@@ -3469,52 +3035,25 @@ static void dash_tile(int r, int ic, const char *title, const char *sub, int bad
   int ts = 32, tx = x + 9, ty = y + (h - ts) / 2 - 1; /* la pastille d'icône : un petit cube de la couleur du tableau ; le nom à côté */
   cv_slab(tx, ty, ts, ts - 3, R_CTRL, 3, mix(0x000000, BLUE, 35), 100, 100);
   cv_glass(tx, ty, ts, ts - 3, R_CTRL, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
-  int sz = icon_info[ic].size;
-  cv_icon(ic, tx + (ts - sz) / 2, ty + (ts - 3 - sz) / 2, ICON_ON_ACCENT);
-  if (sub) { /* (Reprendre, Réviser : le nom, puis en petit ce qui sera ouvert) */
-    cv_label(F_CARD, title, tx + ts + 9, y + 6, x + w - tx - ts - 17, fg);
-    cv_label(F_UI, sub, tx + ts + 9, y + 26, x + w - tx - ts - 17, act ? mix(fg, tint, 70) : mix(HOME_FG, HOME_TINT, 78));
-  } else if (geist_width(F_CARD, title, -1) > 0) cv_text(F_CARD, title, tx + ts + 9, y + (h - 18) / 2, fg);
-  else cv_native(title, -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
-  if (badge) { /* le nombre de favoris : un badge */
+  int sz = icon_info[icons_[i]].size;
+  cv_icon(icons_[i], tx + (ts - sz) / 2, ty + (ts - 3 - sz) / 2, ICON_ON_ACCENT);
+  if (geist_width(F_CARD, titles[i], -1) > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
+  else cv_native(titles[i], -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
+  if (i == DASH_FAVORIS && nfav) { /* le nombre de favoris : un badge */
     char nb[8];
-    fmt(nb, sizeof nb, "%d", badge);
+    fmt(nb, sizeof nb, "%d", nfav);
     int bw = width_chars(nb) * SMALL_W + 8;
     cv_glass(tx + ts - bw / 2 - 2, ty - 5, bw, 15, R_PILL, 0xFF3B30, 100, 0xFF8A80);
     cv_native(nb, -1, 3, tx + ts - bw / 2 + 2, ty - 5, 0, 0xFFFFFF);
   }
   cv_end();
 }
-static void dash_card(int i, int act) {
-  static const unsigned char icons_[4] = {ICON_SIGMA, ICON_CALCULATOR, ICON_STAR, ICON_GAMEPAD_2};
-  static const char *const titles[4] = {"Matières", "Solveur", "Favoris", "Jeux"};
-  dash_tile(i + 1, icons_[i], titles[i], NULL, i == DASH_FAVORIS ? nfav : 0, act);
-}
-static void dash_resume(int act) { /* « Reprendre » : la fiche, le calculateur ou la série Réviser d'avant */
-  int k = resume_kind();
-  char t[48];
-  if (!k) return;
-  if (k == 'r') fmt(t, sizeof t, "Série : %d/%d", rev_open_pos + 1, rev_open_n);
-  else {
-    const char *n = k == 'f' ? fiche_title(last_open) : nodes[last_open].title;
-    if (!strncmp(n, "Ch. ", 4)) { n += 4; while (*n >= '0' && *n <= '9') n++; while (*n == ' ') n++; } /* (« Ch. 1 Second degré ») */
-    fmt(t, sizeof t, "%s", n);
-  }
-  dash_tile(6, k == 'r' ? ICON_GRADUATION_CAP : k == 'c' ? ICON_CALCULATOR : ICON_BOOK_OPEN, "Reprendre", t, 0, act);
-}
-static void dash_revise(int act) { /* « Réviser » : ce qu'il reste à revoir */
-  char t[32];
-  rev_info();
-  if (rev_due > 0) fmt(t, sizeof t, "%d à revoir", rev_due);
-  else fmt(t, sizeof t, "%d questions", card_count);
-  dash_tile(7, ICON_GRADUATION_CAP, "Réviser", t, 0, act);
-}
 static void dash_rect(int i, int *x, int *y, int *w, int *h);
 static void dashboard_page(int sel) {
   for (int x = 0; x < 320; x++) { /* le fond, colonne par colonne, sauf sous les éléments (leur dessin le contient) */
     unsigned char cov[240] = {0};
-    for (int i = 0; i < 8; i++) {
-      int ix, iy, w, h, m = i == 0 || i == 5 ? 2 : 3;
+    for (int i = 0; i < 7; i++) {
+      int ix, iy, w, h, m = i == 0 || i >= 5 ? 2 : 3;
       dash_rect(i, &ix, &iy, &w, &h);
       if (!w || x < ix - m || x >= ix + w + m) continue;
       for (int q = iy - m; q < iy + h + m; q++) if (q >= 0 && q < 240) cov[q] = 1;
@@ -3528,16 +3067,13 @@ static void dashboard_page(int sel) {
     }
   }
   dash_bar(sel == 0 ? 1 : sel == 5 ? 2 : 0);
-  dash_resume(sel == 6);
-  dash_revise(sel == 7);
   for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
 }
 static void enter(int s);
-static void dash_item(int i, int act) { if (i == 0) dash_search(act); else if (i == 5) dash_gear(act); else if (i == 6) dash_resume(act); else if (i == 7) dash_revise(act); else dash_card(i - 1, act); }
+static void dash_item(int i, int act) { if (i == 0) dash_search(act); else if (i == 5) dash_gear(act); else dash_card(i - 1, act); }
 static void dashboard(void) {
-  int sel = resume_kind() ? 6 : 1, full = 1, psel = sel; /* (OK tout de suite : on reprend où l'on en était) */
+  int sel = 1, full = 1, psel = 1;
   for (;;) {
-    if (sel == 6 && !resume_kind()) sel = 7;
     if (full) dashboard_page(sel);
     else if (psel != sel) {
       dash_item(psel, 0);
@@ -3557,12 +3093,11 @@ static void dashboard(void) {
       int x, y, w, h, best = -1, bd = 1 << 30;
       dash_rect(sel, &x, &y, &w, &h);
       int cx = x + w / 2, cy = y + h / 2;
-      for (int k = 0; k < 8; k++) {
+      for (int k = 0; k < 6; k++) {
         if (k == sel) continue;
         dash_rect(k, &x, &y, &w, &h);
-        if (!w) continue;
-        int ex = x + w / 2 - cx, ey = y + h / 2 - cy, along = ex * dx + ey * dy;
-        int across = dx ? (cy < y ? y - cy : cy > y + h ? cy - y - h : 0) : (cx < x ? x - cx : cx > x + w ? cx - x - w : 0); /* (jusqu'au bord : une plaque large est en face de chaque tuile) */
+        int ex = x + w / 2 - cx, ey = y + h / 2 - cy, along = ex * dx + ey * dy, across = dx ? ey : ex;
+        if (across < 0) across = -across;
         if (along <= 4 || across > 2 * along) continue;
         if (along + 3 * across < bd) bd = along + 3 * across, best = k;
       }
@@ -3576,9 +3111,6 @@ static void dashboard(void) {
       else if (sel == 1 + DASH_FAVORIS) fav_screen();
       else if (sel == 1 + DASH_JEUX && sec_node[SEC_GAMES] >= 0) menu(sec_node[SEC_GAMES], SEC_GAMES + 1);
       else if (sel == 5) enter(SEC_SETTINGS);
-      else if (sel == 6 && resume_kind() == 'r') revise_resume();
-      else if (sel == 6 && resume_kind()) open_node(last_open);
-      else if (sel == 7) revise_screen();
       set_home(1);
       full = 1;
     }
@@ -3631,7 +3163,6 @@ int main(int argc, char *argv[]) {
   settings_load();
   fav_load();
   clock_load();
-  rep_load();
   glass_home = 1; apply_theme(); /* (l'accueil d'abord : ses couleurs) */
   sections_init();
   wrap_head_fits = head_fits;

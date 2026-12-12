@@ -198,46 +198,36 @@ La moyenne est tirée vers le haut par les très hauts revenus ; la médiane non
 En bref : les calculs qui tombent à l'épreuve. Il suffit de diviser et de multiplier, et d'écrire la formule.
 
 = Taux de variation
-?? Formule du taux de variation ?
 ! Taux de variation = (VA - VD) / VD × 100
 En clair : de combien ça a augmenté (ou baissé), en %.
 Ex : de 200 à 250 : (250 - 200) / 200 × 100 = 25 %.
 = Coefficient multiplicateur
-?? Formule du coefficient multiplicateur ?
 ! CM = VA / VD
 En clair : par combien on a multiplié. CM > 1 : hausse ; CM < 1 : baisse.
 Ex : 250 / 200 = 1,25.
 Des taux successifs se multiplient : +10 % puis +10 % = × 1,1 × 1,1 = × 1,21, soit +21 % (pas +20 %).
 = Indice
-?? Formule d'un indice (base 100) ?
 ! Indice = valeur de l'année / valeur de l'année de base × 100
 En clair : l'année de base vaut 100. Indice 125 : +25 % depuis la base.
 = Valeur en volume et pouvoir d'achat
 On enlève l'effet de la hausse des prix pour voir si on produit (ou achète) vraiment plus.
-?? Passer d'une valeur nominale à une valeur en volume ?
 ! Valeur en volume = valeur nominale / indice des prix × 100
 ! Taux de croissance réel ≈ taux nominal - taux d'inflation
 Ex : revenu 2 000 euros, indice des prix 110 : 2 000 / 110 × 100 ≈ 1 818 euros constants.
 = Part
 ! Part = partie / ensemble × 100
 = Taux de chômage, d'activité, d'emploi
-?? Formule du taux de chômage ?
 ! Taux de chômage = chômeurs / population active × 100
 ! Taux d'activité = actifs / population en âge de travailler × 100
 ! Taux d'emploi = actifs occupés / population en âge de travailler × 100
 Population active = actifs occupés + chômeurs.
 = Élasticité-prix de la demande
-?? Formule de l'élasticité-prix de la demande ?
 ! e = variation en % de la quantité / variation en % du prix
 |e| > 1 : demande élastique ; |e| < 1 : peu élastique.
 = Inégalités et mobilité
 ! Rapport interdécile = D9 / D1
 ! Odds ratio = (a/b) / (c/d)
 Calculateurs : {{evol}} ; {{points}} ; {{reel}} ; {{chomage}} ; {{elast}}.
-?? +10 % puis +10 % : évolution totale ? / × 1,1 × 1,1 = × 1,21, soit +21 % (et non +20 %).
-?? Un taux passe de 4 % à 6 %. Hausse ? / +2 points de pourcentage, soit +50 % ((6 - 4) ÷ 4 × 100).
-?? Indice 125 (base 100 en 2015) : que lire ? / Une hausse de 25 % depuis 2015.
-?? Population active = ? / Actifs occupés + chômeurs.
 #### Coûts, recettes et profit
 En bref : le producteur compare ce que coûte et ce que rapporte une unité de plus ; il produit tant qu'elle rapporte au moins ce qu'elle coûte.
 
@@ -331,7 +321,6 @@ En bref : comment se forment les prix sur un marché concurrentiel.
 * Preneur de prix : en concurrence, aucun agent ne peut fixer seul le prix.
 * Surplus : gain retiré de l'échange (consommateur : prix maximal accepté - prix payé ; producteur : prix reçu - prix minimal accepté).
 = Mécanismes
-?? Prix au-dessus du prix d'équilibre : que se passe-t-il ?
 ! Prix trop haut → offre > demande (excédent) → les vendeurs baissent le prix → retour vers l'équilibre.
 ! Prix trop bas → demande > offre (pénurie) → le prix monte → retour vers l'équilibre.
 - Le producteur produit tant que le prix couvre le coût marginal : il s'arrête quand Cm = prix.
@@ -346,9 +335,6 @@ En bref : comment se forment les prix sur un marché concurrentiel.
 Calculateurs : {{equil}} ; {{elast}} ; {{prod}}.
 = Pour la copie
 Le marché concurrentiel maximise le surplus total : c'est un argument pour la concurrence, mais il suppose des hypothèses rarement réunies (concurrence pure et parfaite).
-?? Définition du prix d'équilibre ? / Le prix pour lequel la quantité offerte est égale à la quantité demandée.
-?? Hausse du prix : bouge-t-on sur la courbe de demande, ou la déplace-t-on ? / On bouge sur la courbe. Un autre facteur (revenu, mode...) la déplace.
-?? Effet d'une taxe sur le marché ? / L'offre se déplace vers la gauche : prix payé plus élevé, quantité échangée plus faible.
 #### Marchés imparfaits
 En bref : avec peu de vendeurs, les prix montent et les quantités baissent ; l'État protège la concurrence.
 
@@ -485,14 +471,11 @@ En bref : qu'est-ce que la monnaie et qui la crée ?
 * Masse monétaire : quantité de monnaie en circulation.
 * Banque centrale (BCE) : banque des banques ; fixe les taux directeurs.
 = Mécanismes
-?? Comment les banques créent-elles la monnaie ?
 ! « Les crédits font les dépôts » : la banque accorde un crédit → elle crée un dépôt sur le compte de l'emprunteur → de la monnaie est créée. Le remboursement la détruit.
 - Limites : la demande de crédit des agents, la solvabilité des emprunteurs, les règles prudentielles, les taux de la banque centrale.
 ! Hausse des taux directeurs → refinancement plus cher pour les banques → crédit plus cher → moins de création monétaire → freine l'inflation.
 = Pour la copie
 Objectif de la BCE : stabilité des prix, inflation proche de 2 % à moyen terme.
-?? Les trois fonctions de la monnaie ? / Intermédiaire des échanges, unité de compte, réserve de valeur.
-?? Hausse des taux directeurs de la BCE : effet ? / Crédit plus cher, moins de création monétaire : cela freine l'inflation.
 #### Socialisation
 En bref : comment devient-on un individu social ?
 
@@ -513,9 +496,6 @@ En bref : comment devient-on un individu social ?
 - Lahire : l'individu est pluriel, socialisé par des instances parfois contradictoires.
 = Pour la copie
 Ex : des enfants de cadres ont plus souvent des livres à la maison et des pratiques culturelles proches de l'école, ce qui facilite la réussite scolaire.
-?? Socialisation primaire et secondaire ? / Primaire : pendant l'enfance (famille, école, pairs). Secondaire : à l'âge adulte (travail, couple...).
-?? Norme ou valeur : « être à l'heure » ? / Une norme (règle de conduite). Une valeur est un idéal, comme la liberté.
-?? Bourdieu : l'habitus ? / Les façons de faire et de penser héritées de son milieu social.
 #### Liens sociaux
 En bref : comment se construisent et évoluent les liens sociaux ?
 

@@ -9,7 +9,6 @@ En bref : comment un ordinateur écrit les nombres avec des 0 et des 1.
 - Base 16 : 0-9 puis A=10 ... F=15. 1 chiffre hexa = 4 bits.
 - (1011)2 = 1×8 + 0×4 + 1×2 + 1×1 = 11
 - Décimal → binaire : divisions successives par 2, restes lus de bas en haut.
-?? Entiers naturels codables sur n bits ?
 ! Sur n bits : de 0 à 2^n - 1 (entiers naturels)
 = Méthode : décimal → binaire
 Ex : 13 = 8 + 4 + 1 = (1101)2. Vérifier en recalculant 8 + 4 + 1.
@@ -17,10 +16,6 @@ Entiers négatifs : fiche « Complément à 2 ».
 = Python
 bin(11) → '0b1011' ; hex(255) → '0xff' ; int('1011', 2) → 11
 Calculateur : {{conv}}.
-?? 13 en binaire ? / (1101)2, car 13 = 8 + 4 + 1.
-?? (1011)2 en décimal ? / 8 + 2 + 1 = 11.
-?? 255 en hexadécimal ? / FF (15 × 16 + 15 = 255).
-?? Combien de bits pour un chiffre hexadécimal ? / 4 bits (16 valeurs, de 0 à F).
 #### Complément à 2
 En bref : la façon dont l'ordinateur code les entiers négatifs.
 
@@ -52,8 +47,6 @@ Ex : 5 + (-3) sur 8 bits : 0000 0101 + 1111 1101 = 1 0000 0010 → on garde 0000
 2) Appliquer « inverser + 1 » pour un négatif.
 3) Contrôler : le bit de gauche doit être 1.
 Calculateur : {{conv}}.
-?? -1 en complément à 2 sur 8 bits ? / 1111 1111 (256 - 1 = 255).
-?? Entiers codables en complément à 2 sur 8 bits ? / De -128 à 127.
 #### Flottants, texte, booléens
 En bref : comment sont codés les nombres à virgule, le texte et le vrai/faux.
 
@@ -103,9 +96,6 @@ assert aire(2, 3) == 6
 - Lire le message d'erreur : type (NameError, TypeError, IndexError...) et numéro de ligne.
 - Afficher les valeurs intermédiaires avec print, ou suivre le programme pas à pas.
 - Erreurs fréquentes : indice hors de la liste, = au lieu de ==, oubli du return, boucle infinie.
-?? 7 // 2 et 7 % 2 en Python ? / 3 (division entière) et 1 (reste).
-?? Que donne range(1, 10, 2) ? / 1, 3, 5, 7, 9 (10 est exclu).
-?? Différence entre = et == ? / = affecte une valeur ; == teste l'égalité (True ou False).
 #### Types construits
 En bref : tuples, listes et dictionnaires pour ranger plusieurs valeurs.
 
@@ -126,9 +116,6 @@ d = {"nom": "Ada", "age": 36}
 - Clés : immuables (str, int, tuple).
 = Copie
 L2 = L ne copie pas (même objet) ; L2 = L.copy() ou list(L).
-?? L = [5, 2, 8]. L[-1] et len(L) ? / 8 (le dernier élément) et 3.
-?? L2 = L, puis L2.append(1). Et L ? / L change aussi : L2 = L ne copie pas, c'est la même liste. Copier : L.copy().
-?? Peut-on modifier un tuple ? / Non : un tuple n'est pas modifiable (une liste l'est).
 #### Algorithmes de base
 En bref : chercher et trier efficacement dans une liste.
 
@@ -150,9 +137,6 @@ Chercher le minimum de la partie non triée et l'échanger avec le premier. O(n�
 Insérer chaque élément à sa place dans la partie déjà triée (à gauche). O(n²) au pire, O(n) si déjà trié.
 = Invariant de boucle
 Propriété vraie avant et après chaque tour (ex : « L[0..i] est trié ») : prouve la correction.
-?? Condition pour une recherche dichotomique ? / La liste doit être triée.
-?? Coût de la recherche dichotomique ? / Logarithmique, O(log n) : on coupe la zone en deux à chaque tour.
-?? Coût du tri par sélection ? / Quadratique, O(n²), dans tous les cas.
 #### Glouton et k plus proches voisins
 En bref : deux idées simples : prendre le meilleur choix tout de suite, ou imiter ses voisins.
 
@@ -201,8 +185,6 @@ Le navigateur (client) envoie une requête HTTP, le serveur répond (code + cont
 = URL
 https://www.site.fr:443/dossier/page.html?id=3
 protocole, nom de domaine, port, chemin, paramètres.
-?? GET ou POST pour un mot de passe ? / POST : les paramètres sont dans le corps de la requête, pas dans l'URL.
-?? Code HTTP 404 ? / Page introuvable (200 : OK ; 500 : erreur du serveur).
 #### Architecture et OS
 En bref : comment fonctionne un ordinateur, de l'intérieur jusqu'au réseau.
 

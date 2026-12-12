@@ -26,18 +26,4 @@ typedef struct {
 extern const Notion notions[];
 extern const int notion_count;
 
-/* Réviser (tools/gen.js) : un paquet de questions flash par chapitre. text : « question\nréponse\n » pour chaque carte,
-   compressé comme une fiche (node_body). Carte i : cards[first .. first+count-1], sa fiche card_fiche[i] et card_hash[i],
-   une lettre tirée de la question (la sauvegarde retrouve ainsi ses cartes après une mise à jour du contenu). */
-typedef struct {
-  const char *title, *group; /* « Second degré », « Maths Première spé » */
-  unsigned short chapter, first, count;
-  Node text;
-} Deck;
-extern const Deck decks[];
-extern const int deck_count;
-extern const unsigned short card_fiche[];
-extern const char card_hash[];
-extern const int card_count;
-
 #endif

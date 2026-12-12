@@ -11,33 +11,19 @@ En bref : un trinôme s'écrit de 3 façons ; le nombre Δ dit s'il a 2, 1 ou 0 
 - Factorisée : f(x) = a(x - x1)(x - x2) (seulement si Δ ≥ 0).
 En clair : c'est la même fonction, écrite de 3 manières selon ce qu'on veut lire.
 = Discriminant et racines
-?? Formule du discriminant de ax² + bx + c ?
 ! Δ = b² - 4ac
 - Δ > 0 : deux racines x1 = (-b - √Δ)/(2a) et x2 = (-b + √Δ)/(2a).
 - Δ = 0 : une racine double x0 = -b/(2a), et f(x) = a(x - x0)².
 - Δ < 0 : aucune racine réelle, pas de factorisation.
-?? Somme et produit des racines d'un trinôme ?
 ! x1 + x2 = -b/a et x1 × x2 = c/a
 = Sommet et variations
 Sommet S(α ; β), axe de symétrie x = α.
 - a > 0 : parabole « sourire », minimum β, décroissante puis croissante.
 - a < 0 : parabole « tristesse », maximum β, croissante puis décroissante.
 = Signe
-?? Signe d'un trinôme qui a deux racines ?
 ! Signe de a à l'extérieur des racines, signe contraire entre elles.
 Δ < 0 : toujours du signe de a.
 Calculateur : {{trinome}} (toute l'étude d'un coup : Δ, racines, formes, sommet, variations, tableau de signes, les quatre inéquations).
-?? Δ > 0 : combien de racines, et lesquelles ? / Deux racines : x1 = (-b - √Δ)/(2a) et x2 = (-b + √Δ)/(2a).
-?? Δ = 0 : la racine, et la forme factorisée ? / Une racine double x0 = -b/(2a), et f(x) = a(x - x0)².
-?? Δ < 0 : racines et signe du trinôme ? / Aucune racine réelle. Le trinôme est toujours du signe de a.
-?? Forme canonique : que valent α et β ? / f(x) = a(x - α)² + β, avec α = -b/(2a) et β = f(α) = -Δ/(4a).
-?? a < 0 : allure de la parabole et extremum ? / Ouverte vers le bas : f croît puis décroît, maximum β atteint en x = α.
-?? Axe de symétrie de la parabole y = x² - 6x + 1 ? / x = α = -b/(2a) = 6/2 = 3.
-?? Racines de x² - 5x + 6 ? / Δ = 25 - 24 = 1, donc x1 = (5 - 1)/2 = 2 et x2 = (5 + 1)/2 = 3.
-?? Discriminant de 2x² + 3x + 5 ? Des racines ? / Δ = 9 - 40 = -31 < 0 : aucune racine réelle.
-?? Factoriser 2x² - 4x - 6. / Δ = 16 + 48 = 64, racines -1 et 3, donc 2(x + 1)(x - 3).
-?? Résoudre x² - 4x + 3 < 0. / Racines 1 et 3, a = 1 > 0 : négatif entre les racines. S = ]1 ; 3[.
-?? x² + 2x - 3 : une racine évidente, puis l'autre ? / 1 (car 1 + 2 - 3 = 0). Produit des racines c/a = -3, donc l'autre est -3.
 ##### Second degré
 En bref : les méthodes pour résoudre, factoriser et étudier un signe.
 
@@ -86,7 +72,6 @@ En bref : une suite est une liste de nombres u(0), u(1), u(2)... qui suit une r�
 - Formule explicite : u(n) = f(n). On calcule directement n'importe quel terme.
 - Récurrence : u(n+1) = f(u(n)). On calcule chaque terme à partir du précédent.
 = Sens de variation
-?? Comment trouver le sens de variation d'une suite ?
 ! On regarde le signe de u(n+1) - u(n).
 - Positif : la suite augmente. Négatif : elle diminue.
 - Si tous les termes sont positifs, on peut aussi comparer u(n+1)/u(n) à 1.
@@ -97,28 +82,15 @@ Ex : u(n) = n² - 4n + 1. u(n+1) - u(n) = (n+1)² - 4(n+1) + 1 - (n² - 4n + 1) 
 - u(n) = A × q^n + B : u(n+1) - u(n) = A × q^n × (q - 1), du signe de A × (q - 1) quand q > 0.
 - Ne pas conclure sur quelques termes calculés : il faut un calcul valable pour tout n.
 = On ajoute toujours le même nombre r
-?? Suite arithmétique de raison r : récurrence et formule explicite ?
 ! u(n+1) = u(n) + r et u(n) = u(0) + n × r
 u(n) = u(p) + (n - p) × r si on connaît u(p).
-?? 1 + 2 + ... + n = ?
 ! 1 + 2 + ... + n = n(n + 1)/2
 = On multiplie toujours par le même nombre q
-?? Suite géométrique de raison q : récurrence et formule explicite ?
 ! u(n+1) = q × u(n) et u(n) = u(0) × q^n
 u(n) = u(p) × q^(n-p) si on connaît u(p).
-?? 1 + q + q² + ... + q^n = ? (q ≠ 1)
 ! 1 + q + q² + ... + q^n = (1 - q^(n+1))/(1 - q), si q ≠ 1
 En clair : pas besoin de savoir d'avance le type. Le calculateur « Suites : termes, seuil » regarde les premiers termes et le trouve pour toi.
 Calculateur : {{suite}}.
-?? Arithmétique, u(0) = 3 et r = 4. u(10) ? / u(10) = 3 + 10 × 4 = 43.
-?? Géométrique, u(0) = 5 et q = 2. u(3) ? / u(3) = 5 × 2³ = 40.
-?? Arithmétique, u(2) = 7 et u(5) = 16. La raison ? / r = (16 - 7)/(5 - 2) = 9/3 = 3.
-?? Une quantité baisse de 5 % par an. Quelle suite ? / Géométrique de raison q = 1 - 5/100 = 0,95.
-?? Géométrique, u(0) > 0 et q > 1 : sens de variation ? / Croissante (et elle tend vers +∞).
-?? Géométrique, u(0) > 0 et 0 < q < 1 : sens et limite ? / Décroissante, et elle tend vers 0.
-?? u(n+1) = 2u(n) - 1 : arithmétique, géométrique, ou aucune ? / Aucune des deux : on multiplie par 2 puis on retire 1.
-?? 1 + 2 + ... + 100 ? / 100 × 101/2 = 5 050.
-?? Seuil en Python, suite croissante : la boucle ? / while u < S: on passe au terme suivant (n = n + 1 et u = ...), puis on renvoie n.
 ##### Suites : généralités
 En bref : les méthodes : traduire un énoncé, trouver une limite, chercher un seuil.
 
@@ -186,11 +158,9 @@ u(13) ≈ 29 371 < 30 000 et u(14) ≈ 30 252 > 30 000.
 En bref : la dérivée donne la pente de la courbe en chaque point.
 
 = Nombre dérivé
-?? Définition du nombre dérivé f'(a) ?
 ! f'(a) = limite de (f(a + h) - f(a))/h quand h tend vers 0
 En clair : c'est la pente de la courbe au point d'abscisse a.
 = Tangente en a
-?? Équation de la tangente à la courbe de f en a ?
 ! y = f'(a)(x - a) + f(a)
 = Dérivées à connaître
 - (k)' = 0 (k constant)
@@ -200,22 +170,10 @@ En clair : c'est la pente de la courbe au point d'abscisse a.
 - (mx + p)' = m ; (e^x)' = e^x
 = Somme, produit, quotient
 - (u + v)' = u' + v' et (ku)' = k u'
-?? Dérivée d'un produit uv ?
 ! (uv)' = u'v + uv'
-?? Dérivée d'un quotient u/v ?
 ! (u/v)' = (u'v - uv')/v² et (1/v)' = -v'/v²
 - (g(ax + b))' = a × g'(ax + b)
 Calculateurs : {{tauxvar}} (par la définition) ; {{deriv}} ; {{tangente}}.
-?? Que représente f'(a) sur la courbe ? / Le coefficient directeur (la pente) de la tangente au point d'abscisse a.
-?? Dérivée de x^n ? / n x^(n-1).
-?? Dérivée de 1/x ? / -1/x², pour x ≠ 0.
-?? Dérivée de √x ? / 1/(2√x), pour x > 0.
-?? Dérivée de g(ax + b) ? / a × g'(ax + b).
-?? f(x) = 3x² - 5x + 2. f'(x) ? / f'(x) = 6x - 5.
-?? f(x) = (2x - 1)³. f'(x) ? / f'(x) = 2 × 3(2x - 1)² = 6(2x - 1)².
-?? f(x) = 1/(x² + 1). f'(x) ? / Avec (1/v)' = -v'/v² : f'(x) = -2x/(x² + 1)².
-?? f(x) = x e^x. f'(x) ? / f'(x) = e^x + x e^x = (x + 1)e^x.
-?? Tangente à y = x² au point d'abscisse 1 ? / f(1) = 1 et f'(1) = 2, donc y = 2(x - 1) + 1 = 2x - 1.
 ##### Dérivation
 En bref : les méthodes : tangente, dérivée sans erreur, variations et extremums.
 
@@ -242,7 +200,6 @@ Tangente en 0 : f'(0) = -3, f(0) = 1, donc y = -3x + 1.
 En bref : le signe de la dérivée dit si la fonction monte ou descend.
 
 = Dérivée et variations
-?? Lien entre le signe de f' et les variations de f ?
 ! Sur un intervalle : f' ≥ 0 → f croissante ; f' ≤ 0 → f décroissante ; f' = 0 → f constante.
 En clair : f' > 0, la tangente monte, donc la courbe monte.
 Attention : c'est vrai sur un intervalle. 1/x décroît sur ]-∞ ; 0[ et sur ]0 ; +∞[, pas sur R*.
@@ -280,13 +237,6 @@ f décroît sur ]-∞ ; 1], croît sur [1 ; +∞[ : minimum f(1) = -e.
 « Pour tout x de I, f'(x) = ... Or ... > 0, donc f'(x) a le signe de ... »
 « f' est positive sur [a ; b], donc f est croissante sur [a ; b]. »
 Dans le tableau : les valeurs de f au bout des flèches.
-?? f'(c) = 0 : y a-t-il forcément un extremum en c ? / Non : il faut aussi que f' change de signe en c. Contre-exemple : x³ en 0.
-?? f' passe de + à - en c : que conclure ? / f a un maximum local en c, qui vaut f(c).
-?? f'(x) = 3(x - 1)(x + 1) : signe de f' ? / f' > 0 si x < -1 ou x > 1 ; f' < 0 entre -1 et 1.
-?? f'(x) = (x - 1)e^x : de quoi dépend son signe ? / Du signe de x - 1, car e^x > 0 pour tout x.
-?? f = u/v : de quoi dépend le signe de f' ? / Du numérateur u'v - uv', car v² > 0.
-?? Montrer que f(x) ≥ m pour tout x : comment ? / Étudier les variations de f : m doit être son minimum.
-?? 1/x est-elle décroissante sur R* ? / Non : elle décroît sur ]-∞ ; 0[ et sur ]0 ; +∞[, mais 1/(-1) < 1/1.
 #### Ch. 5 Exponentielle
 ##### L'essentiel
 En bref : e^x est toujours positive, toujours croissante, et sa dérivée est elle-même.
@@ -333,7 +283,6 @@ En clair : cos se lit sur l'axe horizontal, sin sur l'axe vertical.
 = Radians
 Un radian est l'angle qui intercepte un arc de longueur 1 sur le cercle trigonométrique.
 ! Sur ce cercle, longueur de l'arc IM = mesure de l'angle IOM en radians.
-?? Radians et degrés : la conversion ?
 ! π rad = 180° (demi-cercle) ; x° = x × π/180 rad.
 - 90° = π/2 ; 60° = π/3 ; 45° = π/4 ; 30° = π/6.
 - Arc de rayon R et d'angle θ (en rad) : L = Rθ.
@@ -350,7 +299,6 @@ Un radian est l'angle qui intercepte un arc de longueur 1 sur le cercle trigonom
 En clair : sin croît avec l'angle de 0 à π/2 : 0, 1/2, √2/2, √3/2, 1 ; cos fait l'inverse.
 = Propriétés pour tout x
 - -1 ≤ cos(x) ≤ 1 et -1 ≤ sin(x) ≤ 1
-?? Relation entre cos²(x) et sin²(x) ?
 ! cos²(x) + sin²(x) = 1
 - cos(x + 2π) = cos(x) et sin(x + 2π) = sin(x)
 = Angles associés
@@ -360,9 +308,7 @@ En clair : sin croît avec l'angle de 0 à π/2 : 0, 1/2, √2/2, √3/2, 1 ; co
 - cos(π/2 - x) = sin x ; sin(π/2 - x) = cos x
 - cos(π/2 + x) = -sin x ; sin(π/2 + x) = cos x
 = Équations
-?? Solutions de cos x = cos a ?
 ! cos x = cos a ⇔ x = a + 2kπ ou x = -a + 2kπ
-?? Solutions de sin x = sin a ?
 ! sin x = sin a ⇔ x = a + 2kπ ou x = π - a + 2kπ
 = Signe de cos et sin
 - Dans ]-π ; π] : cos x > 0 sur ]-π/2 ; π/2[ (à droite de l'axe vertical).
@@ -374,18 +320,6 @@ En clair : sin croît avec l'angle de 0 à π/2 : 0, 1/2, √2/2, √3/2, 1 ; co
 - cos décroît sur [0 ; π] de 1 à -1 ; sin croît sur [-π/2 ; π/2] de -1 à 1.
 Les dérivées de cos et sin sont au programme de Terminale.
 Calculateurs : {{trigeq}}, {{angles}}, {{trigconv}}.
-?? cos(π/3) et sin(π/3) ? / cos(π/3) = 1/2 et sin(π/3) = √3/2.
-?? cos(π/6) et sin(π/6) ? / cos(π/6) = √3/2 et sin(π/6) = 1/2.
-?? cos(π/4) et sin(π/4) ? / Tous les deux valent √2/2.
-?? cos(π) et sin(π/2) ? / cos(π) = -1 et sin(π/2) = 1.
-?? cos(2π/3) et sin(2π/3) ? / cos(2π/3) = -1/2 et sin(2π/3) = √3/2.
-?? cos(-x) et sin(-x) ? / cos(-x) = cos x et sin(-x) = -sin x.
-?? cos(π - x) et sin(π - x) ? / cos(π - x) = -cos x et sin(π - x) = sin x.
-?? cos(π/2 - x) et sin(π/2 - x) ? / cos(π/2 - x) = sin x et sin(π/2 - x) = cos x.
-?? 135° en radians ? / 135 × π/180 = 3π/4.
-?? Mesure principale de 7π/3 ? / 7π/3 - 2π = π/3.
-?? Résoudre cos x = 1/2 dans ]-π ; π]. / x = π/3 ou x = -π/3.
-?? sin x = 0,6 avec x dans [0 ; π/2]. cos x ? / cos²x = 1 - 0,36 = 0,64 et cos x ≥ 0, donc cos x = 0,8.
 ##### Trigonométrie
 En bref : les trois exercices types, mesure principale, angles associés, équation, pas à pas.
 
@@ -812,16 +746,6 @@ En bref : les calculs rapides de la partie automatismes, sans calculatrice.
 - Fréquence d'une case : effectif de la case / effectif total.
 - « Parmi les filles » : on divise par le total des filles (ligne ou colonne), pas par le total général.
 - Arbre : on multiplie le long d'un chemin, on additionne les chemins.
-?? Deux hausses successives de 20 % : évolution globale ? / × 1,2² = × 1,44, soit +44 % (et non +40 %).
-?? Après une baisse de 50 %, quelle hausse pour revenir au départ ? / Il faut × 2, soit +100 %.
-?? Un prix augmenté de 10 % vaut 110 €. Prix de départ ? / 110 ÷ 1,1 = 100 €.
-?? Coefficient multiplicateur pour passer de 250 à 200 ? / 200 ÷ 250 = 0,8 : une baisse de 20 %.
-?? 80 % de 25 % ? / 0,8 × 0,25 = 0,2, soit 20 %.
-?? 75 min en heures ? / 1,25 h (15 min = 0,25 h).
-?? 3/4 + 1/6 ? / 9/12 + 2/12 = 11/12.
-?? Isoler h dans V = (1/3)πr²h. / h = 3V/(πr²).
-?? Pente de la droite (AB), A(1 ; 100) et B(4 ; 106) ? / m = (106 - 100)/(4 - 1) = 6/3 = 2.
-?? Tableau croisé : part des filles qui font du foot ? / Effectif filles et foot divisé par le total des filles (pas par l'effectif total).
 ##### Automatismes : QCM d'entraînement
 En bref : 18 questions corrigées, dans le style de l'épreuve. Cherche chaque question avant de lire sa réponse.
 
