@@ -613,7 +613,7 @@ static int ck_set(const Ans *A, const double *e, int m, int *hit, int *bad) {
   if (bad) *bad = b;
   return h == m && !b ? ex : 0;
 }
-/* Le verdict, en tête : r = 2 juste, 1 juste en valeur approchée, 3 juste arrondi (un taux, une probabilité), 0 faux (err : l'erreur probable, ou NULL), -1 forme
+/* Le verdict, en tête : r = 2 juste, 1 juste en valeur approchée, 3 juste arrondi (un taux, une probabilité), 4 pas fini (err : ce qui reste), 0 faux (err : l'erreur probable, ou NULL), -1 forme
    non vérifiable (hint : un exemple d'écriture), -2 cas non traité. hint : la piste pour corriger. */
 static void ck_say(Out *o, int r, const char *err, const char *hint) {
   char t[400];
@@ -621,11 +621,12 @@ static void ck_say(Out *o, int r, const char *err, const char *hint) {
   if (r == 2) n += fmt(t + n, sizeof t - n, "! Juste.\n");
   else if (r == 1) n += fmt(t + n, sizeof t - n, "! Juste (valeur approchée).\nSur la copie, garde la valeur exacte.\n");
   else if (r == 3) n += fmt(t + n, sizeof t - n, "! Juste (valeur arrondie).\n");
+  else if (r == 4) n += fmt(t + n, sizeof t - n, "Pas fini : %s.\n", err);
   else if (r == 0 && err) n += fmt(t + n, sizeof t - n, "Faux. Erreur probable : %s.\n", err);
   else if (r == 0) n += fmt(t + n, sizeof t - n, "Faux.\n");
   else if (r == -2) n += fmt(t + n, sizeof t - n, "Je ne vérifie pas encore ce cas.\n");
   else n += fmt(t + n, sizeof t - n, "Je ne peux pas vérifier cette forme.\n");
-  if (hint) n += fmt(t + n, sizeof t - n, r == -1 ? "Écris par exemple : %s\n" : r == 0 ? "Piste : %s\n" : "%s\n", hint);
+  if (hint) n += fmt(t + n, sizeof t - n, r == -1 ? "Écris par exemple : %s\n" : r == 0 || r == 4 ? "Piste : %s\n" : "%s\n", hint);
   if (n >= sizeof t) n = sizeof t - 1;
   if (n + 1 >= o->cap) return;
   if (o->len + n + 1 > o->cap) o->len = o->cap - 1 - n;
@@ -5954,6 +5955,225 @@ static void run_suites(const double *v, const char *const *s, Out *o) {
   else run_suite(v2, s2, o);
 }
 
+/* ---------- Vérifier ma réponse : fonctions, droites ----------
+   Une expression de l'élève est comparée à celle attendue en quelques points (égales partout : même fonction) ; une
+   erreur connue est reconnue quand l'expression refaite avec l'erreur redonne exactement la sienne. */
+static const double CK_X[6] = {-2.7, -1.3, 0.35, 0.6, 1.9, 3.4};
+/* Les valeurs du nœud st aux points CK_X valent-elles R (NAN : point ignoré) ? 1 oui, 0 non, -1 trop peu de points. */
+static int ck_vals(int st, const double *R) {
+  int ok = 0;
+  for (int k = 0; k < 6; k++) {
+    if (!isfinite(R[k])) continue;
+    double y = ev(st, CK_X[k]);
+    if (!isfinite(y) || fabs(y - R[k]) > 1e-7 * fmax(1, fabs(R[k]))) return 0;
+    ok++;
+  }
+  return ok >= 3 ? 1 : -1;
+}
+static void ck_fill(int i, double *R) { for (int k = 0; k < 6; k++) R[k] = ev(i, CK_X[k]); }
+static const char *ck_after_eq(const char *s) { const char *e = strrchr(s, '='); return e ? e + 1 : s; }
+/* (u ± v)^2 refait sans le double produit : (u)^2 + (v)^2, ou (u)^2 ± (v)^2 avec sign. 0 s'il n'y a pas de carré d'une somme. */
+static int ck_naive_sq(const char *in, char *out, size_t cap, int sign) {
+  size_t n = 0;
+  int done = 0;
+  for (const char *p = in; *p && n + 1 < cap;) {
+    if (*p == '(' && (p == in || !isalpha((unsigned char)p[-1]))) {
+      const char *q = p, *sp = NULL;
+      int dep = 0, nsp = 0;
+      do { if (*q == '(') dep++; else if (*q == ')') dep--; q++; } while (*q && dep);
+      int sq = !dep && ((q[0] == '^' && q[1] == '2' && !isdigit((unsigned char)q[2])) || !strncmp(q, "²", strlen("²")));
+      for (const char *c = p + 2; sq && c < q - 1; c++) {
+        if (*c == '(') dep++; else if (*c == ')') dep--;
+        else if (!dep && (*c == '+' || *c == '-') && !strchr("^*/(", c[-1])) sp = c, nsp++;
+      }
+      if (sq && nsp == 1) {
+        char u[FIELD_LEN], w[FIELD_LEN];
+        size_t lu = (size_t)(sp - p - 1), lw = (size_t)(q - 2 - sp);
+        if (lu >= sizeof u || lw >= sizeof w) return 0;
+        memcpy(u, p + 1, lu), u[lu] = 0, memcpy(w, sp + 1, lw), w[lw] = 0;
+        n += fmt(out + n, cap - n, "((%s)^2%c(%s)^2)", u, sign ? *sp : '+', w);
+        p = q + 2, done = 1;
+        continue;
+      }
+    }
+    out[n++] = *p++;
+  }
+  out[n] = 0;
+  return done && n + 1 < cap;
+}
+/* Une parenthèse qui contient la variable et qui n'est pas celle d'une fonction (ln, e^, √) : pas encore développé. */
+static int ck_paren(const char *s) {
+  for (const char *p = s; *p; p++)
+    if (*p == '(' && (p == s || (!isalpha((unsigned char)p[-1]) && p[-1] != '^' && (unsigned char)p[-1] != 0x9A))) {
+      int dep = 0;
+      for (const char *q = p; *q; q++) { if (*q == '(') dep++; else if (*q == ')' && !--dep) break; else if (*q == 'x' || *q == 'h') return 1; }
+    }
+  return 0;
+}
+/* Développer : l'expression développée (ou la valeur de f(3), g(-2)...). */
+static void ck_dev(Out *o, const char *const *s0) {
+  const char *s[2] = {skip_def(s0[0]), skip_def(s0[1])}, *ans = ck_after_eq(s0[2]);
+  char in[256], alt[300], L = call_letter(s[0], s[1][0] != 0, 0);
+  if (L ? !dev_subst(s[0], s[1], in, sizeof in, 0, L) : fmt(in, sizeof in, "%s", s[0]) >= sizeof in) return;
+  VAR = strchr(in, 'h') ? 'h' : 'x';
+  double R[6];
+  cas_reset();
+  int ref = cas_parse(in), st = cas_parse(ans), r = -1;
+  if (ref >= 0) ck_fill(ref, R);
+  if (ref >= 0 && st >= 0) r = ck_vals(st, R);
+  if (r == 1) ck_say(o, ck_paren(ans) ? 4 : 2, "c'est égal, mais il reste des parenthèses", ck_paren(ans) ? "développe-les, puis réduis." : NULL);
+  else if (r < 0) ck_say(o, -1, NULL, VAR == 'h' ? "2h^2 + 3h - 5" : "x^2 - x + 7");
+  else {
+    int m = 0;
+    for (int sign = 0; sign < 2 && !m; sign++)
+      if (ck_naive_sq(in, alt, sizeof alt, sign)) {
+        cas_reset();
+        int a = cas_parse(alt);
+        st = cas_parse(ans);
+        if (a >= 0 && st >= 0) { ck_fill(a, R); m = ck_vals(st, R) == 1; }
+      }
+    if (m) ck_say(o, 0, "(a + b)² sans le double produit", "(a + b)² = a² + 2ab + b² et (a - b)² = a² - 2ab + b².");
+    else ck_say(o, 0, NULL, "développe chaque produit, attention aux signes devant les parenthèses, puis réduis.");
+  }
+  VAR = 'x';
+}
+static void vr_dev(const double *v, const char *const *s, Out *o) { run_dev(v, s, o); if (ck_want(o, s[2])) ck_dev(o, s); }
+/* Dérivée : f'(x). Erreurs connues : (uv)' = u'v', (u/v)' = u'/v' ou sans le v², (e^u)' et (u^n)' sans u'. */
+static void ck_deriv(Out *o, const char *const *s) {
+  const char *ans = ck_after_eq(s[3]);
+  double R[6];
+  cas_reset();
+  int f = cas_parse(s[0]);
+  if (f < 0) return;
+  int df = d(f), st = cas_parse(ans), r;
+  if (perr || st < 0) { ck_say(o, -1, NULL, "2x*e^x + x^2*e^x"); return; }
+  ck_fill(df, R);
+  if ((r = ck_vals(st, R)) != 0) { ck_say(o, r > 0 ? 2 : -2, NULL, r > 0 ? NULL : "f n'existe qu'en trop peu de points testés."); return; }
+  E e = ex[f];
+  int alt[3] = {-1, -1, -1};
+  const char *err[3] = {0}, *hint[3] = {0};
+  if (e.op == '*' && !cst(e.a) && !cst(e.b))
+    alt[0] = mk('*', d(e.a), d(e.b)), err[0] = "(uv)' pris comme u'v'", hint[0] = "(uv)' = u'v + uv'.";
+  if (e.op == '/' && !cst(e.b)) {
+    int u = e.a, w = e.b, du = d(u), dw = d(w), num_ = mk('-', mk('*', du, w), mk('*', u, dw));
+    if (!cst(u)) alt[0] = mk('/', du, dw), err[0] = "(u/v)' pris comme u'/v'", hint[0] = "(u/v)' = (u'v - uv')/v².";
+    alt[1] = mk('/', num_, w), err[1] = "l'oubli du carré de v", hint[1] = "(u/v)' = (u'v - uv')/v² : le dénominateur est au carré.";
+    alt[2] = mk('/', mk('-', mk('*', u, dw), mk('*', du, w)), mk('*', w, w)), err[2] = "le signe du numérateur", hint[2] = "(u/v)' = (u'v - uv')/v², dans cet ordre.";
+  }
+  if (e.op == 'E' && ex[e.a].op != 'x' && !cst(e.a)) alt[0] = f, err[0] = "l'oubli de u'", hint[0] = "(e^u)' = u' × e^u.";
+  if (e.op == '^' && cst(e.b) && ex[e.a].op != 'x' && !cst(e.a))
+    alt[0] = mk('*', e.b, mk('^', e.a, mk('-', e.b, num(1)))), err[0] = "l'oubli de u'", hint[0] = "(u^n)' = n × u' × u^(n-1).";
+  for (int k = 0; k < 3; k++) {
+    if (alt[k] < 0 || perr) continue;
+    ck_fill(alt[k], R);
+    if (ck_vals(st, R) == 1) { ck_say(o, 0, err[k], hint[k]); return; }
+  }
+  ck_say(o, 0, NULL, "dérive terme à terme ; pour un produit, (uv)' = u'v + uv'.");
+}
+static void vr_deriv(const double *v, const char *const *s, Out *o) { run_deriv(v, s, o); if (ck_want(o, s[3])) ck_deriv(o, s); }
+/* Nombre dérivé : f'(a) (un nombre), ou le taux de variation en fonction de h (« 4 + 2h »). */
+static void ck_tauxvar(Out *o, const double *v, const char *const *s) {
+  double a = v[1], R[6];
+  if (!isfinite(a)) { /* « f(-3) », « g(-3 + h) », « -3 + h » : on garde -3 */
+    char t[FIELD_LEN];
+    size_t n = 0;
+    const char *q = s[1];
+    while (*q == ' ') q++;
+    if (isalpha((unsigned char)*q) && q[1] == '(') q += 2;
+    for (; *q && *q != ')' && n < sizeof t - 1; q++) if (*q != ' ') t[n++] = *q;
+    t[n] = 0;
+    char *hp = strstr(t, "+h");
+    if (hp) *hp = 0;
+    a = cval(t);
+  }
+  if (!isfinite(a)) return;
+  const char *ans = ck_after_eq(s[3]);
+  cas_reset();
+  int f = cas_parse(s[0]);
+  if (f < 0) return;
+  double fa = ev(f, a), dfa = ev(d(f), a);
+  if (strchr(ans, 'h')) { /* le taux (f(a + h) - f(a)) / h */
+    VAR = 'h';
+    int st = cas_parse(ans);
+    VAR = 'x';
+    if (st < 0) { ck_say(o, -1, NULL, "4 + 2h"); return; }
+    for (int k = 0; k < 6; k++) R[k] = (ev(f, a + CK_X[k]) - fa) / CK_X[k];
+    int r = ck_vals(st, R);
+    if (r) { ck_say(o, r > 0 ? (ck_paren(ans) ? 4 : 2) : -1, "c'est égal, mais il reste des parenthèses", r > 0 ? (ck_paren(ans) ? "développe et simplifie par h." : NULL) : "4 + 2h"); return; }
+    for (int k = 0; k < 6; k++) R[k] = ev(f, a + CK_X[k]) - fa;
+    if (ck_vals(st, R) == 1) ck_say(o, 0, "l'oubli de la division par h", "le taux de variation est (f(a + h) - f(a)) / h.");
+    else ck_say(o, 0, NULL, "développe f(a + h), retire f(a), puis simplifie par h.");
+    return;
+  }
+  Ans A;
+  if (ans_read(ans, &A, 0) != 1) { ck_say(o, -1, NULL, "3 (le nombre f'(a)), ou 4 + 2h (le taux)"); return; }
+  double h = s[2][0] ? v[2] : NAN, sec = (ev(f, a + h) - fa) / h;
+  int r;
+  if ((r = ck_near(A.x[0], A.dec[0], dfa))) ck_say(o, r, NULL, NULL);
+  else if (isfinite(sec) && (r = ck_near(A.x[0], A.dec[0], sec))) ck_say(o, r, NULL, "C'est la pente de la sécante, pour ce h.");
+  else if (ck_near(A.x[0], A.dec[0], fa) && fa != dfa) ck_say(o, 0, "f(a) au lieu de f'(a)", "f'(a) est la limite du taux de variation quand h tend vers 0.");
+  else ck_say(o, 0, NULL, "calcule le taux (f(a + h) - f(a)) / h, simplifie par h, puis fais tendre h vers 0.");
+}
+static void vr_tauxvar(const double *v, const char *const *s, Out *o) { run_tauxvar(v, s, o); if (ck_want(o, s[3])) ck_tauxvar(o, v, s); }
+/* Une droite écrite par l'élève (« y = 2x + 3 », « 2x - y + 3 = 0 », « x = 4 ») : pente m et ordonnée p (vert : x = p).
+   dec : le plus de décimales tapées (les nombres arrondis sont acceptés à cette précision). 0 si ce n'est pas une droite. */
+static int ck_line(const char *ans, double *m, double *p, int *vert, int *dec) {
+  double a, b, c;
+  if (!strchr(ans, '=') || !line_parse(ans, &a, &b, &c)) return 0;
+  *dec = -1;
+  for (const char *q = strchr(ans, '.'); q; q = strchr(q + 1, '.')) { int k = 0; while (isdigit((unsigned char)q[k + 1])) k++; if (k > *dec) *dec = k; }
+  if (*dec == 0) *dec = -1;
+  *vert = b == 0;
+  if (*vert) *m = 0, *p = -c / a; else *m = -a / b, *p = -c / b;
+  return 1;
+}
+/* Tangente : y = f'(a)(x - a) + f(a), sous n'importe quelle forme. */
+static void ck_tangente(Out *o, const double *v, const char *const *s) {
+  if (!isfinite(v[1])) { ck_say(o, -2, NULL, "Je vérifie la tangente en un point a donné."); return; }
+  double a = v[1], sm, sp;
+  int vert, dec;
+  cas_reset();
+  int f = cas_parse(s[0]);
+  if (f < 0) return;
+  double fa = ev(f, a), m = ev(d(f), a), p = fa - m * a;
+  if (!ck_line(s[3], &sm, &sp, &vert, &dec)) { ck_say(o, -1, NULL, "y = 4x - 3"); return; }
+  int rm = vert ? 0 : ck_near(sm, dec, m), rp = vert ? 0 : ck_near(sp, dec, p);
+  if (rm && rp) ck_say(o, rm < rp ? rm : rp, NULL, NULL);
+  else if (rm && a && ck_near(sp, dec, fa + m * a)) ck_say(o, 0, "le signe dans (x - a)", "y = f'(a)(x - a) + f(a) : c'est x moins a.");
+  else if (rm && a && ck_near(sp, dec, fa)) ck_say(o, 0, "l'oubli du (x - a)", "y = f'(a)(x - a) + f(a) : développe f'(a)(x - a).");
+  else if (!vert && ck_near(sm, dec, fa) && ck_near(sp, dec, m - fa * a) && fa != m) ck_say(o, 0, "f(a) et f'(a) échangés", "la pente est f'(a), le point est (a ; f(a)).");
+  else if (rm) ck_say(o, 0, NULL, "la pente est juste ; revois la suite : y = f'(a)(x - a) + f(a).");
+  else ck_say(o, 0, NULL, "la pente de la tangente est f'(a) : calcule f'(x), puis remplace x par a.");
+}
+static void vr_tangente(const double *v, const char *const *s, Out *o) { run_tangente(v, s, o); if (ck_want(o, s[3])) ck_tangente(o, v, s); }
+/* Droite par deux points : son équation (toute forme), ou sa pente m (un nombre). */
+static void ck_droite(Out *o, const double *v, const char *const *s) {
+  if (s[4][0] || !(isfinite(v[0]) && isfinite(v[1]) && isfinite(v[2]) && isfinite(v[3]))) { ck_say(o, -2, NULL, "Je vérifie la droite donnée par deux points A et B."); return; }
+  double xa = v[0], ya = v[1], dx = v[2] - xa, dy = v[3] - ya, m = dx ? dy / dx : NAN, p = ya - m * xa, sm, sp;
+  int vert, dec, rm, rp;
+  if (!strchr(s[5], '=')) { /* la pente seule */
+    Ans A;
+    if (ans_read(s[5], &A, 0) != 1) { ck_say(o, -1, NULL, "y = 2x + 3, ou la pente : 2"); return; }
+    sm = A.x[0], dec = A.dec[0];
+    if (!dx) ck_say(o, 0, NULL, "A et B ont la même abscisse : la droite est verticale, sans pente.");
+    else if ((rm = ck_near(sm, dec, m))) ck_say(o, rm, NULL, NULL);
+    else if (dy && ck_near(sm, dec, dx / dy)) ck_say(o, 0, "Δx/Δy au lieu de Δy/Δx", "m = (yB - yA)/(xB - xA) : les ordonnées en haut.");
+    else if (ck_near(sm, dec, -m)) ck_say(o, 0, "le signe de la pente", "m = (yB - yA)/(xB - xA) : le même ordre en haut et en bas.");
+    else ck_say(o, 0, NULL, "m = (yB - yA)/(xB - xA).");
+    return;
+  }
+  if (!ck_line(s[5], &sm, &sp, &vert, &dec)) { ck_say(o, -1, NULL, "y = 2x + 3 ; 2x - y + 3 = 0 ; x = 4"); return; }
+  if (!dx) { rp = vert ? ck_near(sp, dec, xa) : 0; ck_say(o, rp, NULL, rp ? NULL : "A et B ont la même abscisse : la droite est verticale, x = cette abscisse."); return; }
+  rm = vert ? 0 : ck_near(sm, dec, m), rp = vert ? 0 : ck_near(sp, dec, p);
+  if (rm && rp) ck_say(o, rm < rp ? rm : rp, NULL, NULL);
+  else if (!vert && dy && ck_near(sm, dec, dx / dy)) ck_say(o, 0, "Δx/Δy au lieu de Δy/Δx", "m = (yB - yA)/(xB - xA) : les ordonnées en haut.");
+  else if (!vert && ck_near(sm, dec, -m)) ck_say(o, 0, "le signe de la pente", "m = (yB - yA)/(xB - xA) : le même ordre en haut et en bas.");
+  else if (rm && xa && ck_near(sp, dec, ya + m * xa)) ck_say(o, 0, "le signe de p", "p = yA - m × xA.");
+  else if (rm) ck_say(o, 0, NULL, "la pente est juste ; pour p, remplace x et y par les coordonnées de A.");
+  else ck_say(o, 0, NULL, "m = (yB - yA)/(xB - xA), puis p avec un des deux points.");
+}
+static void vr_droite(const double *v, const char *const *s, Out *o) { run_droite(v, s, o); if (ck_want(o, s[5])) ck_droite(o, v, s); }
+
 const Solver solvers[] = {
   {"suite", "Suites : termes, seuil", "Formule, terme, limite, seuil.", 6, {"u0/termes", "a", "b", "rang n", "seuil", "signe"},
    {"1000", "0.9", "50", "10", "", ">"},
@@ -5969,19 +6189,20 @@ const Solver solvers[] = {
    {"Ex : 37π/6, ou plusieurs : 0 π/4 -3π/4", "1 = radians ; 2 = degrés", "Facultatif : la mesure principale, ex : π/6"}, run_trigconv},
   {"relative", "Position de deux courbes", "Cf au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
    {"La 1re fonction (x : touche x,n,t)", "La 2e fonction"}, run_relative},
-  {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
-   {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle (vide : -10)", "Fin de l'intervalle (vide : 10)"}, run_deriv},
+  {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 4, {"f(x)", "de", "à", "ta réponse"}, {"x^2*e^x", "", "", ""},
+   {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle (vide : -10)", "Fin de l'intervalle (vide : 10)", "Facultatif : ta dérivée f'(x)"}, vr_deriv},
   {"equa", "Équation pas à pas", "Résout une équation d'inconnue x.", 3, {"gauche", "droite", "ta réponse"}, {"x^2+2x", "3", ""},
    {"x : touche x,n,t ; puissance : touche ^", "Vide = 0", "Facultatif : x=1 ou x=-3, aucune, tout"}, run_equa},
-  {"dev", "Développer, réduire", "Développe, réduit ; f(3 + h)...", 2, {"A", "f(x)"}, {"(x+1)^2-3(x-2)", ""},
-   {"Ex : (x+1)^2, 2(3+h)-5, f(3+h), g(3)", "Facultatif : f(x) = ... ou g(x) = ..."}, run_dev},
+  {"dev", "Développer, réduire", "Développe, réduit ; f(3 + h)...", 3, {"A", "f(x)", "ta réponse"}, {"(x+1)^2-3(x-2)", "", ""},
+   {"Ex : (x+1)^2, 2(3+h)-5, f(3+h), g(3)", "Facultatif : f(x) = ... ou g(x) = ...", "Facultatif : ta forme développée"}, vr_dev},
   {"trinome", "Second degré ax²+bx+c", "Δ, racines, signe, variations.", 4, {"a", "b", "c", "ta réponse"}, {"1", "-5", "6", ""},
    {"Le nombre devant x² (0 permis)", "Le nombre devant x", "Le nombre tout seul", "Facultatif : x=2 ou x=3, 2 3, ou D=49"}, run_trinome},
   {"sys2", "Système de 2 équations", "Résout ax + by = c et dx + ey = f", 6, {"a", "b", "c", "d", "e", "f"}, {"2", "1", "5", "1", "-1", "1"},
    {"1re équation : devant x", "1re équation : devant y", "1re équation : après le =",
     "2e équation : devant x", "2e équation : devant y", "2e équation : après le ="}, run_sys2},
-  {"droite", "Droite : équation, pente", "Par 2 points ou par son équation.", 5, {"xA", "yA", "xB", "yB", "ou équation"}, {"1", "2", "3", "6", ""},
-   {"Abscisse de A (le x)", "Ordonnée de A (le y)", "Abscisse de B", "Ordonnée de B", "Ou : 2x - y + 3 = 0, y = 2x + 3 (y : alpha)"}, run_droite},
+  {"droite", "Droite : équation, pente", "Par 2 points ou par son équation.", 6, {"xA", "yA", "xB", "yB", "ou équation", "ta réponse"}, {"1", "2", "3", "6", "", ""},
+   {"Abscisse de A (le x)", "Ordonnée de A (le y)", "Abscisse de B", "Ordonnée de B", "Ou : 2x - y + 3 = 0, y = 2x + 3 (y : alpha)",
+    "Facultatif : y = 2x + 3, ou la pente"}, vr_droite},
   {"binom", "Loi binomiale", "X compte les succès sur n essais.", 3, {"n", "p", "k"}, {"10", "1/6", "2"},
    {"Nombre d'essais", "Chance d'un succès (ex : 1/6)", "Nombre de succès voulu"}, run_binom},
   {"pgcd", "PGCD et PPCM", "Avec les étapes d'Euclide.", 2, {"a", "b"}, {"252", "198"},
@@ -6005,10 +6226,10 @@ const Solver solvers[] = {
    {"Demande Qd = a - b×P : a", "Demande Qd = a - b×P : b", "Offre Qo = c + d×P : c", "Offre Qo = c + d×P : d", "Facultatif : un prix à tester"}, run_equil},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, σ.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Séparer par espace (touche virgule ok)", "Facultatif : combien de fois chacune"}, run_stats},
-  {"tauxvar", "Nombre dérivé (définition)", "f'(a) avec le taux de variation.", 3, {"f(x)", "a", "h (facultatif)"}, {"2x^2-x+3", "1", ""},
-   {"Un polynôme en x (touche x,n,t)", "Ex : 1, f(-3), g(-3 + h)", "Facultatif : pente de la sécante"}, run_tauxvar},
-  {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a)", 3, {"f(x)", "a", "ou pente m"}, {"x^2+1", "2", ""},
-   {"x : touche x,n,t", "Abscisse du point (vide si pente m)", "Parallèle à y = mx + p ; 0 : horizontale"}, run_tangente},
+  {"tauxvar", "Nombre dérivé (définition)", "f'(a) avec le taux de variation.", 4, {"f(x)", "a", "h (facultatif)", "ta réponse"}, {"2x^2-x+3", "1", "", ""},
+   {"Un polynôme en x (touche x,n,t)", "Ex : 1, f(-3), g(-3 + h)", "Facultatif : pente de la sécante", "Facultatif : f'(a), ou le taux : 4 + 2h"}, vr_tauxvar},
+  {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a)", 4, {"f(x)", "a", "ou pente m", "ta réponse"}, {"x^2+1", "2", "", ""},
+   {"x : touche x,n,t", "Abscisse du point (vide si pente m)", "Parallèle à y = mx + p ; 0 : horizontale", "Facultatif : y = 4x - 3"}, vr_tangente},
   {"scal", "Produit scalaire", "u·v ou AB·AC : longueurs, angle.", 6, {"x de u ou xA", "y de u ou yA", "x de v ou xB", "y de v ou yB", "xC", "yC"}, {"3", "4", "-4", "3", "", ""},
    {"Vecteur u (ou le point A si C est rempli)", "Vecteur u (ou le point A)", "Vecteur v (ou le point B)", "Vecteur v (ou le point B)",
     "Facultatif : avec C, calcule AB·AC", "Facultatif : ordonnée de C"}, run_scal},

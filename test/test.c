@@ -734,6 +734,57 @@ int main(int argc, char **argv) {
   VERD("Faux", "trigeq", "1", "2", "1/2", "2", "-π/3<x<π/3", 0);
   VERD("Je ne peux pas vérifier", "trigeq", "1", "2", "1/2", "2", "x<<1", 0);
   VERD("Je ne vérifie pas encore", "trigeq", "1", "2", "1/2", "1", "x<1", 0);
+  /* développer */
+  VERD("! Juste.", "dev", "(x+1)^2-3(x-2)", "", "x^2-x+7", 0, 0, 0);
+  VERD("! Juste.", "dev", "(x+1)^2-3(x-2)", "", "A = 7 - x + x^2", 0, 0, 0);
+  VERD("Pas fini", "dev", "(x+1)^2-3(x-2)", "", "(x+1)^2-3x+6", 0, 0, 0);
+  VERD("(a + b)² sans le double produit", "dev", "(x+1)^2-3(x-2)", "", "x^2+1-3x+6", 0, 0, 0);
+  VERD("Faux.\nPiste", "dev", "(x+1)^2-3(x-2)", "", "x^2+2x+1-3x-6", 0, 0, 0);
+  VERD("(a + b)² sans le double produit", "dev", "(x-3)^2", "", "x^2-9", 0, 0, 0);
+  VERD("(a + b)² sans le double produit", "dev", "(x-3)^2", "", "x^2+9", 0, 0, 0);
+  VERD("! Juste.", "dev", "f(3+h)", "x^2", "h^2+6h+9", 0, 0, 0);
+  VERD("(a + b)² sans le double produit", "dev", "f(3+h)", "x^2", "9+h^2", 0, 0, 0);
+  VERD("! Juste.", "dev", "g(3)", "g(x)=2x-5", "1", 0, 0, 0);
+  VERD("Faux", "dev", "g(3)", "g(x)=2x-5", "10^30", 0, 0, 0);
+  VERD("Je ne peux pas vérifier", "dev", "(x+1)^2", "", "x+", 0, 0, 0);
+  /* dérivée */
+  VERD("! Juste.", "deriv", "x^2*e^x", "", "", "2x*e^x+x^2*e^x", 0, 0);
+  VERD("! Juste.", "deriv", "x^2*e^x", "", "", "f'(x)=(x^2+2x)e^x", 0, 0);
+  VERD("(uv)' pris comme u'v'", "deriv", "x^2*e^x", "", "", "2x*e^x", 0, 0);
+  VERD("l'oubli de u'", "deriv", "e^(2x)", "", "", "e^(2x)", 0, 0);
+  VERD("! Juste.", "deriv", "e^(2x)", "", "", "2e^(2x)", 0, 0);
+  VERD("(u/v)' pris comme u'/v'", "deriv", "(x+1)/(x-1)", "", "", "1", 0, 0);
+  VERD("l'oubli du carré de v", "deriv", "(x+1)/(x-1)", "", "", "-2/(x-1)", 0, 0);
+  VERD("le signe du numérateur", "deriv", "(x+1)/(x-1)", "", "", "2/(x-1)^2", 0, 0);
+  VERD("l'oubli de u'", "deriv", "(2x+1)^3", "", "", "3(2x+1)^2", 0, 0);
+  VERD("Faux.\nPiste", "deriv", "x^3", "", "", "3x", 0, 0);
+  VERD("Je ne peux pas vérifier", "deriv", "x^3", "", "", "3x^2+", 0, 0);
+  /* nombre dérivé : f(x) = 2x² - x + 3 en 1 : f'(1) = 3, taux 3 + 2h */
+  VERD("! Juste.", "tauxvar", "2x^2-x+3", "1", "", "3", 0, 0);
+  VERD("f(a) au lieu de f'(a)", "tauxvar", "2x^2-x+3", "1", "", "4", 0, 0);
+  VERD("! Juste.", "tauxvar", "2x^2-x+3", "1", "", "3+2h", 0, 0);
+  VERD("l'oubli de la division par h", "tauxvar", "2x^2-x+3", "1", "", "3h+2h^2", 0, 0);
+  VERD("Faux", "tauxvar", "2x^2-x+3", "1", "", "2h+4", 0, 0);
+  VERD("! Juste.", "tauxvar", "2x^2-x+3", "f(1)", "", "3", 0, 0);
+  /* tangente : f(x) = x² + 1 en 2 : y = 4x - 3 */
+  VERD("! Juste.", "tangente", "x^2+1", "2", "", "y=4x-3", 0, 0);
+  VERD("! Juste.", "tangente", "x^2+1", "2", "", "4x-y-3=0", 0, 0);
+  VERD("! Juste.", "tangente", "x^2+1", "2", "", "y=4(x-2)+5", 0, 0);
+  VERD("le signe dans (x - a)", "tangente", "x^2+1", "2", "", "y=4x+13", 0, 0);
+  VERD("l'oubli du (x - a)", "tangente", "x^2+1", "2", "", "y=4x+5", 0, 0);
+  VERD("f(a) et f'(a) échangés", "tangente", "x^2+1", "2", "", "y=5x-6", 0, 0);
+  VERD("la pente est juste", "tangente", "x^2+1", "2", "", "y=4x", 0, 0);
+  VERD("Je ne peux pas vérifier", "tangente", "x^2+1", "2", "", "4x-3", 0, 0);
+  /* droite : A(1 ; 2), B(3 ; 6) : y = 2x */
+  VERD("! Juste.", "droite", "1", "2", "3", "6", "", "y=2x");
+  VERD("! Juste.", "droite", "1", "2", "3", "6", "", "2x-y=0");
+  VERD("! Juste.", "droite", "1", "2", "3", "6", "", "2");
+  VERD("Δx/Δy au lieu de Δy/Δx", "droite", "1", "2", "3", "6", "", "0.5");
+  VERD("le signe de la pente", "droite", "1", "2", "3", "6", "", "y=-2x+4");
+  VERD("le signe de p", "droite", "1", "2", "3", "6", "", "y=2x+4");
+  VERD("la pente est juste", "droite", "1", "2", "3", "6", "", "y=2x+1");
+  VERD("! Juste.", "droite", "1", "2", "1", "5", "", "x=1");
+  VERD("Faux", "droite", "1", "2", "3", "6", "", "10^30");
   { const char *r_ = run("trinome", "2", "-4", "-6", "x = 3", 0, 0); if (!strstr(r_, "= Ta réponse\n") || strstr(r_, "= Les réponses\n") < strstr(r_, "= Ta réponse\n") || !strstr(r_, "= Pour la copie")) { printf("ECHEC verdict : ordre des rubriques\n%s\n", r_); fails++; } }
   {
     const char *want[] = {"Premier rang : n = 1, avec u(1) = 1×10^28", NULL};
