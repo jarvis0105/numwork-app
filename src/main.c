@@ -437,6 +437,12 @@ static int width_n(const char *s, int len) {
   return n;
 }
 
+/* ∩ ∪ ⊂ écrits en UTF-8 : 2, 3, 4 (comme les codes des fiches), 0 sinon */
+static int set_sign(const char *p, const char *end) {
+  if (end - p < 3 || (unsigned char)p[0] != 0xE2) return 0;
+  unsigned char b = (unsigned char)p[1], c = (unsigned char)p[2];
+  return b == 0x88 && c == 0xA9 ? 2 : b == 0x88 && c == 0xAA ? 3 : b == 0x8A && c == 0x82 ? 4 : 0;
+}
 /* Texte avec exposants et ≠ dessinés ; la ligne doit déjà tenir dans l'écran. */
 static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, rgb bg) {
   int cw = large ? LARGE_W : SMALL_W, sc = large ? 2 : 1, h = large ? 12 : 8;
@@ -459,15 +465,16 @@ static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, r
       x += large ? 3 * sc : sc;
       p += k + 1;
       seg = p;
-    } else if (*p >= 2 && *p <= 4) { /* ∩ ∪ ⊂ : absents de la police, dessinés au trait */
+    } else if ((*p >= 2 && *p <= 4) || (k = set_sign(p, end)) > 0) { /* ∩ ∪ ⊂ : absents de la police, dessinés au trait */
+      int sign = *p >= 2 && *p <= 4 ? *p : k; /* (codes 2 à 4 dans les fiches ; en UTF-8 dans les réponses des calculateurs) */
       FLUSH();
       text(" ", 1, 1, x, y, large, fg, bg);
       int l = x + sc, r = x + cw - 2 * sc, t = y + (large ? 5 : 4), b = y + (large ? 14 : 11);
-      if (*p == 2) { fill(l, t + sc, sc, b - t - sc, fg); fill(r, t + sc, sc, b - t - sc, fg); fill(l + sc, t, r - l - sc, sc, fg); }
-      else if (*p == 3) { fill(l, t, sc, b - t - sc, fg); fill(r, t, sc, b - t - sc, fg); fill(l + sc, b - sc, r - l - sc, sc, fg); }
+      if (sign == 2) { fill(l, t + sc, sc, b - t - sc, fg); fill(r, t + sc, sc, b - t - sc, fg); fill(l + sc, t, r - l - sc, sc, fg); }
+      else if (sign == 3) { fill(l, t, sc, b - t - sc, fg); fill(r, t, sc, b - t - sc, fg); fill(l + sc, b - sc, r - l - sc, sc, fg); }
       else { fill(l, t + sc, sc, b - t - 2 * sc, fg); fill(l + sc, t, r - l, sc, fg); fill(l + sc, b - sc, r - l, sc, fg); }
       x += cw;
-      p++;
+      p += *p >= 2 && *p <= 4 ? 1 : 3;
       seg = p;
     } else if (*p == '_' && p + 1 < end && p[1] >= 'A' && p[1] <= 'Z' && strchr(mini_chars, p[1])) { /* indice : P_A(B), P_Ā(B) */
       FLUSH();

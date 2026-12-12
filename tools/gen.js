@@ -84,7 +84,7 @@ for (const f of fs.existsSync(coursDir) ? fs.readdirSync(coursDir).filter(f => f
     const fiche = findFiche(level, m[1].trim()); // directement dans le niveau, ou dans un chapitre
     if (!fiche || fiche.children.length) throw new Error(`cours/${f}:${i + 1}: fiche "${m[1]}" introuvable`);
     cur = [];
-    fiche.children = [{ title: 'Cours', body: cur, children: [] }, { title: 'Méthode', body: fiche.body, children: [] }];
+    fiche.children = [{ title: 'Cours', body: cur, children: [] }, { title: 'Méthode'.normalize('NFD'), body: fiche.body, children: [] }]; // (NFD comme le reste : le C compare « Méthode »)
     fiche.body = [];
   });
 }
