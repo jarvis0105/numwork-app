@@ -903,34 +903,18 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     if (d0 && a < 1) outf(o,"Le niveau d'équilibre L = d/(1-a) = %s est celui où la %s de %s %% (%s %% de %s = %s) compense exactement l'ajout de %s.\n",N(d0/(1-a)),"perte",N(fabs(pc)),N(fabs(pc)),N(d0/(1-a)),N(fabs(d0)),N(fabs(d0)));
   }
   outf(o,"= Calcul des termes, étape par étape\nu(0) = %s\n",N(u0));
-  double u=u0, prev=u0, first_diff=0, last_diff=0; int increasing=1,decreasing=1, constant=1;
+  double u=u0, prev=u0; int increasing=1,decreasing=1, constant=1;
   for(int k=0;k<(int)n;k++) {
     double add=c2*k*k+c1*k+d0, next=a*u+add, diff=next-u;
     if(!isfinite(next)) { outf(o,"Calcul arrêté au rang %d : dépassement numérique.\n",k+1); return; }
     if(k<12 || k==(int)n-1) { char kk[12]; fmt(kk, sizeof kk, "%d", k); outf(o,"u(%d) = %s = %s\n",k+1,rec_expr(a,c2,c1,d0,NP(u),kk),N(next)); }
     else if(k==12) outf(o,"...\n");
-    if(k==0) first_diff=diff;
-    last_diff=diff;
     if(diff < -1e-10) increasing=0;
     if(diff > 1e-10) decreasing=0;
     if(fabs(diff)>1e-10) constant=0;
     prev=u; u=next;
   }
   outf(o,"= Résultat\nAprès %d étape%s, u(%s) = %s.\n",(int)n,n>1?"s":"",N(n),N(u));
-  if(n>0) {
-    outf(o,"= Comparaison des termes consécutifs\nOn calcule chaque différence u(k+1)-u(k). Si elle est positive, on monte ; si elle est négative, on descend ; si elle vaut zéro, les deux termes sont égaux.\n");
-    double t=u0;
-    for(int k=0;k<(int)n && k<20;k++){ double tnext=a*t+c2*k*k+c1*k+d0; double delta=tnext-t; outf(o,"k=%d : u(%d)-u(%d) = %s  →  %s\n",k,k+1,k,N(delta),delta>1e-10?"positif : ça augmente":delta< -1e-10?"négatif : ça diminue":"nul : les termes sont égaux"); t=tnext; }
-  }
-  if(n>0) {
-    outf(o,"= Sens de variation sur les rangs calculés\n");
-    if(constant) outf(o,"Toutes les différences calculées sont nulles : les termes calculés sont égaux.\n");
-    else if(increasing) outf(o,"Toutes les différences calculées sont positives ou nulles : la suite est croissante sur les rangs examinés.\n");
-    else if(decreasing) outf(o,"Toutes les différences calculées sont négatives ou nulles : la suite est décroissante sur les rangs examinés.\n");
-    else outf(o,"Les différences changent de signe sur les rangs examinés : la suite change de sens de variation. Elle n'est pas monotone sur cet intervalle.\n");
-    outf(o,"Première différence calculée : u(1)-u(0) = %s. Dernière : u(%d)-u(%d) = %s.\n",N(first_diff),(int)n,(int)n-1,N(last_diff));
-    outf(o,"Attention : cette conclusion porte sur les rangs calculés. Pour démontrer le sens de variation sur tout N, il faut étudier algébriquement le signe de u(k+1)-u(k).\n");
-  }
   if(a!=1 && c2==0 && c1==0) {
     double L=d0/(1-a), C=u0-L;
     outf(o,"= Formule explicite (cas affine)\nOn cherche d'abord la valeur fixe L : L = aL + d, donc L = d/(1-a) = %s.\nEn posant v(n)=u(n)-L, on obtient v(n+1)=a×v(n). La suite v est géométrique, donc v(n)=(u(0)-L)×a^n.\n",N(L));
@@ -944,12 +928,6 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     if(fabs(a)<1) outf(o,"Comme |%s|<1, %s^n tend vers 0 ; donc u(n) tend vers L = %s.\n",N(a),N(a),N(L));
   }
   if(a==1 && c2==0 && c1==0) outf(o,"= Formule explicite\nComme on ajoute d à chaque étape, u(n)=u(0)+n×d = %s+n×(%s).\n",N(u0),N(d0));
-  if(a>0 && a<1 && c2==0 && c1==0) {
-    double L=d0/(1-a);
-    if(u0<L) outf(o,"Pour les variations sur tout N : u(n+1)-u(n)=(a-1)×(u(n)-L). Comme 0<a<1, a-1<0. Comme u(n)-L garde le signe de u(0)-L (car u(n)-L=(u(0)-L)×a^n), chaque terme reste sous L ; la différence est donc positive : la suite est strictement croissante.\n");
-    else if(u0>L) outf(o,"Pour les variations sur tout N : u(n+1)-u(n)=(a-1)×(u(n)-L). Comme 0<a<1, a-1<0. Comme u(n)-L garde le signe de u(0)-L (car u(n)-L=(u(0)-L)×a^n), chaque terme reste au-dessus de L ; la différence est donc négative : la suite est strictement décroissante.\n");
-    else outf(o,"u(0)=L : la suite est constante égale à L.\n");
-  }
   (void)prev;
   {
     char var[80] = "", lim[160] = "";
@@ -1047,7 +1025,6 @@ static void run_binom(const double *v, const char *const *s, Out *o) {
   outf(o, "P(X > %d) = 1 - P(X ≤ %d) ≈ %.6g\n", K, K, fmax(0, 1 - le_k));
   outf(o, "= Indicateurs\nE(X) = np = %s\nV(X) = np(1-p) = %s\nσ(X) = √V ≈ %s\n", N(n * p),
        N(n * p * (1 - p)), G(sqrt(n * p * (1 - p))));
-  outf(o, "En clair : sur un grand nombre de séries de %d essais, on obtient en moyenne %s succès.\n", N_, G(n * p));
   COPIE_BEGIN
   outf(W, "On répète %d fois, de façon identique et indépendante, une épreuve de Bernoulli dont le succès a la probabilité %s.\n", N_, CP(p));
   outf(W, "X compte le nombre de succès, donc X suit la loi binomiale B(%d ; %s).\n", N_, CP(p));
@@ -1510,7 +1487,6 @@ static void run_evol(const double *v, const char *const *s, Out *o) {
   outf(o, "Taux de variation = (VA-VD)/VD = %s/%s\n  %s %s %%\n", N(va - vd), N(vd), EQ(t * 100), M(t * 100));
   outf(o, "Coef. multiplicateur CM = VA/VD %s %s\n", EQ(cm), G(cm));
   outf(o, "Indice (base 100 au départ) %s %s\n", EQ(cm * 100), M(cm * 100));
-  outf(o, "En clair : la valeur %s de %s %%.\n", t >= 0 ? "augmente" : "baisse", M(fabs(t) * 100));
   double tm = NAN;
   if (vd * va > 0) {
     outf(o, "Taux réciproque (retour) = 1/CM - 1\n  ≈ %s %%\n", M((1 / cm - 1) * 100));
@@ -2417,7 +2393,6 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
         outf(o, "! %s local en x %s %s : f(x) %s %s\n", sg[i - 1].s > 0 ? "Maximum" : "Minimum", EQ(x), M(x), EQ(ev(f, x)), M(ev(f, x)));
       }
     }
-    outf(o, "En clair : f'(x) > 0, la courbe monte ; f'(x) < 0, elle descend.\n");
     if (!isfinite(v[1]) && !isfinite(v[2])) outf(o, "(Étude sur [-10 ; 10] : change les bornes avec les champs de et à.)\n");
   }
 }
@@ -2907,7 +2882,6 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
   outf(o, "= Différence\nPour comparer les courbes, on étudie h(x) = f(x) - g(x).\n");
   outf(o, "h(x) = %s\n", pstr(c));
   outf(o, "Si h(x)>0, Cf est au-dessus ; si h(x)<0, Cf est en dessous.\n");
-  outf(o, "Les fonctions peuvent être de degré supérieur si les termes de plus haut degré s'annulent dans f-g.\n");
   if (dg == 0) {
     if (fabs(c[0]) < 1e-12) {
       outf(o, "h(x)=0 pour tout x : les deux courbes sont confondues.\n");
@@ -4421,7 +4395,6 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   double a = v[0], b = v[1], c = v[2], dd = v[3], pt = v[4];
   NEED(isfinite(a) && isfinite(b) && isfinite(c) && isfinite(dd), "Remplis a, b, c et d (demande Qd = a - b×P, offre Qo = c + d×P).");
   outf(o, "= Les deux courbes\nDemande : Qd = %s\nOffre : Qo = %s\n", lin3(a, -b, 0, "", "P", NULL), lin3(c, dd, 0, "", "P", NULL));
-  outf(o, "En clair : quand le prix monte, les acheteurs veulent moins (demande) et les vendeurs proposent plus (offre).\n");
   NEED(b + dd != 0, "b + d = 0 : les deux droites sont parallèles, pas d'équilibre.");
   double P = (a - c) / (b + dd), Q = a - b * P;
   outf(o, "= Prix d'équilibre\nOn cherche P tel que Qd = Qo :\n");
@@ -4432,7 +4405,6 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   outf(o, "= Quantité d'équilibre\nQ* = %s - %s × %s = %s\n", N(a), N(b), NP(P), N(Q));
   outf(o, "! Q* = %s\n", N(Q));
   if (P < 0 || Q < 0) outf(o, "Attention : un prix ou une quantité négatifs n'ont pas de sens ici. Vérifie les signes de a, b, c, d.\n");
-  outf(o, "En clair : au prix %s, on vend exactement %s unités : ni stock en trop, ni manque.\n", N(P), N(Q));
   outf(o, "Vérification : Qd = %s et Qo = %s %s %s × %s = %s : c'est bien la même quantité.\n", N(Q), N(c), dd < 0 ? "-" : "+", N(fabs(dd)), NP(P), N(c + dd * P));
   outf(o, "Dépense des acheteurs = P* × Q* = %s\n", N(P * Q));
   COPIE_BEGIN
@@ -4519,7 +4491,6 @@ static void run_stats(const double *v, const char *const *s, Out *o) {
   outf(o, "= Moyenne\n! moyenne = somme des valeurs / N\n");
   outf(o, nw ? "  = (somme des valeurs × effectifs) / N\n" : "");
   outf(o, "  = %s / %s = %s\n", N(sum), N(N_), N(round(mean * 1e6) / 1e6));
-  outf(o, "En clair : si tout le monde avait la même valeur, ce serait %s.\n", M(mean));
   /* valeur de rang r (1 = la plus petite) en tenant compte des effectifs */
 #define RANK(r, out) do { double acc_ = 0; out = x[n - 1]; for (int i_ = 0; i_ < n; i_++) { acc_ += w[i_]; if (acc_ >= (r) - 1e-9) { out = x[i_]; break; } } } while (0)
   double med, m1, m2, q1, q3;
@@ -4602,7 +4573,6 @@ static void run_salaire(const double *v, const char *const *s, Out *o) {
   NEED(!s[2][0] || (isfinite(cpat) && cpat >= 0), "Cotisations patronales : un montant ≥ 0 (ou laisse vide).");
   double net = brut - csal;
   outf(o, "= Salaire net\n! Salaire net = salaire brut - cotisations salariales\n  = %s - %s = %s\n", M(brut), M(csal), M(net));
-  outf(o, "En clair : le salarié reçoit %s sur son compte.\n", M(net));
   if (isfinite(cpat)) {
     double cout = net + csal + cpat;
     outf(o, "= Coût pour l'employeur\n! Coût = net + cotisations salariales + cotisations patronales\n  = %s + %s + %s = %s\n", M(net), M(csal), M(cpat), M(cout));
@@ -4634,7 +4604,6 @@ static void run_chomage(const double *v, const char *const *s, Out *o) {
   NEED(act > 0 && ch <= act, "La population active doit être positive et contenir les chômeurs.");
   double t = ch / act * 100;
   outf(o, "= Taux de chômage\n! Taux = chômeurs / population active × 100\n");
-  outf(o, "En clair : sur 100 personnes qui travaillent ou cherchent un emploi, environ %s n'en ont pas.\n", M(round(t)));
   outf(o, "= Pour la copie\nTaux de chômage = %s / %s × 100 %s %s %%\n", VIRG(M(ch)), VIRG(M(act)), EQ(t), VIRG(M(t)));
   outf(o, "\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", VIRG(M(t)));
   outf(o, "= Piège\nLe taux se calcule sur les actifs, pas sur toute la population : les inactifs (élèves, retraités...) ne comptent pas.\n");
@@ -4717,7 +4686,6 @@ static void run_points(const double *v, const char *const *s, Out *o) {
   outf(o, "= Écart en points\n! Écart = taux 2 - taux 1 = %s - %s = %s%s %s\n", N(b), N(a), d >= 0 ? "+" : "", G(d), pts);
   outf(o, "En clair : c'est une soustraction de deux taux. On parle de points (de pourcentage).\n");
   outf(o, "= Variation en %%\n! Taux de variation = (%s - %s) / %s × 100\n  %s %s%s %%\n", N(b), N(a), N(a), EQ(t), t >= 0 ? "+" : "", G(t));
-  outf(o, "En clair : le taux lui-même a %s de %s %%.\n", t >= 0 ? "augmenté" : "baissé", G(fabs(t)));
   outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [le taux] est passé de %s %% à %s %% : il a %s de %s %s de pourcentage, soit une %s de %s %%.\"\n",
        VIRG(N(a)), VIRG(N(b)), d >= 0 ? "augmenté" : "baissé", VIRG(G(fabs(d))), pts, d >= 0 ? "hausse" : "baisse", VIRG(G(fabs(t))));
   outf(o, "= Piège\nNe pas écrire \"%s%s %%\" pour l'écart : un taux qui passe de %s %% à %s %% a varié de %s %s, pas de %s %%.\n",
@@ -4823,7 +4791,6 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
   for (int i = 1; i < n; i++) outf(o, "%s%s", N(t[i] - t[i - 1]), i + 1 < n ? " ; " : "\n");
   if (arith && !(geo && r == 0)) {
     outf(o, "! On ajoute toujours %s : c'est une suite arithmétique de raison r = %s.\n", N(r), N(r));
-    outf(o, "En clair : pour passer d'un terme au suivant, on fait + %s.\n", N(r));
     if (p) outf(o, "= Formule\nu(n) = u(%d) + (n - %d) × r = %s + (n - %d) × %s\n", p, p, N(t[0]), p, N(r));
     else outf(o, "= Formule\nu(n) = u(0) + n × r = %s\n", lin3(t[0], r, 0, "", "n", NULL));
     outf(o, "= Sens de variation\n%s\n", r > 0 ? "r > 0 : la suite augmente. Elle tend vers +∞." : r < 0 ? "r < 0 : la suite diminue. Elle tend vers -∞." : "r = 0 : la suite est constante.");
@@ -4840,7 +4807,6 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
   for (int i = 1; i < n; i++) outf(o, "%s%s", t[i - 1] ? N(t[i] / t[i - 1]) : "impossible", i + 1 < n ? " ; " : "\n");
   if (geo) {
     outf(o, "! On multiplie toujours par %s : c'est une suite géométrique de raison q = %s.\n", N(q), N(q));
-    outf(o, "En clair : pour passer d'un terme au suivant, on fait × %s.\n", N(q));
     if (p) outf(o, "= Formule\nu(n) = u(%d) × q^(n - %d) = %s × %s^(n - %d)\n", p, p, N(t[0]), N(q), p);
     else outf(o, "= Formule\nu(n) = u(0) × q^n = %s × %s^n\n", N(t[0]), N(q));
     outf(o, "= Sens de variation et limite\n");
@@ -5130,7 +5096,6 @@ static void run_cercle(const double *v, const char *const *s, Out *o) {
       int all0 = xo == 0 && yo == 0 && xo * xo + yo * yo == R * R;
       outf(o, "= Forme développée\nx² + y²%s%s = 0\n", all0 ? "" : rest[0] == '-' ? " - " : " + ", all0 ? "" : rest[0] == '-' ? rest + 1 : rest);
     }
-    outf(o, "En clair : tous les points à la distance %s du centre (%s ; %s).\n", N(R), N(xo), N(yo));
     COPIE_BEGIN
     outf(W, "M(x ; y) appartient au cercle de centre Ω(%s ; %s) et de rayon %s\n⇔ ΩM = %s ⇔ ΩM² = %s\n", CP(xo), CP(yo), CP(R), CP(R), CP(R * R));
     outf(W, "⇔ (%s)² + (%s)² = %s.\n", VS(lin3(1, -xo, 0, "x", "", NULL)), VS(lin3(0, 1, -yo, NULL, "y", "")), CP(R * R));
@@ -5288,7 +5253,6 @@ static void run_va(const double *v, const char *const *s, Out *o) {
   outf(o, "= Espérance\n! E(X) = somme des xi × pi\n  = ");
   for (int i = 0; i < n; i++) outf(o, "%s×%s%s", N(x[i]), N(p[i]), i + 1 < n ? " + " : "");
   outf(o, "\n! E(X) = %s\n", N(e));
-  outf(o, "En clair : en moyenne, sur un très grand nombre d'essais, X vaut %s.\n", N(e));
   if (fabs(e) < 1e-12) outf(o, "E(X) = 0 : si X est un gain, le jeu est équitable.\n");
   else outf(o, e > 0 ? "E(X) > 0 : jeu favorable au joueur (si X est son gain).\n" : "E(X) < 0 : jeu défavorable au joueur (si X est son gain).\n");
   double var = e2 - e * e;
