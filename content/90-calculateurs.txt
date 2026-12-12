@@ -54,9 +54,8 @@
 ### !pib PIB par la demande
 ### !salaire Salaire et coût du travail
 ## NSI
-### !bases Décimal → binaire/hexa
-### !todec Base b → décimal
-### !comp2 Complément à 2
+### !conv Binaire, hexa, décimal
+? binaire ; hexadécimal ; complément à 2 ; base 2 ; base 16 ; conversion
 ### !ip Adresse IP et masque
 ## Mode d'emploi
 ### Bien choisir le solveur : équations, inéquations et signes

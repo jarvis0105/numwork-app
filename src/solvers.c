@@ -1062,40 +1062,38 @@ static void run_pgcd(const double *v, const char *const *s, Out *o) {
   NEED(is_int(v[0]) && is_int(v[1]), "a et b doivent être des entiers.");
   ll a = (ll)v[0], b = (ll)v[1];
   NEED(a != 0 || b != 0, "a et b ne peuvent pas être tous deux nuls.");
-  outf(o, "= Algorithme d'Euclide\n");
   ll x = a < 0 ? -a : a, y = b < 0 ? -b : b;
-  /* Bézout étendu sur |a|, |b| */
-  ll r0 = x, r1 = y, s0 = 1, s1 = 0, t0 = 0, t1 = 1;
+  int sw = x < y; /* on divise toujours le plus grand par le plus petit */
+  ll r0 = sw ? y : x, r1 = sw ? x : y, s0 = 1, s1 = 0, t0 = 0, t1 = 1; /* Bézout étendu */
   int steps = 0;
+  ll d;
+  COPIE_BEGIN
+  outf(W, "Algorithme d'Euclide :\n");
   while (r1 != 0) {
     ll q = r0 / r1, r2 = r0 - q * r1;
-    if (steps < 14) outf(o, "%lld = %lld × %lld + %lld\n", r0, r1, q, r2);
+    if (steps < 12) outf(W, "%lld = %lld × %lld + %lld\n", r0, r1, q, r2);
     steps++;
     ll s2 = s0 - q * s1, t2 = t0 - q * t1;
     r0 = r1; r1 = r2; s0 = s1; s1 = s2; t0 = t1; t1 = t2;
   }
-  if (steps >= 14) outf(o, "... (%d étapes)\n", steps);
-  ll d = r0;
+  if (steps >= 12) outf(W, "... (%d divisions)\n", steps);
+  if (!steps) outf(W, "%lld = %lld × 0 + 0\n", r1, r0);
+  d = r0;
+  if (sw) { ll t = s0; s0 = t0; t0 = t; }
   if (a < 0) s0 = -s0;
   if (b < 0) t0 = -t0;
-  outf(o, "= Résultats\nPGCD(%lld ; %lld) = %lld\n", a, b, d);
-  if (a && b) outf(o, "PPCM = |a×b|/PGCD = %lld\n", (x / d) * y);
-  outf(o, d == 1 ? "a et b sont premiers entre eux.\n" : "a et b ne sont pas premiers entre eux.\n");
-  outf(o, "En clair : %lld est le plus grand nombre qui divise à la fois %lld et %lld.\n", d, x, y);
+  outf(W, "Le dernier reste non nul est %lld, donc PGCD(%lld ; %lld) = %lld.\n", d, a, b, d);
+  if (a && b) outf(W, "PPCM = %lld × %lld / %lld = %lld.\n", x, y, d, (x / d) * y);
+  if (d == 1) outf(W, "PGCD = 1, donc %lld et %lld sont premiers entre eux.\n", a, b);
+  COPIE_END
   outf(o, "= Égalité de Bézout\n%s × %s + %s × %s = %lld\n", NP((double)a), NP((double)s0), NP((double)b), NP((double)t0), d);
   outf(o, "= Décompositions en facteurs premiers\n%lld = ", x);
   factor_str(o, x);
   outf(o, "\n%lld = ", y);
   factor_str(o, y);
   outf(o, "\n");
-  COPIE_BEGIN
-  outf(W, "On applique l'algorithme d'Euclide (divisions euclidiennes successives) : le PGCD est le dernier reste non nul.\n");
-  outf(W, "Donc PGCD(%lld ; %lld) = %lld.\n", a, b, d);
-  if (a && b) outf(W, "PPCM(%lld ; %lld) = |a × b| / PGCD = %lld.\n", a, b, (x / d) * y);
-  outf(W, d == 1 ? "Le PGCD vaut 1, donc %lld et %lld sont premiers entre eux.\n" : "Le PGCD vaut %lld ≠ 1, donc les deux nombres ne sont pas premiers entre eux.\n", d == 1 ? a : d, b);
-  COPIE_END
   if (a && b) answers(o, "! PGCD(%lld ; %lld) = %lld ; PPCM = %lld\n%s\n", a, b, d, (x / d) * y,
-                      d == 1 ? "a et b sont premiers entre eux." : "a et b ne sont pas premiers entre eux.");
+                      d == 1 ? "Premiers entre eux." : "Pas premiers entre eux.");
   else answers(o, "! PGCD(%lld ; %lld) = %lld\n", a, b, d);
 }
 
@@ -1245,45 +1243,53 @@ static void bits(Out *o, unsigned long long x, int width) {
   }
 }
 
-static void run_bases(const double *v, const char *const *s, Out *o) {
+static void run_bases(const double *v, const char *const *s, Out *o) { /* entier positif -> binaire et hexa */
   (void)s;
-  NEED(is_int(v[0]) && fabs(v[0]) < 2147483648.0, "Entier entre -2^31 et 2^31 - 1.");
-  ll n = (ll)v[0];
-  ll a = n < 0 ? -n : n;
+  ll a = (ll)v[0];
   int w = 1;
   while (w < 63 && (a >> w)) w++;
-  outf(o, "= %lld en base 10\n", n);
-  outf(o, "Binaire : %s", n < 0 ? "-" : "");
-  bits(o, (unsigned long long)a, w);
-  outf(o, " (%d bits)\nHexa    : %s%llX\nOctal   : %s%llo\n", w, n < 0 ? "-" : "", a, n < 0 ? "-" : "", a);
-  {
-    char bb[80];
-    size_t k = 0;
-    for (int i = w - 1; i >= 0 && k < sizeof bb - 3; i--) { bb[k++] = (char)('0' + ((a >> i) & 1)); if (i && i % 4 == 0) bb[k++] = ' '; }
-    bb[k] = 0;
-    COPIE_BEGIN
-    outf(W, "On effectue des divisions euclidiennes successives par 2 et on lit les restes du dernier au premier :\n%lld = (%s%s) en base 2.\n", n, n < 0 ? "-" : "", bb);
-    outf(W, "En regroupant les bits par paquets de 4 à partir de la droite (un paquet = un chiffre hexadécimal) :\n%lld = (%s%llX) en base 16.\n", n, n < 0 ? "-" : "", a);
-    COPIE_END
-    answers(o, "! %lld = %s%s en binaire\n! %lld = %s%llX en hexadécimal\n", n, n < 0 ? "-" : "", bb, n, n < 0 ? "-" : "", a);
-  }
-  if (a <= 1023) {
-    outf(o, "= Divisions successives par 2\n");
+  w = (w + 3) / 4 * 4; /* des paquets de 4 bits complets : 0010 1010 */
+  char bb[80];
+  size_t k = 0;
+  for (int i = w - 1; i >= 0 && k < sizeof bb - 3; i--) { bb[k++] = (char)('0' + ((a >> i) & 1)); if (i && i % 4 == 0) bb[k++] = ' '; }
+  bb[k] = 0;
+  COPIE_BEGIN
+  if (a <= 4095) {
+    outf(W, "Divisions successives par 2 :\n");
     ll x = a;
-    do { outf(o, "%lld = 2 × %lld + %lld\n", x, x / 2, x % 2); x /= 2; } while (x);
-    outf(o, "On lit les restes de bas en haut.\n");
-  }
-  if (n < 0) {
-    int W = n >= -128 ? 8 : n >= -32768 ? 16 : 32;
-    outf(o, "= Complément à 2 sur %d bits\n", W);
-    outf(o, "1) |n| en binaire\n2) inverser les bits\n3) ajouter 1\n");
-    bits(o, (unsigned long long)(n & ((1LL << W) - 1)), W);
-    outf(o, "\n");
-  } else if (n <= 255) {
-    outf(o, "= Sur un octet\n");
-    bits(o, (unsigned long long)n, 8);
-    outf(o, "\n");
-  }
+    do { outf(W, "%lld = 2 × %lld + %lld\n", x, x / 2, x % 2); x /= 2; } while (x);
+    outf(W, "On lit les restes de bas en haut : %lld = %s en binaire.\n", a, bb);
+  } else outf(W, "Divisions successives par 2, restes lus de bas en haut : %lld = %s en binaire.\n", a, bb);
+  outf(W, "Paquets de 4 bits, chacun donne un chiffre hexadécimal :\n");
+  for (int i = w / 4 - 1; i >= 0; i--) outf(W, "%s%c", i == w / 4 - 1 ? "" : " ", "0123456789ABCDEF"[(a >> (4 * i)) & 15]);
+  outf(W, ", donc %lld = %llX en hexadécimal.\n", a, a);
+  COPIE_END
+  outf(o, "= Vérification\n%llX en hexadécimal = ", a);
+  for (int i = w / 4 - 1; i >= 0; i--) outf(o, "%s%d × 16^%d", i == w / 4 - 1 ? "" : " + ", (int)((a >> (4 * i)) & 15), i);
+  outf(o, " = %lld\n", a);
+  answers(o, "! %lld = %s en binaire\n! %lld = %llX en hexadécimal\n", a, bb, a, a);
+}
+
+static void run_comp2(const double *v, const char *const *s, Out *o);
+static void run_todec(const double *v, const char *const *s, Out *o);
+/* NSI : un seul calculateur de conversion. Base 10 : vers binaire et hexa (négatif : complément à 2) ;
+   base 2 avec n bits : lecture en complément à 2 ; autre base : vers le décimal. */
+static void run_conv(const double *v, const char *const *s, Out *o) {
+  int base = s[1][0] ? (int)(is_int(v[1]) ? v[1] : 0) : 10;
+  NEED(base >= 2 && base <= 16, "Base : 10, 2 ou 16 (de 2 à 16).");
+  NEED(!s[2][0] || (is_int(v[2]) && v[2] >= 2 && v[2] <= 32), "n bits : un entier de 2 à 32 (ou laisse vide).");
+  if (base == 10) {
+    NEED(is_int(v[0]) && fabs(v[0]) < 2147483648.0, "Un entier entre -2^31 et 2^31 - 1.");
+    if (v[0] >= 0 && !s[2][0]) { run_bases(v, s, o); return; }
+    double nb = s[2][0] ? v[2] : v[0] >= -128 ? 8 : v[0] >= -32768 ? 16 : 32;
+    const double v2[3] = {v[0], NAN, nb};
+    const char *const s2[3] = {s[0], "", "8"};
+    run_comp2(v2, s2, o);
+  } else if (base == 2 && s[2][0]) {
+    const double v2[3] = {NAN, NAN, v[2]};
+    const char *const s2[3] = {"", s[0], s[2]};
+    run_comp2(v2, s2, o);
+  } else run_todec(v, s, o);
 }
 
 /* Complément à 2 : décimal -> binaire (champ 1) ou binaire -> décimal (champ 2), sur n bits. */
@@ -1372,6 +1378,13 @@ static void run_ip(const double *v, const char *const *s, Out *o) {
   answers(o, "%s", ans);
 }
 
+static const char *bitstr(ll x, int w) { /* 1101 0110 */
+  char *b = tmpbuf();
+  int k = 0;
+  for (int i = w - 1; i >= 0 && k < 60; i--) { b[k++] = (char)('0' + ((x >> i) & 1)); if (i && i % 4 == 0) b[k++] = ' '; }
+  b[k] = 0;
+  return b;
+}
 static void run_comp2(const double *v, const char *const *s, Out *o) {
   NEED(is_int(v[2]) && v[2] >= 2 && v[2] <= 32, "Nombre de bits n : entier de 2 à 32.");
   int w = (int)v[2];
@@ -1380,25 +1393,9 @@ static void run_comp2(const double *v, const char *const *s, Out *o) {
     NEED(is_int(v[0]), "Décimal : un entier (négatif possible).");
     ll n = (ll)v[0];
     if (n < lo || n > hi) { outf(o, "! Sur %d bits : de %lld à %lld seulement (dépassement).\n", w, lo, hi); return; }
-    outf(o, "= %lld sur %d bits\n", n, w);
-    if (n >= 0) {
-      outf(o, "Positif : on l'écrit en binaire\net on complète avec des 0.\n");
-      bits(o, (unsigned long long)n, w);
-      outf(o, "\n");
-    } else {
-      outf(o, "1) |%lld| = %lld en binaire :\n", n, -n);
-      bits(o, (unsigned long long)-n, w);
-      outf(o, "\n2) Inverser tous les bits :\n");
-      bits(o, (unsigned long long)(~(-n) & mask), w);
-      outf(o, "\n3) Ajouter 1 :\n");
-      bits(o, (unsigned long long)(n & mask), w);
-      outf(o, "\n");
-    }
-    outf(o, "Hexa : ");
+    outf(o, "= En hexadécimal\n");
     for (int i = (w + 3) / 4 - 1; i >= 0; i--) outf(o, "%c", "0123456789ABCDEF"[((n & mask) >> (4 * i)) & 15]);
-    outf(o, "\n");
-    outf(o, "= Astuce rapide\n%s", n < 0 ? "Pour -x : 2^n - x, écrit en binaire.\n" : "Bit de poids fort = 0 : positif.\n");
-    if (n < 0) outf(o, "2^%d - %lld = %lld\n", w, -n, (1LL << w) + n);
+    outf(o, "\nSur %d bits : de %lld à %lld.\n", w, lo, hi);
     {
       char bb[48];
       size_t k = 0;
@@ -1406,8 +1403,8 @@ static void run_comp2(const double *v, const char *const *s, Out *o) {
       bb[k] = 0;
       COPIE_BEGIN
       if (n >= 0) outf(W, "%lld ≥ 0 : on l'écrit en binaire et on complète à gauche par des 0 jusqu'à %d bits : %s.\n", n, w, bb);
-      else outf(W, "%lld < 0 : on écrit |%lld| = %lld en binaire sur %d bits, on inverse tous les bits, puis on ajoute 1.\nOn obtient %s (on peut vérifier : 2^%d - %lld = %lld).\n", n, n, -n, w, bb, w, -n, (1LL << w) + n);
-      outf(W, "Le bit de poids fort vaut %d : le nombre est %s.\n", n < 0, n < 0 ? "négatif" : "positif");
+      else outf(W, "|%lld| = %lld = %s sur %d bits.\nOn inverse les bits : %s\nOn ajoute 1 : %s\nVérification : 2^%d - %lld = %lld = %s en binaire.\n", n, -n, bitstr(-n, w), w,
+                bitstr(~(-n) & mask, w), bb, w, -n, (1LL << w) + n, bb);
       COPIE_END
       answers(o, "! %lld sur %d bits : %s\nBit de gauche = %d : %s.\n", n, w, bb, n < 0, n < 0 ? "c'est un nombre négatif" : "c'est un nombre positif");
     }
@@ -1435,8 +1432,9 @@ static void run_comp2(const double *v, const char *const *s, Out *o) {
   }
   outf(o, "= Résultat\nDécimal : %lld\n", neg ? x - (1LL << w) : x);
   COPIE_BEGIN
-  if (neg) outf(W, "Le bit de poids fort vaut 1 : le nombre est négatif. Sa valeur est x - 2^%d = %lld - %lld = %lld.\n", w, x, 1LL << w, x - (1LL << w));
-  else outf(W, "Le bit de poids fort vaut 0 : le nombre est positif, on le convertit directement : %lld.\n", x);
+  outf(W, "%s = %lld en base 10 (sans signe).\n", bitstr(x, w), x);
+  if (neg) outf(W, "Le bit de poids fort vaut 1 : le nombre est négatif, il vaut %lld - 2^%d = %lld.\n", x, w, x - (1LL << w));
+  else outf(W, "Le bit de poids fort vaut 0 : le nombre est positif, il vaut %lld.\n", x);
   COPIE_END
   answers(o, "! %s sur %d bits = %lld en décimal\n", s[1], w, neg ? x - (1LL << w) : x);
 }
@@ -5299,12 +5297,8 @@ const Solver solvers[] = {
    {"x du vecteur u", "y du vecteur u", "z du vecteur u", "x du vecteur v", "y du vecteur v", "z du vecteur v"}, run_vect},
   {"frac", "Fractions exactes", "Simplifie, ou calcule avec + - × ÷.", 3, {"nombre 1", "opération", "nombre 2"}, {"3/4", "+", "5/6"},
    {"Ex : 3/4, 0.75 ou -2", "+ - × ÷ (vide = simplifier)", "Ex : 5/6"}, run_frac},
-  {"bases", "Décimal → binaire/hexa", "Convertit un nombre entier.", 1, {"n"}, {"-42"},
-   {"Un entier, négatif permis"}, run_bases},
-  {"todec", "Binaire/hexa → décimal", "Lettres A à F : touche alpha.", 2, {"nombre", "base"}, {"1011", "2"},
-   {"Ex : 1011 ou FF", "2 = binaire, 16 = hexadécimal"}, run_todec},
-  {"comp2", "Complément à 2", "Remplis le décimal OU le binaire.", 3, {"décimal", "binaire", "n bits"}, {"-42", "", "8"},
-   {"Un entier (ex : -42)", "Ex : 11010110 (sinon vide)", "Nombre de bits (8, 16...)"}, run_comp2},
+  {"conv", "Binaire, hexa, décimal", "Convertit ; complément à 2 avec n bits.", 3, {"nombre", "base", "n bits"}, {"42", "10", ""},
+   {"Ex : 42, -42, 1011, FF (lettres : alpha)", "Base du nombre : 10, 2 ou 16", "Facultatif : complément à 2 sur n bits"}, run_conv},
   {"ip", "Adresse IP et masque", "Réseau, diffusion et nombre de machines.", 3, {"adresse IP", "masque", "autre IP"}, {"192.168.1.37", "/24", ""},
    {"Ex : 192.168.1.37", "/24, 24 ou 255.255.255.0", "Facultatif : est-elle sur le même réseau ?"}, run_ip},
   {"evol", "Taux d'évolution", "Hausse/baisse en %, coefficient, indice.", 3, {"départ", "arrivée", "périodes"}, {"200", "250", "5"},
@@ -5354,6 +5348,10 @@ const Solver solvers[] = {
 const int solver_count = sizeof solvers / sizeof solvers[0];
 
 const Solver *solver_find(const char *id) {
+  /* anciens calculateurs fusionnés : les fiches, favoris et historiques qui les citent ouvrent le nouveau */
+  static const char *const old[][2] = {{"bases", "conv"}, {"todec", "conv"}, {"comp2", "conv"}};
+  for (unsigned k = 0; k < sizeof old / sizeof *old; k++)
+    if (!strcmp(id, old[k][0])) id = old[k][1];
   for (int i = 0; i < solver_count; i++)
     if (strcmp(solvers[i].id, id) == 0) return &solvers[i];
   return NULL;

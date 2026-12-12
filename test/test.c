@@ -234,15 +234,18 @@ int main(int argc, char **argv) {
   { const char *want[] = {"infinité", NULL}; HAS("sys2", "1", "1", "2", "2", "2", "4"); }
   { const char *want[] = {"y = 2x\n", "2x - y = 0", "Milieu I(2 ; 4)", "(6 - 2)/(3 - 1) = 2", "AB = √((3 - 1)² + (6 - 2)²) = √20 = 2√5", NULL}; HAS("droite", "1", "2", "3", "6", 0, 0); }
   { const char *want[] = {"! P(X = 2) ≈ 0,2907 ; P(X ≤ 2) ≈ 0,7752", "C(10 ; 2) = 45", "45 × (1/6)^2 × (5/6)^8", "E(X) = np = 5/3", NULL}; HAS("binom", "10", "1/6", "2", 0, 0, 0); }
-  { const char *want[] = {"PGCD(252 ; 198) = 18", "PPCM = |a×b|/PGCD = 2772", "252 = 2^2 × 3^2 × 7", "198 = 2 × 3^2 × 11", NULL}; HAS("pgcd", "252", "198", 0, 0, 0, 0); }
+  { const char *want[] = {"PGCD(252 ; 198) = 18", "PPCM = 252 × 198 / 18 = 2772", "36 = 18 × 2 + 0", "252 = 2^2 × 3^2 × 7", "198 = 2 × 3^2 × 11", NULL}; HAS("pgcd", "252", "198", 0, 0, 0, 0); }
   { const char *want[] = {"orthogonaux.", "‖u‖ = 3", NULL}; HAS("vect", "1", "2", "2", "2", "-1", "0"); }
-  { const char *want[] = {"Binaire : -10 1010", "1101 0110", NULL}; HAS("bases", "-42", 0, 0, 0, 0, 0); }
-  { const char *want[] = {"Décimal : 11", NULL}; HAS("todec", "1011", "2", 0, 0, 0, 0); }
-  { const char *want[] = {"Décimal : 255", NULL}; HAS("todec", "FF", "16", 0, 0, 0, 0); }
-  { const char *want[] = {"0010 1010\n2) Inverser", "1101 0101\n3) Ajouter 1 :\n1101 0110", "Hexa : D6", "2^8 - 42 = 214", NULL}; HAS("comp2", "-42", "", "8", 0, 0, 0); }
-  { const char *want[] = {"Décimal : -42", "négatif", NULL}; HAS("comp2", "", "11010110", "8", 0, 0, 0); }
-  { const char *want[] = {"Décimal : 5", NULL}; HAS("comp2", "", "0101", "8", 0, 0, 0); }
-  { const char *want[] = {"dépassement", NULL}; HAS("comp2", "200", "", "8", 0, 0, 0); }
+  /* NSI : bases et complément à 2, un seul calculateur (les anciens identifiants y mènent) */
+  assert(solver_find("bases") == solver_find("conv") && solver_find("comp2") == solver_find("conv"));
+  { const char *want[] = {"! 42 = 0010 1010 en binaire", "! 42 = 2A en hexadécimal", "21 = 2 × 10 + 1", "2 × 16^1 + 10 × 16^0 = 42", NULL}; HAS("conv", "42", "10", "", 0, 0, 0); }
+  { const char *want[] = {"! -42 sur 8 bits : 1101 0110", "On inverse les bits : 1101 0101\nOn ajoute 1 : 1101 0110", "2^8 - 42 = 214", "D6", NULL}; HAS("conv", "-42", "", "", 0, 0, 0); }
+  { const char *want[] = {"= 11 en décimal", NULL}; HAS("conv", "1011", "2", "", 0, 0, 0); }
+  { const char *want[] = {"= 255 en décimal", NULL}; HAS("conv", "FF", "16", "", 0, 0, 0); }
+  { const char *want[] = {"= -42 en décimal", "214 - 2^8 = -42", NULL}; HAS("conv", "11010110", "2", "8", 0, 0, 0); }
+  { const char *want[] = {"= 5 en décimal", NULL}; HAS("conv", "0101", "2", "8", 0, 0, 0); }
+  { const char *want[] = {"dépassement", NULL}; HAS("conv", "200", "10", "8", 0, 0, 0); }
+  { const char *want[] = {"Base : 10, 2 ou 16", NULL}; HAS("conv", "12", "40", "", 0, 0, 0); }
   { const char *want[] = {"= 25 %", "CM = VA/VD = 1,25", "≈ 4,56 % par période", "! +25 % (CM = 1,25)", NULL}; HAS("evol", "200", "250", "5", 0, 0, 0); }
   { const char *want[] = {"3/4 + 5/6 = 9/12 + 10/12 = 19/12", "Forme mixte : 1 + 7/12", NULL}; HAS("frac", "3/4", "+", "5/6", 0, 0, 0); }
   { const char *want[] = {"! 3/4 - (-1) = 7/4", NULL}; HAS("frac", "3/4", "-", "-1", 0, 0, 0); } /* bug : « 3/4 - -1 » */

@@ -12,6 +12,8 @@ fs.mkdirSync(outDir, { recursive: true });
 
 // Police NumWorks (shared/kandinsky/fonts/code_points.h) : pas de lettres accentuées précomposées
 // (on décompose en NFD), pas de ² ³ ≠ ∩ ∪ œ ... -> remplacements ci-dessous.
+// Calculateurs fusionnés (src/solvers.c, solver_find) : un ancien identifiant cité dans le contenu mène au nouveau.
+const ALIAS = { bases: 'conv', todec: 'conv', comp2: 'conv' };
 const MAP = { '²': '^2', '³': '^3', '⁴': '^4', '€': 'euros', '⊥': 'perpendiculaire à', '≡': '=', '⁻': '^-', '$': '$', 'ⁿ': '^n', '¹': '^1', '½': '1/2', '¼': '1/4', '≠': '!=', 'œ': 'oe', 'Œ': 'OE', '’': "'", '‘': "'", '«': '"', '»': '"',
   '…': '...', '–': '-', '—': '-', '‖': '||', '∧': '^', '∩': '\u0002', '∪': '\u0003', '⊂': '\u0004', // dessinés par l'appli (text_rich)
  
@@ -54,12 +56,13 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt')).sort()) {
     if (depth > stack.length) throw new Error(`${f}:${i + 1}: niveau de titre sauté`);
     const node = { title: m[2].trim(), body: [], children: [] };
     const s = /^!(\w+)\s+(.+)$/.exec(node.title);
-    if (s) { node.solver = s[1]; node.title = s[2]; }
+    if (s) { node.solver = ALIAS[s[1]] || s[1]; node.title = s[2]; }
     stack.length = depth;
     const parent = stack[depth - 1];
     // Un même titre de menu dans plusieurs fichiers = la même rubrique (ex. "# Maths").
     const same = !node.solver && parent.children.find(c => c.title === node.title && !c.solver && !c.body.length);
     if (same) { stack.push(same); return; }
+    if (node.solver && parent.children.some(c => c.solver === node.solver)) { stack.push(node); return; } // (calculateurs fusionnés : une seule entrée)
     parent.children.push(node);
     stack.push(node);
   });
@@ -117,10 +120,12 @@ const bestPath = (id, where) => {
 };
 (function link(n, path) {
   n.body = n.body.map(l => l.replace(/\{\{(\w+)\}\}/g, (m, id) => {
+    id = ALIAS[id] || id;
     if (!calcPaths[id]) throw new Error(`lien vers un calculateur inconnu : {{${id}}} dans « ${n.title} »`);
     return bestPath(id, path);
   }).replace(/`!(\w+)`|(?<=^|[\s(:])!([a-z]\w+)\b/g, (m, id, id2) => { /* `!id` ou !id : le nom du calculateur */
     id = id || id2;
+    id = ALIAS[id] || id;
     if (!calcTitle[id]) { if (id2) return m; throw new Error(`calculateur inconnu : !${id} dans « ${n.title} »`); }
     return `"${calcTitle[id]}"`;
   }).replace(/`([^`]+)`/g, '$1')) /* le code en ligne s'affiche sans ses accents graves */
