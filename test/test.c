@@ -195,7 +195,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x = ±√2", NULL}; HAS("trinome", "1", "0", "-2", 0, 0, 0); }
   { const char *want[] = {"x = (1 ± √5)/2", NULL}; HAS("trinome", "1", "-1", "-1", 0, 0, 0); }
   { const char *want[] = {"z = -1 ± 2i", "z = -1 ± 2i", NULL}; HAS("trinome", "1", "2", "5", 0, 0, 0); }
-  { const char *want[] = {"racine double", "x0 = -b/(2a) = -0,5", "= Tableau de signes", "f(x) = 4(x + 0,5)²\n", NULL}; HAS("trinome", "4", "4", "1", 0, 0, 0); }
+  { const char *want[] = {"racine double", "x0 = -b/(2a) = -4/(2 × 4) = -0,5", "= Tableau de signes", "f(x) = 4(x + 0,5)²\n", NULL}; HAS("trinome", "4", "4", "1", 0, 0, 0); }
   /* calcul formel : saisies tordues, sans planter et toujours une réponse */
   { static const char *const odd[] = {"x^x", "((((x", "tan(x)", "e^(x^2)", "x^2^3", "ln(ln(x))", "2^x", "1/x", "√(x+1)", "π x", "-", "x)", "3..2x",
       "ln(", "sin(cos(tan(e^(√(x)))))", "(x+1)^8", "(x+1)^9", "x/0", "0/0", "e", "x^-1", "((((((((((x+1)^2)^2)^2)^2)^2)", NULL};
@@ -455,6 +455,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x² + y² - 4x + 2y - 4 = 0", NULL}; HAS("cercle", "2", "-1", "3", "", "", ""); }
   { const char *want[] = {"centre Ω(2 ; -1) et de rayon R = 3", NULL}; HAS("cercle", "", "", "", "-4", "2", "-4"); }
   { const char *want[] = {"a = √39 ≈ 6,245", NULL}; HAS("alkashi", "", "5", "7", "60", 0, 0); }
+  { const char *want[] = {"soit y = 0(x - 2) - 1, c'est-à-dire y = -1.", NULL}; HAS("tangente", "-1", "2", "", 0, 0, 0); } /* bug : « + -1 » */
+  { const char *want[] = {"! (AB) : y = -x + 3", NULL}; HAS("droite", "1", "2", "3", "1e-9", 0, 0); } /* bug : « -1x » */
+  { const char *want[] = {"(1 - (-0,5)^6) / (1 - (-0,5)) ≈ 1,97", NULL}; HAS("suite", "3", "-0.5", "", "5", "", ""); } /* bug : « 1 - -0,5^6 » */
   /* Développer : l'étape développée terme par terme avant de réduire */
   { const char *want[] = {"A = (x + 1)^2 - 3(x - 2)\nA = x^2 + 2x + 1 - 3x + 6\nA = x^2 - x + 7\n", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"A = x^2 - 2x + 1 - x^2 + 4\n", NULL}; HAS("dev", "(x-1)^2-(x+2)(x-2)", "", 0, 0, 0, 0); }

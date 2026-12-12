@@ -227,7 +227,7 @@ static const char *lin3(double c1, double c2, double c3, const char *v1, const c
     const char *num = N(a);
     int paren = strchr(num, '/') && *v[i];
     n += fmt(b + n, 64 - n, "%s%s%s%s%s%s", n ? (c[i] < 0 ? " - " : " + ") : (c[i] < 0 ? "-" : ""),
-             paren ? "(" : "", (a == 1 && *v[i]) ? "" : num, paren ? ")" : "", v[i], "");
+             paren ? "(" : "", (!strcmp(num, "1") && *v[i]) ? "" : num, paren ? ")" : "", v[i], "");
     if (n >= 63) break;
   }
   if (!n) strcpy(b, "0");
@@ -609,7 +609,7 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     outf(o, "Vérification : en développant, on retrouve %s.\n", lin3(a,b,c,"x²","x",""));
     outf(o, "= Signe\nComme a %s 0, f(x) est %s à l'extérieur des racines et %s entre elles.\n", a>0?">":"<", a>0?"positif":"négatif", a>0?"négatif":"positif");
   } else if (D == 0) {
-    outf(o, "Δ = 0 : une racine réelle double. Les deux solutions se confondent : x0 = -b/(2a).\nx0 = -b/(2a) = %s\n   = -(%s)/(2 × %s)\n   = %s\n", N(alpha), N(b), N(a), N(alpha));
+    outf(o, "Δ = 0 : une racine réelle double. Les deux solutions se confondent : x0 = -b/(2a).\nx0 = -b/(2a) = %s/(2 × %s) = %s\n", N(-b), NP(a), N(alpha));
     outf(o, "= Factorisation\nf(x) = a(x - x0)² = %s%s²\n", AP(a), xminus(alpha));
     outf(o, "f(x) = %s%s²\n", AP(a), xminus(alpha));
   } else {
@@ -621,7 +621,7 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
       outf(o, "Racines complexes (hors programme de Première) : z = %s\n", sqrt_expr(-BB,k,m,2*AA,1));
     }
   }
-  outf(o, "= Forme canonique\nLa forme canonique est f(x)=a(x-α)²+β. Elle permet de lire directement le sommet et l'extremum de la parabole.\nα = -b/(2a) = -%s/(2 × %s) = %s\n", NP(b), NP(a), N(alpha));
+  outf(o, "= Forme canonique\nLa forme canonique est f(x)=a(x-α)²+β. Elle permet de lire directement le sommet et l'extremum de la parabole.\nα = -b/(2a) = %s/(2 × %s) = %s\n", N(-b), NP(a), N(alpha));
   outf(o, "β = f(α) = aα² + bα + c\n  = %s × %s² + %s × %s + %s\n  = %s\n", NP(a), NP(alpha), NP(b), NP(alpha), NP(c), N(beta));
   outf(o, "f(x) = a(x - α)² + β\n     = %s%s²", AP(a), xminus(alpha));
   if (beta < 0) outf(o, " - %s\n", N(fabs(beta)));
@@ -970,7 +970,7 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     { /* la somme u(0) + ... + u(n), quand la suite est arithmétique ou géométrique */
       char sum[96] = "";
       if (c2 == 0 && c1 == 0 && a == 1) fmt(sum, sizeof sum, "\nS = u(0) + ... + u(%s) = %s × (%s + %s) / 2 = %s", N(n), N(n + 1), N(u0), N(u), N((n + 1) * (u0 + u) / 2));
-      else if (c2 == 0 && c1 == 0 && d0 == 0 && a != 1) fmt(sum, sizeof sum, "\nS = u(0) + ... + u(%s) = %s × (1 - %s^%s) / (1 - %s) %s %s", N(n), N(u0), N(a), N(n + 1), N(a), EQ(u0 * (1 - pow(a, n + 1)) / (1 - a)), N(u0 * (1 - pow(a, n + 1)) / (1 - a)));
+      else if (c2 == 0 && c1 == 0 && d0 == 0 && a != 1) fmt(sum, sizeof sum, "\nS = u(0) + ... + u(%s) = %s × (1 - %s^%s) / (1 - %s) %s %s", N(n), N(u0), PW(a), N(n + 1), NP(a), EQ(u0 * (1 - pow(a, n + 1)) / (1 - a)), M(u0 * (1 - pow(a, n + 1)) / (1 - a)));
       answers(o, "! u(%s) = %s\n%s%s%s\n", N(n), N(u), var, lim, sum);
     }
   }
@@ -2932,7 +2932,7 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
   }
   if (dg == 1) {
     double r = -c[0] / c[1];
-    outf(o, "= Intersection\nh(x)=0\n%s x = -(%s)\nx = -(%s)/(%s) = %s\n", N(c[1]), N(c[0]), N(c[0]), N(c[1]), N(r));
+    outf(o, "= Intersection\nh(x) = 0 ⇔ %s = %s ⇔ x = %s/%s = %s\n", lin3(c[1], 0, 0, "x", NULL, NULL), N(-c[0]), N(-c[0]), NP(c[1]), N(r));
     relative_point(o, f, g, r);
     sign_table_linear(o, "h(x)", c[1], r);
     outf(o, "= Comparaison\nPour x < %s : h(x) est %s.\nPour x > %s : h(x) est %s.\n", N(r), c[1] > 0 ? "négatif" : "positif", N(r), c[1] > 0 ? "positif" : "négatif");
@@ -2972,7 +2972,7 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
   }
   double a = c[2], b = c[1], cc = c[0];
   double D = b*b - 4*a*cc;
-  outf(o, "= Discriminant\nΔ = b² - 4ac\n  = (%s)² - 4 × (%s) × (%s)\n  = %s\n", N(b), N(a), N(cc), N(D));
+  outf(o, "= Discriminant\nΔ = b² - 4ac = %s² - 4 × %s × %s = %s\n", NP(b), NP(a), NP(cc), N(D));
   if (D > 0) {
     double sd = sqrt(D), r1 = (-b-sd)/(2*a), r2 = (-b+sd)/(2*a);
     if (r1 > r2) { double t = r1; r1 = r2; r2 = t; }
@@ -5041,7 +5041,12 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
   prl(o, "= La fonction\nf(x) = ", f, "\n");
   prl(o, "f'(x) = ", df, "\n");
   outf(o, "= Les deux nombres utiles\nf(%s) = %s\nf'(%s) = %s (le coefficient directeur)\n", N(a), N(fa), N(a), N(dfa));
-  outf(o, "= Tangente\n! y = f'(a)(x - a) + f(a)\ny = %s(x - %s) + %s\n", N(dfa), N(a), N(fa));
+  char tg[120]; /* y = 4(x - 2) + 5, y = -(x + 1) - 3, y = (1/2)x + 1 */
+  {
+    const char *k = N(dfa);
+    fmt(tg, sizeof tg, "%s%s%s%s %s", strchr(k, '/') ? "(" : "", !strcmp(k, "1") ? "" : !strcmp(k, "-1") ? "-" : k, strchr(k, '/') ? ")" : "", xminus(a), PMV(fa));
+  }
+  outf(o, "= Tangente\n! y = f'(a)(x - a) + f(a)\ny = %s\n", VS(tg));
   double p = fa - dfa * a;
   outf(o, "! y = %s\n", lin3(dfa, p, 0, "x", "", NULL));
   outf(o, "En clair : c'est la droite qui touche la courbe au point (%s ; %s) avec la même pente.\n", N(a), N(fa));
@@ -5050,7 +5055,8 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
   outf(W, "f est dérivable en a = %s, avec f'(x) = ", CP(a)); prv(W, df);
   outf(W, ".\nf(%s) = %s et f'(%s) = %s.\n", CP(a), CP(fa), CP(a), CP(dfa));
   outf(W, "La tangente à Cf au point d'abscisse %s a pour équation y = f'(a)(x - a) + f(a),\n", CP(a));
-  outf(W, "soit y = %s(x - %s) + %s, c'est-à-dire y = %s.\n", CP(dfa), CPP(a), CP(fa), VS(lin3(dfa, p, 0, "x", "", NULL)));
+  if (a == 0) outf(W, "soit y = %s.\n", VS(lin3(dfa, p, 0, "x", "", NULL)));
+  else outf(W, "soit y = %s, c'est-à-dire y = %s.\n", VS(tg), VS(lin3(dfa, p, 0, "x", "", NULL)));
   COPIE_END
   answers(o, "! Tangente en %s : y = %s\nElle passe par (%s ; %s), de pente f'(%s) = %s.\n", N(a), lin3(dfa, p, 0, "x", "", NULL), N(a), N(fa), N(a), N(dfa));
 }
