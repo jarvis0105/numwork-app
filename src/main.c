@@ -1628,8 +1628,10 @@ static void table_split(const char *s, int col) {
 }
 /* Recolle les cases en "a b c" ; une case vide au milieu devient "?" (le calculateur dira quoi corriger). */
 static int table_join(char *out, int col, int last) {
-  int n = 0;
+  int n = 0, any = 0;
   out[0] = 0;
+  for (int k = 0; k <= last; k++) any |= tcell[col][k][0] != 0;
+  if (!any) return 1; /* colonne laissée vide (effectifs facultatifs) : le champ reste vide */
   for (int k = 0; k <= last; k++) {
     const char *c = tcell[col][k][0] ? tcell[col][k] : "?";
     int l = (int)strlen(c);
