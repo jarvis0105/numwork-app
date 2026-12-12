@@ -2489,6 +2489,14 @@ static const char *fx_show(const char *fx, const char *arg) {
   if (dev_subst(call, fx, d, sizeof d, 1, 'f')) { d[strlen(d) - 1] = 0; dev_spaced(d + 1, out, sizeof out); }
   return out;
 }
+/* Les termes d'une somme, avec leur signe : (x + 1)^2 - 3(x - 2) -> +(x + 1)^2, -3(x - 2) */
+static int sum_list(int e, int sg, int *t, int *sgn, int n) {
+  if (n >= 8) return n;
+  E x = ex[e];
+  if (x.op == '+' || x.op == '-') return sum_list(x.b, x.op == '-' ? -sg : sg, t, sgn, sum_list(x.a, sg, t, sgn, n));
+  t[n] = e, sgn[n] = sg;
+  return n + 1;
+}
 static void dev_body(const char *const *s, const char *in, Out *o, char L) {
   int fx = L != 0;
   char lab[128], fs[128];
@@ -2519,10 +2527,26 @@ static void dev_body(const char *const *s, const char *in, Out *o, char L) {
     outf(o, "Vérification en %c = 1 : l'expression de départ et le résultat valent tous les deux %s.\n", VAR, CP(ev(f, 1)));
     if (dg == 2) outf(o, "Pour le factoriser : le calculateur Second degré, avec a = %s, b = %s, c = %s.\n", CP(c[2]), CP(c[1]), CP(c[0]));
   }
+  char mid[200] = ""; /* l'étape développée, terme par terme, avant de réduire : x^2 + 2x + 1 - 3x + 6 */
+  {
+    int t[8], sg[8], n = sum_list(f, 1, t, sg, 0);
+    size_t m = 0;
+    for (int i = 0; i < n && n > 1 && m < sizeof mid - 60; i++) {
+      double ci[PD];
+      if (poly(t[i], ci) < 0) { m = 0; break; }
+      for (int k = 0; k < PD; k++) ci[k] *= sg[i];
+      const char *ps = pstr(ci);
+      m += fmt(mid + m, sizeof mid - m, i == 0 ? "%s" : ps[0] == '-' ? " - %s" : " + %s", i && ps[0] == '-' ? ps + 1 : ps);
+    }
+    if (!m || !strcmp(mid, pstr(c))) mid[0] = 0;
+  }
   COPIE_BEGIN
-  if (fx) outf(W, "%s = %s", A, VS(sub)); else { outf(W, "%s = ", A); prv(W, f); }
-  if (dg > 0) outf(W, "\nOn développe (distributivité, identités remarquables) puis on réduit en regroupant les termes de même degré :\n%s = %s.\n", A, VS(pstr(c)));
-  else outf(W, "\n%s = %s.\n", A, VS(pstr(c)));
+  size_t w0 = W->len;
+  if (fx) outf(W, "%s = %s\n", A, VS(sub)); else { outf(W, "%s = ", A); prv(W, f); outf(W, "\n"); }
+  if (mid[0]) outf(W, "%s = %s\n", A, VS(mid));
+  char red[220];
+  fmt(red, sizeof red, "%s = %s\n", A, VS(pstr(c)));
+  if (strcmp(W->buf + w0, red)) outf(W, "%s", red); /* (déjà réduit : une seule ligne) */
   COPIE_END
   answers(o, "! %s = %s\n", A, pstr(c));
 }
@@ -4889,7 +4913,7 @@ static void run_tauxvar1(const double *v, const char *const *s, Out *o, char *pL
   CAS_NEED(f);
   double c[PD], b[PD] = {0}, t[PD] = {0}, hv = v[2];
   int dg = poly(f, c);
-  NEED(dg >= 0, "Ici f doit être un polynôme (degré 8 au plus). Pour e^x, ln, √ ou 1/x : calculateur Dérivée pas à pas.");
+  NEED(dg >= 0, "Ici f doit être un polynôme (degré 8 au plus). Pour e^x, ln, √ ou 1/x : calculateur Dérivée et variations.");
   NEED(isfinite(a) && fabs(a) <= 1e6, "Donne a, l'abscisse du point (ex : 1).");
   for (int k = 0; k <= dg; k++) /* (a+h)^k = somme des C(k,j) a^(k-j) h^j */
     for (int j = 0, cb = 1; j <= k; j++) { b[j] += c[k] * cb * pow(a, k - j); cb = cb * (k - j) / (j + 1); }
@@ -4942,7 +4966,7 @@ static void run_tauxvar1(const double *v, const char *const *s, Out *o, char *pL
   char xa[40];
   if (a == 0) fmt(xa, sizeof xa, "x"); else fmt(xa, sizeof xa, "x %s %s", a < 0 ? "+" : "-", N(fabs(a)));
   outf(o, "= Tangente en A(%s ; %s)\ny = f'(%s)(%s) + f(%s) = %s(%s) %s %s\ny = %s\n", A, N(fa), A, xa, A, N(m), xa, fa < 0 ? "-" : "+", N(fabs(fa)), pstr(tg));
-  outf(o, "= Vérification\nAvec les formules du cours, f'(x) se dérive terme à terme ; en x = %s on retrouve bien %s (calculateur Dérivée pas à pas).\n", A, N(m));
+  outf(o, "= Vérification\nAvec les formules du cours, f'(x) se dérive terme à terme ; en x = %s on retrouve bien %s (calculateur Dérivée et variations).\n", A, N(m));
   char T[80], D[80], B[80];
   fmt(T, sizeof T, "%s", hstr(t));
   fmt(D, sizeof D, "%s", hstr(dlt));

@@ -455,6 +455,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x² + y² - 4x + 2y - 4 = 0", NULL}; HAS("cercle", "2", "-1", "3", "", "", ""); }
   { const char *want[] = {"centre Ω(2 ; -1) et de rayon R = 3", NULL}; HAS("cercle", "", "", "", "-4", "2", "-4"); }
   { const char *want[] = {"a = √39 ≈ 6,245", NULL}; HAS("alkashi", "", "5", "7", "60", 0, 0); }
+  /* Développer : l'étape développée terme par terme avant de réduire */
+  { const char *want[] = {"A = (x + 1)^2 - 3(x - 2)\nA = x^2 + 2x + 1 - 3x + 6\nA = x^2 - x + 7\n", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
+  { const char *want[] = {"A = x^2 - 2x + 1 - x^2 + 4\n", NULL}; HAS("dev", "(x-1)^2-(x+2)(x-2)", "", 0, 0, 0, 0); }
   /* Position de deux courbes : cas général (e^x, 1/x, degré 3 et plus) ; avant : refusé, ou « le tableau donne la suite » */
   { const char *want[] = {"! Cf au-dessus de Cg sur ]-∞ ; 0[ ∪ ]0 ; +∞[", "Intersections en x = 0\n", NULL}; HAS("relative", "e^x", "x+1", 0, 0, 0, 0); }
   { const char *want[] = {"! Cf au-dessus de Cg sur ]-1 ; 0[ ∪ ]1 ; +∞[", "! Cf en dessous de Cg sur ]-∞ ; -1[ ∪ ]0 ; 1[", NULL}; HAS("relative", "x^3", "x", 0, 0, 0, 0); }
