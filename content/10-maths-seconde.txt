@@ -41,8 +41,11 @@ En clair : la racine ne se « coupe » pas sur une somme. Ex : √(9 + 16) = √
 - √(x²) = |x|
 - Supprimer une racine au dénominateur : 1/√2 = √2/2
 = Identités remarquables
+?? Développer (a + b)².
 ! (a + b)² = a² + 2ab + b²
+?? Développer (a - b)².
 ! (a - b)² = a² - 2ab + b²
+?? Développer (a + b)(a - b).
 ! (a + b)(a - b) = a² - b²
 En clair : on les utilise dans les deux sens. De gauche à droite on développe, de droite à gauche on factorise.
 = Factoriser
@@ -57,18 +60,29 @@ a/b + c/d = (ad + bc)/(bd)
 - -(x - 3) = -x + 3 : le - change tous les signes de la parenthèse.
 - (-3)² = 9 mais -3² = -9.
 Calculateurs : {{dev}} ; {{frac}}.
+?? Développer (2x - 3)². / 4x² - 12x + 9.
+?? Factoriser x² - 25. / (x - 5)(x + 5).
+?? Factoriser 3x² + 6x. / 3x(x + 2).
+?? Factoriser x² + 6x + 9. / (x + 3)².
+?? Factoriser (x + 1)(2x - 3) - (x + 1)². / (x + 1)[(2x - 3) - (x + 1)] = (x + 1)(x - 4).
+?? √(9 + 16) = √9 + √16 ? / Non : √25 = 5, alors que 3 + 4 = 7. La racine ne se coupe pas sur une somme.
+?? -3² et (-3)² ? / -3² = -9 et (-3)² = 9.
+?? Simplifier a^5 × a^3 et (a²)^4. / a^8 dans les deux cas : a^(5+3) et a^(2×4).
+?? Écrire 1/√2 sans racine au dénominateur. / 1/√2 = √2/2.
 #### Équations, inéquations
 En bref : trouver les valeurs de x qui marchent, et ne pas oublier d'inverser le sens quand on multiplie par un négatif.
 
 = 1er degré
 ax + b = 0 (a ≠ 0)  ⇔  x = -b/a
 = Produit nul
+?? Règle du produit nul ?
 ! A × B = 0  ⇔  A = 0 ou B = 0
 En clair : un produit ne peut valoir 0 que si l'un des morceaux vaut 0. Ex : (x - 2)(x + 5) = 0 donne x = 2 ou x = -5.
 Ex : (2x - 1)(x + 3) = 0 : x = 1/2 ou x = -3
 = Quotient nul
 A/B = 0  ⇔  A = 0 et B ≠ 0 (valeur interdite !)
 = Inéquations
+?? Multiplier une inégalité par un nombre négatif : que se passe-t-il ?
 ! Multiplier ou diviser par un négatif change le sens de l'inégalité.
 En clair : -2x < 6 devient x > -3 (on divise par -2, donc < se retourne en >).
 Ex : -2x > 6 ⇔ x < -3
@@ -93,6 +107,14 @@ Résoudre (x - 2)(3 - x) ≥ 0.
 - x² = 9 : x = 3 ou x = -3, pas seulement 3.
 - Oublier les valeurs interdites d'un quotient.
 Calculateur : {{equa}}.
+?? Résoudre -2x + 1 > 7. / -2x > 6, donc x < -3 (diviser par -2 change le sens).
+?? Résoudre (2x - 1)(x + 3) = 0. / x = 1/2 ou x = -3.
+?? Résoudre x² = 9. / x = 3 ou x = -3.
+?? Résoudre x² = -4. / Aucune solution réelle : un carré n'est jamais négatif.
+?? Résoudre x² = 3x. / x(x - 3) = 0, donc x = 0 ou x = 3 (ne jamais diviser par x).
+?? Quand a-t-on A/B = 0 ? / Quand A = 0 et B ≠ 0 (valeur interdite).
+?? Signe de ax + b (a ≠ 0) ? / Signe de a à droite de -b/a, signe contraire à gauche.
+?? Résoudre (x - 2)(3 - x) ≥ 0. / Racines 2 et 3, produit positif entre elles : S = [2 ; 3].
 #### Fonctions : généralités
 En bref : une fonction transforme un nombre x en un nombre f(x) ; on lit images, antécédents et variations.
 

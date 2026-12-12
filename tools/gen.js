@@ -3,6 +3,8 @@
 // Syntaxe des fiches : "# Matière", "## Niveau", "### Fiche" (profondeur = nombre de #).
 // Titre "!id Nom" = calculateur (id défini dans src/solvers.c).
 // Corps : "= Sous-titre", "! À retenir", "- puce", texte libre, "//" commentaire.
+// Réviser (questions flash, non affichées dans la fiche) : "?? question / réponse", ou "?? question" suivi
+// directement d'une ligne "! ..." (elle sert de réponse et reste dans la fiche). Les QCM "= Qn" en font aussi.
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
@@ -36,8 +38,9 @@ for (const [from, files] of [['src', fs.readdirSync(path.join(root, 'src'))], ['
     fs.writeFileSync(path.join(outDir, f), toFont(fs.readFileSync(path.join(root, from, f), 'utf8'), `${from}/${f}`).replace(/[\u0002-\u0004]/g, ch => '\\00' + ch.charCodeAt(0))
       .replace(/"\.\.\/src\//g, '"'));
 
-const tree = { title: 'RyanNote', body: [], children: [] };
+const tree = { title: 'RyanNote', body: [], children: [], depth: 0 };
 const stack = [tree];
+let pendingQ = null; // "?? question" qui attend sa ligne "! réponse"
 for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt')).sort()) {
   const lines = fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r/g, '').split('\n');
   stack.length = 1;
@@ -49,12 +52,25 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt')).sort()) {
       const top = stack[stack.length - 1];
       if (top.solver && line.startsWith('? ')) { (top.keys = top.keys || []).push(...line.slice(2).split(';')); return; } // mots de la recherche
       if (stack.length === 1) { if (line.trim()) throw new Error(`${f}:${i + 1}: texte hors d'une rubrique`); return; }
-      stack[stack.length - 1].body.push(line.replace(/\s+$/, ''));
+      if (pendingQ) {
+        if (!line.startsWith('! ')) throw new Error(`${f}:${i + 1}: "?? ${pendingQ}" sans " / réponse" doit être suivi d'une ligne "! ..."`);
+        (top.cards = top.cards || []).push([pendingQ, line.slice(2).trim(), `${f}:${i}`]);
+        pendingQ = null;
+      }
+      if (line.startsWith('?? ')) { /* question flash : hors de la fiche */
+        const parts = line.slice(3).split(' / ');
+        if (parts.length > 2 || !parts[0].trim()) throw new Error(`${f}:${i + 1}: "?? question / réponse" (un seul " / ")`);
+        if (parts.length === 2) (top.cards = top.cards || []).push([parts[0].trim(), parts[1].trim(), `${f}:${i + 1}`]);
+        else pendingQ = parts[0].trim();
+        return;
+      }
+      top.body.push(line.replace(/\s+$/, ''));
       return;
     }
     const depth = m[1].length;
+    if (pendingQ) throw new Error(`${f}:${i + 1}: "?? ${pendingQ}" sans réponse`);
     if (depth > stack.length) throw new Error(`${f}:${i + 1}: niveau de titre sauté`);
-    const node = { title: m[2].trim(), body: [], children: [] };
+    const node = { title: m[2].trim(), body: [], children: [], depth };
     const s = /^!(\w+)\s+(.+)$/.exec(node.title);
     if (s) { node.solver = ALIAS[s[1]] || s[1]; node.title = s[2]; }
     stack.length = depth;
@@ -62,10 +78,12 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt')).sort()) {
     // Un même titre de menu dans plusieurs fichiers = la même rubrique (ex. "# Maths").
     const same = !node.solver && parent.children.find(c => c.title === node.title && !c.solver && !c.body.length);
     if (same) { stack.push(same); return; }
+    node.parent = parent;
     if (node.solver && parent.children.some(c => c.solver === node.solver)) { stack.push(node); return; } // (calculateurs fusionnés : une seule entrée)
     parent.children.push(node);
     stack.push(node);
   });
+  if (pendingQ) throw new Error(`${f}: "?? ${pendingQ}" sans réponse`);
 }
 
 // cours/<niveau>*.txt : "@@ Titre de fiche" puis le cours. La fiche devient un menu "Cours" + "Méthode".
@@ -84,8 +102,9 @@ for (const f of fs.existsSync(coursDir) ? fs.readdirSync(coursDir).filter(f => f
     const fiche = findFiche(level, m[1].trim()); // directement dans le niveau, ou dans un chapitre
     if (!fiche || fiche.children.length) throw new Error(`cours/${f}:${i + 1}: fiche "${m[1]}" introuvable`);
     cur = [];
-    fiche.children = [{ title: 'Cours', body: cur, children: [] }, { title: 'Méthode'.normalize('NFD'), body: fiche.body, children: [] }]; // (NFD comme le reste : le C compare « Méthode »)
+    fiche.children = [{ title: 'Cours', body: cur, children: [], parent: fiche }, { title: 'Méthode'.normalize('NFD'), body: fiche.body, children: [], parent: fiche, cards: fiche.cards }]; // (NFD comme le reste : le C compare « Méthode »)
     fiche.body = [];
+    fiche.cards = undefined;
   });
 }
 
@@ -139,19 +158,50 @@ for (let i = 0; i < flat.length; i++) {
   flat[i].first = flat.length;
   flat.push(...flat[i].children);
 }
+flat.forEach((n, i) => { n.index = i; });
+
+// Réviser : un paquet de questions par chapitre (la rubrique de niveau 4 : « Ch. 1 Second degré », « Calcul littéral »...).
+// Les QCM « = Qn » (énoncé, puis « ! réponse ») deviennent aussi des questions.
+const deckOf = new Map();
+const nfd = t => t.normalize('NFD');
+flat.forEach(n => {
+  const cards = (n.cards || []).slice();
+  n.body.forEach((l, k) => {
+    if (/^= Q\d+$/.test(l) && n.body[k + 2] && n.body[k + 2].startsWith('! ')) cards.push([n.body[k + 1].trim(), n.body[k + 2].slice(2).trim(), n.title]);
+  });
+  if (!cards.length) return;
+  let ch = n;
+  while (ch.parent && ch.depth !== 4) ch = ch.parent;
+  if (ch.depth !== 4) throw new Error(`questions hors d'un chapitre : « ${n.title} »`);
+  if (!deckOf.has(ch)) {
+    const lv = ch.parent, sub = lv.parent;
+    deckOf.set(ch, { ch, title: ch.title.replace(/^Ch\. \d+ /, ''), group: (sub.title === nfd('Mathématiques') ? 'Maths' : sub.title) + ' ' + lv.title, cards: [] });
+  }
+  for (const [q, a, where] of cards) {
+    if (q.length > 160 || a.length > 220) throw new Error(`question ou réponse trop longue (${where}) : ${q}`);
+    deckOf.get(ch).cards.push({ q, a, fiche: n.index });
+  }
+});
+// L'ordre : Première d'abord (le niveau de l'élève), puis Seconde, NSI, SES, Terminale.
+const rank = d => /^Maths Premi/.test(d.group) ? 0 : /^Maths Seconde/.test(d.group) ? 1 : /^NSI/.test(d.group) ? 2 : /^SES/.test(d.group) ? 3 : 4;
+const decks = [...deckOf.values()].map((d, k) => [d, k]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].ch.index - b[0].ch.index).map(x => x[0]);
+const H64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const hashq = q => { let h = 5381; for (const ch of q) h = (h * 33 + ch.codePointAt(0)) >>> 0; return H64[h % 64]; };
 
 const c = s => '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\?/g, '\\?').replace(/\n/g, '\\n').replace(/[\u0002-\u0004]/g, ch => '\\00' + ch.charCodeAt(0)) + '"';
 // Textes des fiches compressés (tools/lz.js) ; chaque fiche est décompressée ici et comparée à l'original.
 const lz = require('./lz.js');
-const texts = flat.map(n => n.body.join('\n').replace(/^\n+|\n+$/g, ''));
+const texts = flat.map(n => n.body.join('\n').replace(/^\n+|\n+$/g, ''))
+  .concat(decks.map(d => d.cards.map(c => c.q + '\n' + c.a).join('\n'))); /* (puis les questions de Réviser) */
 const withText = texts.map((t, i) => [t, i]).filter(([t]) => t);
 const bufs = withText.map(([t]) => Buffer.from(t, 'utf8'));
 const dict = lz.buildDict(bufs.map(b => b.toString('latin1')), 2048);
 const tab = lz.build(bufs, dict);
-const zoff = new Array(flat.length).fill(0), rawlen = new Array(flat.length).fill(0), zdata = [];
+const zoff = new Array(texts.length).fill(0), rawlen = new Array(texts.length).fill(0), zdata = [];
 withText.forEach(([, i], k) => {
-  if (!lz.decode(tab.streams[k], bufs[k].length, dict, tab).equals(bufs[k])) throw new Error(`compression : fiche ${flat[i].title} mal décodée`);
-  if (bufs[k].length > 65535) throw new Error(`fiche trop longue : ${flat[i].title}`);
+  const name = i < flat.length ? flat[i].title : 'Réviser ' + decks[i - flat.length].title;
+  if (!lz.decode(tab.streams[k], bufs[k].length, dict, tab).equals(bufs[k])) throw new Error(`compression : fiche ${name} mal décodée`);
+  if (bufs[k].length > 65535) throw new Error(`fiche trop longue : ${name}`);
   zoff[i] = zdata.length; rawlen[i] = bufs[k].length;
   zdata.push(...tab.streams[k]);
 });
@@ -168,6 +218,16 @@ flat.forEach((n, i) => {
   out += `  {${c(n.title)}, ${zoff[i]}, ${rawlen[i]}, ${n.first}, ${n.children.length}, ${n.solver ? c(n.solver) : 'NULL'}},\n`;
 });
 out += `};\nconst int node_count = ${flat.length};\n`;
+let first = 0;
+out += 'const Deck decks[] = {\n' + decks.map((d, k) => {
+  const r = `  {${c(d.title)}, ${c(d.group)}, ${d.ch.index}, ${first}, ${d.cards.length}, {"", ${zoff[flat.length + k]}, ${rawlen[flat.length + k]}, 0, 0, NULL}},\n`;
+  first += d.cards.length;
+  return r;
+}).join('') + `};\nconst int deck_count = ${decks.length};\n`;
+const allCards = decks.flatMap(d => d.cards);
+out += `const unsigned short card_fiche[] = {${allCards.map(x => x.fiche).join(',')}};\n`;
+out += `const char card_hash[] = ${c(allCards.map(x => hashq(x.q)).join(''))};\nconst int card_count = ${allCards.length};\n`;
+console.log(`réviser : ${allCards.length} questions en ${decks.length} chapitres (` + decks.map(d => `${d.title} ${d.cards.length}`).join(', ') + ')');
 
 // Index des notions pour la recherche : sections (« = Titre »), définitions (« * Notion : ... ») et auteurs
 // (« - Nom : ... » sous « = Auteurs »). Les titres de section trop généraux (Méthode, Exemple...) sont ignorés.
