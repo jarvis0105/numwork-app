@@ -51,6 +51,7 @@ int main(int argc, char **argv) {
   assert(parse_number("1/6") == 1.0 / 6 && parse_number("-2.5") == -2.5 && isnan(parse_number("3x")) && isnan(parse_number("")));
   assert(fabs(parse_number("π/3") - 1.0471975511965976) < 1e-12 && fabs(parse_number("-3π/4") + 2.356194490192345) < 1e-12 && fabs(parse_number("2π") - 6.283185307179586) < 1e-12 && isnan(parse_number("π/0")));
 
+  assert(isnan(parse_number("1e30")) && isnan(parse_number("-1e16")) && parse_number("1e14") == 1e14); /* trop grand : refusé */
   assert(solver_find("trinome")->nfields == 3);
   assert(solver_find("secdeg") == NULL);
   assert(solver_find("ineq") == NULL);
@@ -227,9 +228,11 @@ int main(int argc, char **argv) {
   { const char *want[] = {"S = ]-∞ ; 7/3]", NULL}; HAS("trinome", "0", "3", "-7", "2", "2", 0); }
   { const char *want[] = {"A = x^2 - x + 7", NULL}; HAS("dev", "(x+1)^2-3(x-2)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"Seulement les polynômes", NULL}; HAS("dev", "ln(x)", 0, 0, 0, 0, 0); }
-  { const char *want[] = {"2x + y = 5", "x - y = 1", "/(-3) = 2", "/(-3) = 1", "! x = 2 ; y = 1", "(on attendait 5)", NULL}; HAS("sys2", "2", "1", "5", "1", "-1", "1"); }
+  { const char *want[] = {"2x + y = 5", "x - y = 1", "= -6/(-3) = 2", "= -3/(-3) = 1", "! x = 2 ; y = 1", "(on attendait 5)", NULL}; HAS("sys2", "2", "1", "5", "1", "-1", "1"); }
+  { const char *want[] = {"3 × (L2) + 2 × (L1) : 7y = 14, donc y = 2", "On remplace dans (L1) : 3x + 4 = 7, donc x = 1", NULL}; HAS("sys2", "3", "2", "7", "-2", "1", "0"); }
+  { const char *want[] = {"(L1) donne y = 5.\n", "x - 5 = 1, donc x = 6", NULL}; HAS("sys2", "0", "1", "5", "1", "-1", "1"); }
   { const char *want[] = {"infinité", NULL}; HAS("sys2", "1", "1", "2", "2", "2", "4"); }
-  { const char *want[] = {"y = 2x\n", "2x - y = 0", "Milieu I(2 ; 4)", NULL}; HAS("droite", "1", "2", "3", "6", 0, 0); }
+  { const char *want[] = {"y = 2x\n", "2x - y = 0", "Milieu I(2 ; 4)", "(6 - 2)/(3 - 1) = 2", "AB = √((3 - 1)² + (6 - 2)²) = √20 = 2√5", NULL}; HAS("droite", "1", "2", "3", "6", 0, 0); }
   { const char *want[] = {"! P(X = 2) ≈ 0,2907 ; P(X ≤ 2) ≈ 0,7752", "C(10 ; 2) = 45", "45 × (1/6)^2 × (5/6)^8", "E(X) = np = 5/3", NULL}; HAS("binom", "10", "1/6", "2", 0, 0, 0); }
   { const char *want[] = {"PGCD(252 ; 198) = 18", "PPCM = |a×b|/PGCD = 2772", "252 = 2^2 × 3^2 × 7", "198 = 2 × 3^2 × 11", NULL}; HAS("pgcd", "252", "198", 0, 0, 0, 0); }
   { const char *want[] = {"orthogonaux.", "‖u‖ = 3", NULL}; HAS("vect", "1", "2", "2", "2", "-1", "0"); }
@@ -241,7 +244,11 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Décimal : 5", NULL}; HAS("comp2", "", "0101", "8", 0, 0, 0); }
   { const char *want[] = {"dépassement", NULL}; HAS("comp2", "200", "", "8", 0, 0, 0); }
   { const char *want[] = {"= 25 %", "CM = VA/VD = 1,25", "≈ 4,56 % par période", "! +25 % (CM = 1,25)", NULL}; HAS("evol", "200", "250", "5", 0, 0, 0); }
-  { const char *want[] = {"Même dénominateur 12", "= 19/12", "Forme mixte : 1 + 7/12", NULL}; HAS("frac", "3/4", "+", "5/6", 0, 0, 0); }
+  { const char *want[] = {"3/4 + 5/6 = 9/12 + 10/12 = 19/12", "Forme mixte : 1 + 7/12", NULL}; HAS("frac", "3/4", "+", "5/6", 0, 0, 0); }
+  { const char *want[] = {"! 3/4 - (-1) = 7/4", NULL}; HAS("frac", "3/4", "-", "-1", 0, 0, 0); } /* bug : « 3/4 - -1 » */
+  { const char *want[] = {"PGCD, 2 : 6/4 = 3/2", NULL}; HAS("frac", "6/4", "", "", 0, 0, 0); } /* bug : 6/4 annoncée irréductible */
+  { const char *want[] = {"7 ÷ 2 = 7/2\n", NULL}; HAS("frac", "7", "/", "2", 0, 0, 0); }
+  { const char *want[] = {"3/4 × 5/6 = (3 × 5)/(4 × 6) = 15/24 = 5/8", NULL}; HAS("frac", "3/4", "*", "5/6", 0, 0, 0); }
   { const char *want[] = {"h(x) = x^2 - 2x", "x = 0", "x = 2", "f(x)-g(x) = 0", "au-dessus de Cg", "en dessous de Cg", NULL}; HAS("relative", "x^2", "2x", 0, 0, 0, 0); }
   { const char *want[] = {"h(x) = -x + 1", "x = 1", "Tableau de signes de h(x)", "en dessous de Cg", NULL}; HAS("relative", "1", "x", 0, 0, 0, 0); }
   { const char *want[] = {"aucune intersection réelle", "signe de a", "au-dessus de Cg", NULL}; HAS("relative", "x^2+1", "0", 0, 0, 0, 0); }
@@ -249,7 +256,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"h(x) = -5x^2 + 4x + 1", "x1 = -0,2", "x2 = 1", "Cf est au-dessus de Cg", NULL}; HAS("relative", "3x^3-5x^2+2", "3x^3-4x+1", 0, 0, 0, 0); }
   { const char *want[] = {"while u <= seuil and n < n_max:", "= Tableur", "Conclusion : le premier rang recherché est n = 14", NULL}; HAS("algo_suite", "20000", "1.03", "0", "30000", 0, 0); }
   { const char *want[] = {"0,75 = 3/4", NULL}; HAS("frac", "0.75", "", "", 0, 0, 0); }
-  { const char *want[] = {"inverse 2/3", "-8/9 ≈", NULL}; HAS("frac", "-4/3", "/", "3/2", 0, 0, 0); }
+  { const char *want[] = {"-4/3 ÷ 3/2 = -4/3 × 2/3 = (-4 × 2)/(3 × 3) = -8/9", NULL}; HAS("frac", "-4/3", "/", "3/2", 0, 0, 0); }
   { const char *want[] = {"Division par 0", NULL}; HAS("frac", "1", "/", "0", 0, 0, 0); }
   { const char *want[] = {"demande élastique", NULL}; HAS("elast", "10", "-15", 0, 0, 0, 0); }
   { const char *want[] = {"!", NULL}; HAS("binom", "10", "2", "1", 0, 0, 0); } /* p > 1 refusé */
@@ -522,8 +529,8 @@ int main(int argc, char **argv) {
     }
   }
   {
-    const char *want[] = {"Aperçu arrêté", "Premier rang : n = 0", NULL};
-    HAS("algo_suite", "1e308", "2", "0", "1e308", ">=", 0);
+    const char *want[] = {"Premier rang : n = 1, avec u(1) = 1×10^28", NULL};
+    HAS("algo_suite", "1e14", "1e14", "0", "1e14", ">", 0);
   }
   printf("%s : %d fiches, %d calculateurs, %d rubriques\n", fails ? "ECHECS" : "Tests OK", fiches, solver_count, node_count);
   return fails != 0;

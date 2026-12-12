@@ -56,7 +56,7 @@ double parse_number(const char *s) {
     a /= b;
   }
   while (*end == ' ') end++;
-  return *end ? NAN : a;
+  return *end || !(fabs(a) < 1e15) ? NAN : a; /* (au-delà de 10^15, plus aucun calcul n'est exact) */
 }
 
 static ll gcdll(ll a, ll b) {
@@ -164,6 +164,15 @@ static const char *FR(ll p, ll q) {
   else fmt(b, 64, "%lld/%lld", p, q);
   return b;
 }
+
+static const char *FRP(ll p, ll q) { /* FR entre parenthèses si négatif : 3/4 + (-1/2) */
+  const char *f = FR(p, q);
+  if (f[0] != '-') return f;
+  char *b = tmpbuf();
+  fmt(b, 64, "(%s)", f);
+  return b;
+}
+static const char *NPL(ll x) { char *b = tmpbuf(); fmt(b, 64, x < 0 ? "(%lld)" : "%lld", x); return b; }
 
 /* D = k² * m avec m sans facteur carré */
 static void sq_extract(ll D, ll *k, ll *m) {
@@ -641,6 +650,11 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
   show_sign_solutions(o, a, b, c);
 }
 
+static const char *fmt_x(double k) { /* « 2 × » devant une ligne : « 2 », « (1/2) » */
+  const char *n = N(k);
+  if (!strchr(n, '/') && n[0] != '-') { char *b = tmpbuf(); fmt(b, 64, "%s × ", n); return b; }
+  char *b = tmpbuf(); fmt(b, 64, "(%s) × ", n); return b;
+}
 static void run_sys2(const double *v, const char *const *s, Out *o) {
   (void)s;
   for (int i = 0; i < 6; i++) NEED(isfinite(v[i]), "Entre les six coefficients.");
@@ -652,25 +666,28 @@ static void run_sys2(const double *v, const char *const *s, Out *o) {
   if (det != 0) {
     double x = (c * e - b * f) / det, y = (a * f - c * d) / det;
     outf(o, "det ≠ 0 : une solution unique (formules de Cramer)\n");
-    outf(o, "x = (c×e - b×f)/det = (%s)/(%s) = %s\n", N(c * e - b * f), N(det), N(x));
-    outf(o, "y = (a×f - c×d)/det = (%s)/(%s) = %s\n", N(a * f - c * d), N(det), N(y));
+    outf(o, "x = (c×e - b×f)/det = %s/%s = %s\n", N(c * e - b * f), NP(det), N(x));
+    outf(o, "y = (a×f - c×d)/det = %s/%s = %s\n", N(a * f - c * d), NP(det), N(y));
     outf(o, "= Vérification\nOn remplace x par %s et y par %s :\n", N(x), N(y));
     outf(o, "%s × %s + %s × %s = %s  (on attendait %s)\n", NP(a), NP(x), NP(b), NP(y), N(a * x + b * y), N(c));
     outf(o, "%s × %s + %s × %s = %s  (on attendait %s)\n", NP(d), NP(x), NP(e), NP(y), N(d * x + e * y), N(f));
     outf(o, "En clair : les deux droites se coupent au point (%s ; %s).\n", N(x), N(y));
     COPIE_BEGIN
     outf(W, "On note (L1) : %s = %s et (L2) : %s = %s.\n", VS(lin3(a, b, 0, "x", "y", NULL)), CP(c), VS(lin3(d, e, 0, "x", "y", NULL)), CP(f));
-    outf(W, "a × e - b × d = %s × %s - %s × %s = %s ≠ 0, donc le système admet une unique solution.\n", CPP(a), CPP(e), CPP(b), CPP(d), CP(det));
-    if (a != 0) {
-      outf(W, "On calcule a × (L2) - d × (L1) pour éliminer x : (%s) y = %s, donc y = %s.\n", CP(det), CP(a * f - c * d), CP(y));
-      outf(W, "On remplace dans (L1) : %s × x + %s × %s = %s, donc x = %s.\n", CPP(a), CPP(b), CPP(y), CP(c), CP(x));
-    } else {
-      outf(W, "(L1) donne directement %s y = %s, donc y = %s.\n", CP(b), CP(c), CP(y));
-      outf(W, "On remplace dans (L2) : %s × x + %s × %s = %s, donc x = %s.\n", CPP(d), CPP(e), CPP(y), CP(f), CP(x));
+    outf(W, "Déterminant : %s × %s - %s × %s = %s ≠ 0, donc une unique solution.\n", CPP(a), CPP(e), CPP(b), CPP(d), CP(det));
+    if (d == 0 || a == 0) outf(W, (d == 0 ? e : b) == 1 ? "(L%d) donne %s = %s.\n" : "(L%d) donne %s = %s, donc y = %s.\n", d == 0 ? 2 : 1,
+                              VS(lin3(d == 0 ? e : b, 0, 0, "y", NULL, NULL)), CP(d == 0 ? f : c), CP(y));
+    else { /* on élimine x : a × (L2) - d × (L1) */
+      char cmb[40];
+      if (a == 1) fmt(cmb, sizeof cmb, "(L2) %s %s(L1)", d > 0 ? "-" : "+", fabs(d) == 1 ? "" : VS(fmt_x(fabs(d))));
+      else fmt(cmb, sizeof cmb, "%s(L2) %s %s(L1)", VS(fmt_x(a)), d > 0 ? "-" : "+", fabs(d) == 1 ? "" : VS(fmt_x(fabs(d))));
+      outf(W, "%s : %s = %s, donc y = %s.\n", cmb, VS(lin3(det, 0, 0, "y", NULL, NULL)), CP(a * f - c * d), CP(y));
     }
-    outf(W, "Vérification : (L1) donne %s et (L2) donne %s.\nLe système a pour unique solution le couple (%s ; %s).\n", CP(a * x + b * y), CP(d * x + e * y), CP(x), CP(y));
+    if (a != 0) outf(W, "On remplace dans (L1) : %s = %s, donc x = %s.\n", VS(lin3(a, b * y, 0, "x", "", NULL)), CP(c), CP(x));
+    else outf(W, "On remplace dans (L2) : %s = %s, donc x = %s.\n", VS(lin3(d, e * y, 0, "x", "", NULL)), CP(f), CP(x));
+    outf(W, "S = {(%s ; %s)}\n", CP(x), CP(y));
     COPIE_END
-    answers(o, "! x = %s ; y = %s\nS = {(%s ; %s)} : les deux équations sont vraies en même temps.\n", N(x), N(y), N(x), N(y));
+    answers(o, "! x = %s ; y = %s\nS = {(%s ; %s)}\n", N(x), N(y), N(x), N(y));
   } else if (c * e - b * f == 0 && a * f - c * d == 0) {
     outf(o, "det = 0 et équations proportionnelles :\ninfinité de solutions (même droite).\n");
     COPIE_BEGIN
@@ -686,6 +703,13 @@ static void run_sys2(const double *v, const char *const *s, Out *o) {
   }
 }
 
+static void droite_mil(Out *W, double xa, double ya, double xb, double yb) { /* milieu et distance, avec les nombres */
+  double d2 = (xb - xa) * (xb - xa) + (yb - ya) * (yb - ya);
+  outf(W, "I((%s + %s)/2 ; (%s + %s)/2) = I(%s ; %s).\n", CP(xa), CPP(xb), CP(ya), CPP(yb), CP((xa + xb) / 2), CP((ya + yb) / 2));
+  outf(W, "AB = √((%s - %s)² + (%s - %s)²) = √%s", CP(xb), CPP(xa), CP(yb), CPP(ya), CP(d2));
+  if (is_int(d2)) outf(W, is_int(sqrt(d2)) ? " = %s.\n" : " = %s ≈ %s.\n", VS(root_str(d2)), CP(round(sqrt(d2) * 1000) / 1000));
+  else outf(W, " ≈ %s.\n", CP(round(sqrt(d2) * 1000) / 1000));
+}
 static void run_droite(const double *v, const char *const *s, Out *o) {
   (void)s;
   for (int i = 0; i < 4; i++) NEED(isfinite(v[i]), "Entre les coordonnées de A et B.");
@@ -705,8 +729,7 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
     outf(o, "= Droite (AB)\nDroite verticale : x = %s\n", CP(xa));
     COPIE_BEGIN
     outf(W, "xA = xB = %s, donc la droite (AB) est parallèle à l'axe des ordonnées : elle a pour équation x = %s.\n", CP(xa), CP(xa));
-    outf(W, "I milieu de [AB] : I((xA + xB)/2 ; (yA + yB)/2) = I(%s ; %s).\n", CP((xa + xb) / 2), CP((ya + yb) / 2));
-    outf(W, "AB = √((xB - xA)² + (yB - yA)²) = √%s = %s.\n", CP(dx * dx + dy * dy), VS(root_str(dx * dx + dy * dy)));
+    droite_mil(W, xa, ya, xb, yb);
     COPIE_END
     answers(o, "! (AB) : x = %s (droite verticale)\nMilieu I(%s ; %s) ; AB = %s\n", N(xa), N((xa + xb) / 2), N((ya + yb) / 2), root_str(dx * dx + dy * dy));
   } else {
@@ -716,12 +739,11 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
     outf(o, "Vérification avec B : %s × %s + %s = %s = yB.\n", CPP(m), CPP(xb), CPP(p), CP(m * xb + p));
     outf(o, "En clair : %s\n", m > 0 ? "m > 0, la droite monte." : m < 0 ? "m < 0, la droite descend." : "m = 0, la droite est horizontale.");
     COPIE_BEGIN
-    outf(W, "xA ≠ xB, donc (AB) a une équation réduite de la forme y = mx + p.\n");
-    outf(W, "m = (yB - yA) / (xB - xA) = %s / %s = %s.\n", CP(dy), CPP(dx), CP(m));
+    outf(W, "xA ≠ xB, donc (AB) : y = mx + p.\n");
+    outf(W, "m = (yB - yA)/(xB - xA) = (%s - %s)/(%s - %s) = %s.\n", CP(yb), CPP(ya), CP(xb), CPP(xa), CP(m));
     outf(W, "A appartient à (AB), donc yA = m × xA + p, soit %s = %s × %s + p, d'où p = %s.\n", CP(ya), CPP(m), CPP(xa), CP(p));
     outf(W, "Donc (AB) : y = %s.\n", VS(lin3(m, p, 0, "x", "", NULL)));
-    outf(W, "I milieu de [AB] : I((xA + xB)/2 ; (yA + yB)/2) = I(%s ; %s).\n", CP((xa + xb) / 2), CP((ya + yb) / 2));
-    outf(W, "AB = √((xB - xA)² + (yB - yA)²) = √%s = %s.\n", CP(dx * dx + dy * dy), VS(root_str(dx * dx + dy * dy)));
+    droite_mil(W, xa, ya, xb, yb);
     COPIE_END
     answers(o, "! (AB) : y = %s\nMilieu I(%s ; %s) ; AB = %s%s%s\n", lin3(m, p, 0, "x", "", NULL), N((xa + xb) / 2), N((ya + yb) / 2),
             root_str(dx * dx + dy * dy), is_int(sqrt(dx * dx + dy * dy)) ? "" : " ≈ ", is_int(sqrt(dx * dx + dy * dy)) ? "" : G(sqrt(dx * dx + dy * dy)));
@@ -1127,6 +1149,7 @@ static void run_vect(const double *v, const char *const *s, Out *o) {
 /* ---------- Fractions exactes ---------- */
 
 /* "-3", "1.25", "3/4", "0.5/3" -> p/q exact (sans passer par un double) */
+static ll q_simpl; /* le PGCD par lequel parse_q a simplifié */
 static int parse_q(const char *s, ll *p, ll *q) {
   ll n[2] = {0, 0}, d[2] = {1, 1};
   int part = 0, digits = 0, neg = 0;
@@ -1147,6 +1170,7 @@ static int parse_q(const char *s, ll *p, ll *q) {
   *q = d[0] * (part ? n[1] : 1);
   ll g = gcdll(*p, *q);
   if (g > 1) { *p /= g; *q /= g; }
+  q_simpl = g;
   return 1;
 }
 
@@ -1171,8 +1195,9 @@ static void run_frac(const double *v, const char *const *s, Out *o) {
     frac_show(o, s[0], a, b);
     if (b != 1) outf(o, "Irréductible : PGCD(%lld ; %lld) = 1\n", a < 0 ? -a : a, b);
     COPIE_BEGIN
-    { ll g0 = gcdll(a < 0 ? -a : a, b);
-      if (g0 > 1) outf(W, "On divise le numérateur et le dénominateur par leur PGCD, %lld : %s = %s.\n", g0, s[0], FR(a, b));
+    { ll g0 = q_simpl;
+      if (strchr(s[0], '.')) outf(W, "%s = %lld/%lld%s%s.\n", s[0], a * g0, b * g0, g0 > 1 ? " = " : "", g0 > 1 ? FR(a, b) : "");
+      else if (g0 > 1) outf(W, "On divise le numérateur et le dénominateur par leur PGCD, %lld : %s = %s.\n", g0, s[0], FR(a, b));
       else outf(W, "Le numérateur et le dénominateur n'ont pas de diviseur commun autre que 1 : %s est irréductible.\n", FR(a, b)); }
     COPIE_END
     answers(o, "! %s = %s\n", s[0], FR(a, b));
@@ -1180,39 +1205,35 @@ static void run_frac(const double *v, const char *const *s, Out *o) {
   }
   NEED(op == '+' || op == '-' || op == '*' || op == '/', "Opération : + - × ou ÷");
   NEED(parse_q(s[2], &c, &d), "2e nombre : entier, décimal ou fraction (ex : 5/6).");
-  outf(o, "= Calcul\n(%s) %s (%s)\n", FR(a, b), op == '*' ? "×" : op == '/' ? "÷" : op == '+' ? "+" : "-", FR(c, d));
+  NEED(op != '/' || c != 0, "Division par 0 impossible.");
+  const char *sym = op == '*' ? "×" : op == '/' ? "÷" : op == '+' ? "+" : "-";
+  char lhs[80], mid[100] = "";
+  fmt(lhs, sizeof lhs, "%s %s %s", FR(a, b), sym, FRP(c, d));
   ll p, q;
-  if (op == '+' || op == '-') {
-    ll L = b / gcdll(b, d) * d, k = op == '+' ? 1 : -1;
-    outf(o, "Même dénominateur %lld :\n%s %s %s\n", L, FR(a * (L / b), L), op == '+' ? "+" : "-", FR(c * (L / d), L));
-    p = a * (L / b) + k * c * (L / d);
+  if (op == '+' || op == '-') { /* 3/4 + 5/6 = 9/12 + 10/12 = 19/12 */
+    ll L = b / gcdll(b, d) * d;
+    p = a * (L / b) + (op == '+' ? 1 : -1) * c * (L / d);
     q = L;
-    outf(o, "  = %lld/%lld\n", p, q);
-  } else {
-    if (op == '/') {
-      NEED(c != 0, "Division par 0 impossible.");
-      outf(o, "Diviser = multiplier par l'inverse %s\n", FR(d, c));
-      ll t = c; c = d; d = t;
-    }
+    if (L > 1 && (b != L || d != L)) fmt(mid, sizeof mid, " = %lld/%lld %s %s/%lld", a * (L / b), L, sym, NPL(c * (L / d)), L);
+  } else { /* 3/4 × 5/6 = (3 × 5)/(4 × 6) ; ÷ : × l'inverse */
+    if (op == '/') { ll t = c; c = d; d = t; if (d < 0) { c = -c; d = -d; } }
     p = a * c;
     q = b * d;
-    outf(o, "On multiplie : (%lld × %lld)/(%lld × %lld)\n", a, c, b, d);
+    if (b == 1 && c == 1 && d > 0) { /* 7 ÷ 2 = 7/2 */ }
+    else { size_t n = op == '/' ? fmt(mid, sizeof mid, " = %s × %s", FR(a, b), FRP(c, d)) : 0;
+    if (b != 1 && d != 1) fmt(mid + n, sizeof mid - n, " = (%lld × %s)/(%lld × %lld)", a, NPL(c), b, d);
+    else if (q != 1) fmt(mid + n, sizeof mid - n, " = (%lld × %s)/%lld", a, NPL(c), q); }
   }
-  if (q < 0) { p = -p; q = -q; }
   ll g = gcdll(p, q);
-  if (g > 1) outf(o, "On simplifie par %lld.\n", g);
+  char raw[40] = "";
+  if (g > 1 && q / g != q) fmt(raw, sizeof raw, " = %lld/%lld", p, q);
   outf(o, "= Résultat\n");
+  if (*raw) outf(o, "On simplifie par %lld.\n", g);
   frac_show(o, "", p, q);
   COPIE_BEGIN
-  if (op == '+' || op == '-') {
-    ll Lc = b / gcdll(b, op == '/' ? c : d) * (op == '/' ? c : d);
-    outf(W, "On met les fractions au même dénominateur, %lld, puis on %s les numérateurs :\n", Lc, op == '+' ? "ajoute" : "soustrait");
-    outf(W, "%s %s %s = %s.\n", FR(a, b), op == '+' ? "+" : "-", FR(c, d), FR(p, q));
-  } else if (op == '*') outf(W, "On multiplie les numérateurs entre eux et les dénominateurs entre eux, puis on simplifie :\n%s × %s = %s.\n", FR(a, b), FR(c, d), FR(p, q));
-  else outf(W, "Diviser par une fraction revient à multiplier par son inverse :\n%s ÷ %s = %s × %s = %s.\n", FR(a, b), FR(d, c), FR(a, b), FR(c, d), FR(p, q));
+  outf(W, "%s%s%s = %s\n", lhs, mid, raw, FR(p, q));
   COPIE_END
-  answers(o, "! %s %s %s = %s%s%s\n", FR(a, b), op == '*' ? "×" : op == '/' ? "÷" : op == '+' ? "+" : "-", FR(op == '/' ? d : c, op == '/' ? c : d),
-          FR(p, q), q != 1 ? " ≈ " : "", q != 1 ? G((double)p / (double)q) : "");
+  answers(o, "! %s = %s%s%s\n", lhs, FR(p, q), q / (g ? g : 1) != 1 ? " ≈ " : "", q / (g ? g : 1) != 1 ? G((double)p / (double)q) : "");
 }
 
 /* ---------- NSI ---------- */
