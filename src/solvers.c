@@ -5579,7 +5579,7 @@ static int tauxvar_inv_sqrt(Out *o, int f, double a, double hv) {
   COPIE_BEGIN
   outf(W, "Soit h un réel non nul, avec %s ≥ 0.\n[f(%s) - f(%s)]/h = %s(%s - %s)/h = %s(%s - %s)(%s + %s) / [h(%s + %s)]\n", ah, ah, A, kk, RAH, RA, kk,
        RAH, RA, RAH, RA, RAH, RA);
-  outf(W, "= %s / [h(%s + %s)] = %s / (%s + %s).\n", KH, RAH, RA, K, RAH, RA);
+  outf(W, "Au numérateur, (a - b)(a + b) = a² - b² donne %s, donc [f(%s) - f(%s)]/h = %s / [h(%s + %s)] = %s / (%s + %s).\n", KH, ah, A, KH, RAH, RA, K, RAH, RA);
   outf(W, "Quand h tend vers 0, %s tend vers %s, donc le taux tend vers %s/(%s).\n", RAH, RA, K, R2);
   outf(W, "Donc f est dérivable en %s et f'(%s) = %s.\n", A, A, M);
   COPIE_END
