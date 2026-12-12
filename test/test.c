@@ -455,7 +455,10 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x² + y² - 4x + 2y - 4 = 0", NULL}; HAS("cercle", "2", "-1", "3", "", "", ""); }
   { const char *want[] = {"centre Ω(2 ; -1) et de rayon R = 3", NULL}; HAS("cercle", "", "", "", "-4", "2", "-4"); }
   { const char *want[] = {"a = √39 ≈ 6,245", NULL}; HAS("alkashi", "", "5", "7", "60", 0, 0); }
-  { const char *want[] = {"Â ≈ 90°", NULL}; HAS("alkashi", "5", "3", "4", "", 0, 0); }
+  { const char *want[] = {"! Â = 90° ; B̂ ≈ 36,87°", NULL}; HAS("alkashi", "5", "3", "4", "", 0, 0); }
+  { const char *want[] = {"! Ces trois longueurs ne forment pas un triangle", NULL}; HAS("alkashi", "1", "1", "5", "", 0, 0); } /* bug : message caché en bas */
+  { const char *want[] = {"! E(X) = 15 ; V(X) = 10,5 ; σ(X) ≈ 3,24", "σ(X) = √V(X) ≈ 3,24", NULL}; HAS("binom", "50", "0.3", "", 0, 0, 0); } /* k vide ; bug : σ ≈ 50 */
+  { const char *want[] = {"‖AB‖ = √(2² + 2²) = 2√2 ; ‖AC‖ = √(4² + 5²) = √41", NULL}; HAS("scal", "1", "2", "3", "4", "5", "7"); }
   { const char *want[] = {"P(B) = P(A ∩ B) + P(Ā ∩ B) = 0,0293", "P_B(A) = P(A ∩ B) / P(B)", "ne sont pas indépendants", NULL}; HAS("probacond", "0.01", "0.95", "0.02", 0, 0, 0); }
   { const char *want[] = {"A et B sont indépendants", NULL}; HAS("probacond", "0.5", "0.3", "0.3", 0, 0, 0); }
   { const char *want[] = {"E(X) = 0", "équitable", "V(X) = E(X²) - E(X)² = 7 - 0² = 7", NULL}; HAS("va", "-2 0 5", "0.5 0.3 0.2", 0, 0, 0, 0); }

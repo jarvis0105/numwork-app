@@ -1003,7 +1003,17 @@ static void run_binom(const double *v, const char *const *s, Out *o) {
   double n = v[0], p = v[1], k = v[2];
   NEED(is_int(n) && n >= 0 && n <= 100000, "n : entier entre 0 et 100000.");
   NEED(isfinite(p) && p >= 0 && p <= 1, "p doit être entre 0 et 1.");
-  NEED(is_int(k), "k doit être un entier.");
+  NEED(is_int(k) || !s[2][0], "k doit être un entier (ou laisse vide).");
+  if (!s[2][0]) { /* sans k : la loi et ses indicateurs */
+    COPIE_BEGIN
+    outf(W, "On répète %s fois, de façon identique et indépendante, une épreuve de Bernoulli de succès p = %s : X suit la loi B(%s ; %s).\n", N(n), CP(p), N(n), CP(p));
+    outf(W, "E(X) = np = %s × %s = %s\n", N(n), CP(p), CP(n * p));
+    outf(W, "V(X) = np(1 - p) = %s × %s × %s = %s\n", N(n), CP(p), CP(1 - p), CP(n * p * (1 - p)));
+    outf(W, "σ(X) = √V(X) ≈ %s\n", VIRG(G(sqrt(n * p * (1 - p)))));
+    COPIE_END
+    answers(o, "! E(X) = %s ; V(X) = %s ; σ(X) ≈ %s\nTape k pour P(X = k), P(X ≤ k), P(X ≥ k).\n", N(n * p), N(n * p * (1 - p)), G(sqrt(n * p * (1 - p))));
+    return;
+  }
   int N_ = (int)n, K = (int)k;
   /* P(X=i) en log pour éviter les dépassements */
   double le = 0, below = 0, at = 0, lc = 0; /* lc : ln C(n, i), de proche en proche */
@@ -5001,11 +5011,12 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
     COPIE_BEGIN
     if (pts) outf(W, "AB(%s ; %s) et AC(%s ; %s).\n", CP(x), CP(y), CP(x2), CP(y2));
     outf(W, "Dans un repère orthonormé, %s·%s = xx' + yy' = %s × %s + %s × %s = %s.\n", U, V, CPP(x), CPP(x2), CPP(y), CPP(y2), CP(ps));
-    if (fabs(ps) < 1e-12) outf(W, "u·v = 0, donc les vecteurs u et v sont orthogonaux.\n");
+    if (fabs(ps) < 1e-12) outf(W, "%s·%s = 0, donc %s et %s sont orthogonaux.\n", U, V, U, V);
     else if (n1 > 0 && n2 > 0) {
-      outf(W, "‖u‖ = √(%s) = %s et ‖v‖ = √(%s) = %s.\n", CP(x * x + y * y), VS(root_str(x * x + y * y)), CP(x2 * x2 + y2 * y2), VS(root_str(x2 * x2 + y2 * y2)));
+      outf(W, "‖%s‖ = √(%s² + %s²) = %s ; ", U, CPP(x), CPP(y), VS(root_str(x * x + y * y)));
+      outf(W, "‖%s‖ = √(%s² + %s²) = %s.\n", V, CPP(x2), CPP(y2), VS(root_str(x2 * x2 + y2 * y2)));
       double cc = fmax(-1, fmin(1, ps / (n1 * n2)));
-      outf(W, "cos(u, v) = u·v / (‖u‖ × ‖v‖) %s %s, donc l'angle (u, v) mesure environ %s°.\n", EQ(cc), VIRG(G(cc)), VIRG(M(acos(cc) * 180 / PI)));
+      outf(W, "cos(%s, %s) = %s·%s / (‖%s‖ × ‖%s‖) %s %s, donc l'angle mesure environ %s°.\n", U, V, U, V, U, V, EQ(cc), VIRG(G(cc)), VIRG(M(acos(cc) * 180 / PI)));
     }
     COPIE_END
     if (pts && n1 > 0 && n2 > 0) answers(o, "! AB·AC = %s ; AB = %s ; AC = %s%s\n%s\n", N(ps), root_str(x * x + y * y), root_str(x2 * x2 + y2 * y2), an,
@@ -5069,10 +5080,11 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1], c = v[2], A = v[3];
   NEED(isfinite(b) && isfinite(c) && b > 0 && c > 0, "Il faut au moins les côtés b et c (positifs).");
-  outf(o, "= Théorème d'Al-Kashi\n! a² = b² + c² - 2bc × cos(Â)\nC'est Pythagore pour tous les triangles (si Â = 90°, cos Â = 0).\n");
+  static const char th[] = "= Théorème d'Al-Kashi\n! a² = b² + c² - 2bc × cos(Â)\nC'est Pythagore pour tous les triangles (si Â = 90°, cos Â = 0).\n";
   if (isfinite(A)) {
     double a2 = b * b + c * c - 2 * b * c * cos(A * PI / 180);
     NEED(A > 0 && A < 180, "L'angle Â d'un triangle est entre 0° et 180°.");
+    outf(o, th);
     if (fabs(a2 - round(a2)) < 1e-9) a2 = round(a2);
     outf(o, "= Calcul du côté a\na² = %s² + %s² - 2 × %s × %s × cos(%s°)\n   %s %s\n", N(b), N(c), N(b), N(c), N(A), EQ(a2), G(a2));
     if (is_int(a2)) outf(o, "! a = %s%s%s\n", root_str(a2), is_int(sqrt(a2)) ? "" : " ≈ ", is_int(sqrt(a2)) ? "" : G(sqrt(a2)));
@@ -5087,7 +5099,8 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
     return;
   }
   NEED(isfinite(a) && a > 0, "Donne l'angle Â (en degrés), ou le troisième côté a.");
-  NEED(a < b + c && b < a + c && c < a + b, "Ces trois longueurs ne forment pas un triangle.");
+  NEED(a < b + c && b < a + c && c < a + b, "Ces trois longueurs ne forment pas un triangle : le plus grand côté doit être plus petit que la somme des deux autres.");
+  outf(o, th);
   double cA = (b * b + c * c - a * a) / (2 * b * c), cB = (a * a + c * c - b * b) / (2 * a * c);
   double Ad = acos(cA) * 180 / PI, Bd = acos(cB) * 180 / PI;
   outf(o, "= Les angles\ncos(Â) = (b² + c² - a²) / (2bc) ≈ %s, Â ≈ %s°\n", M(cA), M(Ad));
@@ -5096,11 +5109,11 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
   COPIE_BEGIN
   outf(W, "D'après le théorème d'Al-Kashi, a² = b² + c² - 2bc × cos(Â), donc cos(Â) = (b² + c² - a²) / (2bc).\n");
   outf(W, "cos(Â) = (%s² + %s² - %s²) / (2 × %s × %s)", CP(b), CP(c), CP(a), CP(b), CP(c));
-  outf(W, " %s %s, donc Â ≈ %s°.\n", EQ(cA), VIRG(G(cA)), VIRG(M(Ad)));
-  outf(W, "De même, cos(B̂) = (a² + c² - b²) / (2ac) %s %s, donc B̂ ≈ %s°.\n", EQ(cB), VIRG(G(cB)), VIRG(M(Bd)));
-  outf(W, "La somme des angles d'un triangle vaut 180°, donc Ĉ = 180° - Â - B̂ ≈ %s°.\n", VIRG(M(180 - Ad - Bd)));
+  outf(W, " %s %s, donc Â %s %s°.\n", EQ(cA), VIRG(G(cA)), EQ(Ad), VIRG(M(Ad)));
+  outf(W, "De même, cos(B̂) = (a² + c² - b²) / (2ac) %s %s, donc B̂ %s %s°.\n", EQ(cB), VIRG(G(cB)), EQ(Bd), VIRG(M(Bd)));
+  outf(W, "La somme des angles d'un triangle vaut 180°, donc Ĉ = 180° - Â - B̂ %s %s°.\n", EQ(180 - Ad - Bd), VIRG(M(180 - Ad - Bd)));
   COPIE_END
-  answers(o, "! Â ≈ %s° ; B̂ ≈ %s° ; Ĉ ≈ %s°\n%s\n", M(Ad), M(Bd), M(180 - Ad - Bd),
+  answers(o, "! Â %s %s° ; B̂ %s %s° ; Ĉ %s %s°\n%s\n", EQ(Ad), M(Ad), EQ(Bd), M(Bd), EQ(180 - Ad - Bd), M(180 - Ad - Bd),
           fabs(Ad - 90) < 1e-6 || fabs(Bd - 90) < 1e-6 || fabs(180 - Ad - Bd - 90) < 1e-6 ? "Le triangle est rectangle." : Ad > 90 || Bd > 90 || 180 - Ad - Bd > 90 ? "Un angle dépasse 90° : le triangle est obtusangle." : "Les trois angles sont aigus.");
 }
 
@@ -5136,7 +5149,7 @@ static void run_probacond(const double *v, const char *const *s, Out *o) {
   outf(o, "! P(B) = %s\nP(A ∩ B) = %s ; P(Ā ∩ B) = %s\n", N(pb), N(pab), N(pnab));
   if (pb > 0) {
     const char *fr = frac_or(pab / pb);
-    outf(o, "! P_B(A) %s%s%s %s (la chance que A soit arrivé, sachant B)\n", fr[0] ? "= " : "", fr, fr[0] ? " ≈" : "≈", N(round(pab / pb * 10000) / 10000));
+    outf(o, "! P_B(A) %s%s%s %s\n", fr[0] ? "= " : "", fr, fr[0] ? " ≈" : "≈", N(round(pab / pb * 10000) / 10000));
     if (pb < 1) { const char *f2 = frac_or(1 - pab / pb); outf(o, "P_B(Ā) %s%s%s %s\n", f2[0] ? "= " : "", f2, f2[0] ? " ≈" : "≈", N(round((1 - pab / pb) * 10000) / 10000)); }
   }
   outf(o, fabs(pba - pb) < 1e-12 ? "A et B sont indépendants.\n" : "A et B ne sont pas indépendants.\n");
