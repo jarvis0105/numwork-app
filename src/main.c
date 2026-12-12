@@ -297,9 +297,16 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 
 /* ---------- Fond de l'accueil : un dégradé fixe de la couleur choisie (calculé, pas d'image stockée) ---------- */
 static rgb fond_base(int x, int y) { /* le dégradé : plus clair en haut à gauche, sombre en bas */
-  rgb dk = fond_dark(), hi = FOND_BLANC ? 0xFFFFFF : FOND_NOIR ? 0x24262C : mix(deepen(fond_accent[FOND_I]), fond_accent[FOND_I], 70);
+  static rgb dk, hi, last; /* (ses deux couleurs, calculées une fois par couleur de fond : deepen coûte cher à chaque pixel) */
+  static signed char for_i = -1, last_k = -1; /* (et le dernier mélange : le fond se lit colonne par colonne, k change peu) */
+  if (for_i != FOND_I) {
+    for_i = (signed char)FOND_I, last_k = -1;
+    dk = fond_dark(), hi = FOND_BLANC ? 0xFFFFFF : FOND_NOIR ? 0x24262C : mix(deepen(fond_accent[FOND_I]), fond_accent[FOND_I], 70);
+  }
   int k = 62 - y * 46 / 240 - x * 12 / 320; /* % de couleur claire */
-  return mix(hi, dk, k < 0 ? 0 : k);
+  if (k < 0) k = 0;
+  if (k != last_k) last_k = (signed char)k, last = mix(hi, dk, k);
+  return last;
 }
 static rgb fond_rgb(int x, int y) { /* la couleur du fond en un pixel */
   if (x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
