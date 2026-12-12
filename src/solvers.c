@@ -2708,11 +2708,11 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
       double r = f0 == 0 ? x0 : (lo + hi) / 2;
       if (fabs(ev(f, r)) < 1e-6) { /* sinon : saut (pôle), pas une solution */
         char t[32];
-        const char *ex = exact_root(f, r);
+        const char *xr = exact_root(f, r);
         fmt_g(t, fabs(r) < 1e-10 ? 0 : r, 8);
-        if (ex) outf(o, "- x = %s (en x = %s, gauche = droite exactement)\n", ex, ex);
+        if (xr) outf(o, "- x = %s (en x = %s, gauche = droite exactement)\n", xr, xr);
         else outf(o, "- x ≈ %s\n", t), approx++;
-        if (found < 6 && sl < sizeof sols - 24) sl += ex ? fmt(sols + sl, sizeof sols - sl, "%sx = %s", found ? " ; " : "", ex)
+        if (found < 6 && sl < sizeof sols - 24) sl += xr ? fmt(sols + sl, sizeof sols - sl, "%sx = %s", found ? " ; " : "", xr)
                                                          : fmt(sols + sl, sizeof sols - sl, "%sx ≈ %s", found ? " ; " : "", G(fabs(r) < 1e-10 ? 0 : r));
         found++;
       }
