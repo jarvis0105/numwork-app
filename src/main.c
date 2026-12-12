@@ -2714,7 +2714,9 @@ static void memory_screen(void) {
     }
     kb_str(fr, sizeof fr, cap - used);
     kb_str(tot, sizeof tot, cap);
-    fmt(d, sizeof d, "%s libres sur %s", fr, tot);
+    if (confirm) fmt(d, sizeof d, "Supprimer %s ?", f[sel].name); /* la question (ou le résultat) sous le titre : */
+    else if (msg) fmt(d, sizeof d, "%s", msg);                        /* (une bulle en bas cachait la dernière carte) */
+    else fmt(d, sizeof d, "%s libres sur %s", fr, tot);
     fmt(pos, sizeof pos, "%d/%d", sel + 1, n);
     content_header("Mémoire", 0, d, n > MENU_ROWS ? pos : NULL);
     { /* la jauge : rouge quand il reste moins d'un dixième */
@@ -2731,12 +2733,6 @@ static void memory_screen(void) {
       kb_str(sz, sizeof sz, f[k].size);
       fmt(sub, sizeof sub, "%s · %s", sz, kind);
       list_card(i, ic, f[k].name, sub, k == sel, 0);
-    }
-    if (confirm || msg) { /* la question (ou le résultat) au-dessus des touches */
-      const char *t = msg ? msg : "Supprimer ce fichier ?";
-      int w = width_chars(t) * SMALL_W + 24, x = CX + (320 - CX - w) / 2, y = 240 - FOOTER_H - 26;
-      soft(x, y, w, 22, R_PILL, 0, msg ? TEXT : RED, BG);
-      text(t, -1, 40, x + 12, y + 3, 0, msg ? BG : ON, msg ? TEXT : RED);
     }
     footer_at(CX, confirm ? ask : keys, n || confirm ? 2 : 1, NULL);
     msg = NULL;
