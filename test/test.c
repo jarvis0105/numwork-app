@@ -785,6 +785,37 @@ int main(int argc, char **argv) {
   VERD("la pente est juste", "droite", "1", "2", "3", "6", "", "y=2x+1");
   VERD("! Juste.", "droite", "1", "2", "1", "5", "", "x=1");
   VERD("Faux", "droite", "1", "2", "3", "6", "", "10^30");
+  /* loi binomiale B(10 ; 1/6), k = 2 */
+  VERD("! Juste", "binom", "10", "1/6", "2", "0.29071", 0, 0);
+  VERD("! Juste (valeur arrondie).\nC'est P(X = 2)", "binom", "10", "1/6", "2", "0.29", 0, 0);
+  VERD("C'est P(X ≤ 2)", "binom", "10", "1/6", "2", "0.7752", 0, 0);
+  VERD("l'oubli du coefficient binomial", "binom", "10", "1/6", "2", "0.00646", 0, 0);
+  VERD("les exposants échangés", "binom", "10", "1/6", "2", "0.0000186", 0, 0);
+  VERD("une probabilité hors de [0 ; 1]", "binom", "10", "1/6", "2", "1.5", 0, 0);
+  VERD("Faux.\nPiste", "binom", "10", "1/6", "2", "0.6", 0, 0);
+  VERD("C'est E(X)", "binom", "10", "1/6", "", "1.67", 0, 0);
+  /* arbre : P(A) = 0,01 ; P_A(B) = 0,95 ; P_Ā(B) = 0,02 */
+  VERD("C'est P(B)", "probacond", "0.01", "0.95", "0.02", "", "0.0293", 0);
+  VERD("C'est P_B(A)", "probacond", "0.01", "0.95", "0.02", "", "0.324", 0);
+  VERD("les probabilités totales sans les poids", "probacond", "0.01", "0.95", "0.03", "", "0.98", 0);
+  VERD("P_A(B) au lieu de P_B(A)", "probacond", "0.01", "0.95", "0.02", "", "0.95", 0);
+  VERD("le quotient est à l'envers", "probacond", "0.01", "0.95", "0.02", "", "3.084", 0);
+  VERD("Je ne peux pas vérifier", "probacond", "0.01", "0.95", "0.02", "", "p", 0);
+  /* suites : u(n+1) = 0,9 u(n) + 50, u(0) = 1000 */
+  VERD("! Juste (valeur arrondie)", "suite", "1000", "0.9", "50", "10", "", "674.34");
+  VERD("un rang décalé de 1", "suite", "1000", "0.9", "50", "10", "", "693.71");
+  VERD("! Juste.", "suite", "1000", "0.9", "50", "", "<600", "16");
+  VERD("un rang décalé de 1", "suite", "1000", "0.9", "50", "", "<600", "15");
+  VERD("un rang décalé de 1", "suite", "1000", "0.9", "50", "", "<600", "17");
+  VERD("Faux", "suite", "1000", "0.9", "50", "", "<600", "3");
+  VERD("", "suite", "1000", "0.9", "50", "", "600", "<");
+  VERD("! Juste.", "suite", "1000", "0.9", "50", "2020", "<600", "2036");
+  VERD("! Juste.", "suite", "3", "2", "", "5", "", "96");
+  VERD("une suite géométrique prise pour arithmétique", "suite", "3", "2", "", "5", "", "13");
+  VERD("une suite arithmétique prise pour géométrique", "suite", "3", "1", "2", "5", "", "96");
+  VERD("Je ne vérifie pas encore", "suite", "5 8 11", "", "", "4", "", "17");
+  VERD("Faux", "suite", "3", "2", "", "5", "", "10^30");
+  { const char *want[] = {"Premier rang : n = 16", NULL}; HAS("suite", "1000", "0.9", "50", "", "<600", ""); }
   { const char *r_ = run("trinome", "2", "-4", "-6", "x = 3", 0, 0); if (!strstr(r_, "= Ta réponse\n") || strstr(r_, "= Les réponses\n") < strstr(r_, "= Ta réponse\n") || !strstr(r_, "= Pour la copie")) { printf("ECHEC verdict : ordre des rubriques\n%s\n", r_); fails++; } }
   {
     const char *want[] = {"Premier rang : n = 1, avec u(1) = 1×10^28", NULL};

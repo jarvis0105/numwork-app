@@ -6174,11 +6174,124 @@ static void ck_droite(Out *o, const double *v, const char *const *s) {
 }
 static void vr_droite(const double *v, const char *const *s, Out *o) { run_droite(v, s, o); if (ck_want(o, s[5])) ck_droite(o, v, s); }
 
+/* ---------- Vérifier ma réponse : probabilités, suites ---------- */
+/* Une probabilité de l'élève parmi plusieurs possibles : juste en disant laquelle (« C'est P(X ≤ 2). »). 0 : aucune. */
+static int ck_probas(Out *o, const Ans *A, const double *val, const char *const *name, int n) {
+  for (int i = 0; i < n; i++) {
+    int r = ck_near(A->x[0], A->dec[0], val[i]);
+    if (!r) continue;
+    char h[48];
+    fmt(h, sizeof h, "C'est %s.", name[i]);
+    ck_say(o, r == 2 ? 2 : 3, NULL, h);
+    return 1;
+  }
+  return 0;
+}
+static double ck_binom_pmf(double n, double p, double k) {
+  if (k < 0 || k > n) return 0;
+  if (p == 0 || p == 1) return (p == 0) == (k == 0) && (p == 1) == (k == n) ? 1 : 0;
+  return exp(lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1) + k * log(p) + (n - k) * log(1 - p));
+}
+/* Loi binomiale : P(X = k), P(X ≤ k), P(X ≥ k)... ou E, V, σ sans k. */
+static void ck_binom(Out *o, const double *v, const char *const *s) {
+  double n = v[0], p = v[1], k = v[2];
+  Ans A;
+  if (ans_read(s[3], &A, 0) != 1) { ck_say(o, -1, NULL, "0.2907"); return; }
+  if (A.x[0] < 0 || (A.x[0] > 1 && s[2][0])) { ck_say(o, 0, "une probabilité hors de [0 ; 1]", "une probabilité est toujours entre 0 et 1."); return; }
+  if (!s[2][0]) {
+    double val[3] = {n * p, n * p * (1 - p), sqrt(n * p * (1 - p))};
+    static const char *const nm[3] = {"E(X) = np", "V(X) = np(1 - p)", "σ(X) = √V(X)"};
+    if (!ck_probas(o, &A, val, nm, 3)) ck_say(o, 0, NULL, "E(X) = np ; V(X) = np(1 - p) ; σ(X) = √V(X).");
+    return;
+  }
+  double le = 0;
+  for (double j = 0; j <= k && j <= n; j++) le += ck_binom_pmf(n, p, j);
+  double eq = ck_binom_pmf(n, p, k), val[5] = {eq, le, 1 - le + eq, le - eq, 1 - le};
+  char nm_[5][24];
+  const char *nm[5];
+  static const char *const rel[5] = {"=", "≤", "≥", "<", ">"};
+  for (int i = 0; i < 5; i++) fmt(nm_[i], sizeof nm_[i], "P(X %s %s)", rel[i], N(k)), nm[i] = nm_[i];
+  if (ck_probas(o, &A, val, nm, 5)) return;
+  double c = eq / (pow(p, k) * pow(1 - p, n - k)), w1 = pow(p, k) * pow(1 - p, n - k), w2 = c * pow(p, n - k) * pow(1 - p, k);
+  if (k > 0 && k < n && ck_near(A.x[0], A.dec[0], w1)) ck_say(o, 0, "l'oubli du coefficient binomial", "P(X = k) = (k parmi n) × p^k × (1 - p)^(n - k).");
+  else if (p != 0.5 && 2 * k != n && ck_near(A.x[0], A.dec[0], w2)) ck_say(o, 0, "les exposants échangés", "p à la puissance k (les succès), 1 - p à la puissance n - k.");
+  else ck_say(o, 0, NULL, "P(X = k) = (k parmi n) × p^k × (1 - p)^(n - k) ; pour P(X ≤ k), on additionne.");
+}
+static void vr_binom(const double *v, const char *const *s, Out *o) { run_binom(v, s, o); if (ck_want(o, s[3])) ck_binom(o, v, s); }
+/* Arbre de probabilités : P(B), P(A ∩ B), P_B(A)... */
+static void ck_probacond(Out *o, const double *v, const char *const *s) {
+  double pa = v[0], pba = v[1], pbna = v[2], pbk = v[3];
+  if (isfinite(pbk) && pa > 0 && pa < 1) {
+    if (!isfinite(pbna) && isfinite(pba)) pbna = (pbk - pa * pba) / (1 - pa);
+    else if (!isfinite(pba) && isfinite(pbna)) pba = (pbk - (1 - pa) * pbna) / pa;
+  }
+  double pab = pa * pba, pnab = (1 - pa) * pbna, pb = pab + pnab;
+  Ans A;
+  if (ans_read(s[4], &A, 0) != 1) { ck_say(o, -1, NULL, "0.0293"); return; }
+  if (A.x[0] < 0 || A.x[0] > 1) { ck_say(o, 0, "une probabilité hors de [0 ; 1]", pb > 0 && ck_near(A.x[0], A.dec[0], pb / pab) ? "P_B(A) = P(A ∩ B) / P(B) : le quotient est à l'envers." : "une probabilité est toujours entre 0 et 1."); return; }
+  double val[8] = {pb, pab, pnab, pb > 0 ? pab / pb : NAN, pb > 0 ? pnab / pb : NAN, pa * (1 - pba), (1 - pa) * (1 - pbna), 1 - pb};
+  static const char *const nm[8] = {"P(B)", "P(A ∩ B)", "P(Ā ∩ B)", "P_B(A)", "P_B(Ā)", "P(A ∩ B̄)", "P(Ā ∩ B̄)", "P(B̄)"};
+  if (ck_probas(o, &A, val, nm, 8)) return;
+  if (ck_near(A.x[0], A.dec[0], pba + pbna)) ck_say(o, 0, "les probabilités totales sans les poids", "P(B) = P(A) × P_A(B) + P(Ā) × P_Ā(B).");
+  else if (ck_near(A.x[0], A.dec[0], pab / pa) && pa != 1) ck_say(o, 0, "P_A(B) au lieu de P_B(A)", "P_B(A) = P(A ∩ B) / P(B) : on divise par P(B).");
+  else ck_say(o, 0, NULL, "on multiplie le long d'une branche, on additionne les chemins qui mènent à B.");
+}
+static void vr_probacond(const double *v, const char *const *s, Out *o) { run_probacond(v, s, o); if (ck_want(o, s[4])) ck_probacond(o, v, s); }
+/* Suites u(n+1) = a×u(n) + b : u(n) au rang demandé, ou le premier rang du seuil. */
+static void ck_suite(Out *o, const double *v, const char *const *s, const char *ans) {
+  if (!s[1][0] || !isfinite(v[0]) || !isfinite(v[1])) { ck_say(o, -2, NULL, "Je vérifie les suites u(n+1) = a×u(n) + b."); return; }
+  double u0 = v[0], a = v[1], b = s[2][0] && isfinite(v[2]) ? v[2] : 0, x;
+  Ans A;
+  if (ans_read(ans, &A, 0) != 1) { ck_say(o, -1, NULL, s[4][0] ? "7 (le premier rang)" : "348.68 (la valeur de u(n))"); return; }
+  x = A.x[0];
+  int d = A.dec[0], r;
+  if (s[4][0] && isfinite(v[4])) { /* le seuil */
+    const char *op = s[5][0] ? s[5] : ">";
+    int ge = strchr(op, '>') != NULL, lt = strchr(op, '<') != NULL, eq = strchr(op, '=') != NULL, k = -1, y0 = isfinite(v[3]) && v[3] >= 1000 ? (int)v[3] : 0;
+    double S = v[4], u = u0;
+    for (int n = 0; n <= 100000 && isfinite(u) && fabs(u) < 1e300; n++) {
+      if (ge ? (eq ? u >= S : u > S) : lt ? (eq ? u <= S : u < S) : fabs(u - S) < 1e-9) { k = n; break; }
+      u = a * u + b;
+    }
+    if (k < 0) { ck_say(o, -2, NULL, "La condition n'est jamais vraie dans la limite de recherche."); return; }
+    if (x != floor(x)) ck_say(o, 0, NULL, "le rang est un entier n.");
+    else if (x == k || (y0 && x == y0 + k)) ck_say(o, 2, NULL, NULL);
+    else if (fabs(x - k) == 1 || (y0 && fabs(x - y0 - k) == 1)) ck_say(o, 0, "un rang décalé de 1", "le premier rang n où la condition est vraie : vérifie u(n - 1) et u(n).");
+    else ck_say(o, 0, NULL, "calcule les termes un par un jusqu'à ce que la condition soit vraie (boucle while).");
+    return;
+  }
+  if (!isfinite(v[3]) || v[3] < 0 || v[3] >= 1000 || v[3] != floor(v[3])) { ck_say(o, -2, NULL, "Donne le rang n pour vérifier u(n)."); return; }
+  int N = (int)v[3];
+  double u = u0, prev = NAN;
+  for (int n = 0; n < N; n++) prev = u, u = a * u + b;
+  double next = a * u + b;
+  if ((r = ck_near(x, d, u))) ck_say(o, r == 2 ? 2 : 3, NULL, NULL);
+  else if (ck_near(x, d, prev) || ck_near(x, d, next)) ck_say(o, 0, "un rang décalé de 1", "u(0) est le premier terme : u(n) arrive après n étapes.");
+  else if (b == 0 && a != 1 && ck_near(x, d, u0 + N * a)) ck_say(o, 0, "une suite géométrique prise pour arithmétique", "géométrique : on multiplie par a à chaque étape, u(n) = u(0) × a^n.");
+  else if (a == 1 && b != 0 && ck_near(x, d, u0 * pow(b, N))) ck_say(o, 0, "une suite arithmétique prise pour géométrique", "arithmétique : on ajoute b à chaque étape, u(n) = u(0) + n × b.");
+  else ck_say(o, 0, NULL, "u(n+1) = a × u(n) + b : calcule terme après terme, ou avec la formule explicite.");
+}
+/* Le seuil porte son signe (« >500 », « >=500 », « <0.1 ») : le 6e champ est libre pour « ta réponse ». Un 6e champ
+   qui ne contient qu'un signe (ancien champ « signe » d'un favori ou de l'historique) reste le signe. */
+static void vr_suite(const double *v, const char *const *s, Out *o) {
+  double v2[6];
+  const char *s2[6], *ans = s[5], *t = s[4];
+  char op[3] = "";
+  for (int i = 0; i < 6; i++) v2[i] = v[i], s2[i] = s[i];
+  while (*t == ' ') t++;
+  size_t k = strspn(t, "<>="), ko = strspn(s[5], "<>= ");
+  if (s[5][0] && !s[5][ko]) ans = "";
+  else s2[5] = "";
+  if (k && k < 3) memcpy(op, t, k), op[k] = 0, s2[4] = t + k, v2[4] = parse_number(t + k), s2[5] = op;
+  run_suites(v2, s2, o);
+  if (ck_want(o, ans)) ck_suite(o, v2, s2, ans);
+}
+
 const Solver solvers[] = {
-  {"suite", "Suites : termes, seuil", "Formule, terme, limite, seuil.", 6, {"u0/termes", "a", "b", "rang n", "seuil", "signe"},
-   {"1000", "0.9", "50", "10", "", ">"},
+  {"suite", "Suites : termes, seuil", "Formule, terme, limite, seuil.", 6, {"u0/termes", "a", "b", "rang n", "seuil", "ta réponse"},
+   {"1000", "0.9", "50", "10", "", ""},
    {"u(0), ou des termes : 5 8 11 ; u2=50 u6=51", "u(n+1) = a×u(n) + b (vide : termes)", "Le nombre ajouté (0 si vide)",
-    "u(n) à calculer (avec seuil : année de u0)", "Facultatif : la valeur à dépasser", ">, >=, <, <= ou ="}, run_suites},
+    "u(n) à calculer (avec seuil : année de u0)", "Facultatif : 500 (dépasser), >=500, <0.1", "Facultatif : u(n), ou le rang du seuil"}, vr_suite},
   /* id, titre, phrase d'intro (une ligne), champs, valeurs d'exemple, aide du champ (une ligne), calcul */
   {"angles", "Angles associés", "Simplifie en cos(x) et sin(x).", 1, {"A(x)"}, {"cos(π-x)+sin(π+x)-cos(-x)"},
    {"Ex : cos(π-x) + sin(π/2-x) - 2sin(-x)"}, run_angles_assoc},
@@ -6203,8 +6316,8 @@ const Solver solvers[] = {
   {"droite", "Droite : équation, pente", "Par 2 points ou par son équation.", 6, {"xA", "yA", "xB", "yB", "ou équation", "ta réponse"}, {"1", "2", "3", "6", "", ""},
    {"Abscisse de A (le x)", "Ordonnée de A (le y)", "Abscisse de B", "Ordonnée de B", "Ou : 2x - y + 3 = 0, y = 2x + 3 (y : alpha)",
     "Facultatif : y = 2x + 3, ou la pente"}, vr_droite},
-  {"binom", "Loi binomiale", "X compte les succès sur n essais.", 3, {"n", "p", "k"}, {"10", "1/6", "2"},
-   {"Nombre d'essais", "Chance d'un succès (ex : 1/6)", "Nombre de succès voulu"}, run_binom},
+  {"binom", "Loi binomiale", "X compte les succès sur n essais.", 4, {"n", "p", "k", "ta réponse"}, {"10", "1/6", "2", ""},
+   {"Nombre d'essais", "Chance d'un succès (ex : 1/6)", "Nombre de succès voulu", "Facultatif : ta probabilité, ex : 0.29"}, vr_binom},
   {"pgcd", "PGCD et PPCM", "Avec les étapes d'Euclide.", 2, {"a", "b"}, {"252", "198"},
    {"Premier nombre entier", "Deuxième nombre entier"}, run_pgcd},
   {"vect", "Vecteurs de l'espace", "Produit scalaire, normes, angle.", 6, {"ux", "uy", "uz", "vx", "vy", "vz"}, {"1", "2", "2", "2", "-1", "0"},
@@ -6237,9 +6350,9 @@ const Solver solvers[] = {
    {"Centre : abscisse (ou vide)", "Centre : ordonnée", "Rayon", "Ou bien : x² + y² + ax + by + c = 0, a", "b", "c"}, run_cercle},
   {"alkashi", "Al-Kashi", "Côté ou angles d'un triangle.", 4, {"a", "b", "c", "Â (°)"}, {"", "5", "7", "60"},
    {"Côté en face de Â (vide si inconnu)", "Côté b", "Côté c", "Angle Â en degrés (vide si inconnu)"}, run_alkashi},
-  {"probacond", "Arbre de probabilités", "Probabilités totales, P_B(A).", 4, {"P(A)", "P_A(B)", "P_Ā(B)", "P(B)"}, {"0.01", "0.95", "0.02", ""},
+  {"probacond", "Arbre de probabilités", "Probabilités totales, P_B(A).", 5, {"P(A)", "P_A(B)", "P_Ā(B)", "P(B)", "ta réponse"}, {"0.01", "0.95", "0.02", "", ""},
    {"Probabilité de A (ex : 0.3 ou 3/10)", "Probabilité de B quand A est arrivé", "B si A n'est pas arrivé (vide : inconnue)",
-    "Facultatif : P(B), trouve la branche vide"}, run_probacond},
+    "Facultatif : P(B), trouve la branche vide", "Facultatif : ta probabilité, ex : 0.029"}, vr_probacond},
   {"va", "Variable aléatoire", "Espérance, variance, écart-type.", 2, {"valeurs", "probas"}, {"-2 0 5", "0.5 0.3 0.2"},
    {"Valeurs de X, séparées par des espaces", "Leurs probabilités, dans le même ordre"}, run_va},
   {"reel", "Volume, pouvoir d'achat", "Enlève la hausse des prix.", 3, {"valeur", "CM prix", "indice"}, {"2000", "", "110"},
