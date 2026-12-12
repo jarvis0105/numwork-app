@@ -2577,6 +2577,36 @@ static void run_dev(const double *v, const char *const *s0, Out *o) {
   fn_rename(o, L);
 }
 
+/* Une solution trouvée par dichotomie qui est en fait exacte : 2, -1/3, √2, ln(2), e. On ne garde la forme exacte que si
+   f s'y annule vraiment (à 10^-10 près). */
+static const char *exact_root(int f, double r) {
+  char *b = tmpbuf();
+  ll p, q;
+  double c[3] = {round(r), NAN, NAN};
+  if (to_frac(r, &p, &q) && q <= 100) c[1] = (double)p / (double)q;
+  if (fabs(r) < 1e6 && is_int(round(r * r)) && round(r * r) > 1) c[2] = (r < 0 ? -1 : 1) * sqrt(round(r * r));
+  for (int k = 0; k < 3; k++) {
+    if (!isfinite(c[k]) || fabs(c[k] - r) > 1e-6 || !(fabs(ev(f, c[k])) < 1e-10)) continue;
+    if (k < 2) return N(c[k]);
+    fmt(b, 64, "%s√%s", r < 0 ? "-" : "", N(round(r * r)));
+    return b;
+  }
+  for (int m = 1; m <= 3 && fabs(r) < 10; m++) /* e^(mx) = p/q : x = ln(p/q)/m */
+    if (to_frac(exp(m * r), &p, &q) && q <= 20 && p <= 1000) {
+      ll g = gcdll(p, q);
+      p /= g, q /= g;
+      double x = log((double)p / (double)q) / m;
+      if (fabs(x - r) > 1e-6 || !(fabs(ev(f, x)) < 1e-10)) continue;
+      size_t n = fmt(b, 64, q == 1 ? "ln(%lld)" : "ln(%lld/%lld)", p, q);
+      if (m > 1) fmt(b + n, 64 - n, "/%d", m);
+      return b;
+    }
+  if (r > 0 && is_int(round(log(r))) && fabs(log(r) - round(log(r))) < 1e-9 && fabs(ev(f, exp(round(log(r))))) < 1e-10) {
+    fmt(b, 64, round(log(r)) == 1 ? "e" : "e^%s", N(round(log(r))));
+    return b;
+  }
+  return NULL;
+}
 static void run_equa(const double *v, const char *const *s, Out *o) {
   (void)v;
   cas_reset();
@@ -2636,23 +2666,25 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
           for (char *x = lo, *y = hi - 1; x < y; x++, y--) { char t = *x; *x = *y; *y = t; }
         }
       }
-      /* « Les réponses » parlent de l'équation tapée, pas de f(x) = 0 */
-      static const char from[] = "! f(x) = 0 pour x", to[] = "! L'équation est vérifiée pour x";
-      char *at = strstr(o->buf, from);
-      size_t lf = sizeof from - 1, lt = sizeof to - 1;
-      if (at && o->len + lt - lf + 1 < o->cap) {
-        memmove(at + lt, at + lf, o->len - (size_t)(at - o->buf) - lf + 1);
-        memcpy(at, to, lt);
-        o->len += lt - lf;
-      }
-      char def[160]; /* et d'où vient f : f(x) = (gauche) - (droite) */
-      size_t ld = fmt(def, sizeof def, "Avec f(x) = (gauche) - (droite) = %s :\n", VS(pstr(c)));
-      char *hd = strstr(o->buf, "= Les réponses\n");
-      if (hd && o->len + ld + 1 < o->cap) {
-        hd += sizeof "= Les réponses\n" - 1;
-        memmove(hd + ld, hd, o->len - (size_t)(hd - o->buf) + 1);
-        memcpy(hd, def, ld);
-        o->len += ld;
+      /* « Les réponses » : seulement les solutions de l'équation tapée (le reste de l'étude du trinôme est plus bas) */
+      char *hd = strstr(o->buf, "= Les réponses\n"), *bang = hd ? strstr(hd, "\n!") : NULL, *end = hd ? strstr(hd + 1, "\n= ") : NULL;
+      if (hd && bang && end && bang < end) {
+        char *l1 = bang + 1, *e1 = strchr(l1, '\n');
+        char line[200];
+        static const char from[] = "! f(x) = 0 pour x", head[] = "= Les réponses\n";
+        int fx = !strncmp(l1, from, sizeof from - 1);
+        if (fx) l1 += sizeof from - 1; /* « ! f(x) = 0 pour x = 2 » -> « ! x = 2 » */
+        size_t n = fmt(line, sizeof line, fx ? "%s! x" : "%s", head), k = (size_t)(e1 - l1);
+        if (n + k + 2 > sizeof line) k = sizeof line - n - 2;
+        memcpy(line + n, l1, k);
+        n += k;
+        line[n++] = '\n';
+        size_t old = (size_t)(end + 1 - hd);
+        if (n <= old) {
+          memmove(hd + n, end + 1, o->len - (size_t)(end + 1 - o->buf) + 1);
+          memcpy(hd, line, n);
+          o->len -= old - n;
+        }
       }
     }
     return;
@@ -2660,7 +2692,7 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
   outf(o, "= Résolution approchée\n");
   if (dg > 2) outf(o, "Degré %d : pas de formule au lycée.\n", dg);
   outf(o, "On cherche où (gauche) - (droite) change de signe entre -100 et 100, puis on resserre par dichotomie.\n");
-  int found = 0;
+  int found = 0, approx = 0;
   char sols[160] = "";
   size_t sl = 0;
   double h = 0.05, x0 = -100, f0 = ev(f, x0);
@@ -2676,9 +2708,12 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
       double r = f0 == 0 ? x0 : (lo + hi) / 2;
       if (fabs(ev(f, r)) < 1e-6) { /* sinon : saut (pôle), pas une solution */
         char t[32];
+        const char *ex = exact_root(f, r);
         fmt_g(t, fabs(r) < 1e-10 ? 0 : r, 8);
-        outf(o, "- x ≈ %s\n", t);
-        if (found < 6 && sl < sizeof sols - 24) sl += fmt(sols + sl, sizeof sols - sl, "%sx ≈ %s", found ? " ; " : "", G(fabs(r) < 1e-10 ? 0 : r));
+        if (ex) outf(o, "- x = %s (en x = %s, gauche = droite exactement)\n", ex, ex);
+        else outf(o, "- x ≈ %s\n", t), approx++;
+        if (found < 6 && sl < sizeof sols - 24) sl += ex ? fmt(sols + sl, sizeof sols - sl, "%sx = %s", found ? " ; " : "", ex)
+                                                         : fmt(sols + sl, sizeof sols - sl, "%sx ≈ %s", found ? " ; " : "", G(fabs(r) < 1e-10 ? 0 : r));
         found++;
       }
     }
@@ -2686,14 +2721,16 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
     f0 = f1;
   }
   COPIE_BEGIN
-  outf(W, "On ne sait pas résoudre cette équation de façon exacte au lycée (degré %d ou fonction non polynôme).\n", dg > 2 ? dg : 0);
-  outf(W, found ? "À la calculatrice, on obtient des valeurs approchées des solutions : %s.\n" : "À la calculatrice, on ne trouve aucune solution entre -100 et 100.\n", VS(sols));
-  outf(W, "On écrit dans la copie : \"à l'aide de la calculatrice, on conjecture que...\", sans prétendre à une valeur exacte.\n");
+  if (found && !approx) outf(W, "À la calculatrice, on conjecture : %s.\nOn vérifie en remplaçant : gauche = droite pour chacune. Reste à justifier qu'il n'y en a pas d'autre (factorisation, variations...).\n", VS(sols));
+  else {
+    outf(W, found ? "À la calculatrice, on obtient des valeurs approchées des solutions : %s.\n" : "À la calculatrice, on ne trouve aucune solution entre -100 et 100.\n", VS(sols));
+    outf(W, "On écrit dans la copie : \"à l'aide de la calculatrice, on conjecture que...\", sans prétendre à une valeur exacte.\n");
+  }
   COPIE_END
   if (!found) { outf(o, "Aucune solution trouvée entre -100 et 100.\n"); answers(o, "! Aucune solution trouvée entre -100 et 100.\n"); }
   else {
     outf(o, "! %d solution%s trouvée%s (valeurs approchées).\n", found, found > 1 ? "s" : "", found > 1 ? "s" : "");
-    answers(o, "! %s\n%d solution%s entre -100 et 100 (valeurs approchées).\n", sols, found, found > 1 ? "s" : "");
+    answers(o, approx ? "! %s\n%d solution%s entre -100 et 100 (valeurs approchées).\n" : "! %s\n%d solution%s entre -100 et 100.\n", sols, found, found > 1 ? "s" : "");
   }
 }
 

@@ -217,7 +217,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x = 7/3", NULL}; HAS("equa", "3x-2", "5", 0, 0, 0, 0); }
   { const char *want[] = {"aucune solution", NULL}; HAS("equa", "2x+1", "2x", 0, 0, 0, 0); }
   { const char *want[] = {"x ≈ 0,5671432", "1 solution", NULL}; HAS("equa", "e^(-x)", "x", 0, 0, 0, 0); }
-  { const char *want[] = {"x ≈ -1\n", "x ≈ 2\n", NULL}; HAS("equa", "x^3-3x", "2", 0, 0, 0, 0); }
+  { const char *want[] = {"! x = -1 ; x = 2\n", NULL}; HAS("equa", "x^3-3x", "2", 0, 0, 0, 0); }
   { const char *want[] = {"x1 = (-b - √Δ)/(2a)", "x2 = (-b + √Δ)/(2a)", "= Forme canonique", "S = [2 ; 3]" , NULL}; HAS("trinome", "1", "-5", "6", "2", "2", 0); }
   { const char *want[] = {"f(x) < 0 : S = ]2 ; 3[", "x       -∞ | x1 | x2 | +∞", "f(x)    + | 0 | - | 0 | +", "Lecture : le signe est positif", NULL}; HAS("trinome", "1", "-5", "6", "2", "1", 0); }
   { const char *want[] = {"S = ]-∞ ; 2[ U ]3 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", "2", "3", 0); }
@@ -343,7 +343,7 @@ int main(int argc, char **argv) {
   /* Virgule décimale aussi dans le détail du second degré ; « - 7 » et non « + -7 » ; Les réponses d'une équation parlent de l'équation */
   { const char *want[] = {"S = {6,749519176 ; 193,2504808}", NULL}; HAS("trinome", "-0.23", "46", "-300", 0, 0, 0); }
   { const char *want[] = {"= 2 u(n) - 7 - 7 = 2 (u(n) - 7)", "v(0) = -4 - 7 = -11", NULL}; HAS("suite", "-4", "2", "-7", "2", "", ""); }
-  { const char *want[] = {"! L'équation est vérifiée pour x = 50 ou x = 150", "Avec f(x) = (gauche) - (droite)", NULL}; HAS("equa", "-0.23x^2+46x-300", "1425", 0, 0, 0, 0); }
+  { const char *want[] = {"= Les réponses\n! x = 50 ou x = 150\n", NULL}; HAS("equa", "-0.23x^2+46x-300", "1425", 0, 0, 0, 0); }
   /* Chaque calculateur tourne avec ses valeurs par défaut et des champs vides */
   /* chaque calculateur, avec ses valeurs d'exemple : « Les réponses » sur la première page */
   for (int i = 0; i < solver_count; i++) {
@@ -455,6 +455,13 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x² + y² - 4x + 2y - 4 = 0", NULL}; HAS("cercle", "2", "-1", "3", "", "", ""); }
   { const char *want[] = {"centre Ω(2 ; -1) et de rayon R = 3", NULL}; HAS("cercle", "", "", "", "-4", "2", "-4"); }
   { const char *want[] = {"a = √39 ≈ 6,245", NULL}; HAS("alkashi", "", "5", "7", "60", 0, 0); }
+  /* Équations : réponses = les solutions seules ; solutions exactes reconnues après la dichotomie */
+  { const char *want[] = {"= Les réponses\n! x = -3 ou x = 1\n= Pour la copie", NULL}; HAS("equa", "x^2+2x", "3", 0, 0, 0, 0); }
+  { const char *want[] = {"! x = -1 ; x = 0 ; x = 1\n", NULL}; HAS("equa", "x^3-x", "0", 0, 0, 0, 0); }
+  { const char *want[] = {"! x = ln(3)/2", NULL}; HAS("equa", "e^(2x)", "3", 0, 0, 0, 0); }
+  { const char *want[] = {"! x = e\n", NULL}; HAS("equa", "ln(x)", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"! x = -√2 ; x = 0 ; x = √2", NULL}; HAS("equa", "x^3-2x", "0", 0, 0, 0, 0); }
+  { const char *want[] = {"! x ≈ 0,6823", "valeurs approchées", NULL}; HAS("equa", "x^3+x", "1", 0, 0, 0, 0); }
   { const char *want[] = {"! Â = 90° ; B̂ ≈ 36,87°", NULL}; HAS("alkashi", "5", "3", "4", "", 0, 0); }
   { const char *want[] = {"! Ces trois longueurs ne forment pas un triangle", NULL}; HAS("alkashi", "1", "1", "5", "", 0, 0); } /* bug : message caché en bas */
   { const char *want[] = {"! E(X) = 15 ; V(X) = 10,5 ; σ(X) ≈ 3,24", "σ(X) = √V(X) ≈ 3,24", NULL}; HAS("binom", "50", "0.3", "", 0, 0, 0); } /* k vide ; bug : σ ≈ 50 */
