@@ -514,47 +514,59 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
   double alpha = -b/(2*a), beta = a*alpha*alpha+b*alpha+c;
   NEED(isfinite(alpha) && isfinite(beta), "Le sommet dépasse la capacité numérique.");
   /* Les réponses d'abord ; le détail de chaque étape suit, dans l'ordre d'une copie. */
+  /* racines exactes (fractions, ou (num ± k√m)/den), rangées dans l'ordre croissant */
+  char x1s[64], x2s[64];
+  double sr1 = (-b - sqrt(fabs(D))) / (2 * a), sr2 = (-b + sqrt(fabs(D))) / (2 * a);
+  if (sr1 > sr2) { double t = sr1; sr1 = sr2; sr2 = t; }
+  fmt(x1s, sizeof x1s, "%s", CP(sr1));
+  fmt(x2s, sizeof x2s, "%s", CP(sr2));
+  if (D > 0 && is_int(a) && is_int(b) && is_int(c) && fabs(a) <= 1e6 && fabs(b) <= 1e6 && fabs(c) <= 1e6) {
+    ll AA = (ll)a, BB = (ll)b, CC = (ll)c, DD = BB * BB - 4 * AA * CC, k, m;
+    sq_extract(DD, &k, &m);
+    ll den = 2 * AA, num = -BB;
+    if (den < 0) { den = -den; num = -num; } /* dénominateur positif : x1 = (num - k√m)/den < x2 = (num + k√m)/den */
+    if (m == 1) { fmt(x1s, sizeof x1s, "%s", FR(num - k, den)); fmt(x2s, sizeof x2s, "%s", FR(num + k, den)); }
+    else {
+      ll g = gcdll(gcdll(num < 0 ? -num : num, k), den); /* on simplifie (num ± k√m)/den */
+      if (g > 1) { num /= g; k /= g; den /= g; }
+      char rt[32];
+      if (k == 1) fmt(rt, sizeof rt, "√%lld", m); else fmt(rt, sizeof rt, "%lld√%lld", k, m);
+      if (den == 1) {
+        if (num) { fmt(x1s, sizeof x1s, "%lld - %s", num, rt); fmt(x2s, sizeof x2s, "%lld + %s", num, rt); }
+        else { fmt(x1s, sizeof x1s, "-%s", rt); fmt(x2s, sizeof x2s, "%s", rt); }
+      } else if (num) { fmt(x1s, sizeof x1s, "(%lld - %s)/%lld", num, rt, den); fmt(x2s, sizeof x2s, "(%lld + %s)/%lld", num, rt, den); }
+      else { fmt(x1s, sizeof x1s, "-%s/%lld", rt, den); fmt(x2s, sizeof x2s, "%s/%lld", rt, den); }
+    }
+  }
+  char in_iv[140], out_iv[160]; /* ]x1 ; x2[ et ]-∞ ; x1[ ∪ ]x2 ; +∞[ */
+  fmt(in_iv, sizeof in_iv, "]%s ; %s[", x1s, x2s);
+  fmt(out_iv, sizeof out_iv, "]-∞ ; %s[ ∪ ]%s ; +∞[", x1s, x2s);
   outf(o, "= Les réponses\nΔ = %s : %s\n", N(D), D > 0 ? "deux solutions" : D == 0 ? "une solution (double)" : "aucune solution réelle");
   if (D > 0) {
     double r1 = (-b - sqrt(D)) / (2*a), r2 = (-b + sqrt(D)) / (2*a);
     if (r1 > r2) { double t = r1; r1 = r2; r2 = t; }
-    outf(o, "! f(x) = 0 pour x = %s ou x = %s\n", N(r1), N(r2));
-    outf(o, "Forme factorisée : f(x) = %s%s%s\n", AP(a), xminus(r1), xminus(r2));
-  } else if (D == 0) outf(o, "! f(x) = 0 pour x = %s\n", N(alpha));
-  else outf(o, "! Aucune solution réelle (Δ < 0) : S est vide.\n");
+    outf(o, "! f(x) = 0 pour x = %s ou x = %s\n", x1s, x2s);
+    if (strstr(x1s, "√")) /* racines avec √ : la forme exacte, pas des décimaux */
+      outf(o, "Forme factorisée : f(x) = %s(x %s %s)(x %s %s)\n", AP(a), x1s[0] == '-' ? "+" : "-", x1s + (x1s[0] == '-'), x2s[0] == '-' ? "+" : "-", x2s + (x2s[0] == '-'));
+    else outf(o, "Forme factorisée : f(x) = %s%s%s\n", AP(a), xminus(r1), xminus(r2));
+    outf(o, "f(x) > 0 sur %s\nf(x) < 0 sur %s\n", a > 0 ? out_iv : in_iv, a > 0 ? in_iv : out_iv);
+  } else if (D == 0) outf(o, "! f(x) = 0 pour x = %s\nf(x) %s 0 pour tout x ≠ %s\n", N(alpha), a > 0 ? ">" : "<", N(alpha));
+  else outf(o, "! Aucune solution réelle (Δ < 0) : S est vide.\nf(x) %s 0 pour tout réel x\n", a > 0 ? ">" : "<");
   outf(o, "Sommet S(%s ; %s) : %s de f.\n", N(alpha), N(beta), a > 0 ? "minimum" : "maximum");
   outf(o, "f %s sur ]-∞ ; %s], puis %s sur [%s ; +∞[\n", a > 0 ? "décroissante" : "croissante", N(alpha), a > 0 ? "croissante" : "décroissante", N(alpha));
-  { /* la rédaction attendue, dans l'ordre d'une copie */
-    char x1s[64], x2s[64];
-    double sr1 = (-b - sqrt(fabs(D))) / (2 * a), sr2 = (-b + sqrt(fabs(D))) / (2 * a);
-    if (sr1 > sr2) { double t = sr1; sr1 = sr2; sr2 = t; }
-    fmt(x1s, sizeof x1s, "%s", CP(sr1));
-    fmt(x2s, sizeof x2s, "%s", CP(sr2));
-    if (D > 0 && is_int(a) && is_int(b) && is_int(c) && fabs(a) <= 1e6 && fabs(b) <= 1e6 && fabs(c) <= 1e6) {
-      ll AA = (ll)a, BB = (ll)b, CC = (ll)c, DD = BB * BB - 4 * AA * CC, k, m;
-      sq_extract(DD, &k, &m);
-      ll den = 2 * AA, num = -BB;
-      if (den < 0) { den = -den; num = -num; } /* dénominateur positif : x1 = (num - k√m)/den < x2 = (num + k√m)/den */
-      if (m == 1) { fmt(x1s, sizeof x1s, "%s", FR(num - k, den)); fmt(x2s, sizeof x2s, "%s", FR(num + k, den)); }
-      else {
-        ll g = gcdll(gcdll(num < 0 ? -num : num, k), den); /* on simplifie (num ± k√m)/den */
-        if (g > 1) { num /= g; k /= g; den /= g; }
-        char rt[32];
-        if (k == 1) fmt(rt, sizeof rt, "√%lld", m); else fmt(rt, sizeof rt, "%lld√%lld", k, m);
-        if (den == 1) {
-          if (num) { fmt(x1s, sizeof x1s, "%lld - %s", num, rt); fmt(x2s, sizeof x2s, "%lld + %s", num, rt); }
-          else { fmt(x1s, sizeof x1s, "-%s", rt); fmt(x2s, sizeof x2s, "%s", rt); }
-        } else if (num) { fmt(x1s, sizeof x1s, "(%lld - %s)/%lld", num, rt, den); fmt(x2s, sizeof x2s, "(%lld + %s)/%lld", num, rt, den); }
-        else { fmt(x1s, sizeof x1s, "-%s/%lld", rt, den); fmt(x2s, sizeof x2s, "%s/%lld", rt, den); }
-      }
-    }
+  {
     outf(o, "= Pour la copie\nf(x) = %s est un trinôme du second degré, avec a = %s, b = %s et c = %s.\n", VS(lin3(a, b, c, "x²", "x", "")), CP(a), CP(b), CP(c));
     outf(o, "Δ = b² - 4ac = %s² - 4 × %s × %s = %s.\n", CPP(b), CPP(a), CPP(c), CP(D));
     if (D > 0) {
-      outf(o, "Δ > 0, donc l'équation f(x) = 0 admet deux solutions réelles, (-b - √Δ) / (2a) et (-b + √Δ) / (2a).\nRangées dans l'ordre croissant : x1 = %s et x2 = %s.\n", x1s, x2s);
+      char rd[24], sb[24], dn[24]; /* √Δ écrit 8 si Δ = 64, sinon √40 */
+      if (is_int(sqrt(D))) fmt(rd, sizeof rd, "%s", CP(sqrt(D))); else fmt(rd, sizeof rd, "√%s", CP(D));
+      fmt(sb, sizeof sb, "%s", CP(-b)), fmt(dn, sizeof dn, "%s", CPP(2 * a));
+      char s1 = a > 0 ? '-' : '+', s2 = a > 0 ? '+' : '-'; /* (avec a < 0, c'est (-b + √Δ)/(2a) la plus petite) */
+      outf(o, "Δ > 0, donc l'équation f(x) = 0 admet deux solutions :\nx1 = (-b %c √Δ)/(2a) = (%s %c %s)/%s = %s et x2 = (-b %c √Δ)/(2a) = (%s %c %s)/%s = %s.\n",
+           s1, sb, s1, rd, dn, x1s, s2, sb, s2, rd, dn, x2s);
       outf(o, "Donc S = { %s ; %s } et f(x) = %s(x - x1)(x - x2).\n", x1s, x2s, a == 1 ? "" : a == -1 ? "-" : CP(a));
-      outf(o, "Comme a %s 0, f(x) est du signe de a à l'extérieur des racines : f(x) %s 0 pour x ≤ %s ou x ≥ %s, et f(x) %s 0 entre les racines.\n",
-           a > 0 ? ">" : "<", a > 0 ? "≥" : "≤", x1s, x2s, a > 0 ? "≤" : "≥");
+      outf(o, "Comme a %s 0, f(x) est du signe de a à l'extérieur des racines : f(x) > 0 sur %s et f(x) < 0 sur %s.\n",
+           a > 0 ? ">" : "<", a > 0 ? VIRG(out_iv) : VIRG(in_iv), a > 0 ? VIRG(in_iv) : VIRG(out_iv));
     } else if (D == 0) {
       outf(o, "Δ = 0, donc l'équation f(x) = 0 admet une unique solution : x0 = -b / (2a) = %s.\nDonc S = { %s } et f(x) = %s(x - x0)².\n", CP(alpha), CP(alpha), a == 1 ? "" : a == -1 ? "-" : CP(a));
       outf(o, "f(x) est du signe de a pour tout x, et s'annule seulement en %s.\n", CP(alpha));
@@ -565,14 +577,18 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     outf(o, "Comme a %s 0, f est %s sur ]-∞ ; %s] et %s sur [%s ; +∞[ : elle admet un %s égal à %s, atteint en x = %s.\n",
          a > 0 ? ">" : "<", a > 0 ? "décroissante" : "croissante", CP(alpha), a > 0 ? "croissante" : "décroissante", CP(alpha), a > 0 ? "minimum" : "maximum", CP(beta), CP(alpha));
   }
-  outf(o, "Le détail de chaque étape suit.\n");
-  outf(o, "= Discriminant\nLe discriminant permet de connaître le nombre de racines réelles.\nFormule : Δ = b² - 4ac\nRemplacement : Δ = (%s)² - 4 × (%s) × (%s)\nCalcul : Δ = %s\n", N(b), N(a), N(c), N(D));
+  outf(o, "= Discriminant\nLe discriminant permet de connaître le nombre de racines réelles.\nFormule : Δ = b² - 4ac\nRemplacement : Δ = %s² - 4 × %s × %s\nCalcul : Δ = %s\n", NP(b), NP(a), NP(c), N(D));
   if (D > 0) {
     double sd = sqrt(D), xm = (-b-sd)/(2*a), xp = (-b+sd)/(2*a);
     double r1=xm, r2=xp; if (r1>r2) { double t=r1; r1=r2; r2=t; }
     outf(o, "Δ > 0 : deux racines réelles distinctes. On calcule les deux solutions de f(x)=0 avec les formules (-b-√Δ)/(2a) et (-b+√Δ)/(2a).\n");
-    outf(o, "x1 = (-b - √Δ)/(2a)\n   = (%s - √%s)/(%s)\n   = (%s - %s)/(%s)\n   = %s\n", N(-b), N(D), N(2*a), N(-b), N(sd), N(2*a), N(xm));
-    outf(o, "x2 = (-b + √Δ)/(2a)\n   = (%s + √%s)/(%s)\n   = (%s + %s)/(%s)\n   = %s\n", N(-b), N(D), N(2*a), N(-b), N(sd), N(2*a), N(xp));
+    if (is_int(sd)) {
+      outf(o, "x1 = (-b - √Δ)/(2a)\n   = (%s - √%s)/%s\n   = (%s - %s)/%s\n   = %s\n", N(-b), N(D), NP(2*a), N(-b), N(sd), NP(2*a), N(xm));
+      outf(o, "x2 = (-b + √Δ)/(2a)\n   = (%s + √%s)/%s\n   = (%s + %s)/%s\n   = %s\n", N(-b), N(D), NP(2*a), N(-b), N(sd), NP(2*a), N(xp));
+    } else { /* √Δ n'est pas entier : on garde la racine, puis une valeur approchée */
+      outf(o, "x1 = (-b - √Δ)/(2a) = (%s - √%s)/%s ≈ %s\n", N(-b), N(D), NP(2*a), N(xm));
+      outf(o, "x2 = (-b + √Δ)/(2a) = (%s + √%s)/%s ≈ %s\n", N(-b), N(D), NP(2*a), N(xp));
+    }
     outf(o, "= Factorisation\nf(x) = a(x - x1)(x - x2)\n");
     outf(o, "f(x) = %s%s%s\n", AP(a), xminus(xm), xminus(xp));
     if (is_int(a) && is_int(b) && is_int(c) && fabs(a)<=1e6 && fabs(b)<=1e6 && fabs(c)<=1e6) {
@@ -596,8 +612,8 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
       outf(o, "Racines complexes (hors programme de Première) : z = %s\n", sqrt_expr(-BB,k,m,2*AA,1));
     }
   }
-  outf(o, "= Forme canonique\nLa forme canonique est f(x)=a(x-α)²+β. Elle permet de lire directement le sommet et l'extremum de la parabole.\nα = -b/(2a) = -(%s)/(2 × %s) = %s\n", N(b), N(a), N(alpha));
-  outf(o, "β = f(α) = aα² + bα + c\n  = (%s)×(%s)² + (%s)×(%s) + (%s)\n  = %s\n", N(a), N(alpha), N(b), N(alpha), N(c), N(beta));
+  outf(o, "= Forme canonique\nLa forme canonique est f(x)=a(x-α)²+β. Elle permet de lire directement le sommet et l'extremum de la parabole.\nα = -b/(2a) = -%s/(2 × %s) = %s\n", NP(b), NP(a), N(alpha));
+  outf(o, "β = f(α) = aα² + bα + c\n  = %s × %s² + %s × %s + %s\n  = %s\n", NP(a), NP(alpha), NP(b), NP(alpha), NP(c), N(beta));
   outf(o, "f(x) = a(x - α)² + β\n     = %s%s²", AP(a), xminus(alpha));
   if (beta < 0) outf(o, " - %s\n", N(fabs(beta)));
   else if (beta > 0) outf(o, " + %s\n", N(beta));

@@ -83,6 +83,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"S = ]-π ; -5π/6[ ∪ ]-π/6 ; π]", "le sens de l'inégalité change", NULL}; HAS("trigeq", "-2sin(x)", "2", "1", "2", 0, 0); }
   { const char *want[] = {"S = {0 ; π}", "en pointillés y = 1.", NULL}; HAS("trigeq", "cos(x)^2", "1", "1", "2", 0, 0); }
   { const char *want[] = {"= Pour la copie\n", "= Le graphique\n@@G\nLa parabole.", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
+  { const char *want[] = {"f(x) > 0 sur ]-∞ ; -1[ ∪ ]3 ; +∞[\nf(x) < 0 sur ]-1 ; 3[", "x1 = (-b - √Δ)/(2a) = (4 - 8)/4 = -1", "Δ = (-4)^2 - 4 × 2 × (-6)", "= 2 × 1^2 + (-4) × 1 + (-6)", NULL}; HAS("trinome", "2", "-4", "-6", 0, 0, 0); }
+  { const char *want[] = {"! f(x) = 0 pour x = (3 - √13)/2 ou x = (3 + √13)/2", "f(x) = -(x - (3 - √13)/2)(x - (3 + √13)/2)", "x1 = (-b + √Δ)/(2a) = (-3 + √13)/(-2) = (3 - √13)/2", NULL}; HAS("trinome", "-1", "3", "1", 0, 0, 0); }
   /* annales de l'épreuve anticipée 2026 : une seule saisie donne la réponse */
   { const char *want[] = {"! f'(x) = (-2x + 6)e^(-0,5x)", "f(3) = 8e^(-1,5) + 5", NULL}; HAS("etude", "(4x-4)*e^(-0.5x)+5", "", "", 0, 0, 0); }
   { const char *want[] = {"! f'(x) = (2x + 3)(2x - 3)/x^2", "x = 3/2", NULL}; HAS("etude", "(4x^2+7x+9)/x", "0", "10", 0, 0, 0); }
