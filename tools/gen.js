@@ -226,6 +226,7 @@ out += 'const Deck decks[] = {\n' + decks.map((d, k) => {
   return r;
 }).join('') + `};\nconst int deck_count = ${decks.length};\n`;
 const allCards = decks.flatMap(d => d.cards);
+if (allCards.length > 500) throw new Error(`Réviser : ${allCards.length} questions, 500 au plus (REV_CARDS dans src/main.c)`);
 out += `const unsigned short card_fiche[] = {${allCards.map(x => x.fiche).join(',')}};\n`;
 out += `const char card_hash[] = ${c(allCards.map(x => hashq(x.q)).join(''))};\nconst int card_count = ${allCards.length};\n`;
 console.log(`réviser : ${allCards.length} questions en ${decks.length} chapitres (` + decks.map(d => `${d.title} ${d.cards.length}`).join(', ') + ')');
