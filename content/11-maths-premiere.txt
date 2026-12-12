@@ -89,12 +89,12 @@ u(n) = u(p) + (n - p) × r si on connaît u(p).
 ! u(n+1) = q × u(n) et u(n) = u(0) × q^n
 u(n) = u(p) × q^(n-p) si on connaît u(p).
 ! 1 + q + q² + ... + q^n = (1 - q^(n+1))/(1 - q), si q ≠ 1
-En clair : pas besoin de savoir d'avance le type. Le calculateur « Suite : je trouve le type » regarde les premiers termes et le trouve pour toi.
-Calculateur : {{suite_auto}}.
+En clair : pas besoin de savoir d'avance le type. Le calculateur « Suites : termes, seuil » regarde les premiers termes et le trouve pour toi.
+Calculateur : {{suite}}.
 ##### Suites : généralités
 En bref : les méthodes : traduire un énoncé, trouver une limite, chercher un seuil.
 
-Calculateur : {{suite_auto}}.
+Calculateur : {{suite}}.
 
 = Traduire un énoncé en suite
 Ex : « chaque année, on retire 5 % des livres puis on en achète 6 000 » (en milliers).
@@ -112,7 +112,7 @@ Calculateur : {{suite}} : termes pas à pas, formule explicite, sens de variatio
 = Détermination d'un seuil
 Chercher le premier rang n tel que u(n) ≥ M (ou > M).
 Python : initialiser n et u, puis utiliser while u < M : calculer le terme suivant et augmenter n. Pour un dépassement strict, garder la boucle tant que u ≤ M ; à la sortie, u > M.
-Calculateur : {{algo_suite}}.
+Calculateur : {{suite}}.
 Tableur : colonne A = rang n ; colonne B = u(n). Entrer u(0), puis en B3 la formule de récurrence, recopier vers le bas et repérer la première ligne qui atteint M.
 Si la suite est croissante, tous les rangs après le premier conviennent aussi : on répond « pour n ≥ ... ». Avec une année : année de départ + n.
 = Représentation
@@ -132,7 +132,7 @@ S = (nombre de termes) × (premier + dernier)/2
 Nombre de termes de u(p) à u(n) : n - p + 1.
 = Exemple
 u(0) = 5, r = 3 : u(10) = 35, S = 11 × (5 + 35)/2 = 220.
-Calculateur : {{suite_auto}}.
+Calculateur : {{suite}}.
 ##### Suites géométriques
 En bref : les méthodes : montrer qu'une suite est géométrique, calculer une somme, un pourcentage.
 
@@ -144,7 +144,7 @@ S = premier terme × (1 - q^k)/(1 - q), avec k = nombre de termes
 Augmentation de t % par an : q = 1 + t/100.
 Ex : 1000 euros placés à 3 % : u(n) = 1000 × 1,03^n.
 Diminution de 10 % : q=0,9. Une valeur de 1000 passe sous 600 au premier rang n=5.
-Calculateur : {{suite_auto}}.
+Calculateur : {{suite}}.
 = Exemple corrigé
 Une ville de 20 000 habitants gagne 3 % par an. Population dans 10 ans ?
 u(n+1) = 1,03 u(n) : géométrique, q = 1,03.
@@ -214,7 +214,7 @@ Attention : f'(c) = 0 ne suffit pas. x³ : f'(0) = 0 mais f' reste ≥ 0, pas d'
 2) Factoriser f'(x) : produit ou quotient de facteurs simples.
 3) Tableau de signes de f' : une ligne par facteur, puis la ligne f'(x).
 4) Flèches de f (monte si +, descend si -), valeurs aux bornes et aux extremums.
-Calculateur : {{etude}}.
+Calculateur : {{deriv}}.
 = Signe des facteurs usuels
 - ax + b : signe de a à droite de -b/a.
 - Trinôme : signe de a sauf entre les racines.
@@ -440,7 +440,7 @@ En bref : décrire droites et cercles par des équations, pour tout calculer ave
 ! (x - xΩ)² + (y - yΩ)² = R²
 = Cercle de diamètre [AB]
 ! M est sur le cercle ⇔ MA·MB = 0
-Calculateurs : {{droite_cart}} ; {{cercle}}.
+Calculateurs : {{droite}} ; {{cercle}}.
 ##### Géométrie repérée (1re)
 En bref : les méthodes : équation de droite, centre et rayon d'un cercle, projeté orthogonal.
 
@@ -448,7 +448,7 @@ En bref : les méthodes : équation de droite, centre et rayon d'un cercle, proj
 1) Écrire ax + by + c = 0 avec les coordonnées de n.
 2) Remplacer x et y par un point de la droite pour trouver c.
 Ex : n(2 ; -1) et A(1 ; 3) : 2x - y + c = 0, donc 2 - 3 + c = 0 et c = 1.
-Calculateur : {{droite_cart}}.
+Calculateur : {{droite}}.
 = Centre et rayon d'un cercle
 Compléter les carrés : x² - 4x = (x - 2)² - 4.
 Ex : x² - 4x + y² + 2y = 4 ⇔ (x - 2)² + (y + 1)² = 9 : centre (2 ; -1), r = 3.
@@ -464,7 +464,7 @@ A(1 ; 2), B(5 ; 4). Équation de la médiatrice de [AB] ?
 ! Médiatrice : 4x + 2y - 18 = 0, soit 2x + y - 9 = 0.
 Cercle de diamètre [AB] : centre I(3 ; 3), rayon AB/2 = √20/2 = √5.
 ! (x - 3)² + (y - 3)² = 5.
-Calculateurs : {{droite_cart}} ; {{cercle}}.
+Calculateurs : {{droite}} ; {{cercle}}.
 #### Ch. 9 Probabilités conditionnelles
 ##### L'essentiel
 En bref : la probabilité de B quand on sait déjà que A est arrivé ; un arbre aide à tout calculer.
@@ -617,15 +617,15 @@ Calculateur : {{suite}}.
 = Suite arithmétique ou géométrique, seuil, somme
 Trois termes qui se suivent (1 1.4 1.8), ou deux termes éloignés (u2=50 u6=51).
 Il donne la raison, u(n), le terme demandé et le premier rang qui dépasse un seuil.
-Calculateur : {{suite_auto}}.
+Calculateur : {{suite}}.
 = u(n+1) = a u(n) + b, programme Python
 Il donne u(n), la limite, la somme (si géométrique) et le premier rang avec le programme while.
-Calculateurs : {{suite}} ; {{algo_suite}}.
+Calculateurs : {{suite}}.
 = Dérivée, variations, extremums
 Taper f(x) tel quel, ex : (4x-4)*e^(-0.5x)+5.
 Il écrit f'(x) factorisée comme dans le sujet, (-2x + 6)e^(-0.5x), dit pourquoi son signe est celui de -2x + 6,
 puis donne les extremums avec leur valeur exacte : f(3) = 8e^(-1.5) + 5.
-Calculateur : {{etude}}.
+Calculateur : {{deriv}}.
 = Tangente
 En un point : f(x) et a. Parallèle à y = 3x + 5 : laisser a vide, pente 3. Horizontale : pente 0.
 Calculateur : {{tangente}}.

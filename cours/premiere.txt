@@ -85,7 +85,7 @@ Idée de Gauss : on écrit la somme à l'endroit et à l'envers, chaque paire va
 Ex : 5 + 8 + ... + 35 : 11 termes, S = 11 × 40/2 = 220.
 = Seuil
 On cherche le premier rang n tel que u(n) > M : on résout l'inéquation, ou on calcule les termes (boucle while, tableur).
-Calculateur : {{algo_suite}}.
+Calculateur : {{suite}}.
 @@ Suites géométriques
 = Définition
 * Définition : une suite est géométrique s'il existe un réel q (la raison) tel que, pour tout n, u(n+1) = q × u(n).
@@ -111,7 +111,7 @@ Ex : un capital de 1000 placé à 2 % par an vaut 1000 × 1,02^n après n année
 Ex : 1 + 2 + 4 + ... + 512 (10 termes) = (1 - 2^10)/(1 - 2) = 1023.
 = Seuil
 En Première, pas de logarithme : on calcule les termes (calculatrice, boucle while, tableur).
-Calculateur : {{algo_suite}}.
+Calculateur : {{suite}}.
 @@ Dérivation
 = Taux de variation
 Le taux de variation de f entre a et a + h est [f(a + h) - f(a)]/h. C'est la pente de la droite qui passe par les deux points de la courbe.

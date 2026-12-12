@@ -349,8 +349,7 @@ Compléter un algorithme : seuil (while), somme (for), simulation (random), list
 ##### !dev Développer, réduire
 ##### !sys2 Système 2×2
 ##### !relative Position de deux courbes
-##### !droite Droite par 2 points
-##### !droite_cart Droite ax + by + c = 0
+##### !droite Droite : équation, pente
 ##### !stats Moyenne, médiane, quartiles
 ##### !evol Pourcentages, évolutions
 ##### !frac Fractions exactes
@@ -358,28 +357,22 @@ Compléter un algorithme : seuil (while), somme (for), simulation (random), list
 #### Première spé
 ##### Algèbre et suites
 ###### !trinome Second degré ax²+bx+c
-###### !suite_auto Suite : je trouve le type
-###### !suite Suite avancée (avec n)
+###### !suite Suites : termes, seuil
 ##### Analyse
-###### !deriv Dérivée pas à pas
+###### !deriv Dérivée et variations
 ###### !tangente Tangente en un point
-###### !etude Étude de fonction
 ###### !relative Position de deux courbes
 ###### !trigeq Équation, inéquation trigo
 ##### Géométrie
 ###### !scal Produit scalaire
 ###### !alkashi Al-Kashi
 ###### !cercle Équation de cercle
-###### !droite_cart Droite ax + by + c = 0
+###### !droite Droite : équation, pente
 ##### Probabilités
 ###### !probacond Arbre de probabilités
 ###### !va Variable aléatoire
-##### Python
-###### !algo_suite Seuil : Python et tableur
 #### Terminale spé
-##### !suite Suite avancée (avec n)
-##### !algo_suite Seuil : Python et tableur
-##### !etude Étude de fonction
-##### !deriv Dérivée pas à pas
+##### !suite Suites : termes, seuil
+##### !deriv Dérivée et variations
 ##### !binom Loi binomiale
 ##### !vect Vecteurs de l'espace

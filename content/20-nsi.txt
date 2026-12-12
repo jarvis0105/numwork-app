@@ -15,7 +15,7 @@ Ex : 13 = 8 + 4 + 1 = (1101)2. Vérifier en recalculant 8 + 4 + 1.
 Entiers négatifs : fiche « Complément à 2 ».
 = Python
 bin(11) → '0b1011' ; hex(255) → '0xff' ; int('1011', 2) → 11
-Calculateurs : {{bases}} ; {{todec}}.
+Calculateur : {{conv}}.
 #### Complément à 2
 En bref : la façon dont l'ordinateur code les entiers négatifs.
 
@@ -46,7 +46,7 @@ Ex : 5 + (-3) sur 8 bits : 0000 0101 + 1111 1101 = 1 0000 0010 → on garde 0000
 1) Vérifier que le nombre tient sur n bits.
 2) Appliquer « inverser + 1 » pour un négatif.
 3) Contrôler : le bit de gauche doit être 1.
-Calculateur : {{comp2}}.
+Calculateur : {{conv}}.
 #### Flottants, texte, booléens
 En bref : comment sont codés les nombres à virgule, le texte et le vrai/faux.
 
@@ -471,7 +471,5 @@ Impératif, fonctionnel (fonctions pures, pas d'effets de bord), objet.
 - Cas limites : liste vide, 0, négatifs.
 - Typage, gestion des erreurs : try / except.
 ### Calculateurs
-#### !bases Décimal → binaire/hexa
-#### !todec Base b → décimal
-#### !comp2 Complément à 2
+#### !conv Binaire, hexa, décimal
 #### !ip Adresse IP et masque
