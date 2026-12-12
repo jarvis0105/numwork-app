@@ -52,6 +52,11 @@ En clair : on les utilise dans les deux sens. De gauche à droite on développe,
 = Fractions
 a/b + c/d = (ad + bc)/(bd)
 (a/b) / (c/d) = (a/b) × (d/c)
+= Erreurs fréquentes
+- (a + b)² ≠ a² + b² : ne pas oublier 2ab.
+- -(x - 3) = -x + 3 : le - change tous les signes de la parenthèse.
+- (-3)² = 9 mais -3² = -9.
+Calculateurs : {{dev}} ; {{frac}}.
 #### Équations, inéquations
 En bref : trouver les valeurs de x qui marchent, et ne pas oublier d'inverser le sens quand on multiplie par un négatif.
 
@@ -83,6 +88,11 @@ Résoudre (x - 2)(3 - x) ≥ 0.
    3 - x : positif avant 3, négatif après.
 3) Produit ≥ 0 entre les racines.
 ! Solution : [2 ; 3]
+= Erreurs fréquentes
+- Diviser par x : x² = 3x ⇔ x(x - 3) = 0, donc x = 0 ou x = 3 (on perdrait 0).
+- x² = 9 : x = 3 ou x = -3, pas seulement 3.
+- Oublier les valeurs interdites d'un quotient.
+Calculateur : {{equa}}.
 #### Fonctions : généralités
 En bref : une fonction transforme un nombre x en un nombre f(x) ; on lit images, antécédents et variations.
 
@@ -144,6 +154,10 @@ u et v colinéaires ⇔ il existe k avec v = ku.
 En clair : colinéaires = même direction (parallèles). On vérifie avec un seul calcul : xy' - x'y.
 - (AB) // (CD) ⇔ AB et CD colinéaires
 - A, B, C alignés ⇔ AB et AC colinéaires
+= Exemple corrigé
+A(1 ; 2), B(3 ; 5), C(5 ; 8) sont-ils alignés ?
+AB(2 ; 3) et AC(4 ; 6) ; det = 2 × 6 - 4 × 3 = 0.
+! AB et AC sont colinéaires : A, B, C sont alignés.
 #### Géométrie repérée
 En bref : tout calculer avec les coordonnées : milieu, distance, équation de droite.
 
@@ -175,6 +189,10 @@ Linéarité : si y = ax + b alors ȳ = a x̄ + b.
 = Écart-type
 V = moyenne des carrés des écarts = (Σ ni (xi - x̄)²)/N
 σ = √V. Mesure la dispersion autour de x̄.
+= Exemple
+Série 8 ; 10 ; 12 ; 15 ; 20 (N = 5) : x̄ = 65/5 = 13 ; Me = 12.
+Q1 : 25 % de 5 = 1,25, donc la 2e valeur, 10. Q3 : 75 % de 5 = 3,75, donc la 4e, 15.
+Calculateur : {{stats}}.
 ! La médiane est peu sensible aux valeurs extrêmes, la moyenne l'est beaucoup.
 En clair : une seule note très haute fait monter la moyenne, mais presque pas la médiane.
 #### Probabilités
@@ -190,6 +208,7 @@ En bref : mesurer les chances qu'un événement arrive, entre 0 et 1.
 ! P(A ∪ B) = P(A) + P(B) - P(A ∩ B)
 En clair : on enlève P(A ∩ B) parce que les issues communes à A et B sont comptées deux fois.
 - Incompatibles (A ∩ B vide) : P(A ∪ B) = P(A) + P(B)
+Piège : sans incompatibilité, P(A ∪ B) ≠ P(A) + P(B).
 = Équiprobabilité
 P(A) = (nb d'issues favorables)/(nb d'issues)
 = Fluctuation

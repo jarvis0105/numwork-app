@@ -67,6 +67,9 @@ L'exponentielle l'emporte sur la puissance, la puissance sur le logarithme.
 Limite du terme de plus haut degré (ou quotient des termes dominants).
 = Composition
 Si u → b et f → c en b, alors f(u(x)) → c.
+= Exemple corrigé
+lim (x→+∞) (e^x - x) : forme ∞ - ∞.
+e^x - x = x(e^x/x - 1) ; e^x/x → +∞, donc la limite est +∞.
 = Nombre dérivé limite
 lim (x→0) (e^x - 1)/x = 1 ; lim (x→0) ln(1+x)/x = 1 ; lim (x→0) sin(x)/x = 1
 #### Continuité, TVI
@@ -106,6 +109,10 @@ f'' = (f')'.
 = Inégalités de convexité
 - e^x ≥ x + 1 (e convexe)
 - ln x ≤ x - 1 (ln concave)
+= Exemple corrigé
+f(x) = x e^x : f'(x) = (x + 1)e^x, f''(x) = (x + 2)e^x.
+e^x > 0 : f'' < 0 sur ]-∞ ; -2[, f'' > 0 après.
+! f concave puis convexe : point d'inflexion en x = -2.
 #### Logarithme népérien
 En bref : ln fait l'inverse de exp : ln(e^x) = x. On s'en sert pour faire « descendre » un exposant, par exemple pour trouver n dans 1,03^n > 2.
 
@@ -166,6 +173,12 @@ F primitive de f sur I : F' = f. Deux primitives diffèrent d'une constante.
 - u' e^u → e^u
 - u'/√u → 2√u
 - u'/u² → -1/u
+= Exemple corrigé
+f(x) = 6x² - 4/x + e^(2x) sur ]0 ; +∞[ : F(x) = 2x³ - 4ln x + e^(2x)/2 + C.
+x/(x² + 1) = (1/2) × 2x/(x² + 1) : F(x) = (1/2)ln(x² + 1).
+= Erreurs fréquentes
+- Oublier le 1/a : e^(3x) a pour primitive e^(3x)/3.
+- Vérifier en dérivant F : on doit retrouver f.
 #### Équations différentielles
 En bref : trouver une fonction à partir d'une relation entre elle et sa dérivée.
 
@@ -179,7 +192,12 @@ Solutions = solution particulière + C e^(ax).
 Méthode : chercher une solution particulière de la forme suggérée (polynôme...), puis ajouter C e^(ax).
 = Condition initiale
 y(x0) = y0 fixe C : solution unique.
-= Exemples
+= Exemple corrigé
+y' = -2y + 6 avec y(0) = 1.
+Solutions : y(x) = C e^(-2x) + 3 (car -b/a = -6/(-2) = 3).
+y(0) = C + 3 = 1, donc C = -2.
+! y(x) = 3 - 2e^(-2x)
+= Modèles
 - Refroidissement : T' = -k(T - Ta)
 - Croissance de population : P' = kP
 #### Intégration
@@ -228,6 +246,10 @@ Nombre de parties à k éléments (ordre sans importance).
 - Σ C(n, k) = 2^n
 = Choisir la formule
 Ordre important ? Oui : arrangements. Non : combinaisons. Répétitions ? Oui : n^k.
+= Exemple corrigé
+- Code de 4 chiffres : 10^4 = 10 000.
+- 4 chiffres tous différents : 10 × 9 × 8 × 7 = 5 040.
+- Main de 5 cartes parmi 32 : C(32, 5) = 201 376.
 #### Géométrie dans l'espace
 En bref : droites et plans en 3D avec des coordonnées.
 
@@ -254,6 +276,11 @@ u·v = xx' + yy' + zz' ; ||u|| = √(x² + y² + z²)
 Projeté orthogonal H de A sur P : H = intersection de P avec la droite passant par A dirigée par n.
 Distance de A à P = AH (calculer H, puis la longueur AH).
 La formule |axA + byA + czA + d|/√(a² + b² + c²) est hors programme : la redémontrer si on l'utilise.
+= Exemple corrigé
+d : x = 1 + t ; y = 2t ; z = 3 - t. P : x + y + z - 6 = 0.
+u(1 ; 2 ; -1), n(1 ; 1 ; 1) : u·n = 2 ≠ 0, donc d et P sont sécants.
+(1 + t) + 2t + (3 - t) - 6 = 0 ⇔ 2t - 2 = 0 ⇔ t = 1.
+! Intersection : (2 ; 2 ; 2). Vérification : 2 + 2 + 2 - 6 = 0.
 Calculateur : {{vect}}.
 #### Loi binomiale
 En bref : compter les succès quand on répète la même expérience plusieurs fois.
@@ -295,6 +322,10 @@ X1, ..., Xn indépendantes de même loi (E = μ, V = σ²).
 P(|M - μ| ≥ δ) ≤ σ²/(nδ²)
 = Loi faible des grands nombres
 Pour tout δ > 0 : lim P(|M - μ| ≥ δ) = 0 quand n → +∞.
+= Exemple corrigé
+E(X) = 3, V(X) = 2, échantillon de taille 50 :
+P(|M - 3| ≥ 0,5) ≤ 2/(50 × 0,5²) = 0,16.
+! M est entre 2,5 et 3,5 avec une probabilité d'au moins 0,84.
 #### Méthodologie bac
 En bref : les pièges classiques et les bons réflexes le jour J.
 
