@@ -1484,7 +1484,7 @@ static void run_todec(const double *v, const char *const *s, Out *o) {
 
 static void run_evol(const double *v, const char *const *s, Out *o) {
   (void)s;
-  double vd = v[0], va = v[1], n = v[2];
+  double vd = v[0], va = v[1], n = s[2][0] ? v[2] : 1;
   NEED(isfinite(vd) && isfinite(va) && vd != 0, "Valeur de départ non nulle requise.");
   NEED(is_int(n) && n >= 1, "Nombre de périodes : entier ≥ 1.");
   double cm = va / vd, t = cm - 1;
@@ -1504,10 +1504,13 @@ static void run_evol(const double *v, const char *const *s, Out *o) {
       outf(o, "Vérification : %s %% répété %s fois redonne × %s.\n", M(tm), N(n), G(pow(1 + tm / 100, n)));
     }
   }
-  outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [la grandeur] a %s de %s %% : elle a été multipliée par %s.\"\n", t >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(t) * 100)), VIRG(G(cm)));
+  outf(o, "= Pour la copie\nTaux d'évolution : t = (%s - %s)/%s × 100 %s %s %%\n", CP(va), CPP(vd), CPP(vd), EQ(t * 100), VIRG(M(t * 100)));
+  outf(o, "CM = %s/%s %s %s ; indice = %s\n", CP(va), CPP(vd), EQ(cm), VIRG(G(cm)), VIRG(M(cm * 100)));
+  if (isfinite(tm)) outf(o, "Taux moyen : %s^(1/%s) - 1 ≈ %s, soit ≈ %s %% par période.\n", VIRG(G(cm)), N(n), VIRG(G(tm / 100)), VIRG(M(tm)));
+  outf(o, "\"Entre [date 1] et [date 2], [la grandeur] a %s de %s %% : elle a été multipliée par %s.\"\n", t >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(t) * 100)), VIRG(G(cm)));
   outf(o, "\"Base 100 en [date 1], l'indice vaut %s en [date 2].\"\n", VIRG(M(cm * 100)));
   if (cm >= 2) outf(o, "Multipliée par %s = hausse de %s %% (et non de %s %%).\n", G(cm), M(t * 100), M(cm * 100));
-  if (isfinite(tm)) outf(o, "\"En moyenne, elle a %s de %s %% par an.\"\n", tm >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(tm))));
+  if (isfinite(tm)) outf(o, "\"En moyenne, elle a %s de %s %% par période.\"\n", tm >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(tm))));
   outf(o, "= Rappel\nDes taux successifs se multiplient\n(via les CM), ils ne s'additionnent pas.\n");
   if (isfinite(tm)) answers(o, "! %s%s %% (CM = %s)\nTaux moyen ≈ %s %% par période, sur %s périodes\n", t >= 0 ? "+" : "", M(t * 100), G(cm), M(tm), N(n));
   else answers(o, "! %s%s %% (CM = %s)\n", t >= 0 ? "+" : "", M(t * 100), G(cm));
@@ -4282,11 +4285,11 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   outf(o, "%s - %s = (%s + %s) × P\n", N(a), NP(c), N(b), NP(dd));
   outf(o, "P = %s / %s\n", N(a - c), N(b + dd));
   outf(o, "! P* = %s\n", N(P));
-  outf(o, "= Quantité d'équilibre\nQ* = %s - %s × %s = %s\n", N(a), N(b), N(P), N(Q));
+  outf(o, "= Quantité d'équilibre\nQ* = %s - %s × %s = %s\n", N(a), N(b), NP(P), N(Q));
   outf(o, "! Q* = %s\n", N(Q));
   if (P < 0 || Q < 0) outf(o, "Attention : un prix ou une quantité négatifs n'ont pas de sens ici. Vérifie les signes de a, b, c, d.\n");
   outf(o, "En clair : au prix %s, on vend exactement %s unités : ni stock en trop, ni manque.\n", N(P), N(Q));
-  outf(o, "Vérification : Qd = %s et Qo = %s %s %s × %s = %s : c'est bien la même quantité.\n", N(Q), N(c), dd < 0 ? "-" : "+", N(fabs(dd)), N(P), N(c + dd * P));
+  outf(o, "Vérification : Qd = %s et Qo = %s %s %s × %s = %s : c'est bien la même quantité.\n", N(Q), N(c), dd < 0 ? "-" : "+", N(fabs(dd)), NP(P), N(c + dd * P));
   outf(o, "Dépense des acheteurs = P* × Q* = %s\n", N(P * Q));
   COPIE_BEGIN
   outf(W, "À l'équilibre, la quantité demandée est égale à la quantité offerte :\n%s = %s\n", VS(lin3(a, -b, 0, "", "P", NULL)), VS(lin3(c, dd, 0, "", "P", NULL)));
@@ -4294,7 +4297,8 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   outf(W, "On remplace dans la demande : Q* = %s - %s × %s = %s.\n", CP(a), CP(b), CPP(P), CP(Q));
   outf(W, "Le prix d'équilibre est %s et la quantité échangée %s.\n", CP(P), CP(Q));
   COPIE_END
-  answers(o, "! Prix d'équilibre P* = %s ; quantité Q* = %s\nÀ ce prix, offre = demande.\n", N(P), N(Q));
+  answers(o, P < 0 || Q < 0 ? "! P* = %s ; Q* = %s\nUn prix ou une quantité négatifs : pas d'équilibre réaliste (vérifie les signes).\n"
+                            : "! Prix d'équilibre P* = %s ; quantité Q* = %s\nÀ ce prix, offre = demande.\n", N(P), N(Q));
   if (isfinite(pt)) {
     double qd = a - b * pt, qo = c + dd * pt;
     outf(o, "= Au prix P = %s\nQd = %s ; Qo = %s\n", N(pt), N(qd), N(qo));
@@ -4413,7 +4417,8 @@ static void run_reel(const double *v, const char *const *s, Out *o) {
   outf(o, "= Ce que ça veut dire\nProduction : c'est la production en volume.\nRevenu : c'est le pouvoir d'achat.\n");
   outf(o, "En clair : %s d'aujourd'hui permettent d'acheter autant que %s avant la hausse des prix.\n", M(val), M(r));
   if (cm > 1) outf(o, "La hausse des prix fait perdre %s.\n", M(val - r));
-  outf(o, "= Pour la copie\n\"En euros constants, c'est-à-dire une fois la hausse des prix enlevée, %s euros courants valent %s euros de l'année de base.\"\n", VIRG(M(val)), VIRG(M(r)));
+  outf(o, "= Pour la copie\nValeur réelle = %s / %s%s %s %s.\n", VIRG(M(val)), isfinite(ind) ? VIRG(M(ind)) : VIRG(M(cm)), isfinite(ind) ? " × 100" : "", EQ(r), VIRG(M(r)));
+  outf(o, "\"En euros constants, c'est-à-dire une fois la hausse des prix enlevée, %s euros courants valent %s euros de l'année de base.\"\n", VIRG(M(val)), VIRG(M(r)));
   outf(o, "Évolution en volume : on compare des valeurs en euros constants, pas en euros courants.\n");
   answers(o, "! Valeur réelle %s %s\nPrix : %s%s %% ; %s\n", EQ(r), M(r), cm >= 1 ? "+" : "", M((cm - 1) * 100),
           cm > 1 ? "le pouvoir d'achat (ou le volume) est plus faible que la valeur affichée." : cm < 1 ? "les prix ont baissé : la valeur réelle est plus grande." : "les prix n'ont pas changé.");
@@ -4484,9 +4489,10 @@ static void run_chomage(const double *v, const char *const *s, Out *o) {
   }
   NEED(act > 0 && ch <= act, "La population active doit être positive et contenir les chômeurs.");
   double t = ch / act * 100;
-  outf(o, "= Taux de chômage\n! Taux = chômeurs / population active × 100\n  = %s / %s × 100 = %s %%\n", M(ch), M(act), M(round(t * 100) / 100));
+  outf(o, "= Taux de chômage\n! Taux = chômeurs / population active × 100\n");
   outf(o, "En clair : sur 100 personnes qui travaillent ou cherchent un emploi, environ %s n'en ont pas.\n", M(round(t)));
-  outf(o, "= Pour la copie\n\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", VIRG(M(t)));
+  outf(o, "= Pour la copie\nTaux de chômage = %s / %s × 100 %s %s %%\n", VIRG(M(ch)), VIRG(M(act)), EQ(t), VIRG(M(t)));
+  outf(o, "\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", VIRG(M(t)));
   outf(o, "= Piège\nLe taux se calcule sur les actifs, pas sur toute la population : les inactifs (élèves, retraités...) ne comptent pas.\n");
   outf(o, "* Chômeur (BIT) : sans emploi, disponible sous 15 jours, en recherche active.\n");
   answers(o, "! Taux de chômage %s %s %%\nPopulation active : %s\n", EQ(t), M(t), M(act));
@@ -4563,15 +4569,16 @@ static void run_points(const double *v, const char *const *s, Out *o) {
   NEED(isfinite(a) && isfinite(b), "Donne les deux taux, en % (ex : 8 et 10).");
   NEED(a != 0, "Le premier taux ne peut pas valoir 0 (on ne peut pas calculer une variation en %).");
   double d = b - a, t = d / a * 100;
-  outf(o, "= Écart en points\n! Écart = taux 2 - taux 1 = %s - %s = %s%s points\n", N(b), N(a), d >= 0 ? "+" : "", G(d));
+  const char *pts = fabs(d) < 2 ? "point" : "points";
+  outf(o, "= Écart en points\n! Écart = taux 2 - taux 1 = %s - %s = %s%s %s\n", N(b), N(a), d >= 0 ? "+" : "", G(d), pts);
   outf(o, "En clair : c'est une soustraction de deux taux. On parle de points (de pourcentage).\n");
   outf(o, "= Variation en %%\n! Taux de variation = (%s - %s) / %s × 100\n  %s %s%s %%\n", N(b), N(a), N(a), EQ(t), t >= 0 ? "+" : "", G(t));
   outf(o, "En clair : le taux lui-même a %s de %s %%.\n", t >= 0 ? "augmenté" : "baissé", G(fabs(t)));
-  outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [le taux] est passé de %s %% à %s %% : il a %s de %s points de pourcentage, soit une %s de %s %%.\"\n",
-       VIRG(N(a)), VIRG(N(b)), d >= 0 ? "augmenté" : "baissé", VIRG(G(fabs(d))), d >= 0 ? "hausse" : "baisse", VIRG(G(fabs(t))));
-  outf(o, "= Piège\nNe pas écrire \"%s%s %%\" pour l'écart : un taux qui passe de %s %% à %s %% a varié de %s points, pas de %s %%.\n",
-       d >= 0 ? "+" : "-", G(fabs(d)), N(a), N(b), G(fabs(d)), G(fabs(d)));
-  answers(o, "! Écart = %s%s points\nVariation du taux : %s%s %%\n", d >= 0 ? "+" : "", G(d), t >= 0 ? "+" : "", G(t));
+  outf(o, "= Pour la copie\n\"Entre [date 1] et [date 2], [le taux] est passé de %s %% à %s %% : il a %s de %s %s de pourcentage, soit une %s de %s %%.\"\n",
+       VIRG(N(a)), VIRG(N(b)), d >= 0 ? "augmenté" : "baissé", VIRG(G(fabs(d))), pts, d >= 0 ? "hausse" : "baisse", VIRG(G(fabs(t))));
+  outf(o, "= Piège\nNe pas écrire \"%s%s %%\" pour l'écart : un taux qui passe de %s %% à %s %% a varié de %s %s, pas de %s %%.\n",
+       d >= 0 ? "+" : "-", G(fabs(d)), N(a), N(b), G(fabs(d)), pts, G(fabs(d)));
+  answers(o, "! Écart = %s%s %s\nVariation du taux : %s%s %%\n", d >= 0 ? "+" : "", G(d), pts, t >= 0 ? "+" : "", G(t));
 }
 
 

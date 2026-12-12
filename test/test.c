@@ -423,13 +423,17 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Ni croissante ni décroissante", NULL}; HAS("suite_auto", "1 -2 4 -8", "0", "", 0, 0, 0); }
   /* SES : phrases de lecture (EC2) */
   { const char *want[] = {"! Écart = +2 points", "= +25 %", "augmenté de 2 points de pourcentage, soit une hausse de 25 %", NULL}; HAS("points", "8", "10", 0, 0, 0, 0); }
-  { const char *want[] = {"! Écart = -1 points", "= -12,5 %", NULL}; HAS("points", "8", "7", 0, 0, 0, 0); }
+  { const char *want[] = {"! Écart = -1 point\n", "= -12,5 %", NULL}; HAS("points", "8", "7", 0, 0, 0, 0); }
   { const char *want[] = {"elle a été multipliée par 1,25", "l'indice vaut 125", NULL}; HAS("evol", "200", "250", "1", 0, 0, 0); }
+  { const char *want[] = {"t = (250 - 200)/200 × 100 = 25 %", "1,25^(1/5) - 1 ≈ 0,04564", NULL}; HAS("evol", "200", "250", "5", 0, 0, 0); }
+  { const char *want[] = {"t = (60 - 80)/80 × 100 = -25 %", NULL}; HAS("evol", "80", "60", "", 0, 0, 0); } /* périodes vide : 1 */
+  { const char *want[] = {"Q* = 0 - 2 × (-10/3)", "pas d'équilibre réaliste", NULL}; HAS("equil", "0", "2", "10", "1", "", 0); } /* bug : « 2 × -10/3 » */
+  { const char *want[] = {"Valeur réelle = 2000 / 110 × 100 ≈ 1818,18", NULL}; HAS("reel", "2000", "", "110", 0, 0, 0); }
   { const char *want[] = {"des actifs sont au chômage au sens du BIT", NULL}; HAS("chomage", "3", "", "30", 0, 0, 0); }
   { const char *want[] = {"PIB = 1660", "Solde commercial = X - M = -50", "déficit commercial", "Ressources : PIB + M = 2410", "Emplois : C + FBCF + stocks + X = 2410", NULL}; HAS("pib", "1200", "500", "10", "700", "750", 0); }
   { const char *want[] = {"= 2000 - 440 = 1560", "= 1560 + 440 + 900 = 2900", "85,9 % de plus", NULL}; HAS("salaire", "2000", "440", "900", 0, 0, 0); }
-  { const char *want[] = {"28 + 2 = 30", "= 2 / 30 × 100 = 6,67 %", NULL}; HAS("chomage", "2", "28", "", 0, 0, 0); }
-  { const char *want[] = {"= 3 / 30 × 100 = 10 %", NULL}; HAS("chomage", "3", "", "30", 0, 0, 0); }
+  { const char *want[] = {"28 + 2 = 30", "Taux de chômage = 2 / 30 × 100 ≈ 6,67 %", NULL}; HAS("chomage", "2", "28", "", 0, 0, 0); }
+  { const char *want[] = {"Taux de chômage = 3 / 30 × 100 = 10 %", NULL}; HAS("chomage", "3", "", "30", 0, 0, 0); }
   /* Première : solveurs généraux */
   { const char *want[] = {"On multiplie toujours par 0,9", "le premier rang recherché est n = 5", NULL}; HAS("suite_auto", "1000 900 810", "0", "", "600", "<", 0); }
   { const char *want[] = {"le premier rang recherché est n = 3", NULL}; HAS("suite_auto", "2 4 6", "0", "", "8", ">=", 0); }
