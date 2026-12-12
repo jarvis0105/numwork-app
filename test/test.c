@@ -608,6 +608,30 @@ int main(int argc, char **argv) {
   VERD("! Juste.", "trinome", "1", "0", "1", "S = {}", 0, 0);
   VERD("! Juste.", "trinome", "1", "-2", "1", "x = 1", 0, 0);
   VERD("calcule Δ", "trinome", "1", "0", "1", "x = 1", 0, 0);
+  VERD("l'oubli du ±", "trinome", "1", "0", "-9", "x = 3", 0, 0);
+  /* équation pas à pas */
+  VERD("", "equa", "x^2+2x", "3", "", 0, 0, 0);
+  VERD("! Juste.", "equa", "x^2+2x", "3", "x = 1 ou x = -3", 0, 0, 0);
+  VERD("une seule des deux solutions", "equa", "x^2+2x", "3", "x = 1", 0, 0, 0);
+  VERD("les deux membres doivent être égaux", "equa", "x^2+2x", "3", "x = 5", 0, 0, 0);
+  VERD("l'oubli du ±", "equa", "x^2", "9", "3", 0, 0, 0);
+  VERD("! Juste.", "equa", "x^2", "9", "-3 3", 0, 0, 0);
+  VERD("! Juste.", "equa", "3x-2", "5", "x = 7/3", 0, 0, 0);
+  VERD("! Juste (valeur approchée)", "equa", "3x-2", "5", "x ≈ 2,33", 0, 0, 0);
+  VERD("le signe en changeant de membre", "equa", "3x-2", "5", "-7/3", 0, 0, 0);
+  VERD("la division à l'envers", "equa", "3x-2", "5", "3/7", 0, 0, 0);
+  VERD("une soustraction au lieu d'une division", "equa", "3x-2", "5", "4", 0, 0, 0);
+  VERD("Faux", "equa", "3x-2", "5", "10^30", 0, 0, 0);
+  VERD("Je ne peux pas vérifier", "equa", "3x-2", "5", "x>2", 0, 0, 0);
+  VERD("! Juste.", "equa", "2x+1", "2x", "aucune solution", 0, 0, 0);
+  VERD("Faux", "equa", "2x+1", "2x", "x = 0", 0, 0, 0);
+  VERD("! Juste.", "equa", "2x+1", "2x+1", "S = R", 0, 0, 0);
+  VERD("Faux", "equa", "2x+1", "2x+1", "aucune", 0, 0, 0);
+  VERD("! Juste (valeur approchée)", "equa", "e^(-x)", "x", "x ≈ 0,567", 0, 0, 0);
+  VERD("Faux", "equa", "e^(-x)", "x", "x ≈ 0,4", 0, 0, 0);
+  VERD("il manque des solutions", "equa", "x^3-3x", "2", "x = 2", 0, 0, 0);
+  VERD("! Juste.", "equa", "x^3-3x", "2", "-1 2", 0, 0, 0);
+  VERD("Faux", "equa", "1/x", "0", "x = 0", 0, 0, 0);
   { const char *r_ = run("trinome", "2", "-4", "-6", "x = 3", 0, 0); if (!strstr(r_, "= Ta réponse\n") || strstr(r_, "= Les réponses\n") < strstr(r_, "= Ta réponse\n") || !strstr(r_, "= Pour la copie")) { printf("ECHEC verdict : ordre des rubriques\n%s\n", r_); fails++; } }
   {
     const char *want[] = {"Premier rang : n = 1, avec u(1) = 1×10^28", NULL};

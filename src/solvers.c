@@ -603,8 +603,8 @@ static void ck_say(Out *o, int r, const char *err, const char *hint) {
   memcpy(o->buf, t, n);
   o->len += n;
 }
-/* Second degré : les racines (« x = 2 ou x = 3 », « aucune ») ou Δ (« Δ = 49 »). */
-static void ck_secdeg(Out *o, const char *ans, double a, double b, double c) {
+/* Second degré : les racines (« x = 2 ou x = 3 », « aucune ») ou Δ (« Δ = 49 ») ; eq : l'équation tapée, pas f(x) = 0. */
+static void ck_secdeg(Out *o, const char *ans, double a, double b, double c, int eq) {
   static const char ex[] = "x = 2 ou x = 3 ; aucune ; Δ = 49";
   Ans A;
   int n = ans_read(ans, &A), hit = 0, bad = 0, r;
@@ -626,7 +626,7 @@ static void ck_secdeg(Out *o, const char *ans, double a, double b, double c) {
   } else if (D > 0) e[m++] = (-b - sqrt(D)) / (2 * a), e[m++] = (-b + sqrt(D)) / (2 * a);
   else if (D == 0) e[m++] = -b / (2 * a);
   if ((r = ck_set(&A, e, m, &hit, &bad))) { ck_say(o, r, NULL, NULL); return; }
-  static const char chk[] = "remplace x par ta valeur dans f(x) : on doit trouver 0.";
+  const char *chk = eq ? "remplace x par ta valeur : les deux membres doivent être égaux." : "remplace x par ta valeur dans f(x) : on doit trouver 0.";
   if (a != 0) { /* les erreurs connues : la formule (num ± √Δ')/den refaite avec l'erreur redonne exactement ta réponse */
     const struct { signed char nb, d, den; const char *err, *hint; } M[] = {
       {-1, 0, 1, "le dénominateur 2a", "on divise par 2a, le double de a."},
@@ -648,10 +648,11 @@ static void ck_secdeg(Out *o, const char *ans, double a, double b, double c) {
       double alt[2] = {(nb - w) / den, (nb + w) / den};
       if (n && ck_set(&A, alt, d > 0 ? 2 : 1, NULL, NULL)) { ck_say(o, 0, M[k].err, M[k].hint); return; }
     }
+    if (D > 0 && n == 1 && hit == 1 && b == 0) { ck_say(o, 0, "l'oubli du ±", "x² = k, avec k > 0, a deux solutions : √k et -√k."); return; }
     if (D > 0 && n == 1 && hit == 1) { ck_say(o, 0, "une seule des deux solutions", "Δ > 0 : il y a deux solutions, avec -√Δ et avec +√Δ."); return; }
     if ((D < 0) != (n == 0)) { ck_say(o, 0, NULL, "calcule Δ = b² - 4ac : son signe donne le nombre de solutions."); return; }
   }
-  if (hit && bad) { ck_say(o, 0, NULL, "une de tes valeurs est juste, pas l'autre : remplace chacune dans f(x), on doit trouver 0."); return; }
+  if (hit && bad) { ck_say(o, 0, NULL, eq ? "une de tes valeurs est juste, pas l'autre : remplace chacune dans l'équation." : "une de tes valeurs est juste, pas l'autre : remplace chacune dans f(x), on doit trouver 0."); return; }
   ck_say(o, 0, NULL, n ? chk : "calcule Δ = b² - 4ac : son signe donne le nombre de solutions.");
 }
 
@@ -821,7 +822,7 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
 static int ck_want(const Out *o, const char *ans) { return ans[0] && o->len && !(o->buf[0] == '!' && !strchr(o->buf, '=')); }
 static void run_trinome(const double *v, const char *const *s, Out *o) {
   run_secdeg(v, s, o);
-  if (ck_want(o, s[3])) ck_secdeg(o, s[3], v[0], v[1], v[2]);
+  if (ck_want(o, s[3])) ck_secdeg(o, s[3], v[0], v[1], v[2], 0);
 }
 
 static const char *fmt_x(double k) { /* « 2 × » devant une ligne : « 2 », « (1/2) » */
@@ -2781,7 +2782,79 @@ static const char *exact_root(int f, double r) {
   }
   return NULL;
 }
+/* u (dec décimales tapées) est-il une solution de f(x) = 0 ? Exacte : f(u) ≈ 0. Approchée : f change de signe à moins
+   d'une unité du dernier chiffre de u, et ce n'est pas un saut (pôle). 2 : exacte ; 1 : approchée ; 0 : non. */
+static int ck_root(int f, double u, int dec) {
+  double fu = ev(f, u);
+  if (isfinite(fu) && fabs(fu) < 1e-9) return 2;
+  if (dec <= 0) return 0;
+  double lo = u - pow(10, -dec), hi = u + pow(10, -dec), flo = ev(f, lo), fhi = ev(f, hi);
+  if (!isfinite(flo) || !isfinite(fhi) || flo * fhi > 0) return 0;
+  for (int it = 0; it < 60; it++) { double m = (lo + hi) / 2, fm = ev(f, m); if (flo * fm <= 0) hi = m; else lo = m, flo = fm; }
+  double r = (lo + hi) / 2;
+  return fabs(ev(f, r)) < 1e-6 && ck_near(u, dec, r) ? 1 : 0;
+}
+/* Équation : les solutions (« x = 2 ou x = -3 », « aucune », « R »). Du 2nd degré : comme le trinôme. Sinon chaque
+   valeur est remplacée dans l'équation, et on compte les solutions entre -100 et 100 comme le calcul. */
+static void ck_equa(Out *o, const char *ans, const char *g, const char *d) {
+  static const char ex[] = "x = 2 ou x = -3 ; aucune ; R", chk[] = "remplace x par ta valeur : les deux membres doivent être égaux.";
+  Ans A;
+  int n = ans_read(ans, &A), all = !strcmp(ans, "R") || strstr(ans, "= R") || strstr(ans, "tout"), r;
+  cas_reset();
+  int L = cas_parse(g), R = d[0] ? cas_parse(d) : num(0);
+  if (L < 0 || R < 0) return;
+  int f = mk('-', L, R);
+  double c[PD];
+  int dg = poly(f, c);
+  if (dg == 0) { /* les x se simplifient : S = R ou S vide */
+    int vrai = fabs(c[0]) < 1e-12;
+    if (all || n == 0) ck_say(o, all == vrai ? 2 : 0, NULL, all == vrai ? NULL : "les x se simplifient : l'égalité qui reste est-elle vraie ?");
+    else if (n > 0) ck_say(o, 0, NULL, "les x se simplifient : l'égalité qui reste est-elle vraie ?");
+    else ck_say(o, -1, NULL, ex);
+    return;
+  }
+  if (all) { ck_say(o, 0, NULL, chk); return; }
+  if (n < 0) { ck_say(o, -1, NULL, ex); return; }
+  if (dg == 2) { ck_secdeg(o, ans, c[2], c[1], c[0], 1); return; }
+  if (dg == 1) {
+    double x0 = -c[0] / c[1], w1 = c[0] / c[1], w2 = c[0] ? -c[1] / c[0] : NAN, w3 = -c[0] - c[1];
+    if ((r = ck_set(&A, &x0, 1, NULL, NULL))) ck_say(o, r, NULL, NULL);
+    else if (n == 1 && c[0] && ck_set(&A, &w1, 1, NULL, NULL)) ck_say(o, 0, "le signe en changeant de membre", "un terme qui passe de l'autre côté du = change de signe.");
+    else if (n == 1 && ck_set(&A, &w2, 1, NULL, NULL)) ck_say(o, 0, "la division à l'envers", "ax = b donne x = b/a : on divise par le nombre devant x.");
+    else if (n == 1 && c[1] != 1 && ck_set(&A, &w3, 1, NULL, NULL)) ck_say(o, 0, "une soustraction au lieu d'une division", "ax = b donne x = b/a : on divise par le nombre devant x.");
+    else ck_say(o, 0, NULL, chk);
+    return;
+  }
+  int good = 0, bad = 0, ex2 = 2, found = 0;
+  for (int i = 0; i < A.n; i++) {
+    int k = 0;
+    for (int j = 0; j < i; j++) if (fabs(A.x[j] - A.x[i]) < 1e-9 * fmax(1, fabs(A.x[i]))) k = 1;
+    if (k) continue; /* (la même valeur deux fois) */
+    r = ck_root(f, A.x[i], A.dec[i]);
+    if (r) good++, ex2 = r < ex2 ? r : ex2; else bad++;
+  }
+  double x0 = -100, f0 = ev(f, x0); /* les solutions entre -100 et 100, comme le calcul */
+  for (int k = 1; k <= 4000; k++) {
+    double x1 = -100 + k * 0.05, f1 = ev(f, x1);
+    if (isfinite(f0) && isfinite(f1) && (f0 == 0 || f0 * f1 < 0)) {
+      double lo = x0, hi = x1, flo = f0;
+      for (int it = 0; it < 60 && f0 != 0; it++) { double m = (lo + hi) / 2, fm = ev(f, m); if (flo * fm <= 0) hi = m; else lo = m, flo = fm; }
+      found += fabs(ev(f, f0 == 0 ? x0 : (lo + hi) / 2)) < 1e-6;
+    }
+    x0 = x1, f0 = f1;
+  }
+  if (bad) ck_say(o, 0, NULL, good ? "une de tes valeurs n'est pas solution : remplace chacune dans l'équation." : chk);
+  else if (good < found) ck_say(o, 0, "il manque des solutions", "trace gauche - droite : chaque passage par 0 est une solution.");
+  else if (!good && !found) ck_say(o, 2, NULL, "(aucune solution entre -100 et 100)");
+  else ck_say(o, ex2, NULL, NULL);
+}
+
+static void run_equa_(const double *v, const char *const *s, Out *o);
 static void run_equa(const double *v, const char *const *s, Out *o) {
+  run_equa_(v, s, o);
+  if (ck_want(o, s[2])) ck_equa(o, s[2], s[0], s[1]);
+}
+static void run_equa_(const double *v, const char *const *s, Out *o) {
   (void)v;
   cas_reset();
   int L = cas_parse(s[0]), R = s[1][0] ? cas_parse(s[1]) : num(0);
@@ -5540,8 +5613,8 @@ const Solver solvers[] = {
    {"La 1re fonction (x : touche x,n,t)", "La 2e fonction"}, run_relative},
   {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
    {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle (vide : -10)", "Fin de l'intervalle (vide : 10)"}, run_deriv},
-  {"equa", "Équation pas à pas", "Résout une équation d'inconnue x.", 2, {"gauche", "droite"}, {"x^2+2x", "3"},
-   {"x : touche x,n,t ; puissance : touche ^", "Vide = 0"}, run_equa},
+  {"equa", "Équation pas à pas", "Résout une équation d'inconnue x.", 3, {"gauche", "droite", "ta réponse"}, {"x^2+2x", "3", ""},
+   {"x : touche x,n,t ; puissance : touche ^", "Vide = 0", "Facultatif : x = 1 ou x = -3, aucune, R"}, run_equa},
   {"dev", "Développer, réduire", "Développe, réduit ; f(3 + h)...", 2, {"A", "f(x)"}, {"(x+1)^2-3(x-2)", ""},
    {"Ex : (x+1)^2, 2(3+h)-5, f(3+h), g(3)", "Facultatif : f(x) = ... ou g(x) = ..."}, run_dev},
   {"trinome", "Second degré ax²+bx+c", "Δ, racines, signe, variations.", 4, {"a", "b", "c", "ta réponse"}, {"1", "-5", "6", ""},
