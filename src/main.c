@@ -1013,7 +1013,16 @@ static void glass_say(int x, int y, const char *title, const char *msg) {
   for (int i = 0; i < n && i < max; i++) {
     int len = l[i].len;
     while (len && l[i].p[len - 1] == '\n') len--;
-    cv_native(l[i].p, len, cw, x + 10, ty + i * 14, 0, glass_fg());
+    if (i == max - 1 && n > max) { /* trop long : la dernière ligne finit par "..." */
+      char b[64];
+      while (len > 0 && width_n(l[i].p, len) > cw - 3) len--;
+      while (len > 0 && (((unsigned char)l[i].p[len] & 0xC0) == 0x80 || is_comb(l[i].p + len))) len--;
+      while (len > 0 && l[i].p[len - 1] == ' ') len--;
+      if (len > (int)sizeof b - 4) len = (int)sizeof b - 4;
+      memcpy(b, l[i].p, (size_t)len);
+      strcpy(b + len, "...");
+      cv_native(b, -1, cw, x + 10, ty + i * 14, 0, glass_fg());
+    } else cv_native(l[i].p, len, cw, x + 10, ty + i * 14, 0, glass_fg());
   }
   cv_end();
 }
@@ -2159,7 +2168,7 @@ static void explain(int k, char *out, int cap) {
 
 /* La bulle d'explication (jusqu'à 3 lignes). */
 static void guide_say(int pose, int x, int y, const char *title, const char *msg) {
-  if (glass_home) { (void)pose; fill(x, y, 320 - x, 60, BG); glass_say(x + 2, y, title, msg); return; }
+  if (glass_home) { (void)pose; fill(x, y, 2, 60, BG); fill(314, y, 6, 60, BG); glass_say(x + 2, y, title, msg); return; } /* (le verre couvre le reste) */
   fill(x, y, 320 - x, 60, BG);
   (void)pose; /* (plus de personnage : la bulle seule, sur toute la largeur) */
   int bx = x + 2, bw = 312 - bx;
@@ -2255,6 +2264,8 @@ static void search_screen(void) {
   static short res[MAX_RESULTS];
   static const char *const keys[] = {"Toolbox", "Clavier", "OK", "Ouvrir"};
   int sel = 0, top = 0, keyboard = 0, key_sel = 0, nres = 0, dirty = 1;
+  char drawn_q[sizeof q]; /* ce qui est à l'écran (drawn_kb < 0 : rien) */
+  int drawn_kb = -1, drawn_sel = -1, drawn_top = -1;
   for (;;) {
     if (dirty) { /* nouvelle recherche seulement quand le mot change */
       nres = 0;
@@ -2320,21 +2331,43 @@ static void search_screen(void) {
     int rows = keyboard ? 0 : 3, y0 = 104;
     if (sel < top) top = sel;
     if (rows && sel >= top + rows) top = sel - rows + 1;
-    search_draw_box(q, 1);
-    fill(CX, 40, 320 - CX, 240 - 40 - (glass_home ? 0 : FOOTER_H), BG);
-    if (!q[0]) {}
+    /* on ne redessine que ce qui change : le mot (barre et tout le reste), ou la carte choisie (bulle et cartes) */
+    int all = drawn_kb < 0 || strcmp(q, drawn_q) || keyboard != drawn_kb, shown = nres - top < rows ? nres - top : rows;
+    if (all) {
+      search_draw_box(q, 1);
+      int y = 40, bottom = 240 - (glass_home ? 0 : FOOTER_H);
+      if (q[0] && !keyboard) { /* le fond seulement autour de la bulle et des cartes : elles couvrent le reste */
+        fill(CX, 40, 320 - CX, 2, BG);
+        fill(CX, 42, 6, 60, BG);
+        y = 102;
+        for (int i = 0; i < shown; i++) {
+          int cy = y0 + i * 38;
+          fill(CX, y, 320 - CX, cy - y, BG);
+          fill(CX, cy, 8, 34, BG);
+          fill(312, cy, 8, 34, BG);
+          y = cy + 34;
+        }
+      }
+      fill(CX, y, 320 - CX, bottom - y, BG);
+      memcpy(drawn_q, q, sizeof drawn_q);
+      drawn_kb = keyboard;
+    }
+    if (!all && sel == drawn_sel) {} /* (rien n'a changé) */
+    else if (!q[0]) guide_say(GUIDE_EXPLIQUE, CX + 6, 42, "Cherche une notion", "Tape les lettres au-dessus des touches, sans alpha. Ex : derive, pib, boucle");
     else if (!nres) guide_say(GUIDE_ERREUR, CX + 6, 42, "Hmm...", "Rien trouvé. Essaie un mot plus court.");
     else { /* la notion choisie, expliquée avec la phrase « En bref » de sa fiche */
       char msg[160];
       if (res[sel] >= 0) explain(res[sel], msg, sizeof msg);
       else notion_explain(-1 - res[sel], msg, sizeof msg);
-      if (msg[0] >= 'a' && msg[0] <= 'z') msg[0] = (char)(msg[0] - 32); /* phrase : majuscule au début */
+      if (msg[0] >= 'a' && msg[0] <= 'z' && ((msg[1] >= 'a' && msg[1] <= 'z') || (unsigned char)msg[1] >= 0x80))
+        msg[0] = (char)(msg[0] - 32); /* phrase : majuscule au début (pas « f'(a) », « u_n » : des maths) */
       guide_say(GUIDE_EXPLIQUE, CX + 6, 42, NULL, msg);
     }
-    if (keyboard) { for (int i = 0; i < KB_N; i++) search_key(i, i == key_sel); }
+    if (keyboard) { if (all) for (int i = 0; i < KB_N; i++) search_key(i, i == key_sel); }
     else
-      for (int i = 0; i < rows && top + i < nres; i++) {
+      for (int i = 0; i < shown; i++) {
         int r = res[top + i], k = r >= 0 ? r : notions[-1 - r].node, act = top + i == sel;
+        if (!all && top == drawn_top && top + i != sel && top + i != drawn_sel) continue; /* (même page : 2 cartes) */
         char path[64] = "";
         int p = r >= 0 ? parent_of(k) : k, pp = p > 0 ? parent_of(p) : -1; /* notion : chemin = sa fiche */
         if (r < 0 && !strcmp(nodes[p].title, "Cours") && pp > 0) { p = pp; pp = parent_of(pp); } /* « Dérivation > Cours » -> « Dérivation » */
@@ -2354,10 +2387,13 @@ static void search_screen(void) {
         geist_text(F_CARD, r >= 0 ? nodes[k].title : notions[-1 - r].name, -1, x + 34, y + 1, w - 42, TEXT, in);
         text(path, -1, (w - 42) / SMALL_W, x + 34, y + 18, 0, MUTED, in);
       }
-    if (!glass_home) footer_at(CX, keys, 2, NULL);
+    if (!glass_home && all) footer_at(CX, keys, 2, NULL);
+    drawn_sel = sel, drawn_top = top;
     for (;;) { /* touches du clavier virtuel : on ne redessine que les deux touches concernées */
       eadk_event_t e = next_event();
-      char ch = event_letter(e);
+      /* les lettres sans alpha : chaque touche tape la lettre écrite au-dessus (exp = a, sin = g, 7 = m, - = espace) */
+      char ch = e >= eadk_event_exp && e <= eadk_event_minus ? event_letter((eadk_event_t)(e + eadk_event_lower_a - eadk_event_exp)) : 0;
+      if (!ch) ch = event_letter(e);
       size_t L = strlen(q);
       if (keyboard && (e == eadk_event_left || e == eadk_event_right || e == eadk_event_up || e == eadk_event_down)) {
         int old = key_sel;
@@ -2383,6 +2419,7 @@ static void search_screen(void) {
       else if (!keyboard && (e == eadk_event_ok || e == eadk_event_exe) && nres) {
         if (res[sel] >= 0) open_node(res[sel]);
         else { g_jump = -1 - res[sel]; open_node(notions[g_jump].node); g_jump = -1; } /* la fiche s'ouvre sur la notion */
+        drawn_kb = -1;
       }
       else if (e == eadk_event_back || (e == eadk_event_left && !keyboard)) { if (keyboard) keyboard = 0; else return; }
       else continue;
@@ -3013,6 +3050,7 @@ static void dashboard(void) {
     if (e == EVENT_NONE) { if (clock_now() != clk_shown) dash_bar(bar_part); continue; }
     int d = event_digit(e);
     char ch = event_letter(e);
+    if (sel == 0 && e >= eadk_event_exp && e <= eadk_event_minus) ch = event_letter((eadk_event_t)(e + eadk_event_lower_a - eadk_event_exp)); /* (la barre de recherche choisie : sans alpha, comme dans la recherche) */
     if (ch >= 'a' && ch <= 'z') { search_first = ch; search_screen(); full = 1; continue; } /* une lettre : la recherche s'ouvre avec elle */
     if (d >= 1 && d <= 4) { dash_item(psel, 0); sel = d; dash_item(sel, 1); e = eadk_event_ok; }
     int dx = e == eadk_event_right ? 1 : e == eadk_event_left ? -1 : 0, dy = e == eadk_event_down ? 1 : e == eadk_event_up ? -1 : 0;
