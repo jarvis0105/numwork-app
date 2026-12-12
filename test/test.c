@@ -34,6 +34,16 @@ static const char *run(const char *id, const char *a, const char *b, const char 
   return buf;
 }
 
+/* Vérifier ma réponse : le verdict (la rubrique « Ta réponse », tout en haut) contient want ; avec want = "", pas de verdict. */
+static int verdict(const char *want, const char *id, const char *a, const char *b, const char *c, const char *d, const char *e, const char *f) {
+  const char *r = run(id, a, b, c, d, e, f), *h = "= Ta réponse\n";
+  const char *end = strstr(r + 1, "\n= ");
+  int top = !strncmp(r, h, strlen(h)), len = end ? (int)(end - r) : (int)strlen(r);
+  if (!*want ? !top : top && strstr(r, want) && strstr(r, want) < r + len && !(want[0] == '!' && strstr(r, "Faux") && strstr(r, "Faux") < r + len)) return 0;
+  printf("ECHEC verdict %s : \"%s\" attendu en tête de :\n%.*s\n", id, want, len > 600 ? 600 : len, r);
+  return 1;
+}
+#define VERD(want, id, ...) (fails += verdict(want, id, __VA_ARGS__))
 #define HAS(id, ...) do { const char *r_ = run(id, __VA_ARGS__); for (const char *const *w_ = want; *w_; w_++) \
   if (!strstr(r_, *w_)) { printf("ECHEC %s : \"%s\" absent de :\n%s\n", id, *w_, r_); fails++; } } while (0)
 
@@ -52,7 +62,7 @@ int main(int argc, char **argv) {
   assert(fabs(parse_number("π/3") - 1.0471975511965976) < 1e-12 && fabs(parse_number("-3π/4") + 2.356194490192345) < 1e-12 && fabs(parse_number("2π") - 6.283185307179586) < 1e-12 && isnan(parse_number("π/0")));
 
   assert(isnan(parse_number("1e30")) && isnan(parse_number("-1e16")) && parse_number("1e14") == 1e14); /* trop grand : refusé */
-  assert(solver_find("trinome")->nfields == 3);
+  assert(solver_find("trinome")->nfields == 4); /* a, b, c, ta réponse */
   assert(solver_find("secdeg") == NULL);
   assert(solver_find("ineq") == NULL);
   assert(solver_find("relative")->nfields == 2);
@@ -218,14 +228,14 @@ int main(int argc, char **argv) {
   { const char *want[] = {"aucune solution", NULL}; HAS("equa", "2x+1", "2x", 0, 0, 0, 0); }
   { const char *want[] = {"x ≈ 0,5671432", "1 solution", NULL}; HAS("equa", "e^(-x)", "x", 0, 0, 0, 0); }
   { const char *want[] = {"! x = -1 ; x = 2\n", NULL}; HAS("equa", "x^3-3x", "2", 0, 0, 0, 0); }
-  { const char *want[] = {"x1 = (-b - √Δ)/(2a)", "x2 = (-b + √Δ)/(2a)", "= Forme canonique", "S = [2 ; 3]" , NULL}; HAS("trinome", "1", "-5", "6", "2", "2", 0); }
-  { const char *want[] = {"f(x) < 0 : S = ]2 ; 3[", "x       -∞ | x1 | x2 | +∞", "f(x)    + | 0 | - | 0 | +", "Lecture : le signe est positif", NULL}; HAS("trinome", "1", "-5", "6", "2", "1", 0); }
-  { const char *want[] = {"S = ]-∞ ; 2[ ∪ ]3 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", "2", "3", 0); }
-  { const char *want[] = {"S = ]-∞ ; 2] ∪ [3 ; +∞[", NULL}; HAS("trinome", "-1", "5", "-6", "2", "2", 0); }
-  { const char *want[] = {"S = {1}", "racine double", NULL}; HAS("trinome", "1", "-2", "1", "2", "2", 0); }
-  { const char *want[] = {"S = ensemble vide", "aucune racine réelle", NULL}; HAS("trinome", "1", "0", "1", "2", "2", 0); }
+  { const char *want[] = {"x1 = (-b - √Δ)/(2a)", "x2 = (-b + √Δ)/(2a)", "= Forme canonique", "S = [2 ; 3]" , NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
+  { const char *want[] = {"f(x) < 0 : S = ]2 ; 3[", "x       -∞ | x1 | x2 | +∞", "f(x)    + | 0 | - | 0 | +", "Lecture : le signe est positif", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
+  { const char *want[] = {"S = ]-∞ ; 2[ ∪ ]3 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
+  { const char *want[] = {"S = ]-∞ ; 2] ∪ [3 ; +∞[", NULL}; HAS("trinome", "-1", "5", "-6", 0, 0, 0); }
+  { const char *want[] = {"S = {1}", "racine double", NULL}; HAS("trinome", "1", "-2", "1", 0, 0, 0); }
+  { const char *want[] = {"S = ensemble vide", "aucune racine réelle", NULL}; HAS("trinome", "1", "0", "1", 0, 0, 0); }
   { const char *want[] = {"f(x) est négatif à l'extérieur des racines et positif entre elles", "f(x) > 0 : S = ]2 ; 3[", NULL}; HAS("trinome", "-1", "5", "-6", 0, 0, 0); }
-  { const char *want[] = {"S = ]-∞ ; 7/3]", NULL}; HAS("trinome", "0", "3", "-7", "2", "2", 0); }
+  { const char *want[] = {"S = ]-∞ ; 7/3]", NULL}; HAS("trinome", "0", "3", "-7", 0, 0, 0); }
   { const char *want[] = {"A = x^2 - x + 7", NULL}; HAS("dev", "(x+1)^2-3(x-2)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"Seulement les polynômes", NULL}; HAS("dev", "ln(x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"2x + y = 5", "x - y = 1", "= -6/(-3) = 2", "= -3/(-3) = 1", "! x = 2 ; y = 1", "(on attendait 5)", NULL}; HAS("sys2", "2", "1", "5", "1", "-1", "1"); }
@@ -566,6 +576,39 @@ int main(int argc, char **argv) {
       }
     }
   }
+  /* Vérifier ma réponse : second degré (2x² - 4x - 6 : racines -1 et 3, Δ = 64) */
+  VERD("", "trinome", "2", "-4", "-6", "", 0, 0);
+  VERD("! Juste.", "trinome", "2", "-4", "-6", "x = -1 ou x = 3", 0, 0);
+  VERD("! Juste.", "trinome", "2", "-4", "-6", "S = {3 ; -1}", 0, 0);
+  VERD("! Juste.", "trinome", "2", "-4", "-6", "x1=-1 x2=3", 0, 0);
+  VERD("! Juste.", "trinome", "2", "-4", "-6", "-1 et 3", 0, 0);
+  VERD("! Juste.", "trinome", "2", "-4", "-6", "Δ = 64", 0, 0);
+  VERD("le dénominateur 2a", "trinome", "2", "-4", "-6", "x = -2 ou x = 6", 0, 0);
+  VERD("le dénominateur 2a", "trinome", "3", "-6", "-9", "x = -3 ou x = 9", 0, 0); /* (6 ± 12)/2 au lieu de /6 */
+  VERD("le signe de -b", "trinome", "2", "-4", "-6", "x = -3 ou x = 1", 0, 0);
+  VERD("le signe dans Δ", "trinome", "2", "-4", "-6", "aucune solution", 0, 0);
+  VERD("le signe dans Δ", "trinome", "2", "-4", "-6", "Δ = -32", 0, 0);
+  VERD("le carré de b", "trinome", "2", "-4", "-6", "Δ = 32", 0, 0);
+  VERD("le carré de b", "trinome", "2", "-4", "-6", "x ≈ 2,414 ou x ≈ -0,414", 0, 0);
+  VERD("l'oubli de la racine carrée", "trinome", "2", "-4", "-6", "x = -15 ou x = 17", 0, 0);
+  VERD("une seule des deux solutions", "trinome", "2", "-4", "-6", "x = 3", 0, 0);
+  VERD("une de tes valeurs est juste", "trinome", "2", "-4", "-6", "x = 3 ou x = 5", 0, 0);
+  VERD("Faux.\nPiste : remplace x", "trinome", "2", "-4", "-6", "x = 7", 0, 0);
+  VERD("Faux.\nPiste : remplace x", "trinome", "2", "-4", "-6", "10^30", 0, 0);
+  VERD("Je ne peux pas vérifier", "trinome", "2", "-4", "-6", "x > 2", 0, 0);
+  VERD("Je ne peux pas vérifier", "trinome", "2", "-4", "-6", "bonjour", 0, 0);
+  VERD("! Juste.", "trinome", "2", "-4", "-6", "3 -1", 0, 0); /* (touche virgule : une espace) */
+  VERD("! Juste.", "trinome", "1", "-1", "-1", "(1 - √5)/2 (1+√5)/2", 0, 0);
+  VERD("Je ne peux pas vérifier", "trinome", "2", "-4", "-6", "x1=-1=3", 0, 0);
+  VERD("! Juste (valeur approchée)", "trinome", "1", "-1", "-1", "x ≈ 1,618 ou x ≈ -0,618", 0, 0);
+  VERD("! Juste (valeur approchée)", "trinome", "1", "-1", "-1", "1,61 ; -0,61", 0, 0); /* (tronquées) */
+  VERD("Faux", "trinome", "1", "-1", "-1", "1,6 ; -0,7", 0, 0);
+  VERD("! Juste.", "trinome", "1", "-1", "-1", "(1+√5)/2 ; (1-√(5))/2", 0, 0);
+  VERD("! Juste.", "trinome", "1", "0", "-2.25", "x = 1,5 ou x = -1,5", 0, 0);
+  VERD("! Juste.", "trinome", "1", "0", "1", "S = {}", 0, 0);
+  VERD("! Juste.", "trinome", "1", "-2", "1", "x = 1", 0, 0);
+  VERD("calcule Δ", "trinome", "1", "0", "1", "x = 1", 0, 0);
+  { const char *r_ = run("trinome", "2", "-4", "-6", "x = 3", 0, 0); if (!strstr(r_, "= Ta réponse\n") || strstr(r_, "= Les réponses\n") < strstr(r_, "= Ta réponse\n") || !strstr(r_, "= Pour la copie")) { printf("ECHEC verdict : ordre des rubriques\n%s\n", r_); fails++; } }
   {
     const char *want[] = {"Premier rang : n = 1, avec u(1) = 1×10^28", NULL};
     HAS("suite", "1e14", "1e14", "0", "", "1e14", ">");

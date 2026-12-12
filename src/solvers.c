@@ -329,6 +329,13 @@ void copie_reorder(Out *o) {
     if ((l > b && l[-1] == '.') || (*r == '.' && isdigit((unsigned char)r[1]))) { x = r - 1; continue; }
     *x = ',';
   }
+  /* « Ta réponse » (le verdict de la réponse de l'élève) passe tout en haut, avant « Les réponses » */
+  static const char ta_[] = "\n= Ta réponse\n";
+  char *ta = strncmp(b, ta_ + 1, sizeof ta_ - 2) ? strstr(b, ta_) : NULL;
+  if (ta) {
+    char *te = strstr(ta + 1, "\n= "), *hi = te ? te + 1 : end;
+    if (te || hi[-1] == '\n') rot_front(b, ta + 1, hi);
+  }
 }
 static void copie_reorder_(Out *o) {
   /* d'abord « Les réponses » tout en haut (certains calculateurs écrivent une présentation avant) */
@@ -488,6 +495,164 @@ static void show_sign_solutions(Out *o, double a, double b, double c) {
 
 static void linear_sign_table(Out *o, double b, double root) {
   sign_table_linear(o, "P(x)", b, root);
+}
+
+/* ---------- Vérifier ma réponse ----------
+   Champ facultatif « ta réponse » (le dernier champ) : rempli, il donne un verdict en tête des résultats
+   (copie_reorder le place avant « Les réponses »). Juste ; ou faux, avec l'erreur probable quand un motif connu la
+   reproduit exactement, et une piste qui ne donne pas la réponse ; ou « je ne peux pas vérifier cette forme ».
+   Règle : ne jamais déclarer faux une réponse juste. Au moindre doute de lecture, on ne juge pas. */
+static double cval(const char *s);
+#define CK_MAX 8
+typedef struct { int n; signed char dec[CK_MAX]; double x[CK_MAX]; } Ans; /* dec : décimales tapées ; -1 : valeur exacte */
+static int ck_operand_end(char c) { return isdigit((unsigned char)c) || c == ')' || (unsigned char)c == 0x80; /* (fin de π) */ }
+/* Longueur du séparateur de valeurs en p (« ; », « , », « ou », « et »), 0 sinon. Une espace aussi sépare deux valeurs
+   (la touche virgule de la calculatrice tape une espace, comme dans les listes) : « 3 -1 », « 2 x=5 » ; mais pas
+   « 5 - √13 », écrit avec des espaces autour du signe. */
+static int ck_sep(const char *t, const char *p) {
+  if (*p == ';' || *p == '{' || *p == '}' || *p == '|' || *p == ',') return 1;
+  if (!strncmp(p, " ou ", 4) || !strncmp(p, " et ", 4)) return 4;
+  if (*p == ' ' && p > t && ck_operand_end(p[-1])) {
+    const char *q = p;
+    while (*q == ' ') q++;
+    unsigned char c = (unsigned char)*q;
+    if (isdigit(c) || c == 'x' || c == 'S' || c == '(' || c == 0xE2 || c == 0xCF || (c == '-' && q[1] && q[1] != ' ')) return (int)(q - p);
+  }
+  return 0;
+}
+/* La réponse de l'élève lue comme une liste de nombres : « x = 2 ou x = 3 », « S = {2 ; 3} », « (5 - √13)/2 », « 1,5 »,
+   « ≈ 0,33 ». Renvoie le nombre de valeurs, 0 pour « aucune » (vide, {}, pas de solution), -1 si un morceau ne se lit pas. */
+static int ans_read(const char *s, Ans *A) {
+  char t[FIELD_LEN + 4];
+  size_t L = strlen(s);
+  A->n = 0;
+  if (strstr(s, "aucun") || strstr(s, "vide") || strstr(s, "pas de")) return 0;
+  if (L >= sizeof t) return -1;
+  memcpy(t, s, L + 1);
+  for (char *p = t + 1; *p; p++) /* virgule décimale : 1,5 -> 1.5 */
+    if (*p == ',' && isdigit((unsigned char)p[-1]) && isdigit((unsigned char)p[1])) *p = '.';
+  for (char *p = t; (p = strstr(p, "≈"));) memcpy(p, "=  ", 3); /* x ≈ 1,62 : comme x = 1,62 */
+  int braces = strchr(t, '{') != NULL;
+  for (char *p = t; *p;) {
+    char *q = p;
+    int k = 0;
+    while (*q && !(k = ck_sep(t, q))) q++;
+    char save = *q;
+    *q = 0;
+    char *e = strrchr(p, '='), *w = e ? e + 1 : p;
+    if (e && strchr(p, '=') != e) return -1; /* deux = dans un même morceau : on ne devine pas */
+    while (*w == ' ') w++;
+    if (*w) {
+      double x = cval(w);
+      if (!isfinite(x) || A->n >= CK_MAX) return -1;
+      const char *dot = strchr(w, '.');
+      int d = -1;
+      if (dot && !strstr(w, "√") && !strstr(w, "π") && !strchr(w, '/')) for (d = 0; isdigit((unsigned char)dot[d + 1]); d++) {}
+      A->dec[A->n] = (signed char)(d > 0 ? d : -1), A->x[A->n++] = x;
+    }
+    *q = save;
+    p = *q ? q + k : q;
+  }
+  return A->n ? A->n : braces ? 0 : -1;
+}
+/* u (tapé avec dec décimales, -1 : exact) vaut-il e ? 2 : égal ; 1 : bonne valeur approchée (arrondie ou tronquée) ; 0 : non. */
+static int ck_near(double u, int dec, double e) {
+  if (!isfinite(u) || !isfinite(e)) return 0;
+  double tol = 1e-9 * fmax(1, fabs(e)), q = dec > 0 ? pow(10, -dec) : 0;
+  if (fabs(u - e) <= tol) return 2;
+  if (dec <= 0) return 0;
+  if (fabs(u - e) <= q / 2 * (1 + 1e-9)) return 1;
+  return u * e >= 0 && fabs(e) - fabs(u) > 0 && fabs(e) - fabs(u) < q * (1 - 1e-9); /* troncature */
+}
+/* Les valeurs de l'élève sont-elles exactement les m valeurs attendues e (n'importe quel ordre, doublons permis) ?
+   2 : oui, exactes ; 1 : oui, avec des valeurs approchées ; 0 : non. hit : valeurs attendues trouvées ; bad : valeurs
+   de l'élève qui ne sont pas attendues. */
+static int ck_set(const Ans *A, const double *e, int m, int *hit, int *bad) {
+  int h = 0, b = 0, ex = 2;
+  for (int j = 0; j < m; j++) {
+    int f = 0;
+    for (int i = 0; i < A->n; i++) { int r = ck_near(A->x[i], A->dec[i], e[j]); if (r > f) f = r; }
+    if (f) h++;
+  }
+  for (int i = 0; i < A->n; i++) {
+    int f = 0;
+    for (int j = 0; j < m; j++) { int r = ck_near(A->x[i], A->dec[i], e[j]); if (r > f) f = r; }
+    if (!f) b++;
+    else if (f < ex) ex = f;
+  }
+  if (hit) *hit = h;
+  if (bad) *bad = b;
+  return h == m && !b ? ex : 0;
+}
+/* Le verdict, en tête : r = 2 juste, 1 juste en valeur approchée, 0 faux (err : l'erreur probable, ou NULL), -1 forme
+   non vérifiable (hint : un exemple d'écriture). hint : la piste pour corriger. */
+static void ck_say(Out *o, int r, const char *err, const char *hint) {
+  char t[400];
+  size_t n = fmt(t, sizeof t, "= Ta réponse\n");
+  if (r == 2) n += fmt(t + n, sizeof t - n, "! Juste.\n");
+  else if (r == 1) n += fmt(t + n, sizeof t - n, "! Juste (valeur approchée).\nSur la copie, garde la valeur exacte.\n");
+  else if (r == 0 && err) n += fmt(t + n, sizeof t - n, "Faux. Erreur probable : %s.\n", err);
+  else if (r == 0) n += fmt(t + n, sizeof t - n, "Faux.\n");
+  else n += fmt(t + n, sizeof t - n, "Je ne peux pas vérifier cette forme.\n");
+  if (hint) n += fmt(t + n, sizeof t - n, r < 0 ? "Écris par exemple : %s\n" : r == 0 ? "Piste : %s\n" : "%s\n", hint);
+  if (n >= sizeof t) n = sizeof t - 1;
+  if (n + 1 >= o->cap) return;
+  if (o->len + n + 1 > o->cap) o->len = o->cap - 1 - n;
+  o->buf[o->len] = 0;
+  memmove(o->buf + n, o->buf, o->len + 1);
+  memcpy(o->buf, t, n);
+  o->len += n;
+}
+/* Second degré : les racines (« x = 2 ou x = 3 », « aucune ») ou Δ (« Δ = 49 »). */
+static void ck_secdeg(Out *o, const char *ans, double a, double b, double c) {
+  static const char ex[] = "x = 2 ou x = 3 ; aucune ; Δ = 49";
+  Ans A;
+  int n = ans_read(ans, &A), hit = 0, bad = 0, r;
+  if (n < 0) { ck_say(o, -1, NULL, ex); return; }
+  double D = b * b - 4 * a * c, e[2];
+  if (strstr(ans, "Δ")) { /* la valeur de Δ */
+    if (n != 1) { ck_say(o, -1, NULL, ex); return; }
+    if ((r = ck_set(&A, &D, 1, NULL, NULL))) { ck_say(o, r, NULL, NULL); return; }
+    double s1 = b * b + 4 * a * c, s2 = -b * b - 4 * a * c;
+    if (a * c != 0 && ck_set(&A, &s1, 1, NULL, NULL)) ck_say(o, 0, "le signe dans Δ = b² - 4ac", "c'est moins 4ac ; garde le signe de a et de c.");
+    else if (b < 0 && ck_set(&A, &s2, 1, NULL, NULL)) ck_say(o, 0, "le carré de b", "un carré est positif : écris b entre parenthèses, (-3)² = 9.");
+    else ck_say(o, 0, NULL, "Δ = b² - 4ac, avec les nombres négatifs entre parenthèses.");
+    return;
+  }
+  int m = 0;
+  if (a == 0) {
+    if (b == 0) { ck_say(o, -1, NULL, "x = 2 (ici a = 0 et b = 0 : vois le détail)"); return; }
+    e[m++] = -c / b;
+  } else if (D > 0) e[m++] = (-b - sqrt(D)) / (2 * a), e[m++] = (-b + sqrt(D)) / (2 * a);
+  else if (D == 0) e[m++] = -b / (2 * a);
+  if ((r = ck_set(&A, e, m, &hit, &bad))) { ck_say(o, r, NULL, NULL); return; }
+  static const char chk[] = "remplace x par ta valeur dans f(x) : on doit trouver 0.";
+  if (a != 0) { /* les erreurs connues : la formule (num ± √Δ')/den refaite avec l'erreur redonne exactement ta réponse */
+    const struct { signed char nb, d, den; const char *err, *hint; } M[] = {
+      {-1, 0, 1, "le dénominateur 2a", "on divise par 2a, le double de a."},
+      {-1, 0, 2, "le dénominateur 2a", "on divise par 2a, pas par 2."},
+      {1, 0, 0, "le signe de -b", "au numérateur, -b est l'opposé de b."},
+      {-1, 1, 0, "le signe dans Δ = b² - 4ac", "c'est moins 4ac ; garde le signe de a et de c."},
+      {-1, 2, 0, "le carré de b", "un carré est positif : écris b entre parenthèses, (-3)² = 9."},
+      {-1, 3, 0, "l'oubli de la racine carrée", "au numérateur, c'est √Δ, pas Δ."},
+    };
+    for (unsigned k = 0; k < sizeof M / sizeof *M; k++) {
+      double nb = M[k].nb * b, den = M[k].den == 1 ? a : M[k].den == 2 ? 2 : 2 * a, d = D, w;
+      if (M[k].den == 2 && a == 1) continue;
+      if (M[k].nb == 1 && b == 0) continue;
+      if (M[k].d == 1) { if (a * c == 0) continue; d = b * b + 4 * a * c; }
+      if (M[k].d == 2) { if (b >= 0) continue; d = -b * b - 4 * a * c; }
+      if (d < 0) { if (n == 0 && D >= 0 && M[k].d && M[k].d < 3) { ck_say(o, 0, M[k].err, M[k].hint); return; } continue; }
+      w = M[k].d == 3 ? d : sqrt(d);
+      if (M[k].d == 3 && (D <= 0 || D == 1)) continue;
+      double alt[2] = {(nb - w) / den, (nb + w) / den};
+      if (n && ck_set(&A, alt, d > 0 ? 2 : 1, NULL, NULL)) { ck_say(o, 0, M[k].err, M[k].hint); return; }
+    }
+    if (D > 0 && n == 1 && hit == 1) { ck_say(o, 0, "une seule des deux solutions", "Δ > 0 : il y a deux solutions, avec -√Δ et avec +√Δ."); return; }
+    if ((D < 0) != (n == 0)) { ck_say(o, 0, NULL, "calcule Δ = b² - 4ac : son signe donne le nombre de solutions."); return; }
+  }
+  if (hit && bad) { ck_say(o, 0, NULL, "une de tes valeurs est juste, pas l'autre : remplace chacune dans f(x), on doit trouver 0."); return; }
+  ck_say(o, 0, NULL, n ? chk : "calcule Δ = b² - 4ac : son signe donne le nombre de solutions.");
 }
 
 static void run_secdeg(const double *v, const char *const *s, Out *o) {
@@ -650,6 +815,13 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     else outf(o, "S = ensemble vide\n");
   }
   show_sign_solutions(o, a, b, c);
+}
+
+/* Le verdict n'a de sens qu'après un calcul réussi (pas sur un message « saisie à corriger »). */
+static int ck_want(const Out *o, const char *ans) { return ans[0] && o->len && !(o->buf[0] == '!' && !strchr(o->buf, '=')); }
+static void run_trinome(const double *v, const char *const *s, Out *o) {
+  run_secdeg(v, s, o);
+  if (ck_want(o, s[3])) ck_secdeg(o, s[3], v[0], v[1], v[2]);
 }
 
 static const char *fmt_x(double k) { /* « 2 × » devant une ligne : « 2 », « (1/2) » */
@@ -5372,8 +5544,8 @@ const Solver solvers[] = {
    {"x : touche x,n,t ; puissance : touche ^", "Vide = 0"}, run_equa},
   {"dev", "Développer, réduire", "Développe, réduit ; f(3 + h)...", 2, {"A", "f(x)"}, {"(x+1)^2-3(x-2)", ""},
    {"Ex : (x+1)^2, 2(3+h)-5, f(3+h), g(3)", "Facultatif : f(x) = ... ou g(x) = ..."}, run_dev},
-  {"trinome", "Second degré ax²+bx+c", "Δ, racines, signe, variations.", 3, {"a", "b", "c"}, {"1", "-5", "6"},
-   {"Le nombre devant x² (0 permis)", "Le nombre devant x", "Le nombre tout seul"}, run_secdeg},
+  {"trinome", "Second degré ax²+bx+c", "Δ, racines, signe, variations.", 4, {"a", "b", "c", "ta réponse"}, {"1", "-5", "6", ""},
+   {"Le nombre devant x² (0 permis)", "Le nombre devant x", "Le nombre tout seul", "Facultatif : x = 2 ou x = 3, ou Δ = 49"}, run_trinome},
   {"sys2", "Système de 2 équations", "Résout ax + by = c et dx + ey = f", 6, {"a", "b", "c", "d", "e", "f"}, {"2", "1", "5", "1", "-1", "1"},
    {"1re équation : devant x", "1re équation : devant y", "1re équation : après le =",
     "2e équation : devant x", "2e équation : devant y", "2e équation : après le ="}, run_sys2},
