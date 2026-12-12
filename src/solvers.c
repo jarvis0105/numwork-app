@@ -597,7 +597,7 @@ static int ck_near(double u, int dec, double e) {
    2 : oui, exactes ; 1 : oui, avec des valeurs approchées ; 0 : non. hit : valeurs attendues trouvées ; bad : valeurs
    de l'élève qui ne sont pas attendues. */
 static int ck_set(const Ans *A, const double *e, int m, int *hit, int *bad) {
-  int h = 0, b = 0, ex = 2;
+  int h = 0, b = 0, ej = 2;
   for (int j = 0; j < m; j++) {
     int f = 0;
     for (int i = 0; i < A->n; i++) { int r = ck_near(A->x[i], A->dec[i], e[j]); if (r > f) f = r; }
@@ -607,11 +607,11 @@ static int ck_set(const Ans *A, const double *e, int m, int *hit, int *bad) {
     int f = 0;
     for (int j = 0; j < m; j++) { int r = ck_near(A->x[i], A->dec[i], e[j]); if (r > f) f = r; }
     if (!f) b++;
-    else if (f < ex) ex = f;
+    else if (f < ej) ej = f;
   }
   if (hit) *hit = h;
   if (bad) *bad = b;
-  return h == m && !b ? ex : 0;
+  return h == m && !b ? ej : 0;
 }
 /* Le verdict, en tête : r = 2 juste, 1 juste en valeur approchée, 3 juste arrondi (un taux, une probabilité), 4 pas fini (err : ce qui reste), 0 faux (err : l'erreur probable, ou NULL), -1 forme
    non vérifiable (hint : un exemple d'écriture), -2 cas non traité. hint : la piste pour corriger. */
@@ -637,13 +637,13 @@ static void ck_say(Out *o, int r, const char *err, const char *hint) {
 }
 /* Second degré : les racines (« x = 2 ou x = 3 », « aucune ») ou Δ (« Δ = 49 ») ; eq : l'équation tapée, pas f(x) = 0. */
 static void ck_secdeg(Out *o, const char *ans, double a, double b, double c, int eq) {
-  static const char ex[] = "x=2 ou x=3 ; 2 3 ; aucune ; D=49";
+  static const char ej[] = "x=2 ou x=3 ; 2 3 ; aucune ; D=49";
   Ans A;
   int n = ans_read(ans, &A, 0), hit = 0, bad = 0, r;
-  if (n < 0) { ck_say(o, -1, NULL, ex); return; }
+  if (n < 0) { ck_say(o, -1, NULL, ej); return; }
   double D = b * b - 4 * a * c, e[2];
   if (strstr(ans, "Δ") || strchr(ans, 'D') || strstr(ans, "delta") || strstr(ans, "d=") || strstr(ans, "d =")) { /* la valeur de Δ (Δ ne se tape pas : D = 49) */
-    if (n != 1) { ck_say(o, -1, NULL, ex); return; }
+    if (n != 1) { ck_say(o, -1, NULL, ej); return; }
     if ((r = ck_set(&A, &D, 1, NULL, NULL))) { ck_say(o, r, NULL, NULL); return; }
     double s1 = b * b + 4 * a * c, s2 = -b * b - 4 * a * c;
     if (a * c != 0 && ck_set(&A, &s1, 1, NULL, NULL)) ck_say(o, 0, "le signe dans Δ = b² - 4ac", "c'est moins 4ac ; garde le signe de a et de c.");
@@ -2950,7 +2950,7 @@ static int ck_root(int f, double u, int dec) {
 /* Équation : les solutions (« x = 2 ou x = -3 », « aucune », « R »). Du 2nd degré : comme le trinôme. Sinon chaque
    valeur est remplacée dans l'équation, et on compte les solutions entre -100 et 100 comme le calcul. */
 static void ck_equa(Out *o, const char *ans, const char *g, const char *d) {
-  static const char ex[] = "x=2 ou x=-3 ; 2 -3 ; aucune ; tout", chk[] = "remplace x par ta valeur : les deux membres doivent être égaux.";
+  static const char ej[] = "x=2 ou x=-3 ; 2 -3 ; aucune ; tout", chk[] = "remplace x par ta valeur : les deux membres doivent être égaux.";
   Ans A;
   int n = ans_read(ans, &A, 0), all = !strcmp(ans, "R") || !strcmp(ans, "r") || strstr(ans, "= R") || strstr(ans, "=r") || strstr(ans, "= r") || strstr(ans, "tout"), r;
   cas_reset();
@@ -2963,11 +2963,11 @@ static void ck_equa(Out *o, const char *ans, const char *g, const char *d) {
     int vrai = fabs(c[0]) < 1e-12;
     if (all || n == 0) ck_say(o, all == vrai ? 2 : 0, NULL, all == vrai ? NULL : "les x se simplifient : l'égalité qui reste est-elle vraie ?");
     else if (n > 0) ck_say(o, 0, NULL, "les x se simplifient : l'égalité qui reste est-elle vraie ?");
-    else ck_say(o, -1, NULL, ex);
+    else ck_say(o, -1, NULL, ej);
     return;
   }
   if (all) { ck_say(o, 0, NULL, chk); return; }
-  if (n < 0) { ck_say(o, -1, NULL, ex); return; }
+  if (n < 0) { ck_say(o, -1, NULL, ej); return; }
   if (dg == 2) { ck_secdeg(o, ans, c[2], c[1], c[0], 1); return; }
   if (dg == 1) {
     double x0 = -c[0] / c[1], w1 = c[0] / c[1], w2 = c[0] ? -c[1] / c[0] : NAN, w3 = -c[0] - c[1];
@@ -2978,13 +2978,13 @@ static void ck_equa(Out *o, const char *ans, const char *g, const char *d) {
     else ck_say(o, 0, NULL, chk);
     return;
   }
-  int good = 0, bad = 0, ex2 = 2, found = 0;
+  int good = 0, bad = 0, ej2 = 2, found = 0;
   for (int i = 0; i < A.n; i++) {
     int k = 0;
     for (int j = 0; j < i; j++) if (fabs(A.x[j] - A.x[i]) < 1e-9 * fmax(1, fabs(A.x[i]))) k = 1;
     if (k) continue; /* (la même valeur deux fois) */
     r = ck_root(f, A.x[i], A.dec[i]);
-    if (r) good++, ex2 = r < ex2 ? r : ex2; else bad++;
+    if (r) good++, ej2 = r < ej2 ? r : ej2; else bad++;
   }
   double x0 = -100, f0 = ev(f, x0); /* les solutions entre -100 et 100, comme le calcul */
   for (int k = 1; k <= 4000; k++) {
@@ -2999,7 +2999,7 @@ static void ck_equa(Out *o, const char *ans, const char *g, const char *d) {
   if (bad) ck_say(o, 0, NULL, good ? "une de tes valeurs n'est pas solution : remplace chacune dans l'équation." : chk);
   else if (good < found) ck_say(o, 0, "il manque des solutions", "trace gauche - droite : chaque passage par 0 est une solution.");
   else if (!good && !found) ck_say(o, 2, NULL, "(aucune solution entre -100 et 100)");
-  else ck_say(o, ex2, NULL, NULL);
+  else ck_say(o, ej2, NULL, NULL);
 }
 
 static void run_equa_(const double *v, const char *const *s, Out *o);
@@ -3850,7 +3850,7 @@ static void ck_trigeq(Out *o, const double *v, const char *const *s) {
     if (iv == 1) { ck_say(o, -2, NULL, "Pour vérifier une inéquation, choisis l'intervalle 2 ou 3."); return; }
     int lc = iv == 2 ? 0 : iv == 3 ? 1 : s[3][0] == '[', hc = iv == 2 ? 1 : iv == 3 ? 0 : s[3][strlen(s[3]) - 1] == ']';
     CkPiece S[8];
-    int n = ans_ineq(ans, S, 8, g->lo, g->hi, lc, hc), ok = n == g->np, wr = 0, bd = 0, ex = 2;
+    int n = ans_ineq(ans, S, 8, g->lo, g->hi, lc, hc), ok = n == g->np, wr = 0, bd = 0, ej = 2;
     if (n < 0) { ck_say(o, -1, NULL, "π/3<x<=π ; x<-π/3 ou x>π/3"); return; }
     for (int i = 0; i < n && ok; i++)
       for (int e = 0; e < 2 && ok; e++) {
@@ -3858,10 +3858,10 @@ static void ck_trigeq(Out *o, const double *v, const char *const *s) {
         int r = ck_near(got, e ? S[i].dh : S[i].dl, want), root = ck_troot(want, -1, 0) == 2;
         int cl = g->u.t.plo[i] == g->u.t.phi[i] ? 1 : root ? rel == 3 || rel == 5 : fabs(want - g->lo) < 1e-9 ? lc : fabs(want - g->hi) < 1e-9 ? hc : 0;
         if (!r) { ok = 0; break; }
-        if (r < ex) ex = r;
+        if (r < ej) ej = r;
         if ((e ? S[i].hc : S[i].lc) != cl) { if (root) wr = cl ? 2 : 1; else bd = 1; }
       }
-    if (ok && !wr && !bd) ck_say(o, ex, NULL, NULL);
+    if (ok && !wr && !bd) ck_say(o, ej, NULL, NULL);
     else if (ok && wr == 1) ck_say(o, 0, "une borne fermée au lieu d'ouverte", "avec < ou >, les solutions de l'égalité sont exclues : crochet ouvert (< et non <=).");
     else if (ok && wr == 2) ck_say(o, 0, "une borne ouverte au lieu de fermée", "avec ≤ ou ≥, les solutions de l'égalité sont incluses : crochet fermé (<=).");
     else if (ok) ck_say(o, 0, "une borne de l'intervalle d'étude", "regarde si l'intervalle d'étude contient ses bornes ([ ou ]).");
@@ -3869,7 +3869,7 @@ static void ck_trigeq(Out *o, const double *v, const char *const *s) {
     return;
   }
   Ans A;
-  int n = ans_read(ans, &A, 1), fam = 0, bad = 0, miss = 0, ex = 2, r;
+  int n = ans_read(ans, &A, 1), fam = 0, bad = 0, miss = 0, ej = 2, r;
   if (n < 0) { ck_say(o, -1, NULL, iv == 1 ? "π/3+2kπ -π/3+2kπ" : "-π/3 π/3"); return; }
   for (int i = 0; i < n; i++) fam |= A.per[i] > 0;
   static const char second[] = "deux familles : cos u = cos α donne u = α ou u = -α ; sin u = sin α donne u = α ou u = π - α.";
@@ -3894,10 +3894,10 @@ static void ck_trigeq(Out *o, const double *v, const char *const *s) {
   /* sur R : chaque point de la réponse, sur quelques tours, est-il une solution ? et chaque solution est-elle donnée ? */
   double W = fmax(2 * P, 4 * PI), wlo = g->lo - W, whi = g->hi + W;
   for (int i = 0; i < n; i++) {
-    if (A.per[i] == 0) { r = ck_troot(A.x[i], A.dec[i], P); if (!r) bad++; else if (r < ex) ex = r; continue; }
+    if (A.per[i] == 0) { r = ck_troot(A.x[i], A.dec[i], P); if (!r) bad++; else if (r < ej) ej = r; continue; }
     for (double t = ceil((wlo - A.x[i]) / A.per[i]), k = 0; A.x[i] + t * A.per[i] <= whi && k < 400; t++, k++) {
       r = ck_troot(A.x[i] + t * A.per[i], A.dec[i], P);
-      if (!r) bad++; else if (r < ex) ex = r;
+      if (!r) bad++; else if (r < ej) ej = r;
     }
   }
   for (int j = 0; j < nr; j++)
@@ -3910,7 +3910,7 @@ static void ck_trigeq(Out *o, const double *v, const char *const *s) {
   int degr = !fam && !strstr(ans, "π");
   for (int i = 0; i < n && degr; i++) degr = ck_troot(A.x[i] * PI / 180, A.dec[i] > 0 ? A.dec[i] + 2 : -1, P) > 0;
   char h[96];
-  if (!bad && !miss) ck_say(o, ex, NULL, NULL);
+  if (!bad && !miss) ck_say(o, ej, NULL, NULL);
   else if (!fam && !bad) { fmt(h, sizeof h, "sur R, chaque solution revient : ajoute + %s.", per); ck_say(o, 0, "l'oubli de + 2kπ", h); }
   else if (!bad) ck_say(o, 0, g->f != 3 && nr >= 2 ? "l'oubli de la seconde famille" : "il manque des solutions", g->f != 3 ? second : "tan revient tous les π.");
   else if (!miss) { fmt(h, sizeof h, "des valeurs en trop : la période est %s.", per); ck_say(o, 0, "la période", h); }
