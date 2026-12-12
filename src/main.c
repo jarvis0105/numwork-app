@@ -189,6 +189,7 @@ static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0,
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static int last_node = -1; /* dernière fiche lue */
+static int last_open = -1; /* la dernière fiche ou le dernier calculateur ouvert (« Reprendre », sur l'accueil) */
 static const char save_head[] = "\0# RyanNote : tes reglages, garde ce fichier\nr = \"";
 /* Toujours 5 caractères (le fichier se réécrit sur place, à taille égale) ; le 5e n'est plus utilisé
    (les anciennes versions y ajoutaient d'autres réglages, ignorés à la lecture). */
@@ -2493,13 +2494,13 @@ static void open_node_(int idx) {
   else if (is_game(c->solver)) { if (!game_run(c->solver)) reader(c->title, GAME_MISSING); }
   else if (c->solver) {
     const Solver *sv = solver_find(c->solver);
-    cur_node = idx;
+    cur_node = last_open = idx;
     if (sv) solver_screen(sv);
     else reader(c->title, "! Calculateur introuvable.");
     cur_node = was;
   } else if (c->count) menu(idx, 0);
   else {
-    last_node = idx;
+    last_node = last_open = idx;
     cur_node = idx;
     reader(fiche_title(idx), node_body(c));
     cur_node = was;
@@ -2870,6 +2871,14 @@ static int hist_entries(char *buf, char **ent) { /* lit le fichier ; ent[i] : «
   }
   return k;
 }
+static int hist_first_node(void) { /* le calculateur du dernier calcul gardé (rubrique), -1 sinon */
+  char buf[HIST_BUF], *ent[HIST_MAX], id[32];
+  if (!hist_entries(buf, ent)) return -1;
+  char *bar = strchr(ent[0], '|');
+  copy_n(id, sizeof id, ent[0], bar ? (int)(bar - ent[0]) : (int)strlen(ent[0]));
+  for (int i = 0; i < node_count; i++) if (nodes[i].solver && !strcmp(nodes[i].solver, id)) return i;
+  return -1;
+}
 static void hist_push(const Solver *sv, char (*val)[FIELD_LEN]) {
   char buf[HIST_BUF], out[HIST_BUF], line[300], *ent[HIST_MAX];
   int L = fmt(line, sizeof line, "%s", sv->id);
@@ -2955,10 +2964,17 @@ static void hist_screen(void) {
 /* ---------- L'accueil : une barre en haut (la recherche, élément 0, l'heure, puis la roue des réglages, élément 5),
    4 tuiles en grille 2 x 2 (1 à 4) en bas ; le milieu reste libre. Marges de 8 px partout. ---------- */
 #define BAR_GX 274 /* la roue : la fin de la barre, après un filet */
+static int hist_first_node(void);
+static int resume_node(void) { /* ce que « Reprendre » rouvre : la dernière ouverture, sinon le dernier calcul gardé */
+  static int from_hist = -2;
+  if (last_open >= 0) return last_open;
+  if (from_hist == -2) from_hist = hist_first_node();
+  return from_hist;
+}
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   if (i == 0) { *x = 8, *y = 8, *w = BAR_GX - 8, *h = 30; return; }
   if (i == 5) { *x = BAR_GX, *y = 8, *w = 312 - BAR_GX, *h = 30; return; }
-  if (i == 6) { *x = *y = *w = *h = 0; return; } /* (l'heure est dans la barre) */
+  if (i == 6) { if (resume_node() >= 0) *x = 8, *y = 52, *w = 304, *h = 44; else *x = *y = *w = *h = 0; return; } /* « Reprendre » */
   *w = 148, *h = 50, *x = 8 + ((i - 1) % 2) * 156, *y = 118 + ((i - 1) / 2) * 62;
 }
 /* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
@@ -3040,6 +3056,25 @@ static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée 
   }
   cv_end();
 }
+static void dash_resume(int act) { /* une plaque large : la pastille, « Reprendre » en petit, puis le titre */
+  int x, y, w, h, k = resume_node();
+  dash_rect(6, &x, &y, &w, &h);
+  if (!w) return;
+  rgb tint = act ? HOME_SEL : HOME_TINT, fg = act ? HOME_SEL_FG : HOME_FG;
+  if (act == 2) tint = mix(0x000000, tint, 12);
+  cv_begin(x - 3, y - 2, w + 6, h + 6);
+  cv_slab(x, y, w, h, R_CARD, 3, act ? mix(BLUE, 0x0A192D, 55) : 0x0A192D, act ? 100 : FOND_BLANC ? 30 : 70, act ? 100 : FOND_BLANC ? 18 : 50);
+  cv_glass(x, y, w, h, R_CARD, tint, act ? 100 : HOME_K, act ? 0xFFFFFF : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
+  if (act) focus_ring(x, y, w, h, R_CARD);
+  int ts = 28, tx = x + 9, ty = y + (h - ts) / 2;
+  cv_slab(tx, ty, ts, ts - 3, R_CTRL, 3, mix(0x000000, BLUE, 35), 100, 100);
+  cv_glass(tx, ty, ts, ts - 3, R_CTRL, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
+  int ic = nodes[k].solver ? ICON_CALCULATOR : ICON_BOOK_OPEN, sz = icon_info[ic].size;
+  cv_icon(ic, tx + (ts - sz) / 2, ty + (ts - 3 - sz) / 2, ICON_ON_ACCENT);
+  cv_label(F_UI, "Reprendre", tx + ts + 9, y + 3, 120, act ? mix(fg, tint, 60) : mix(HOME_FG, HOME_TINT, 70));
+  cv_label(F_CARD, nodes[k].solver ? nodes[k].title : fiche_title(k), tx + ts + 9, y + 19, w - ts - 30, fg);
+  cv_end();
+}
 static void dash_rect(int i, int *x, int *y, int *w, int *h);
 static void dashboard_page(int sel) {
   for (int x = 0; x < 320; x++) { /* le fond, colonne par colonne, sauf sous les éléments (leur dessin le contient) */
@@ -3059,10 +3094,11 @@ static void dashboard_page(int sel) {
     }
   }
   dash_bar(sel == 0 ? 1 : sel == 5 ? 2 : 0);
+  dash_resume(sel == 6);
   for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
 }
 static void enter(int s);
-static void dash_item(int i, int act) { if (i == 0) dash_search(act); else if (i == 5) dash_gear(act); else dash_card(i - 1, act); }
+static void dash_item(int i, int act) { if (i == 0) dash_search(act); else if (i == 5) dash_gear(act); else if (i == 6) dash_resume(act); else dash_card(i - 1, act); }
 static void dashboard(void) {
   int sel = 1, full = 1, psel = 1;
   for (;;) {
@@ -3085,11 +3121,12 @@ static void dashboard(void) {
       int x, y, w, h, best = -1, bd = 1 << 30;
       dash_rect(sel, &x, &y, &w, &h);
       int cx = x + w / 2, cy = y + h / 2;
-      for (int k = 0; k < 6; k++) {
+      for (int k = 0; k < 7; k++) {
         if (k == sel) continue;
         dash_rect(k, &x, &y, &w, &h);
-        int ex = x + w / 2 - cx, ey = y + h / 2 - cy, along = ex * dx + ey * dy, across = dx ? ey : ex;
-        if (across < 0) across = -across;
+        if (!w) continue;
+        int ex = x + w / 2 - cx, ey = y + h / 2 - cy, along = ex * dx + ey * dy;
+        int across = dx ? (cy < y ? y - cy : cy > y + h ? cy - y - h : 0) : (cx < x ? x - cx : cx > x + w ? cx - x - w : 0); /* (jusqu'au bord : une plaque large est en face de chaque tuile) */
         if (along <= 4 || across > 2 * along) continue;
         if (along + 3 * across < bd) bd = along + 3 * across, best = k;
       }
@@ -3103,6 +3140,7 @@ static void dashboard(void) {
       else if (sel == 1 + DASH_FAVORIS) fav_screen();
       else if (sel == 1 + DASH_JEUX && sec_node[SEC_GAMES] >= 0) menu(sec_node[SEC_GAMES], SEC_GAMES + 1);
       else if (sel == 5) enter(SEC_SETTINGS);
+      else if (sel == 6 && resume_node() >= 0) open_node(resume_node());
       set_home(1);
       full = 1;
     }
