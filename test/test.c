@@ -689,6 +689,51 @@ int main(int argc, char **argv) {
   VERD("des points confondus avec des %", "points", "8", "10", "2 pourcent", 0, 0, 0);
   VERD("un % confondu avec des points", "points", "8", "10", "25 pts", 0, 0, 0);
   VERD("Faux", "points", "8", "10", "3", 0, 0, 0);
+  /* radians, mesure principale : 37π/6 -> π/6 */
+  VERD("! Juste.", "trigconv", "37π/6", "1", "π/6", 0, 0, 0);
+  VERD("! Juste (valeur approchée)", "trigconv", "37π/6", "1", "0.5236", 0, 0, 0);
+  VERD("une mesure hors de ]-π ; π]", "trigconv", "37π/6", "1", "13π/6", 0, 0, 0);
+  VERD("des degrés au lieu de radians", "trigconv", "37π/6", "1", "30", 0, 0, 0);
+  VERD("C'est la conversion en degrés", "trigconv", "37π/6", "1", "1110", 0, 0, 0);
+  VERD("la borne -π", "trigconv", "3π", "1", "-π", 0, 0, 0);
+  VERD("! Juste.", "trigconv", "3π", "1", "π", 0, 0, 0);
+  VERD("! Juste.", "trigconv", "750", "2", "π/6", 0, 0, 0);
+  VERD("En radians, on l'écrit avec π", "trigconv", "750", "2", "30", 0, 0, 0);
+  VERD("une mesure hors de ]-π ; π]", "trigconv", "750", "2", "390", 0, 0, 0);
+  VERD("Faux", "trigconv", "37π/6", "1", "π/3", 0, 0, 0);
+  VERD("Je ne vérifie pas encore", "trigconv", "0 π/4", "1", "π/3", 0, 0, 0);
+  VERD("Je ne peux pas vérifier", "trigconv", "37π/6", "1", "pi sur 6", 0, 0, 0);
+  /* équation trigo : cos x = 1/2 sur R, sur ]-π ; π] ; sin x = 1/2 sur [0 ; 2π[ */
+  VERD("! Juste.", "trigeq", "1", "1", "1/2", "1", "x = π/3 + 2kπ ou x = -π/3 + 2kπ", 0);
+  VERD("! Juste.", "trigeq", "1", "1", "1/2", "1", "-π/3+2kπ π/3+2kπ k entier", 0);
+  VERD("! Juste.", "trigeq", "1", "1", "1/2", "1", "π/3+2kπ 5π/3+2kπ", 0);
+  VERD("! Juste (valeur approchée)", "trigeq", "1", "1", "1/2", "1", "1.047+2kπ -1.047+2kπ", 0);
+  VERD("l'oubli de + 2kπ", "trigeq", "1", "1", "1/2", "1", "π/3 -π/3", 0);
+  VERD("l'oubli de la seconde famille", "trigeq", "1", "1", "1/2", "1", "π/3+2kπ", 0);
+  VERD("la période", "trigeq", "1", "1", "1/2", "1", "π/3+kπ -π/3+kπ", 0);
+  VERD("Faux", "trigeq", "1", "1", "1/2", "1", "π/6+2kπ -π/6+2kπ", 0);
+  VERD("! Juste.", "trigeq", "1", "1", "1/2", "2", "-π/3 π/3", 0);
+  VERD("une solution hors de l'intervalle", "trigeq", "1", "1", "1/2", "2", "π/3 5π/3", 0);
+  VERD("il manque des solutions", "trigeq", "1", "1", "1/2", "2", "π/3", 0);
+  VERD("des degrés au lieu de radians", "trigeq", "1", "1", "1/2", "2", "60 -60", 0);
+  VERD("Je ne peux pas vérifier", "trigeq", "1", "1", "1/2", "2", "π/3+2kπ", 0);
+  VERD("! Juste.", "trigeq", "2", "1", "1/2", "3", "π/6 5π/6", 0);
+  VERD("l'oubli de la seconde famille", "trigeq", "2", "1", "1/2", "1", "π/6+2kπ", 0);
+  VERD("! Juste.", "trigeq", "sin(2x)", "1", "1/2", "3", "π/12 5π/12 13π/12 17π/12", 0);
+  VERD("il manque des solutions", "trigeq", "sin(2x)", "1", "1/2", "3", "π/12 5π/12", 0);
+  VERD("! Juste.", "trigeq", "1", "1", "2", "1", "aucune", 0);
+  VERD("Faux", "trigeq", "1", "1", "1/2", "1", "10^30", 0);
+  /* inéquation : cos x < 1/2 sur ]-π ; π] : S = ]-π ; -π/3[ ∪ ]π/3 ; π] */
+  VERD("! Juste.", "trigeq", "1", "2", "1/2", "2", "x<-π/3 ou x>π/3", 0);
+  VERD("! Juste.", "trigeq", "1", "2", "1/2", "2", "-π<x<-π/3 π/3<x<=π", 0);
+  VERD("une borne fermée au lieu d'ouverte", "trigeq", "1", "2", "1/2", "2", "x<-π/3 ou x>=π/3", 0);
+  VERD("une borne de l'intervalle d'étude", "trigeq", "1", "2", "1/2", "2", "-π<=x<-π/3 ou x>π/3", 0);
+  VERD("une borne ouverte au lieu de fermée", "trigeq", "1", "5", "1/2", "2", "-π/3<x<π/3", 0);
+  VERD("! Juste.", "trigeq", "1", "5", "1/2", "2", "-π/3<=x<=π/3", 0);
+  VERD("! Juste.", "trigeq", "1", "5", "1", "2", "x=0", 0);
+  VERD("Faux", "trigeq", "1", "2", "1/2", "2", "-π/3<x<π/3", 0);
+  VERD("Je ne peux pas vérifier", "trigeq", "1", "2", "1/2", "2", "x<<1", 0);
+  VERD("Je ne vérifie pas encore", "trigeq", "1", "2", "1/2", "1", "x<1", 0);
   { const char *r_ = run("trinome", "2", "-4", "-6", "x = 3", 0, 0); if (!strstr(r_, "= Ta réponse\n") || strstr(r_, "= Les réponses\n") < strstr(r_, "= Ta réponse\n") || !strstr(r_, "= Pour la copie")) { printf("ECHEC verdict : ordre des rubriques\n%s\n", r_); fails++; } }
   {
     const char *want[] = {"Premier rang : n = 1, avec u(1) = 1×10^28", NULL};

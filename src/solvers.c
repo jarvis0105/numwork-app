@@ -503,8 +503,11 @@ static void linear_sign_table(Out *o, double b, double root) {
    reproduit exactement, et une piste qui ne donne pas la réponse ; ou « je ne peux pas vérifier cette forme ».
    Règle : ne jamais déclarer faux une réponse juste. Au moindre doute de lecture, on ne juge pas. */
 static double cval(const char *s);
+static int cas_parse(const char *s);
+static void cas_reset(void);
+static double ev(int i, double x);
 #define CK_MAX 8
-typedef struct { int n; signed char dec[CK_MAX]; double x[CK_MAX]; } Ans; /* dec : décimales tapées ; -1 : valeur exacte */
+typedef struct { int n; signed char dec[CK_MAX]; double x[CK_MAX], per[CK_MAX]; } Ans; /* dec : décimales tapées, -1 : exacte ; per : x + k·per (0 : une valeur) */
 static int ck_operand_end(char c) { return isdigit((unsigned char)c) || c == ')' || (unsigned char)c == 0x80; /* (fin de π) */ }
 /* Longueur du séparateur de valeurs en p (« ; », « , », « ou », « et »), 0 sinon. Une espace aussi sépare deux valeurs
    (la touche virgule de la calculatrice tape une espace, comme dans les listes) : « 3 -1 », « 2 x=5 » ; mais pas
@@ -516,13 +519,13 @@ static int ck_sep(const char *t, const char *p) {
     const char *q = p;
     while (*q == ' ') q++;
     unsigned char c = (unsigned char)*q;
-    if (isdigit(c) || c == 'x' || c == 'S' || c == '(' || c == 0xE2 || c == 0xCF || (c == '-' && q[1] && q[1] != ' ')) return (int)(q - p);
+    if (isdigit(c) || c == 'x' || c == 'k' || c == 'S' || c == '(' || c == 0xE2 || c == 0xCF || (c == '-' && q[1] && q[1] != ' ')) return (int)(q - p);
   }
   return 0;
 }
 /* La réponse de l'élève lue comme une liste de nombres : « x = 2 ou x = 3 », « S = {2 ; 3} », « (5 - √13)/2 », « 1,5 »,
    « ≈ 0,33 ». Renvoie le nombre de valeurs, 0 pour « aucune » (vide, {}, pas de solution), -1 si un morceau ne se lit pas. */
-static int ans_read(const char *s, Ans *A) {
+static int ans_read(const char *s, Ans *A, int fam) { /* fam : familles « π/3 + 2kπ » permises */
   char t[FIELD_LEN + 4];
   size_t L = strlen(s);
   A->n = 0;
@@ -542,13 +545,26 @@ static int ans_read(const char *s, Ans *A) {
     char *e = strrchr(p, '='), *w = e ? e + 1 : p;
     if (e && strchr(p, '=') != e) return -1; /* deux = dans un même morceau : on ne devine pas */
     while (*w == ' ') w++;
+    if (fam && w[0] == 'k' && (!w[1] || w[1] == ' ')) w += strlen(w); /* « k entier » */
     if (*w) {
-      double x = cval(w);
-      if (!isfinite(x) || A->n >= CK_MAX) return -1;
+      double x, per = 0;
+      if (A->n >= CK_MAX) return -1;
+      if (strchr(w, 'k')) { /* une famille α + 2kπ : k devient x, on lit α (k = 0) et la période (k = 1) */
+        char e2[FIELD_LEN + 4];
+        size_t m = 0;
+        for (const char *c = w; *c && m < sizeof e2 - 1; c++) e2[m++] = *c == 'k' ? 'x' : *c;
+        e2[m] = 0;
+        cas_reset();
+        int i = fam && !strchr(w, 'x') ? cas_parse(e2) : -1;
+        if (i < 0) return -1;
+        x = ev(i, 0), per = ev(i, 1) - x;
+        if (!isfinite(per) || fabs(per) < 1e-9 || fabs(ev(i, 2) - x - 2 * per) > 1e-9) return -1;
+      } else x = cval(w);
+      if (!isfinite(x)) return -1;
       const char *dot = strchr(w, '.');
       int d = -1;
-      if (dot && !strstr(w, "√") && !strstr(w, "π") && !strchr(w, '/')) for (d = 0; isdigit((unsigned char)dot[d + 1]); d++) {}
-      A->dec[A->n] = (signed char)(d > 0 ? d : -1), A->x[A->n++] = x;
+      if (dot) for (d = 0; isdigit((unsigned char)dot[d + 1]); d++) {}
+      A->dec[A->n] = (signed char)(d > 0 ? d : -1), A->per[A->n] = fabs(per), A->x[A->n++] = x;
     }
     *q = save;
     p = *q ? q + k : q;
@@ -566,7 +582,7 @@ static int ans_one(const char *s, Ans *A) {
     t[k++] = *s;
   }
   t[k] = 0;
-  return ans_read(t, A) == 1 ? 1 : -1;
+  return ans_read(t, A, 0) == 1 ? 1 : -1;
 }
 /* u (tapé avec dec décimales, -1 : exact) vaut-il e ? 2 : égal ; 1 : bonne valeur approchée (arrondie ou tronquée) ; 0 : non. */
 static int ck_near(double u, int dec, double e) {
@@ -598,7 +614,7 @@ static int ck_set(const Ans *A, const double *e, int m, int *hit, int *bad) {
   return h == m && !b ? ex : 0;
 }
 /* Le verdict, en tête : r = 2 juste, 1 juste en valeur approchée, 3 juste arrondi (un taux, une probabilité), 0 faux (err : l'erreur probable, ou NULL), -1 forme
-   non vérifiable (hint : un exemple d'écriture). hint : la piste pour corriger. */
+   non vérifiable (hint : un exemple d'écriture), -2 cas non traité. hint : la piste pour corriger. */
 static void ck_say(Out *o, int r, const char *err, const char *hint) {
   char t[400];
   size_t n = fmt(t, sizeof t, "= Ta réponse\n");
@@ -607,8 +623,9 @@ static void ck_say(Out *o, int r, const char *err, const char *hint) {
   else if (r == 3) n += fmt(t + n, sizeof t - n, "! Juste (valeur arrondie).\n");
   else if (r == 0 && err) n += fmt(t + n, sizeof t - n, "Faux. Erreur probable : %s.\n", err);
   else if (r == 0) n += fmt(t + n, sizeof t - n, "Faux.\n");
+  else if (r == -2) n += fmt(t + n, sizeof t - n, "Je ne vérifie pas encore ce cas.\n");
   else n += fmt(t + n, sizeof t - n, "Je ne peux pas vérifier cette forme.\n");
-  if (hint) n += fmt(t + n, sizeof t - n, r < 0 ? "Écris par exemple : %s\n" : r == 0 ? "Piste : %s\n" : "%s\n", hint);
+  if (hint) n += fmt(t + n, sizeof t - n, r == -1 ? "Écris par exemple : %s\n" : r == 0 ? "Piste : %s\n" : "%s\n", hint);
   if (n >= sizeof t) n = sizeof t - 1;
   if (n + 1 >= o->cap) return;
   if (o->len + n + 1 > o->cap) o->len = o->cap - 1 - n;
@@ -621,7 +638,7 @@ static void ck_say(Out *o, int r, const char *err, const char *hint) {
 static void ck_secdeg(Out *o, const char *ans, double a, double b, double c, int eq) {
   static const char ex[] = "x=2 ou x=3 ; 2 3 ; aucune ; D=49";
   Ans A;
-  int n = ans_read(ans, &A), hit = 0, bad = 0, r;
+  int n = ans_read(ans, &A, 0), hit = 0, bad = 0, r;
   if (n < 0) { ck_say(o, -1, NULL, ex); return; }
   double D = b * b - 4 * a * c, e[2];
   if (strstr(ans, "Δ") || strchr(ans, 'D') || strstr(ans, "delta") || strstr(ans, "d=") || strstr(ans, "d =")) { /* la valeur de Δ (Δ ne se tape pas : D = 49) */
@@ -1375,7 +1392,7 @@ static void ck_frac(Out *o, const char *const *s) {
   double x = (double)a / (double)b, y = (double)c / (double)d, R = op == '+' ? x + y : op == '-' ? x - y : op == '*' ? x * y : op == '/' ? x / y : x;
   Ans A;
   int r;
-  if (ans_read(ans, &A) != 1) { ck_say(o, -1, NULL, "19/12 ; -3/4 ; 2"); return; }
+  if (ans_read(ans, &A, 0) != 1) { ck_say(o, -1, NULL, "19/12 ; -3/4 ; 2"); return; }
   if ((r = ck_set(&A, &R, 1, NULL, NULL))) {
     const char *sl = strchr(ans, '/');
     char *e;
@@ -1540,7 +1557,7 @@ static void ck_conv(Out *o, const double *v, const char *const *s) {
     return;
   }
   Ans A; /* vers le décimal */
-  if (ans_read(ans, &A) != 1 || A.dec[0] > 0) { ck_say(o, -1, NULL, "42"); return; }
+  if (ans_read(ans, &A, 0) != 1 || A.dec[0] > 0) { ck_say(o, -1, NULL, "42"); return; }
   ll u = (ll)A.x[0], val = ck_digits(s[0], base, 0, &L), want = val;
   if (base == 2 && s[2][0]) want = val >= (1LL << ((int)v[2] - 1)) ? val - (1LL << (int)v[2]) : val;
   if (A.x[0] == (double)want) ck_say(o, 2, NULL, NULL);
@@ -2934,7 +2951,7 @@ static int ck_root(int f, double u, int dec) {
 static void ck_equa(Out *o, const char *ans, const char *g, const char *d) {
   static const char ex[] = "x=2 ou x=-3 ; 2 -3 ; aucune ; tout", chk[] = "remplace x par ta valeur : les deux membres doivent être égaux.";
   Ans A;
-  int n = ans_read(ans, &A), all = !strcmp(ans, "R") || !strcmp(ans, "r") || strstr(ans, "= R") || strstr(ans, "=r") || strstr(ans, "= r") || strstr(ans, "tout"), r;
+  int n = ans_read(ans, &A, 0), all = !strcmp(ans, "R") || !strcmp(ans, "r") || strstr(ans, "= R") || strstr(ans, "=r") || strstr(ans, "= r") || strstr(ans, "tout"), r;
   cas_reset();
   int L = cas_parse(g), R = d[0] ? cas_parse(d) : num(0);
   if (L < 0 || R < 0) return;
@@ -3741,7 +3758,170 @@ static int trig_quad(const double *v, const char *const *s, Out *o) {
   }
   return 0;
 }
+/* x (dec décimales) est-il une solution ? Parmi les racines r du graphique, à per près (per = 0 : sans décalage). */
+static int ck_troot(double x, int dec, double per) {
+  const TrigGraph *g = &trig_graph;
+  int best = 0;
+  for (int i = 0; i < g->nr; i++) {
+    double e = g->u.t.r[i] + (per > 0 ? per * round((x - g->u.t.r[i]) / per) : 0);
+    int r = ck_near(x, dec, e);
+    if (r > best) best = r;
+  }
+  return best;
+}
+/* Un nombre de la réponse : sa valeur et ses décimales (-1 : exact). */
+static int ck_num(const char *w, double *x, int *dec) {
+  while (*w == ' ') w++;
+  *x = cval(w);
+  const char *dot = strchr(w, '.');
+  *dec = -1;
+  if (dot) for (*dec = 0; isdigit((unsigned char)dot[*dec + 1]); (*dec)++) {}
+  if (*dec == 0) *dec = -1;
+  return isfinite(*x);
+}
+/* Inéquation : la réponse écrite avec x, « π/3<x<=π », « x<-π/3 ou x>π/3 », « x=0 » ; un côté sans borne va jusqu'au
+   bout de l'intervalle d'étude [lo ; hi] (crochets lc, hc). Renvoie le nombre de morceaux, -1 si illisible. */
+typedef struct { double lo, hi; signed char lc, hc, dl, dh; } CkPiece;
+static int ans_ineq(const char *s, CkPiece *P, int max, double lo, double hi, int lc, int hc) {
+  char t[FIELD_LEN + 4];
+  size_t L = strlen(s);
+  int n = 0;
+  if (L >= sizeof t) return -1;
+  memcpy(t, s, L + 1);
+  for (char *p = t; *p;) {
+    char *q = p;
+    int k = 0;
+    while (*q && !(k = ck_sep(t, q))) q++;
+    char save = *q;
+    *q = 0;
+    char *opd[3] = {p, NULL, NULL}, *w = p;
+    int no = 0, ge = 0, eqs[2] = {0, 0};
+    while (*w == ' ') w++;
+    if (*w) {
+      if (n >= max) return -1;
+      opd[0] = w;
+      for (char *c = w; *c; c++) /* les signes : < <= > >= (≤ et ≥ aussi) ; chaque opérande devient une chaîne */
+        if (*c == '<' || *c == '>' || !strncmp(c, "≤", 3) || !strncmp(c, "≥", 3)) {
+          if (no >= 2) return -1;
+          int big = *c == '>' || !strncmp(c, "≥", 3), uni = (unsigned char)*c == 0xE2, eq = uni || c[1] == '=', len = uni ? 3 : 1 + (c[1] == '=');
+          if (no && big != ge) return -1;
+          ge = big, eqs[no] = eq;
+          memset(c, 0, (size_t)len);
+          opd[++no] = c + len, c += len - 1;
+        }
+      CkPiece c = {lo, hi, (signed char)lc, (signed char)hc, -1, -1};
+      int xi = -1, dd;
+      double val;
+      for (int i = 0; i <= no; i++) { char *e = opd[i]; while (*e == ' ') e++; size_t m = strlen(e); while (m && e[m - 1] == ' ') e[--m] = 0; opd[i] = e; if (!strcmp(e, "x")) xi = i; }
+      if (no == 0) { /* x = a : un point */
+        char *e = strchr(w, '=');
+        if (!e || !ck_num(e + 1, &val, &dd)) return -1;
+        c.lo = c.hi = val, c.lc = c.hc = 1, c.dl = c.dh = (signed char)dd;
+      } else {
+        if (xi < 0 || (no == 2 && xi != 1)) return -1;
+        for (int i = 0; i <= no; i++) {
+          if (i == xi) continue;
+          if (!ck_num(opd[i], &val, &dd)) return -1;
+          int before = i < xi, low = before != ge, eq = eqs[before ? i : i - 1]; /* a < x : a est la borne du bas ; a > x : du haut */
+          if (low) c.lo = val, c.lc = (signed char)eq, c.dl = (signed char)dd;
+          else c.hi = val, c.hc = (signed char)eq, c.dh = (signed char)dd;
+        }
+      }
+      P[n++] = c;
+    }
+    *q = save;
+    p = *q ? q + k : q;
+  }
+  for (int i = 1; i < n; i++) for (int j = i; j > 0 && P[j].lo < P[j - 1].lo; j--) { CkPiece x = P[j]; P[j] = P[j - 1]; P[j - 1] = x; }
+  return n;
+}
+/* Équation, inéquation trigo : les solutions (familles α + 2kπ sur R, liste sur un intervalle) ou l'ensemble d'une
+   inéquation écrit avec x. Tout est comparé aux racines et aux morceaux que le calcul a rangés dans le graphique. */
+static void ck_trigeq(Out *o, const double *v, const char *const *s) {
+  const TrigGraph *g = &trig_graph;
+  const char *ans = s[4];
+  if (!g->on || g->kind != GR_TRIG) { ck_say(o, -2, NULL, "Je vérifie les équations comme cos(x) = k, sin(2x) < k ou sin²(x) = k."); return; }
+  int custom = s[3][0] == '[' || s[3][0] == ']', iv = custom ? 4 : (int)v[3], rel = g->rel, nr = g->nr;
+  double P = (g->f == 3 ? PI : 2 * PI) / fabs(g->a);
+  char per[48];
+  fmt(per, sizeof per, "%s", kper(P));
+  if (rel != 1) { /* inéquation */
+    if (iv == 1) { ck_say(o, -2, NULL, "Pour vérifier une inéquation, choisis l'intervalle 2 ou 3."); return; }
+    int lc = iv == 2 ? 0 : iv == 3 ? 1 : s[3][0] == '[', hc = iv == 2 ? 1 : iv == 3 ? 0 : s[3][strlen(s[3]) - 1] == ']';
+    CkPiece S[8];
+    int n = ans_ineq(ans, S, 8, g->lo, g->hi, lc, hc), ok = n == g->np, wr = 0, bd = 0, ex = 2;
+    if (n < 0) { ck_say(o, -1, NULL, "π/3<x<=π ; x<-π/3 ou x>π/3"); return; }
+    for (int i = 0; i < n && ok; i++)
+      for (int e = 0; e < 2 && ok; e++) {
+        double want = e ? g->u.t.phi[i] : g->u.t.plo[i], got = e ? S[i].hi : S[i].lo;
+        int r = ck_near(got, e ? S[i].dh : S[i].dl, want), root = ck_troot(want, -1, 0) == 2;
+        int cl = g->u.t.plo[i] == g->u.t.phi[i] ? 1 : root ? rel == 3 || rel == 5 : fabs(want - g->lo) < 1e-9 ? lc : fabs(want - g->hi) < 1e-9 ? hc : 0;
+        if (!r) { ok = 0; break; }
+        if (r < ex) ex = r;
+        if ((e ? S[i].hc : S[i].lc) != cl) { if (root) wr = cl ? 2 : 1; else bd = 1; }
+      }
+    if (ok && !wr && !bd) ck_say(o, ex, NULL, NULL);
+    else if (ok && wr == 1) ck_say(o, 0, "une borne fermée au lieu d'ouverte", "avec < ou >, les solutions de l'égalité sont exclues : crochet ouvert (< et non <=).");
+    else if (ok && wr == 2) ck_say(o, 0, "une borne ouverte au lieu de fermée", "avec ≤ ou ≥, les solutions de l'égalité sont incluses : crochet fermé (<=).");
+    else if (ok) ck_say(o, 0, "une borne de l'intervalle d'étude", "regarde si l'intervalle d'étude contient ses bornes ([ ou ]).");
+    else ck_say(o, 0, NULL, "coupe l'intervalle aux solutions de l'égalité, puis teste une valeur dans chaque morceau.");
+    return;
+  }
+  Ans A;
+  int n = ans_read(ans, &A, 1), fam = 0, bad = 0, miss = 0, ex = 2, r;
+  if (n < 0) { ck_say(o, -1, NULL, iv == 1 ? "π/3+2kπ -π/3+2kπ" : "-π/3 π/3"); return; }
+  for (int i = 0; i < n; i++) fam |= A.per[i] > 0;
+  static const char second[] = "deux familles : cos u = cos α donne u = α ou u = -α ; sin u = sin α donne u = α ou u = π - α.";
+  if (nr == 0) { ck_say(o, n ? 0 : 2, NULL, n ? "remplace x par ta valeur : l'égalité doit être vraie." : NULL); return; }
+  if (n == 0) { ck_say(o, 0, NULL, "repère k sur le cercle : abscisse pour cos, ordonnée pour sin."); return; }
+  if (iv != 1) { /* sur un intervalle : la liste des solutions */
+    if (fam) { ck_say(o, -1, NULL, "-π/3 π/3 (les solutions dans l'intervalle, sans k)"); return; }
+    int hit, badv, out = 0, degr = 1;
+    if ((r = ck_set(&A, g->u.t.r, nr, &hit, &badv))) { ck_say(o, r, NULL, NULL); return; }
+    for (int i = 0; i < n; i++) {
+      int in = 0;
+      for (int j = 0; j < nr; j++) in |= ck_near(A.x[i], A.dec[i], g->u.t.r[j]) > 0;
+      if (!in && ck_troot(A.x[i], A.dec[i], P)) out = 1;
+      degr &= ck_troot(A.x[i] * PI / 180, A.dec[i] > 0 ? A.dec[i] + 2 : -1, P) > 0 && !strstr(ans, "π");
+    }
+    if (out) ck_say(o, 0, "une solution hors de l'intervalle", "ajoute ou enlève des tours (2π) pour revenir dans l'intervalle.");
+    else if (degr) ck_say(o, 0, "des degrés au lieu de radians", "réponds en radians, avec π.");
+    else if (!badv && hit < nr) ck_say(o, 0, "il manque des solutions", g->f != 3 ? second : "tan revient tous les π : regarde tout l'intervalle.");
+    else ck_say(o, 0, NULL, "remplace x par ta valeur : l'égalité doit être vraie.");
+    return;
+  }
+  /* sur R : chaque point de la réponse, sur quelques tours, est-il une solution ? et chaque solution est-elle donnée ? */
+  double W = fmax(2 * P, 4 * PI), wlo = g->lo - W, whi = g->hi + W;
+  for (int i = 0; i < n; i++) {
+    if (A.per[i] == 0) { r = ck_troot(A.x[i], A.dec[i], P); if (!r) bad++; else if (r < ex) ex = r; continue; }
+    for (double t = ceil((wlo - A.x[i]) / A.per[i]), k = 0; A.x[i] + t * A.per[i] <= whi && k < 400; t++, k++) {
+      r = ck_troot(A.x[i] + t * A.per[i], A.dec[i], P);
+      if (!r) bad++; else if (r < ex) ex = r;
+    }
+  }
+  for (int j = 0; j < nr; j++)
+    for (double m = ceil((wlo - g->u.t.r[j]) / P), k = 0; g->u.t.r[j] + m * P <= whi && k < 400; m++, k++) {
+      double e = g->u.t.r[j] + m * P;
+      int got = 0;
+      for (int i = 0; i < n && !got; i++) got = ck_near(A.per[i] > 0 ? A.x[i] + A.per[i] * round((e - A.x[i]) / A.per[i]) : A.x[i], A.dec[i], e) > 0;
+      miss += !got;
+    }
+  int degr = !fam && !strstr(ans, "π");
+  for (int i = 0; i < n && degr; i++) degr = ck_troot(A.x[i] * PI / 180, A.dec[i] > 0 ? A.dec[i] + 2 : -1, P) > 0;
+  char h[96];
+  if (!bad && !miss) ck_say(o, ex, NULL, NULL);
+  else if (!fam && !bad) { fmt(h, sizeof h, "sur R, chaque solution revient : ajoute + %s.", per); ck_say(o, 0, "l'oubli de + 2kπ", h); }
+  else if (!bad) ck_say(o, 0, g->f != 3 && nr >= 2 ? "l'oubli de la seconde famille" : "il manque des solutions", g->f != 3 ? second : "tan revient tous les π.");
+  else if (!miss) { fmt(h, sizeof h, "des valeurs en trop : la période est %s.", per); ck_say(o, 0, "la période", h); }
+  else if (degr) ck_say(o, 0, "des degrés au lieu de radians", "réponds en radians, avec π.");
+  else ck_say(o, 0, NULL, "remplace x par ta valeur : l'égalité doit être vraie.");
+}
+static void run_trigeq_(const double *v, const char *const *s, Out *o);
 static void run_trigeq(const double *v, const char *const *s, Out *o) {
+  run_trigeq_(v, s, o);
+  if (ck_want(o, s[4])) ck_trigeq(o, v, s);
+}
+static void run_trigeq_(const double *v, const char *const *s, Out *o) {
   TrigExpr T;
   trig_graph.on = 0;
   if (!tx_parse(s[0], &T) && trig_quad(v, s, o)) return;
@@ -4185,7 +4365,31 @@ static void run_trigmulti(int deg, const double *r0, char tok[][24], int n, Out 
   COPIE_END
   answers(o, "%s", A);
 }
+/* Radians, mesure principale : la mesure principale d'un angle (en radians, dans ]-π ; π]), ou sa conversion. */
+static void ck_trigconv(Out *o, const double *v, const char *const *s) {
+  double rr[TRIG_MAX];
+  char tok[TRIG_MAX][24];
+  if (trig_split(s[0], rr, tok) >= 2) { ck_say(o, -2, NULL, "Un seul angle à la fois pour vérifier ta réponse."); return; }
+  int deg = v[1] == 2, d, r;
+  double a = cval(s[0]), x = deg ? a * PI / 180 : a, p = princ(x), pd = p * 180 / PI;
+  Ans A;
+  if (ans_read(s[2], &A, 0) != 1) { ck_say(o, -1, NULL, "π/6 ; -5π/6 ; 3π/4"); return; }
+  double u = A.x[0], tour = strstr(s[2], "π") || !deg ? 2 * PI : 360, pp = tour == 360 ? pd : p;
+  d = A.dec[0];
+  int pi = strstr(s[2], "π") != NULL;
+  if ((r = ck_near(u, d, p))) ck_say(o, r, NULL, NULL);
+  else if (!pi && (r = ck_near(u, d, deg ? pd : a * 180 / PI))) ck_say(o, r == 2 ? 2 : 3, NULL, deg ? "En radians, on l'écrit avec π." : "C'est la conversion en degrés.");
+  else if (!pi && !deg && ck_near(u, d, pd)) ck_say(o, 0, "des degrés au lieu de radians", "la mesure principale s'écrit en radians, avec π.");
+  else if (ck_near(u, d, pp + tour * round((u - pp) / tour)))
+    ck_say(o, 0, fabs(u + tour / 2) < 1e-9 ? "la borne -π (exclue)" : "une mesure hors de ]-π ; π]", fabs(u + tour / 2) < 1e-9 ? "]-π ; π] : -π est exclu, π est inclus." : "enlève ou ajoute des tours (2π) jusqu'à être dans ]-π ; π].");
+  else ck_say(o, 0, NULL, "enlève des tours complets de 2π : il reste un angle de ]-π ; π].");
+}
+static void run_trigconv_(const double *v, const char *const *s, Out *o);
 static void run_trigconv(const double *v, const char *const *s, Out *o) {
+  run_trigconv_(v, s, o);
+  if (ck_want(o, s[2])) ck_trigconv(o, v, s);
+}
+static void run_trigconv_(const double *v, const char *const *s, Out *o) {
   {
     double rr[TRIG_MAX];
     char tok[TRIG_MAX][24];
@@ -5758,10 +5962,11 @@ const Solver solvers[] = {
   /* id, titre, phrase d'intro (une ligne), champs, valeurs d'exemple, aide du champ (une ligne), calcul */
   {"angles", "Angles associés", "Simplifie en cos(x) et sin(x).", 1, {"A(x)"}, {"cos(π-x)+sin(π+x)-cos(-x)"},
    {"Ex : cos(π-x) + sin(π/2-x) - 2sin(-x)"}, run_angles_assoc},
-  {"trigeq", "Équation, inéquation trigo", "Résout cos x = k, sin x < k...", 4, {"f(x)", "signe", "k", "intervalle"}, {"sin²(x)", "1", "1/2", "3"},
-   {"Ex : sin²(x), 2cos²(x)+cos(x)-1", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π;π] ; 3 = [0;2π[ ; ou [π;5π]"}, run_trigeq},
-  {"trigconv", "Radians, mesure principale", "Degrés, radians, mesure principale", 2, {"angle", "unité"}, {"37π/6", "1"},
-   {"Ex : 37π/6, ou plusieurs : 0 π/4 -3π/4", "1 = radians ; 2 = degrés"}, run_trigconv},
+  {"trigeq", "Équation, inéquation trigo", "Résout cos x = k, sin x < k...", 5, {"f(x)", "signe", "k", "intervalle", "ta réponse"}, {"sin²(x)", "1", "1/2", "3", ""},
+   {"Ex : sin²(x), 2cos²(x)+cos(x)-1", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π;π] ; 3 = [0;2π[ ; ou [π;5π]",
+    "Facultatif : π/3+2kπ -π/3+2kπ, π/3<x<=π"}, run_trigeq},
+  {"trigconv", "Radians, mesure principale", "Degrés, radians, mesure principale", 3, {"angle", "unité", "ta réponse"}, {"37π/6", "1", ""},
+   {"Ex : 37π/6, ou plusieurs : 0 π/4 -3π/4", "1 = radians ; 2 = degrés", "Facultatif : la mesure principale, ex : π/6"}, run_trigconv},
   {"relative", "Position de deux courbes", "Cf au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
    {"La 1re fonction (x : touche x,n,t)", "La 2e fonction"}, run_relative},
   {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
