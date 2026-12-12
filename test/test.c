@@ -458,6 +458,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"soit y = 0(x - 2) - 1, c'est-à-dire y = -1.", NULL}; HAS("tangente", "-1", "2", "", 0, 0, 0); } /* bug : « + -1 » */
   { const char *want[] = {"! (AB) : y = -x + 3", NULL}; HAS("droite", "1", "2", "3", "1e-9", 0, 0); } /* bug : « -1x » */
   { const char *want[] = {"(1 - (-0,5)^6) / (1 - (-0,5)) ≈ 1,97", NULL}; HAS("suite", "3", "-0.5", "", "5", "", ""); } /* bug : « 1 - -0,5^6 » */
+  { const char *want[] = {"⇔ 2x = 0\n⇔ x = 0 / 2", NULL}; HAS("equa", "2x+3", "3", 0, 0, 0, 0); } /* bug : « 2x = 0 » deux fois */
+  { const char *want[] = {"Le champ b est vide", NULL}; HAS("trinome", "1", "", "2", 0, 0, 0); }
   /* Développer : l'étape développée terme par terme avant de réduire */
   { const char *want[] = {"A = (x + 1)^2 - 3(x - 2)\nA = x^2 + 2x + 1 - 3x + 6\nA = x^2 - x + 7\n", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"A = x^2 - 2x + 1 - x^2 + 4\n", NULL}; HAS("dev", "(x-1)^2-(x+2)(x-2)", "", 0, 0, 0, 0); }

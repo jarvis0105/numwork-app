@@ -465,7 +465,7 @@ static void show_one_inequality_solution(Out *o, const char *op, int positive,
   if (D == 0) {
     double r = -b/(2*a);
     int sides_ok = positive ? a > 0 : a < 0;
-    if (sides_ok) outf(o, strict ? "]-∞ ; %s[ U ]%s ; +∞[\n" : "R\n", N(r), N(r));
+    if (sides_ok) outf(o, strict ? "]-∞ ; %s[ ∪ ]%s ; +∞[\n" : "R\n", N(r), N(r));
     else if (strict) outf(o, "%s\n", empty);
     else outf(o, "{%s}\n", N(r));
     return;
@@ -473,7 +473,7 @@ static void show_one_inequality_solution(Out *o, const char *op, int positive,
   double sd = sqrt(D), r1 = (-b-sd)/(2*a), r2 = (-b+sd)/(2*a);
   if (r1 > r2) { double t=r1; r1=r2; r2=t; }
   int outer_ok = positive ? a > 0 : a < 0;
-  if (outer_ok) outf(o, strict ? "]-∞ ; %s[ U ]%s ; +∞[\n" : "]-∞ ; %s] U [%s ; +∞[\n", N(r1), N(r2));
+  if (outer_ok) outf(o, strict ? "]-∞ ; %s[ ∪ ]%s ; +∞[\n" : "]-∞ ; %s] ∪ [%s ; +∞[\n", N(r1), N(r2));
   else outf(o, strict ? "]%s ; %s[\n" : "[%s ; %s]\n", N(r1), N(r2));
 }
 
@@ -494,7 +494,9 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1], c = v[2];
   /* Le solveur choisit lui-même les étapes : équation, signes et quatre inéquations. */
-  NEED(isfinite(a) && isfinite(b) && isfinite(c), "Entre trois nombres a, b, c.");
+  NEED(isfinite(a), s[0][0] ? "a n'est pas un nombre (ex : 2, -1/3, 0.5)." : "Le champ a est vide : entre le nombre devant x².");
+  NEED(isfinite(b), s[1][0] ? "b n'est pas un nombre (ex : 2, -1/3, 0.5)." : "Le champ b est vide : entre le nombre devant x (0 s'il n'y en a pas).");
+  NEED(isfinite(c), s[2][0] ? "c n'est pas un nombre (ex : 2, -1/3, 0.5)." : "Le champ c est vide : entre le nombre seul (0 s'il n'y en a pas).");
   outf(o, "= Ta fonction\nf(x) = %s\na = %s (devant x²) ; b = %s (devant x) ; c = %s (seul)\nDf = R : on peut calculer f(x) pour tout réel x.\n", lin3(a,b,c,"x²","x",""), N(a), N(b), N(c));
   if (a == 0) {
     outf(o, "= Dérivée\nf'(x) = %s\n", N(b));
@@ -2643,7 +2645,7 @@ static void run_equa(const double *v, const char *const *s, Out *o) {
       double x0 = -c[0] / c[1];
       prv(W, L); outf(W, " = "); prv(W, R);
       outf(W, "\n⇔ %s = 0\n", VS(pstr(c)));
-      outf(W, "⇔ %s = %s\n", VS(lin3(c[1], 0, 0, "x", "", "")), CP(-c[0]));
+      if (c[0] != 0) outf(W, "⇔ %s = %s\n", VS(lin3(c[1], 0, 0, "x", "", "")), CP(-c[0])); /* (sinon : même ligne que la précédente) */
       outf(W, "⇔ x = %s / %s\n⇔ x = %s\n", CP(-c[0]), CPP(c[1]), CP(x0));
       outf(W, "L'équation admet une unique solution : S = { %s }.\n", CP(x0));
       COPIE_END
