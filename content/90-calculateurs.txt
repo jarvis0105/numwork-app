@@ -12,11 +12,8 @@
 ? second degré ; discriminant ; trinôme ; racines ; forme canonique ; parabole
 ### !relative Position de deux courbes
 ## Suites
-### !suite_auto Suite : je trouve le type
-? suite géométrique ; suite arithmétique ; raison
-### !suite Suite avancée (avec n)
-### !algo_suite Seuil : Python et tableur
-? seuil ; algorithme de seuil
+### !suite Suites : termes, seuil
+? suite géométrique ; suite arithmétique ; raison ; seuil ; algorithme de seuil ; terme général ; limite d'une suite
 ## Dérivation, variations
 ### !tauxvar Nombre dérivé (définition)
 ? taux de variation ; f(a+h) ; nombre dérivé ; limite quand h tend vers 0 ; sécante
@@ -84,5 +81,5 @@
 - Retour : revenir au menu.
 ! Les valeurs saisies sont gardées tant que l'appli reste ouverte.
 
-- `!suite` : solveur commun pour u(n+1)=a*u(n)+c2*n²+c1*n+d. Les cas arithmétique (a=1, c2=c1=0) et géométrique (c2=c1=d=0) sont inclus. Entre u0, a, c2, c1, d et le rang n. Il calcule les termes avec les remplacements détaillés et compare les différences successives. Pour les suites affines u(n+1)=a*u(n)+d, il donne aussi la formule explicite et la limite lorsque |a|<1.
+- `!suite` : trois usages dans un seul calculateur. Des termes qui se suivent (5 8 11 14, ou u1=3 6 12 si le premier rang est 1, ou deux termes éloignés u2=50 u6=51) : il trouve la règle. Sinon u(0), a et b de u(n+1) = a×u(n) + b : arithmétique si a = 1, géométrique si b = 0 ; il donne la formule explicite, u(n), la somme et la limite. Avec un seuil : la boucle while en Python, le tableur et le premier rang.
 - Important : le sens de variation calculé automatiquement est vérifié sur les rangs affichés. Pour conclure sur tout N, il faut une démonstration du signe de u(n+1)-u(n).

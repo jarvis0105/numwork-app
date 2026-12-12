@@ -853,7 +853,7 @@ static const char *rec_expr(double a, double c2, double c1, double d, const char
 static void run_suite(const double *v, const char *const *s, Out *o) {
   (void)s;
   double u0=v[0], a=v[1], c2=v[2], c1=v[3], d0=v[4], n=v[5];
-  NEED(isfinite(u0)&&isfinite(a)&&isfinite(c2)&&isfinite(c1)&&isfinite(d0), "Renseigne u0, a, c2, c1 et d.");
+  NEED(isfinite(u0)&&isfinite(a)&&isfinite(c2)&&isfinite(c1)&&isfinite(d0), "Renseigne u(0) et a (b vaut 0 si vide).");
   NEED(is_int(n)&&n>=0&&n<=500, "Le rang n doit être un entier entre 0 et 500.");
   outf(o,"= Comprendre la définition\nOn part de u(0) = %s. À chaque rang k, on calcule le terme suivant avec :\nu(k+1) = %s\n",N(u0),rec_expr(a,c2,c1,d0,"u(k)","k"));
   if (a==1 && c2==0 && c1==0) outf(o,"Cas particulier : suite arithmétique de raison r = %s, car on ajoute toujours le même nombre.\n",N(d0));
@@ -907,32 +907,6 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     if(fabs(a)<1) outf(o,"Comme |%s|<1, %s^n tend vers 0 ; donc u(n) tend vers L = %s.\n",N(a),N(a),N(L));
   }
   if(a==1 && c2==0 && c1==0) outf(o,"= Formule explicite\nComme on ajoute d à chaque étape, u(n)=u(0)+n×d = %s+n×(%s).\n",N(u0),N(d0));
-  int glob = 0, grk = 0, gstrict = 1; /* a = 1 : sens sur tout N (glob 1 croissante, -1 décroissante), à partir du rang grk */
-  if (a == 1 && (c2 != 0 || c1 != 0)) {
-    glob = (c2 != 0 ? c2 : c1) > 0 ? 1 : -1;
-    for (int k = 0; k <= 100000; k++) { double t = c2 * k * k + c1 * k + d0; if (t * glob < -1e-12) grk = k + 1; }
-    for (int k = grk; k <= grk + 100000; k++) if (fabs(c2 * k * k + c1 * k + d0) < 1e-12) gstrict = 0;
-  }
-  if(a==1 && (c2!=0 || c1!=0)) {
-    outf(o,"= Étude algébrique du sens de variation\nIci a=1, donc u(n+1)-u(n) = c2×n²+c1×n+d.\n");
-    if(c2!=0) {
-      double disc=c1*c1-4*c2*d0;
-      if(disc>=0) {
-        double r1=(-c1-sqrt(disc))/(2*c2), r2=(-c1+sqrt(disc))/(2*c2);
-        if(r1>r2){double z=r1;r1=r2;r2=z;}
-        if(fabs(r1-round(r1))<1e-9 && fabs(r2-round(r2))<1e-9 && r1>=0 && r2<=100000) {
-          int x1=(int)round(r1), x2=(int)round(r2);
-          outf(o,"On factorise : u(n+1)-u(n) = (%s)×(n-%d)×(n-%d).\n",N(c2),x1,x2);
-          outf(o,"Les zéros sont n=%d et n=%d. Comme le coefficient de n² est %s, la différence est %s entre les deux racines et %s à l'extérieur.\n",x1,x2,c2<0?"négatif":"positif",c2<0?"positive":"négative",c2<0?"négative":"positive");
-          if(c2<0) outf(o,"Pour n entier naturel : négatif avant %d ; nul en %d ; positif entre %d et %d ; nul en %d ; négatif après %d.\n",x1,x1,x1+1,x2-1,x2,x2);
-          else outf(o,"Pour n entier naturel : positif avant %d ; nul en %d ; négatif entre %d et %d ; nul en %d ; positif après %d.\n",x1,x1,x1+1,x2-1,x2,x2);
-        } else outf(o,"Le trinôme a pour racines approximatives %s et %s ; son signe se lit avec le signe du coefficient de n².\n",N(r1),N(r2));
-      } else outf(o,"Le discriminant est négatif et le trinôme garde le signe de son coefficient de n².\n");
-    } else outf(o,"C'est une expression affine : étudier le signe de c1×n+d.\n");
-    if (grk == 0) outf(o, "Conclusion : u(n+1)-u(n) %s 0 pour tout n, la suite est %s%s.\n", glob > 0 ? (gstrict ? ">" : "≥") : (gstrict ? "<" : "≤"), gstrict ? "strictement " : "", glob > 0 ? "croissante" : "décroissante");
-    else outf(o, "Conclusion : la suite n'est ni croissante ni décroissante sur N (u(n+1)-u(n) change de signe), mais pour n ≥ %d, u(n+1)-u(n) %s 0 : elle est %s à partir du rang %d.\n", grk, glob > 0 ? "≥" : "≤", glob > 0 ? "croissante" : "décroissante", grk);
-    outf(o, "Astuce : si l'énoncé a défini avant f(x) = %s, alors u(n+1)-u(n) = f(n) : réutilise directement le signe de f.\n", lin3(c2, c1, d0, "x²", "x", ""));
-  }
   if(a>0 && a<1 && c2==0 && c1==0) {
     double L=d0/(1-a);
     if(u0<L) outf(o,"Pour les variations sur tout N : u(n+1)-u(n)=(a-1)×(u(n)-L). Comme 0<a<1, a-1<0. Comme u(n)-L garde le signe de u(0)-L (car u(n)-L=(u(0)-L)×a^n), chaque terme reste sous L ; la différence est donc positive : la suite est strictement croissante.\n");
@@ -943,11 +917,10 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
   {
     char var[80] = "", lim[160] = "";
     if (n > 0) fmt(var, sizeof var, "%s", constant ? "Les termes calculés sont égaux." : increasing ? "Croissante sur les rangs calculés." : decreasing ? "Décroissante sur les rangs calculés." : "Ni croissante ni décroissante sur ces rangs.");
-    if (glob) {
-      if (grk == 0) fmt(var, sizeof var, "%s%s sur N (démontré plus bas).", gstrict ? "Strictement " : "", glob > 0 ? (gstrict ? "croissante" : "Croissante") : (gstrict ? "décroissante" : "Décroissante"));
-      else fmt(var, sizeof var, "Pas monotone : %s à partir du rang %d.", glob > 0 ? "croissante" : "décroissante", grk);
-    }
-    if (a > 0 && a < 1 && c2 == 0 && c1 == 0 && u0 != d0 / (1 - a)) fmt(var, sizeof var, "Strictement %s (démontré plus bas).", u0 < d0 / (1 - a) ? "croissante" : "décroissante");
+    if (a == 1) fmt(var, sizeof var, "%s", d0 > 0 ? "Strictement croissante (r > 0)." : d0 < 0 ? "Strictement décroissante (r < 0)." : "Constante.");
+    if (d0 == 0 && a != 1) fmt(var, sizeof var, "%s", u0 == 0 || a == 0 ? "Nulle à partir du rang 1." : a < 0 ? "Ni croissante ni décroissante (q < 0)." :
+                                                 (a > 1) == (u0 > 0) ? "Strictement croissante." : "Strictement décroissante.");
+    if (a > 0 && a < 1 && c2 == 0 && c1 == 0 && u0 != d0 / (1 - a)) fmt(var, sizeof var, "Strictement %s.", u0 < d0 / (1 - a) ? "croissante" : "décroissante");
     if (a != 1 && c2 == 0 && c1 == 0 && d0 != 0) {
       double L = d0 / (1 - a), C = u0 - L;
       size_t m = C == 0 ? fmt(lim, sizeof lim, "\nu(n) = %s pour tout n", N(L)) : fmt(lim, sizeof lim, "\nu(n) = %s %s %s×%s^n", N(L), C < 0 ? "-" : "+", N(fabs(C)), PW(a));
@@ -961,6 +934,8 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     } else if (c2 == 0 && c1 == 0 && d0 == 0) {
       outf(W, "Pour tout entier n, u(n+1) = %s × u(n) : la suite est géométrique de raison q = %s.\n", CP(a), CP(a));
       outf(W, "Donc u(n) = u(0) × q^n = %s × %s^n, et u(%s) = %s.\n", CP(u0), VIRG(PW(a)), CP(n), CP(u));
+      if (a > 0 && u0 != 0) outf(W, "u(n+1) - u(n) = u(n)(q - 1) = %s × %s^n × %s %s 0 : la suite est strictement %s.\n", CP(u0), VIRG(PW(a)), CPP(a - 1), u0 * (a - 1) > 0 ? ">" : "<",
+                                 u0 * (a - 1) > 0 ? "croissante" : "décroissante");
     } else if (a != 1 && c2 == 0 && c1 == 0) {
       double L = d0 / (1 - a);
       outf(W, "On pose v(n) = u(n) %s. Pour tout n :\n", MNV(L));
@@ -970,16 +945,11 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
       outf(W, "Ainsi v(n) = %s × %s^n ", CP(u0 - L), VIRG(PW(a)));
       outf(W, "et u(n) = v(n) %s = %s %s %s × %s^n.\n", PMV(L), CP(L), u0 - L < 0 ? "-" : "+", CP(fabs(u0 - L)), VIRG(PW(a)));
       if (a > 0 && a < 1 && u0 != L) {
-        outf(W, "u(n+1) - u(n) = %s × %s^n × (%s - 1) = %s × %s^n", CPP(u0 - L), VIRG(PW(a)), CP(a), CPP((u0 - L) * (a - 1)), VIRG(PW(a)));
+        outf(W, "u(n+1) - u(n) = %s × %s^n × (%s - 1) = %s × %s^n", CP(u0 - L), VIRG(PW(a)), CP(a), CP((u0 - L) * (a - 1)), VIRG(PW(a)));
         outf(W, " %s 0, donc la suite est strictement %s.\n", (u0 - L) * (a - 1) > 0 ? ">" : "<", (u0 - L) * (a - 1) > 0 ? "croissante" : "décroissante");
         outf(W, "Comme 0 < %s < 1, %s^n tend vers 0 : u(n) tend vers %s.\n", CP(a), VIRG(PW(a)), CP(L));
       }
       outf(W, "Enfin u(%s) = %s.\n", CP(n), CP(u));
-    } else {
-      outf(W, "On calcule les termes de proche en proche avec u(k+1) = %s : on obtient u(%s) = %s.\n", VS(rec_expr(a, c2, c1, d0, "u(k)", "k")), CP(n), CP(u));
-      if (a == 1) outf(W, "Ici u(n+1) - u(n) = %s : son signe donne le sens de variation (voir l'étude plus bas).\n", VS(lin3(c2, c1, d0, "n²", "n", "")));
-      if (glob && grk == 0) outf(W, "Ce signe est %s pour tout n : la suite est %s%s.\n", glob > 0 ? "positif" : "négatif", gstrict ? "strictement " : "", glob > 0 ? "croissante" : "décroissante");
-      else if (glob) outf(W, "Ce signe change : la suite n'est pas monotone sur N ; pour n ≥ %d, u(n+1) - u(n) %s 0, elle est %s à partir du rang %d.\n", grk, glob > 0 ? "≥" : "≤", glob > 0 ? "croissante" : "décroissante", grk);
     }
     COPIE_END
     { /* la somme u(0) + ... + u(n), quand la suite est arithmétique ou géométrique */
@@ -5212,7 +5182,45 @@ static void run_droite_cart(const double *v, const char *const *s, Out *o) {
 }
 
 
+/* Suites : un seul calculateur. Champs : u(0) ou des termes, a, b (u(n+1) = a u(n) + b), rang n, seuil, signe.
+   Sans a : des termes donnés, je trouve la règle (« u1=3 6 12 » : premier rang 1) ; avec a et un seuil : boucle
+   while et tableur ; avec a seul : formule explicite, termes, limite. */
+static const char *suite_route(const double *v, const char *const *s, double *v2, const char **s2) {
+  for (int i = 0; i < 6; i++) v2[i] = NAN, s2[i] = "";
+  if (!s[1][0]) {
+    const char *t = s[0];
+    while (*t == ' ') t++;
+    int rk = 0;
+    if (t[0] == 'u' && t[1] >= '0' && t[1] <= '9' && t[2] == '=' && !strchr(t + 3, '=')) rk = t[1] - '0', t += 3;
+    static char r[2];
+    r[0] = (char)('0' + rk), r[1] = 0;
+    s2[0] = t, s2[1] = r, s2[2] = s[3], s2[3] = s[4], s2[4] = s[5];
+    v2[0] = parse_number(t), v2[1] = rk, v2[2] = v[3], v2[3] = v[4];
+    return "suite_auto";
+  }
+  if (s[4][0]) {
+    s2[0] = s[0], s2[1] = s[1], s2[2] = s[2], s2[3] = s[4], s2[4] = s[5], s2[5] = v[3] >= 1000 ? s[3] : ""; /* rang ≥ 1000 : l'année de u(0) */
+    v2[0] = v[0], v2[1] = v[1], v2[2] = s[2][0] ? v[2] : 0, v2[3] = v[4], v2[5] = v[3] >= 1000 ? v[3] : NAN;
+    return "algo_suite";
+  }
+  s2[0] = s[0], s2[1] = s[1], s2[2] = "0", s2[3] = "0", s2[4] = s[2], s2[5] = s[3];
+  v2[0] = v[0], v2[1] = v[1], v2[2] = 0, v2[3] = 0, v2[4] = s[2][0] ? v[2] : 0, v2[5] = s[3][0] ? v[3] : 10;
+  return "suite_rec";
+}
+static void run_suites(const double *v, const char *const *s, Out *o) {
+  double v2[6];
+  const char *s2[6];
+  const char *id = suite_route(v, s, v2, s2);
+  if (id[6] == 'a') run_suite_auto(v2, s2, o);
+  else if (id[0] == 'a') run_algo_suite(v2, s2, o);
+  else run_suite(v2, s2, o);
+}
+
 const Solver solvers[] = {
+  {"suite", "Suites : termes, seuil", "Formule, terme, limite, seuil.", 6, {"u0/termes", "a", "b", "rang n", "seuil", "signe"},
+   {"1000", "0.9", "50", "10", "", ">"},
+   {"u(0), ou des termes : 5 8 11 ; u2=50 u6=51", "u(n+1) = a×u(n) + b (vide : termes)", "Le nombre ajouté (0 si vide)",
+    "u(n) à calculer (avec seuil : année de u0)", "Facultatif : la valeur à dépasser", ">, >=, <, <= ou ="}, run_suites},
   /* id, titre, phrase d'intro (une ligne), champs, valeurs d'exemple, aide du champ (une ligne), calcul */
   {"angles", "Angles associés", "Simplifie en cos(x) et sin(x).", 1, {"A(x)"}, {"cos(π-x)+sin(π+x)-cos(-x)"},
    {"Ex : cos(π-x) + sin(π/2-x) - 2sin(-x)"}, run_angles_assoc},
@@ -5222,13 +5230,7 @@ const Solver solvers[] = {
    {"Ex : 37π/6, ou plusieurs : 0 π/4 -3π/4", "1 = radians ; 2 = degrés"}, run_trigconv},
   {"relative", "Position de deux courbes", "Où Cf est au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
    {"La 1re fonction (x : touche x,n,t)", "La 2e fonction"}, run_relative},
-  {"algo_suite", "Seuil : Python et tableur", "Boucle while, termes et premier rang.", 6, {"u0", "a", "b", "seuil", "signe", "année u0"},
-   {"42", "0.95", "6", "100", ">", ""},
-   {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Le nombre ajouté à chaque étape", "La valeur à dépasser", ">, >=, <, <= ou =",
-    "Facultatif : l'année de u(0) (ex. 2026)"}, run_algo_suite},
-  {"suite", "Suites : solveur unique", "u(n+1) = a u(n) + c2 n² + c1 n + d", 6, {"u0", "a", "c2", "c1", "d", "n"}, {"42", "0.95", "0", "0", "6", "4"},
-   {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Devant n² (0 si rien)", "Devant n (0 si rien)", "Le nombre ajouté", "Rang à calculer (0 à 500)"}, run_suite},
-  {"deriv", "Dérivée et variations", "f'(x), variations, maximum et minimum.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
+  {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
    {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle (vide : -10)", "Fin de l'intervalle (vide : 10)"}, run_deriv},
   {"equa", "Équation pas à pas", "Résout gauche = droite (inconnue x).", 2, {"gauche", "droite"}, {"x^2+2x", "3"},
    {"x : touche x,n,t ; puissance : touche ^", "Vide = 0"}, run_equa},
@@ -5249,7 +5251,7 @@ const Solver solvers[] = {
    {"x du vecteur u", "y du vecteur u", "z du vecteur u", "x du vecteur v", "y du vecteur v", "z du vecteur v"}, run_vect},
   {"frac", "Fractions exactes", "Simplifie, ou calcule avec + - × ÷.", 3, {"nombre 1", "opération", "nombre 2"}, {"3/4", "+", "5/6"},
    {"Ex : 3/4, 0.75 ou -2", "+ - × ÷ (vide = simplifier)", "Ex : 5/6"}, run_frac},
-  {"conv", "Binaire, hexa, décimal", "Convertit ; complément à 2 avec n bits.", 3, {"nombre", "base", "n bits"}, {"42", "10", ""},
+  {"conv", "Binaire, hexa, décimal", "Bases 2, 10, 16 ; complément à 2.", 3, {"nombre", "base", "n bits"}, {"42", "10", ""},
    {"Ex : 42, -42, 1011, FF (lettres : alpha)", "Base du nombre : 10, 2 ou 16", "Facultatif : complément à 2 sur n bits"}, run_conv},
   {"ip", "Adresse IP et masque", "Réseau, diffusion et nombre de machines.", 3, {"adresse IP", "masque", "autre IP"}, {"192.168.1.37", "/24", ""},
    {"Ex : 192.168.1.37", "/24, 24 ou 255.255.255.0", "Facultatif : est-elle sur le même réseau ?"}, run_ip},
@@ -5264,8 +5266,6 @@ const Solver solvers[] = {
    {"Demande Qd = a - b×P : a", "Demande Qd = a - b×P : b", "Offre Qo = c + d×P : c", "Offre Qo = c + d×P : d", "Facultatif : un prix à tester"}, run_equil},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, écart-type.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Séparer par espace (touche virgule ok)", "Facultatif : combien de fois chacune"}, run_stats},
-  {"suite_auto", "Suite : je trouve le type", "Donne 3 termes ou plus : je trouve la règle.", 5, {"termes", "1er rang", "rang n", "seuil", "signe"}, {"5 8 11 14", "0", "10", "", ">"},
-   {"3 termes ou plus ; ou u2=50 u6=51", "Rang du 1er terme : 0 ou 1", "Facultatif : terme à calculer", "Facultatif : seuil à dépasser", ">, >=, <, <= ou ="}, run_suite_auto},
   {"tauxvar", "Nombre dérivé (définition)", "f'(a) par le taux de variation", 3, {"f(x)", "a", "h (facultatif)"}, {"2x^2-x+3", "1", ""},
    {"Un polynôme en x (touche x,n,t)", "Ex : 1, f(-3), g(-3 + h)", "Facultatif : pente de la sécante"}, run_tauxvar},
   {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a), ou de pente m", 3, {"f(x)", "a", "ou pente m"}, {"x^2+1", "2", ""},
@@ -5299,7 +5299,7 @@ const int solver_count = sizeof solvers / sizeof solvers[0];
 
 const Solver *solver_find(const char *id) {
   /* anciens calculateurs fusionnés : les fiches, favoris et historiques qui les citent ouvrent le nouveau */
-  static const char *const old[][2] = {{"bases", "conv"}, {"todec", "conv"}, {"comp2", "conv"}, {"etude", "deriv"}};
+  static const char *const old[][2] = {{"bases", "conv"}, {"todec", "conv"}, {"comp2", "conv"}, {"etude", "deriv"}, {"suite_auto", "suite"}, {"algo_suite", "suite"}};
   for (unsigned k = 0; k < sizeof old / sizeof *old; k++)
     if (!strcmp(id, old[k][0])) id = old[k][1];
   for (int i = 0; i < solver_count; i++)
@@ -5452,7 +5452,10 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     trig_graph.f = 1; /* (graduations en π) */
     gr_fit(1);
     gr_out(o, "La courbe de E(x) : positif au-dessus de l'axe, négatif en dessous ; les points : les zéros.");
-  } else if (!strcmp(id, "suite") || !strcmp(id, "algo_suite") || !strcmp(id, "suite_auto")) {
+  } else if (!strcmp(id, "suite")) {
+    double v2[6];
+    const char *s2[6];
+    id = suite_route(v, s, v2, s2), v = v2, s = s2;
     TrigGraph *g = &trig_graph;
     gr_begin(GR_SUITE, 0, 1);
     if (!strcmp(id, "suite_auto")) {
