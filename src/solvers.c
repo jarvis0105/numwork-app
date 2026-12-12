@@ -555,6 +555,19 @@ static int ans_read(const char *s, Ans *A) {
   }
   return A->n ? A->n : braces ? 0 : -1;
 }
+/* Un seul nombre, avec son unité ou son nom : « +25 % », « ≈ 4,56 % », « 2 points », « CM = 1,25 ». Les lettres, %
+   et le + de tête sont retirés. Renvoie 1, ou -1 si ce n'est pas un seul nombre. */
+static int ans_one(const char *s, Ans *A) {
+  char t[FIELD_LEN + 4];
+  size_t k = 0;
+  for (; *s && k < sizeof t - 1; s++) {
+    unsigned char c = (unsigned char)*s;
+    if (c == '%' || isalpha(c) || (c == '+' && (!k || t[k - 1] == ' ' || t[k - 1] == '='))) continue;
+    t[k++] = *s;
+  }
+  t[k] = 0;
+  return ans_read(t, A) == 1 ? 1 : -1;
+}
 /* u (tapé avec dec décimales, -1 : exact) vaut-il e ? 2 : égal ; 1 : bonne valeur approchée (arrondie ou tronquée) ; 0 : non. */
 static int ck_near(double u, int dec, double e) {
   if (!isfinite(u) || !isfinite(e)) return 0;
@@ -584,13 +597,14 @@ static int ck_set(const Ans *A, const double *e, int m, int *hit, int *bad) {
   if (bad) *bad = b;
   return h == m && !b ? ex : 0;
 }
-/* Le verdict, en tête : r = 2 juste, 1 juste en valeur approchée, 0 faux (err : l'erreur probable, ou NULL), -1 forme
+/* Le verdict, en tête : r = 2 juste, 1 juste en valeur approchée, 3 juste arrondi (un taux, une probabilité), 0 faux (err : l'erreur probable, ou NULL), -1 forme
    non vérifiable (hint : un exemple d'écriture). hint : la piste pour corriger. */
 static void ck_say(Out *o, int r, const char *err, const char *hint) {
   char t[400];
   size_t n = fmt(t, sizeof t, "= Ta réponse\n");
   if (r == 2) n += fmt(t + n, sizeof t - n, "! Juste.\n");
   else if (r == 1) n += fmt(t + n, sizeof t - n, "! Juste (valeur approchée).\nSur la copie, garde la valeur exacte.\n");
+  else if (r == 3) n += fmt(t + n, sizeof t - n, "! Juste (valeur arrondie).\n");
   else if (r == 0 && err) n += fmt(t + n, sizeof t - n, "Faux. Erreur probable : %s.\n", err);
   else if (r == 0) n += fmt(t + n, sizeof t - n, "Faux.\n");
   else n += fmt(t + n, sizeof t - n, "Je ne peux pas vérifier cette forme.\n");
@@ -605,12 +619,12 @@ static void ck_say(Out *o, int r, const char *err, const char *hint) {
 }
 /* Second degré : les racines (« x = 2 ou x = 3 », « aucune ») ou Δ (« Δ = 49 ») ; eq : l'équation tapée, pas f(x) = 0. */
 static void ck_secdeg(Out *o, const char *ans, double a, double b, double c, int eq) {
-  static const char ex[] = "x = 2 ou x = 3 ; aucune ; Δ = 49";
+  static const char ex[] = "x=2 ou x=3 ; 2 3 ; aucune ; D=49";
   Ans A;
   int n = ans_read(ans, &A), hit = 0, bad = 0, r;
   if (n < 0) { ck_say(o, -1, NULL, ex); return; }
   double D = b * b - 4 * a * c, e[2];
-  if (strstr(ans, "Δ")) { /* la valeur de Δ */
+  if (strstr(ans, "Δ") || strchr(ans, 'D') || strstr(ans, "delta") || strstr(ans, "d=") || strstr(ans, "d =")) { /* la valeur de Δ (Δ ne se tape pas : D = 49) */
     if (n != 1) { ck_say(o, -1, NULL, ex); return; }
     if ((r = ck_set(&A, &D, 1, NULL, NULL))) { ck_say(o, r, NULL, NULL); return; }
     double s1 = b * b + 4 * a * c, s2 = -b * b - 4 * a * c;
@@ -1351,7 +1365,43 @@ static void frac_show(Out *o, const char *name, ll p, ll q) {
   outf(o, "\n");
 }
 
+/* Fractions : le résultat (« 19/12 », « -3/4 », « 2 », ou un décimal approché). */
+static void ck_frac(Out *o, const char *const *s) {
+  const char *ans = s[3];
+  ll a, b, c = 0, d = 1;
+  char op = 0;
+  for (const char *t = s[1]; *t; t++) if (*t != ' ') { op = *t; break; }
+  if (!parse_q(s[0], &a, &b) || (op && !parse_q(s[2], &c, &d))) return;
+  double x = (double)a / (double)b, y = (double)c / (double)d, R = op == '+' ? x + y : op == '-' ? x - y : op == '*' ? x * y : op == '/' ? x / y : x;
+  Ans A;
+  int r;
+  if (ans_read(ans, &A) != 1) { ck_say(o, -1, NULL, "19/12 ; -3/4 ; 2"); return; }
+  if ((r = ck_set(&A, &R, 1, NULL, NULL))) {
+    const char *sl = strchr(ans, '/');
+    char *e;
+    long long nu = sl ? strtoll(sl > ans && strchr(ans, '=') ? strrchr(ans, '=') + 1 : ans, &e, 10) : 0, de = sl ? strtoll(sl + 1, NULL, 10) : 1;
+    ck_say(o, r, NULL, r == 2 && sl && de && gcdll(nu, de) > 1 ? "Simplifie encore : divise le haut et le bas par leur PGCD." : NULL);
+    return;
+  }
+  ll L = b / gcdll(b, d) * d;
+  double w1 = op == '+' ? (double)(a + c) / (double)(b + d) : op == '-' && b != d ? (double)(a - c) / (double)(b - d) : NAN,
+         w2 = (op == '+' || op == '-') && b != d ? (double)(op == '+' ? a + c : a - c) / (double)L : NAN,
+         w3 = op == '/' ? (double)(a * c) / (double)(b * d) : op == '*' && c ? (double)(a * d) / (double)(b * c) : NAN,
+         w4 = op == '/' && a ? (double)(b * c) / (double)(a * d) : NAN;
+  if (ck_set(&A, &w1, 1, NULL, NULL)) ck_say(o, 0, op == '+' ? "numérateurs et dénominateurs additionnés" : "numérateurs et dénominateurs soustraits", "on met d'abord les deux fractions au même dénominateur.");
+  else if (ck_set(&A, &w2, 1, NULL, NULL)) ck_say(o, 0, "des numérateurs non multipliés", "au même dénominateur, on multiplie aussi le numérateur par le même nombre.");
+  else if (ck_set(&A, &w3, 1, NULL, NULL)) ck_say(o, 0, op == '/' ? "l'oubli de l'inverse" : "une division au lieu d'une multiplication",
+                                                    op == '/' ? "diviser par une fraction, c'est multiplier par son inverse." : "on multiplie les numérateurs entre eux, et les dénominateurs entre eux.");
+  else if (ck_set(&A, &w4, 1, NULL, NULL)) ck_say(o, 0, "la mauvaise fraction inversée", "on inverse la 2e fraction (celle par laquelle on divise), pas la 1re.");
+  else ck_say(o, 0, NULL, !op ? "on divise le haut et le bas par le même nombre." : op == '+' || op == '-' ? "même dénominateur d'abord, puis on ajoute les numérateurs."
+                          : op == '*' ? "numérateur × numérateur, dénominateur × dénominateur." : "multiplie par l'inverse de la 2e fraction.");
+}
+static void run_frac_(const double *v, const char *const *s, Out *o);
 static void run_frac(const double *v, const char *const *s, Out *o) {
+  run_frac_(v, s, o);
+  if (ck_want(o, s[3])) ck_frac(o, s);
+}
+static void run_frac_(const double *v, const char *const *s, Out *o) {
   (void)v;
   ll a, b, c, d;
   NEED(parse_q(s[0], &a, &b), "1er nombre : entier, décimal ou fraction (ex : 3/4).");
@@ -1443,7 +1493,67 @@ static void run_comp2(const double *v, const char *const *s, Out *o);
 static void run_todec(const double *v, const char *const *s, Out *o);
 /* NSI : un seul calculateur de conversion. Base 10 : vers binaire et hexa (négatif : complément à 2) ;
    base 2 avec n bits : lecture en complément à 2 ; autre base : vers le décimal. */
+/* Un nombre écrit dans la base b (espaces ignorés) ; -1 si un chiffre n'est pas de cette base. rev : lu à l'envers. */
+static ll ck_digits(const char *s, int b, int rev, int *len) {
+  char t[FIELD_LEN];
+  int n = 0;
+  for (; *s && n < FIELD_LEN - 1; s++) if (*s != ' ') t[n++] = *s;
+  ll acc = 0;
+  *len = n;
+  if (!n || n > 40) return -1;
+  for (int i = 0; i < n; i++) {
+    char c = t[rev ? n - 1 - i : i];
+    int d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 99;
+    if (d >= b || acc >= (1LL << 52)) return -1;
+    acc = acc * b + d;
+  }
+  return acc;
+}
+/* Binaire, hexa, décimal : la conversion demandée (binaire ou hexa d'un entier positif ; complément à 2 sur n bits ;
+   valeur décimale). */
+static void ck_conv(Out *o, const double *v, const char *const *s) {
+  const char *ans = s[3], *eq = strrchr(ans, '=');
+  if (eq) ans = eq + 1;
+  int base = s[1][0] ? (int)v[1] : 10, L, L2;
+  if (base == 10 && v[0] >= 0 && !s[2][0]) { /* vers le binaire ou l'hexadécimal */
+    ll a = (ll)v[0], b2 = ck_digits(ans, 2, 0, &L), h = ck_digits(ans, 16, 0, &L2);
+    if (b2 == a || h == a) ck_say(o, 2, NULL, NULL);
+    else if (b2 >= 0 && ck_digits(ans, 2, 1, &L) == a) ck_say(o, 0, "les restes lus dans le mauvais sens", "on lit les restes de bas en haut : le dernier reste est le bit de gauche.");
+    else if (b2 >= 0) ck_say(o, 0, NULL, "divise par 2 jusqu'à 0, et lis les restes de bas en haut.");
+    else if (h >= 0) ck_say(o, 0, NULL, "des paquets de 4 bits ; chacun donne un chiffre (A = 10, ..., F = 15).");
+    else ck_say(o, -1, NULL, "101010 (binaire) ou 2A (hexa)");
+    return;
+  }
+  if (base == 10) { /* complément à 2 sur w bits */
+    int w = s[2][0] ? (int)v[2] : v[0] >= -128 ? 8 : v[0] >= -32768 ? 16 : 32;
+    ll n = (ll)v[0], m = (1LL << w) - 1, want = n & m, u = ck_digits(ans, 2, 0, &L), an = n < 0 ? -n : n;
+    char hw[48];
+    fmt(hw, sizeof hw, "écris exactement %d bits.", w);
+    if (u < 0) ck_say(o, -1, NULL, "1101 0110 (des 0 et des 1)");
+    else if (L == w && u == want) ck_say(o, 2, NULL, NULL);
+    else if (L < w && n >= 0 && u == n) ck_say(o, 2, NULL, "Sur la copie, complète à gauche avec des 0.");
+    else if (L != w) ck_say(o, 0, NULL, hw);
+    else if (n < 0 && u == (~an & m)) ck_say(o, 0, "l'oubli du +1", "complément à 2 : on inverse les bits de |n|, puis on ajoute 1.");
+    else if (n < 0 && u == ((1LL << (w - 1)) | an)) ck_say(o, 0, "bit de signe + valeur absolue", "ce n'est pas le complément à 2 : inverse les bits de |n|, puis ajoute 1.");
+    else if (n < 0 && u == an) ck_say(o, 0, "le signe oublié", "pour un nombre négatif : inverse les bits de |n|, puis ajoute 1.");
+    else ck_say(o, 0, NULL, n < 0 ? "inverse les bits de |n|, puis ajoute 1." : "divise par 2 jusqu'à 0, et lis les restes de bas en haut.");
+    return;
+  }
+  Ans A; /* vers le décimal */
+  if (ans_read(ans, &A) != 1 || A.dec[0] > 0) { ck_say(o, -1, NULL, "42"); return; }
+  ll u = (ll)A.x[0], val = ck_digits(s[0], base, 0, &L), want = val;
+  if (base == 2 && s[2][0]) want = val >= (1LL << ((int)v[2] - 1)) ? val - (1LL << (int)v[2]) : val;
+  if (A.x[0] == (double)want) ck_say(o, 2, NULL, NULL);
+  else if (want != val && u == val) ck_say(o, 0, "lu sans le complément à 2", "le bit de gauche vaut 1 : le nombre est négatif, il vaut -2^(n-1).");
+  else if (u == ck_digits(s[0], base, 1, &L)) ck_say(o, 0, "les rangs comptés à l'envers", "le rang 0 est le chiffre de droite.");
+  else ck_say(o, 0, NULL, "chaque chiffre × la base puissance son rang (rang 0 à droite), puis la somme.");
+}
+static void run_conv_(const double *v, const char *const *s, Out *o);
 static void run_conv(const double *v, const char *const *s, Out *o) {
+  run_conv_(v, s, o);
+  if (ck_want(o, s[3])) ck_conv(o, v, s);
+}
+static void run_conv_(const double *v, const char *const *s, Out *o) {
   int base = s[1][0] ? (int)(is_int(v[1]) ? v[1] : 0) : 10;
   NEED(base >= 2 && base <= 16, "Base : 10, 2 ou 16 (de 2 à 16).");
   NEED(!s[2][0] || (is_int(v[2]) && v[2] >= 2 && v[2] <= 32), "n bits : un entier de 2 à 32 (ou laisse vide).");
@@ -1651,7 +1761,32 @@ static void run_todec(const double *v, const char *const *s, Out *o) {
 
 /* ---------- SES ---------- */
 
+/* Taux d'évolution : le taux en % (ou en décimal), le taux moyen, ou le CM (« CM = 1,25 »). */
+static void ck_evol(Out *o, const double *v, const char *const *s) {
+  const char *ans = s[3];
+  double vd = v[0], va = v[1], n = s[2][0] ? v[2] : 1, cm = va / vd, t = cm - 1, T = t * 100, tm = (pow(cm, 1 / n) - 1) * 100;
+  Ans A;
+  if (ans_one(ans, &A) < 0) { ck_say(o, -1, NULL, "25 (pour 25 %) ; -3.5 ; cm=1.25"); return; }
+  double u = A.x[0];
+  int d = A.dec[0], pct = strchr(ans, '%') || strstr(ans, "pourcent"), r;
+  if (strstr(ans, "CM") || strstr(ans, "cm") || strchr(ans, '*') || strstr(ans, "×")) {
+    if ((r = ck_near(u, d, cm))) ck_say(o, r == 2 ? 2 : 3, NULL, NULL);
+    else ck_say(o, 0, NULL, "CM = valeur d'arrivée / valeur de départ.");
+  } else if ((r = ck_near(u, d, T)) || (!pct && (r = ck_near(u, d, t))) || (n > 1 && (r = ck_near(u, d, tm)))) ck_say(o, r == 2 ? 2 : 3, NULL, NULL);
+  else if (n > 1 && vd * va > 0 && ck_near(u, d, T / n)) ck_say(o, 0, "taux additionnés au lieu de multipliés", "taux moyen = CM^(1/n) - 1 : des taux successifs se multiplient.");
+  else if (ck_near(u, d, (va - vd) / va * 100)) ck_say(o, 0, "la mauvaise base", "on divise par la valeur de départ.");
+  else if (ck_near(u, d, cm * 100)) ck_say(o, 0, "l'indice au lieu du taux", "taux = indice - 100.");
+  else if (!pct && ck_near(u, d, cm)) ck_say(o, 0, "le CM au lieu du taux", "taux = CM - 1, puis × 100 pour l'avoir en %.");
+  else if (ck_near(u, d, -T)) ck_say(o, 0, "le sens de la variation", "VA - VD : la valeur d'arrivée moins celle de départ.");
+  else if (ck_near(u, d, va - vd)) ck_say(o, 0, "la variation absolue au lieu du taux", "le taux divise la variation par la valeur de départ.");
+  else ck_say(o, 0, NULL, "t = (VA - VD) / VD × 100.");
+}
+static void run_evol_(const double *v, const char *const *s, Out *o);
 static void run_evol(const double *v, const char *const *s, Out *o) {
+  run_evol_(v, s, o);
+  if (ck_want(o, s[3])) ck_evol(o, v, s);
+}
+static void run_evol_(const double *v, const char *const *s, Out *o) {
   (void)s;
   double vd = v[0], va = v[1], n = s[2][0] ? v[2] : 1;
   NEED(isfinite(vd) && isfinite(va) && vd != 0, "Valeur de départ non nulle requise.");
@@ -2797,9 +2932,9 @@ static int ck_root(int f, double u, int dec) {
 /* Équation : les solutions (« x = 2 ou x = -3 », « aucune », « R »). Du 2nd degré : comme le trinôme. Sinon chaque
    valeur est remplacée dans l'équation, et on compte les solutions entre -100 et 100 comme le calcul. */
 static void ck_equa(Out *o, const char *ans, const char *g, const char *d) {
-  static const char ex[] = "x = 2 ou x = -3 ; aucune ; R", chk[] = "remplace x par ta valeur : les deux membres doivent être égaux.";
+  static const char ex[] = "x=2 ou x=-3 ; 2 -3 ; aucune ; tout", chk[] = "remplace x par ta valeur : les deux membres doivent être égaux.";
   Ans A;
-  int n = ans_read(ans, &A), all = !strcmp(ans, "R") || strstr(ans, "= R") || strstr(ans, "tout"), r;
+  int n = ans_read(ans, &A), all = !strcmp(ans, "R") || !strcmp(ans, "r") || strstr(ans, "= R") || strstr(ans, "=r") || strstr(ans, "= r") || strstr(ans, "tout"), r;
   cas_reset();
   int L = cas_parse(g), R = d[0] ? cas_parse(d) : num(0);
   if (L < 0 || R < 0) return;
@@ -4947,7 +5082,25 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
 /* ---------- SES : lire des données comme au bac (EC2) ---------- */
 
 /* Points de pourcentage ou pourcentage : le piège classique des taux qui varient. */
+/* Points ou pourcentage : l'écart en points (« 2 points ») ou la variation en % (« 25 % »). */
+static void ck_points(Out *o, const double *v, const char *ans) {
+  double d = v[1] - v[0], t = d / v[0] * 100;
+  Ans A;
+  if (ans_one(ans, &A) < 0) { ck_say(o, -1, NULL, "2 pts ; 25 pourcent"); return; }
+  double u = A.x[0];
+  int dec = A.dec[0], pct = strchr(ans, '%') || strstr(ans, "pourcent"), pts = strstr(ans, "pt") || strstr(ans, "point"), r;
+  if (!pct && (r = ck_near(u, dec, d))) ck_say(o, r == 2 ? 2 : 3, NULL, pts ? NULL : "Écris l'unité : des points (de pourcentage).");
+  else if (!pts && (r = ck_near(u, dec, t))) ck_say(o, r == 2 ? 2 : 3, NULL, pct ? NULL : "Écris l'unité : %.");
+  else if (pct && ck_near(u, dec, d)) ck_say(o, 0, "des points confondus avec des %", "l'écart entre deux taux se dit en points ; la variation en % se calcule.");
+  else if (pts && ck_near(u, dec, t)) ck_say(o, 0, "un % confondu avec des points", "l'écart en points est une simple soustraction des deux taux.");
+  else ck_say(o, 0, NULL, "points : taux 2 - taux 1 ; % : (taux 2 - taux 1) / taux 1 × 100.");
+}
+static void run_points_(const double *v, const char *const *s, Out *o);
 static void run_points(const double *v, const char *const *s, Out *o) {
+  run_points_(v, s, o);
+  if (ck_want(o, s[2])) ck_points(o, v, s[2]);
+}
+static void run_points_(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1];
   NEED(isfinite(a) && isfinite(b), "Donne les deux taux, en % (ex : 8 et 10).");
@@ -5614,11 +5767,11 @@ const Solver solvers[] = {
   {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
    {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle (vide : -10)", "Fin de l'intervalle (vide : 10)"}, run_deriv},
   {"equa", "Équation pas à pas", "Résout une équation d'inconnue x.", 3, {"gauche", "droite", "ta réponse"}, {"x^2+2x", "3", ""},
-   {"x : touche x,n,t ; puissance : touche ^", "Vide = 0", "Facultatif : x = 1 ou x = -3, aucune, R"}, run_equa},
+   {"x : touche x,n,t ; puissance : touche ^", "Vide = 0", "Facultatif : x=1 ou x=-3, aucune, tout"}, run_equa},
   {"dev", "Développer, réduire", "Développe, réduit ; f(3 + h)...", 2, {"A", "f(x)"}, {"(x+1)^2-3(x-2)", ""},
    {"Ex : (x+1)^2, 2(3+h)-5, f(3+h), g(3)", "Facultatif : f(x) = ... ou g(x) = ..."}, run_dev},
   {"trinome", "Second degré ax²+bx+c", "Δ, racines, signe, variations.", 4, {"a", "b", "c", "ta réponse"}, {"1", "-5", "6", ""},
-   {"Le nombre devant x² (0 permis)", "Le nombre devant x", "Le nombre tout seul", "Facultatif : x = 2 ou x = 3, ou Δ = 49"}, run_trinome},
+   {"Le nombre devant x² (0 permis)", "Le nombre devant x", "Le nombre tout seul", "Facultatif : x=2 ou x=3, 2 3, ou D=49"}, run_trinome},
   {"sys2", "Système de 2 équations", "Résout ax + by = c et dx + ey = f", 6, {"a", "b", "c", "d", "e", "f"}, {"2", "1", "5", "1", "-1", "1"},
    {"1re équation : devant x", "1re équation : devant y", "1re équation : après le =",
     "2e équation : devant x", "2e équation : devant y", "2e équation : après le ="}, run_sys2},
@@ -5630,14 +5783,14 @@ const Solver solvers[] = {
    {"Premier nombre entier", "Deuxième nombre entier"}, run_pgcd},
   {"vect", "Vecteurs de l'espace", "Produit scalaire, normes, angle.", 6, {"ux", "uy", "uz", "vx", "vy", "vz"}, {"1", "2", "2", "2", "-1", "0"},
    {"x du vecteur u", "y du vecteur u", "z du vecteur u", "x du vecteur v", "y du vecteur v", "z du vecteur v"}, run_vect},
-  {"frac", "Fractions exactes", "Simplifie, ou calcule + - × ÷.", 3, {"nombre 1", "opération", "nombre 2"}, {"3/4", "+", "5/6"},
-   {"Ex : 3/4, 0.75 ou -2", "+ - × ÷ (vide = simplifier)", "Ex : 5/6"}, run_frac},
-  {"conv", "Binaire, hexa, décimal", "Bases 2, 10, 16 ; complément à 2.", 3, {"nombre", "base", "n bits"}, {"42", "10", ""},
-   {"Ex : 42, -42, 1011, FF (lettres : alpha)", "Base du nombre : 10, 2 ou 16", "Facultatif : complément à 2 sur n bits"}, run_conv},
+  {"frac", "Fractions exactes", "Simplifie, ou calcule + - × ÷.", 4, {"nombre 1", "opération", "nombre 2", "ta réponse"}, {"3/4", "+", "5/6", ""},
+   {"Ex : 3/4, 0.75 ou -2", "+ - × ÷ (vide = simplifier)", "Ex : 5/6", "Facultatif : ta fraction, ex : 19/12"}, run_frac},
+  {"conv", "Binaire, hexa, décimal", "Bases 2, 10, 16 ; complément à 2.", 4, {"nombre", "base", "n bits", "ta réponse"}, {"42", "10", "", ""},
+   {"Ex : 42, -42, 1011, FF (lettres : alpha)", "Base du nombre : 10, 2 ou 16", "Facultatif : complément à 2 sur n bits", "Facultatif : ex : 101010, 2A, 42"}, run_conv},
   {"ip", "Adresse IP et masque", "Réseau, diffusion, machines.", 3, {"adresse IP", "masque", "autre IP"}, {"192.168.1.37", "/24", ""},
    {"Ex : 192.168.1.37", "/24, 24 ou 255.255.255.0", "Facultatif : est-elle sur le même réseau ?"}, run_ip},
-  {"evol", "Taux d'évolution", "Hausse ou baisse en %, CM, indice.", 3, {"départ", "arrivée", "périodes"}, {"200", "250", "5"},
-   {"Valeur au début", "Valeur à la fin", "Nombre d'années (taux moyen)"}, run_evol},
+  {"evol", "Taux d'évolution", "Hausse ou baisse en %, CM, indice.", 4, {"départ", "arrivée", "périodes", "ta réponse"}, {"200", "250", "5", ""},
+   {"Valeur au début", "Valeur à la fin", "Nombre d'années (taux moyen)", "Facultatif : 25 (en %), 4.56, ou cm=1.25"}, run_evol},
   {"elast", "Élasticité-prix", "Les achats suivent-ils le prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},
    {"Variation du prix en % (ex : 10)", "Variation des achats en % (ex : -15)"}, run_elast},
   {"prod", "Coûts, recette, profit", "Coût marginal, recette, profit.", 4, {"q", "CT", "prix", "CI/unité"},
@@ -5671,8 +5824,8 @@ const Solver solvers[] = {
    {"Salaire brut, en euros", "Cotisations salariales, en euros", "Facultatif : cotisations patronales"}, run_salaire},
   {"chomage", "Taux de chômage", "Chômeurs / population active.", 3, {"chômeurs", "en emploi", "actifs"}, {"2.3", "28", ""},
    {"Nombre de chômeurs (ex : en millions)", "Actifs qui ont un emploi", "Ou : population active totale"}, run_chomage},
-  {"points", "Points ou pourcentage ?", "Écart en points et en %.", 2, {"taux 1 %", "taux 2 %"}, {"8", "10"},
-   {"Le taux de départ, en % (ex : 8)", "Le taux d'arrivée, en % (ex : 10)"}, run_points},
+  {"points", "Points ou pourcentage ?", "Écart en points et en %.", 3, {"taux 1 %", "taux 2 %", "ta réponse"}, {"8", "10", ""},
+   {"Le taux de départ, en % (ex : 8)", "Le taux d'arrivée, en % (ex : 10)", "Facultatif : 2 pts, ou 25 pourcent"}, run_points},
 };
 const int solver_count = sizeof solvers / sizeof solvers[0];
 

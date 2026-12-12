@@ -632,6 +632,63 @@ int main(int argc, char **argv) {
   VERD("il manque des solutions", "equa", "x^3-3x", "2", "x = 2", 0, 0, 0);
   VERD("! Juste.", "equa", "x^3-3x", "2", "-1 2", 0, 0, 0);
   VERD("Faux", "equa", "1/x", "0", "x = 0", 0, 0, 0);
+  VERD("! Juste.", "trinome", "2", "-4", "-6", "D=64", 0, 0);
+  VERD("! Juste.", "equa", "2x+1", "2x+1", "tout", 0, 0, 0);
+  /* fractions : 3/4 + 5/6 = 19/12 */
+  VERD("! Juste.", "frac", "3/4", "+", "5/6", "19/12", 0, 0);
+  VERD("Simplifie encore", "frac", "3/4", "+", "5/6", "38/24", 0, 0);
+  VERD("! Juste (valeur approchée)", "frac", "3/4", "+", "5/6", "1.583", 0, 0);
+  VERD("numérateurs et dénominateurs additionnés", "frac", "3/4", "+", "5/6", "8/10", 0, 0);
+  VERD("des numérateurs non multipliés", "frac", "3/4", "+", "5/6", "8/12", 0, 0);
+  VERD("l'oubli de l'inverse", "frac", "3/4", "/", "5/6", "15/24", 0, 0);
+  VERD("la mauvaise fraction inversée", "frac", "3/4", "/", "5/6", "10/9", 0, 0);
+  VERD("! Juste.", "frac", "3/4", "/", "5/6", "9/10", 0, 0);
+  VERD("une division au lieu d'une multiplication", "frac", "3/4", "*", "5/6", "9/10", 0, 0);
+  VERD("! Juste.", "frac", "12/18", "", "", "2/3", 0, 0);
+  VERD("Simplifie encore", "frac", "12/18", "", "", "4/6", 0, 0);
+  VERD("Faux", "frac", "12/18", "", "", "3/4", 0, 0);
+  VERD("Faux", "frac", "12/18", "", "", "10^30", 0, 0);
+  VERD("Je ne peux pas vérifier", "frac", "12/18", "", "", "deux tiers", 0, 0);
+  /* binaire, hexa, décimal */
+  VERD("! Juste.", "conv", "42", "10", "", "101010", 0, 0);
+  VERD("! Juste.", "conv", "42", "10", "", "0010 1010", 0, 0);
+  VERD("! Juste.", "conv", "42", "10", "", "2A", 0, 0);
+  VERD("les restes lus dans le mauvais sens", "conv", "42", "10", "", "010101", 0, 0);
+  VERD("Faux", "conv", "42", "10", "", "101011", 0, 0);
+  VERD("Je ne peux pas vérifier", "conv", "42", "10", "", "quarante", 0, 0);
+  VERD("! Juste.", "conv", "-42", "10", "", "1101 0110", 0, 0);
+  VERD("l'oubli du +1", "conv", "-42", "10", "", "11010101", 0, 0);
+  VERD("bit de signe + valeur absolue", "conv", "-42", "10", "", "10101010", 0, 0);
+  VERD("le signe oublié", "conv", "-42", "10", "", "00101010", 0, 0);
+  VERD("exactement 8 bits", "conv", "-42", "10", "", "110101", 0, 0);
+  VERD("! Juste.", "conv", "11010110", "2", "8", "-42", 0, 0);
+  VERD("lu sans le complément à 2", "conv", "11010110", "2", "8", "214", 0, 0);
+  VERD("! Juste.", "conv", "1011", "2", "", "11", 0, 0);
+  VERD("les rangs comptés à l'envers", "conv", "1011", "2", "", "13", 0, 0);
+  VERD("! Juste.", "conv", "FF", "16", "", "255", 0, 0);
+  VERD("Faux", "conv", "FF", "16", "", "10^30", 0, 0);
+  /* taux d'évolution : 200 -> 250 en 5 ans */
+  VERD("! Juste.", "evol", "200", "250", "5", "25", 0, 0);
+  VERD("! Juste.", "evol", "200", "250", "5", "+25", 0, 0);
+  VERD("! Juste.", "evol", "200", "250", "5", "0.25", 0, 0);
+  VERD("! Juste (valeur arrondie)", "evol", "200", "250", "5", "4.56", 0, 0);
+  VERD("! Juste.", "evol", "200", "250", "5", "cm=1.25", 0, 0);
+  VERD("taux additionnés au lieu de multipliés", "evol", "200", "250", "5", "5", 0, 0);
+  VERD("la mauvaise base", "evol", "200", "250", "5", "20", 0, 0);
+  VERD("l'indice au lieu du taux", "evol", "200", "250", "5", "125", 0, 0);
+  VERD("le CM au lieu du taux", "evol", "200", "250", "5", "1.25", 0, 0);
+  VERD("le sens de la variation", "evol", "200", "250", "5", "-25", 0, 0);
+  VERD("la variation absolue", "evol", "200", "250", "5", "50", 0, 0);
+  VERD("Faux.\nPiste", "evol", "200", "250", "5", "30", 0, 0);
+  VERD("", "evol", "200", "250", "5", "", 0, 0);
+  VERD("Je ne peux pas vérifier", "evol", "200", "250", "5", "25 30", 0, 0);
+  /* points ou % : 8 % -> 10 % */
+  VERD("! Juste.", "points", "8", "10", "2 pts", 0, 0, 0);
+  VERD("Écris l'unité", "points", "8", "10", "2", 0, 0, 0);
+  VERD("! Juste.", "points", "8", "10", "25 pourcent", 0, 0, 0);
+  VERD("des points confondus avec des %", "points", "8", "10", "2 pourcent", 0, 0, 0);
+  VERD("un % confondu avec des points", "points", "8", "10", "25 pts", 0, 0, 0);
+  VERD("Faux", "points", "8", "10", "3", 0, 0, 0);
   { const char *r_ = run("trinome", "2", "-4", "-6", "x = 3", 0, 0); if (!strstr(r_, "= Ta réponse\n") || strstr(r_, "= Les réponses\n") < strstr(r_, "= Ta réponse\n") || !strstr(r_, "= Pour la copie")) { printf("ECHEC verdict : ordre des rubriques\n%s\n", r_); fails++; } }
   {
     const char *want[] = {"Premier rang : n = 1, avec u(1) = 1×10^28", NULL};
