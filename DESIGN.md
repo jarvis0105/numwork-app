@@ -106,7 +106,8 @@ N'utiliser que ces trois rayons.
   un filet cyan, le nom en Geist 15, la valeur en Geist 22 (chiffres seulement), le calcul exact en petit à droite.
   Plusieurs résultats sur la ligne (« ; », « ou », « et ») : on garde l'affichage en lignes.
 - **Champs** : des creux (fond `ICE`) où l'on écrit. Le champ actif est entouré de bleu et a un curseur.
-- **En-tête et barre du bas** : posés sur le fond et séparés par un pli d'un pixel.
+- **En-tête et barre du bas** : posés sur le fond et séparés par un pli d'un pixel. Sur le verre (listes, recherche),
+  la barre du bas garde les mêmes touches, en petites plaques de verre avec leur tranche (`glass_footer`), sans pli.
 - **Archimède** : il aide sans décorer. Il apparaît sur l'accueil, dans la recherche, dans « Comment faire ? »
   et dans les erreurs, jamais au milieu d'un résultat.
 - **Interactions** : rapides et discrètes. Pas d'animation, et on ne redessine que ce qui change.
