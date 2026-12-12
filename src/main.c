@@ -752,8 +752,10 @@ static void top_bar(const char *title, const char *right) {
 }
 
 /* Barre du bas : paires (touche, action) en pastilles ; primary = bouton bleu à droite (ou NULL). */
+static void glass_footer(const char *const *items, int n);
 static void footer_at(int x0, const char *const *items, int n, const char *primary) {
   int y = 240 - FOOTER_H;
+  if (glass_home && !primary) { glass_footer(items, n); return; }
   fill(x0, y, 320 - x0, FOOTER_H, BG);
   fill(x0, y, 320 - x0, 1, SH2);
   fill(x0, y + 1, 320 - x0, 1, HI);
@@ -1006,6 +1008,20 @@ static void glass_header(const char *title, const char *desc, const char *right)
   cv_label(F_TITLE, title, CX + 12, ty, 320 - CX - 30 - rw, glass_fg());
   if (!one) cv_native(desc, -1, (320 - CX - 30) / SMALL_W, CX + 12, 24, 0, glass_muted());
   for (int x = CX + 12; x < 308; x++) cv_mix(x, 42, BLUE, 35); /* un filet fin sous l'en-tête */
+  cv_end();
+}
+/* La barre du bas sur le verre : les mêmes petites touches (une plaque de verre et sa tranche), posées sur le fond */
+static void glass_footer(const char *const *items, int n) {
+  cv_begin(0, 240 - FOOTER_H, 320, FOOTER_H);
+  int x = 8, y = 240 - FOOTER_H + 2;
+  for (int i = 0; i < n; i++) {
+    int w = ui_width(items[2 * i]) + 10;
+    cv_slab(x, y, w, 14, R_PILL, 2, 0x0A192D, FOND_BLANC ? 30 : 60, FOND_BLANC ? 18 : 40);
+    cv_glass(x, y, w, 14, R_PILL, glass_tint(), glass_k(), glass_rim(0));
+    cv_label(F_UI, items[2 * i], x + 5, y - 3, w, glass_fg());
+    x += w + 4;
+    x += cv_label(F_UI, items[2 * i + 1], x, y - 3, 90, glass_muted()) + 13;
+  }
   cv_end();
 }
 /* La bulle d'explication, sans Archimède : un cadre de verre, un titre, le message */
@@ -2006,7 +2022,7 @@ static void menu_header(int idx, int sel, int num) {
 /* Le fond d'une liste de n cartes, seulement autour d'elles : les cartes se dessinent ensuite par-dessus, sans écran vide
    entre les deux (moins de pixels envoyés, pas de clignotement). */
 static void list_bg(int n) {
-  int bottom = 240 - (glass_home ? 0 : FOOTER_H), y = 44, w = 320 - CX - 16, h = ROW_H - 5;
+  int bottom = 240 - FOOTER_H, y = 44, w = 320 - CX - 16, h = ROW_H - 5;
   for (int i = 0; i < n; i++) {
     int cy = LIST_TOP + i * ROW_H;
     fill(CX, y, 320 - CX, cy - y, BG);
@@ -2040,7 +2056,7 @@ static void menu(int idx, int num) {
     if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
     if (full || top != ptop) { /* écran entier seulement si la liste défile */
       menu_page(idx, sel, top, num, pg);
-      if (!glass_home) footer_at(CX, keys, 3, NULL);
+      footer_at(CX, keys, 3, NULL);
     } else if (psel != sel) { /* même page : on ne redessine que l'ancienne et la nouvelle carte */
       menu_card(idx, psel, psel - top, 0, pg);
       menu_card(idx, sel, sel - top, 1, pg);
@@ -2269,7 +2285,7 @@ static void search_screen(void) {
   if (search_first) { q[0] = search_first; q[1] = 0; search_first = 0; }
   static const char keyboard_letters[] = "azertyuiopqsdfghjklmwxcvbn";
   static short res[MAX_RESULTS];
-  static const char *const keys[] = {"Toolbox", "Clavier", "OK", "Ouvrir"};
+  static const char *const keys[] = {"Toolbox", "Clavier", "OK", "Ouvrir"}, *const kb_keys[] = {"Toolbox", "Fermer", "OK", "Taper"};
   int sel = 0, top = 0, keyboard = 0, key_sel = 0, nres = 0, dirty = 1;
   char drawn_q[sizeof q]; /* ce qui est à l'écran (drawn_kb < 0 : rien) */
   int drawn_kb = -1, drawn_sel = -1, drawn_top = -1;
@@ -2342,7 +2358,7 @@ static void search_screen(void) {
     int all = drawn_kb < 0 || strcmp(q, drawn_q) || keyboard != drawn_kb, shown = nres - top < rows ? nres - top : rows;
     if (all) {
       search_draw_box(q, 1);
-      int y = 40, bottom = 240 - (glass_home ? 0 : FOOTER_H);
+      int y = 40, bottom = 240 - FOOTER_H;
       if (q[0] && !keyboard) { /* le fond seulement autour de la bulle et des cartes : elles couvrent le reste */
         fill(CX, 40, 320 - CX, 2, BG);
         fill(CX, 42, 6, 60, BG);
@@ -2394,7 +2410,7 @@ static void search_screen(void) {
         geist_text(F_CARD, r >= 0 ? nodes[k].title : notions[-1 - r].name, -1, x + 34, y + 1, w - 42, TEXT, in);
         text(path, -1, (w - 42) / SMALL_W, x + 34, y + 18, 0, MUTED, in);
       }
-    if (!glass_home && all) footer_at(CX, keys, 2, NULL);
+    if (all) footer_at(CX, keyboard ? kb_keys : keys, 2, NULL);
     drawn_sel = sel, drawn_top = top;
     for (;;) { /* touches du clavier virtuel : on ne redessine que les deux touches concernées */
       eadk_event_t e = next_event();
@@ -2718,7 +2734,7 @@ static void memory_screen(void) {
       soft(x, y, w, 22, R_PILL, 0, msg ? TEXT : RED, BG);
       text(t, -1, 40, x + 12, y + 3, 0, msg ? BG : ON, msg ? TEXT : RED);
     }
-    { int g = glass_home; glass_home = 0; footer_at(CX, confirm ? ask : keys, n || confirm ? 2 : 1, NULL); glass_home = g; } /* (les touches, sur une bande unie) */
+    footer_at(CX, confirm ? ask : keys, n || confirm ? 2 : 1, NULL);
     msg = NULL;
     eadk_event_t e = next_event();
     if (confirm) {
@@ -2804,14 +2820,14 @@ static void fav_screen(void) {
       else if (nfav > MENU_ROWS) list_pos(pos);
     } else if (full || top != ptop) {
       content_header("Favoris", 0, nfav ? "Tes fiches et calculateurs" : "Aucun favori pour l'instant", nfav > MENU_ROWS ? pos : NULL);
-      if (!nfav) fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
+      if (!nfav) fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
       else list_bg(nfav - top < MENU_ROWS ? nfav - top : MENU_ROWS);
-      if (!nfav) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Ajoute tes favoris", "Appuie sur + sur une fiche ou un calculateur.");
+      if (!nfav) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Ajoute tes favoris", "Appuie sur + dans une liste, ou sur une fiche ouverte.");
       for (int i = 0; i < MENU_ROWS && top + i < nfav; i++) {
         int idx = fav[top + i], p = parent_of(idx);
         list_card(i, node_icon(idx), nodes[idx].title, p > 0 ? nodes[p].title : "", top + i == sel, 0);
       }
-      if (!glass_home) footer_at(CX, keys, nfav ? 2 : 0, NULL);
+      footer_at(CX, keys, nfav ? 2 : 0, NULL);
     }
     full = 0, psel = sel, ptop = top;
     eadk_event_t e = next_event();
@@ -2898,11 +2914,11 @@ static void hist_screen(void) {
       else if (k > MENU_ROWS) list_pos(pos);
     } else if (full || top != ptop) {
       content_header("Derniers calculs", 0, k ? "OK : rouvrir avec les mêmes valeurs" : "Aucun calcul pour l'instant", k > MENU_ROWS ? pos : NULL);
-      if (!k) fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
+      if (!k) fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
       else list_bg(k - top < MENU_ROWS ? k - top : MENU_ROWS);
       if (!k) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Rien à rouvrir", "Chaque calcul fait dans le Solveur s'ajoute ici.");
       for (int i = 0; i < MENU_ROWS && top + i < k; i++) hist_card(ent[top + i], i, top + i == sel);
-      if (!glass_home) { static const char *const keys[] = {"OK", "Rouvrir", "Retour", "Revenir"}; footer_at(CX, keys, k ? 2 : 1, NULL); }
+      { static const char *const keys[] = {"OK", "Rouvrir", "Retour", "Revenir"}; footer_at(CX, keys, k ? 2 : 1, NULL); }
     }
     full = 0, psel = sel, ptop = top;
     eadk_event_t e = next_event();
