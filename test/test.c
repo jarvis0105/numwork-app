@@ -220,8 +220,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! x = -1 ; x = 2\n", NULL}; HAS("equa", "x^3-3x", "2", 0, 0, 0, 0); }
   { const char *want[] = {"x1 = (-b - √Δ)/(2a)", "x2 = (-b + √Δ)/(2a)", "= Forme canonique", "S = [2 ; 3]" , NULL}; HAS("trinome", "1", "-5", "6", "2", "2", 0); }
   { const char *want[] = {"f(x) < 0 : S = ]2 ; 3[", "x       -∞ | x1 | x2 | +∞", "f(x)    + | 0 | - | 0 | +", "Lecture : le signe est positif", NULL}; HAS("trinome", "1", "-5", "6", "2", "1", 0); }
-  { const char *want[] = {"S = ]-∞ ; 2[ U ]3 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", "2", "3", 0); }
-  { const char *want[] = {"S = ]-∞ ; 2] U [3 ; +∞[", NULL}; HAS("trinome", "-1", "5", "-6", "2", "2", 0); }
+  { const char *want[] = {"S = ]-∞ ; 2[ ∪ ]3 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", "2", "3", 0); }
+  { const char *want[] = {"S = ]-∞ ; 2] ∪ [3 ; +∞[", NULL}; HAS("trinome", "-1", "5", "-6", "2", "2", 0); }
   { const char *want[] = {"S = {1}", "racine double", NULL}; HAS("trinome", "1", "-2", "1", "2", "2", 0); }
   { const char *want[] = {"S = ensemble vide", "aucune racine réelle", NULL}; HAS("trinome", "1", "0", "1", "2", "2", 0); }
   { const char *want[] = {"f(x) est négatif à l'extérieur des racines et positif entre elles", "f(x) > 0 : S = ]2 ; 3[", NULL}; HAS("trinome", "-1", "5", "-6", 0, 0, 0); }
