@@ -29,9 +29,8 @@
 ## Géométrie
 ### !scal Produit scalaire
 ### !alkashi Al-Kashi
-### !droite Droite par 2 points
-? équation réduite ; coefficient directeur ; droite passant par
-### !droite_cart Droite ax + by + c = 0
+### !droite Droite : équation, pente
+? équation réduite ; coefficient directeur ; droite passant par ; équation cartésienne ; vecteur directeur ; vecteur normal
 ### !cercle Équation de cercle
 ### !vect Vecteurs de l'espace
 ## Probabilités, statistiques

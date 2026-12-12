@@ -460,7 +460,12 @@ int main(int argc, char **argv) {
   { const char *want[] = {"A et B sont indépendants", NULL}; HAS("probacond", "0.5", "0.3", "0.3", 0, 0, 0); }
   { const char *want[] = {"E(X) = 0", "équitable", "V(X) = E(X²) - E(X)² = 7 - 0² = 7", NULL}; HAS("va", "-2 0 5", "0.5 0.3 0.2", 0, 0, 0, 0); }
   { const char *want[] = {"La somme doit faire 1", NULL}; HAS("va", "1 2", "0.5 0.6", 0, 0, 0, 0); }
-  { const char *want[] = {"Vecteur directeur : u(-b ; a) = (1 ; 2)", "y = 2x + 3", NULL}; HAS("droite_cart", "2", "-1", "3", 0, 0, 0); }
+  { const char *want[] = {"Vecteur directeur : u(-b ; a) = (1 ; 2)", "y = 2x + 3", NULL}; HAS("droite", "", "", "", "", "2x-y+3=0", 0); }
+  { const char *want[] = {"! y = 2x + 3", "2 × 1 + (-1) × 5 + 3 = 0, donc A appartient à la droite.", NULL}; HAS("droite", "1", "5", "", "", "y=2x+3", 0); }
+  { const char *want[] = {"! Droite verticale x = 4", NULL}; HAS("droite", "", "", "", "", "x=4", 0); }
+  { const char *want[] = {"pas l'équation d'une droite", NULL}; HAS("droite", "", "", "", "", "x^2+y=0", 0); }
+  { const char *want[] = {"pas l'équation d'une droite", NULL}; HAS("droite", "", "", "", "", "xy=1", 0); }
+  assert(solver_find("droite_cart") == solver_find("droite"));
   { const char *want[] = {"9 ; 10 ; 12 ; 14 ; 15", "= 60 / 5 = 12", "Médiane = 12", "Q1 = 10", "Q3 = 14", "étendue = 6", NULL}; HAS("stats", "12 15 9 10 14", "", 0, 0, 0, 0); }
   { const char *want[] = {"N = 4 est pair", "(2 + 3)/2", "Médiane = 2,5", NULL}; HAS("stats", "4;1;3;2", "", 0, 0, 0, 0); }
   { const char *want[] = {"Effectif total N = 10", "= 28 / 10 = 2,8", "Médiane = 3", NULL}; HAS("stats", "1 2 3 4", "1 3 3 3", 0, 0, 0, 0); }

@@ -710,9 +710,46 @@ static void droite_mil(Out *W, double xa, double ya, double xb, double yb) { /* 
   if (is_int(d2)) outf(W, is_int(sqrt(d2)) ? " = %s.\n" : " = %s ≈ %s.\n", VS(root_str(d2)), CP(round(sqrt(d2) * 1000) / 1000));
   else outf(W, " ≈ %s.\n", CP(round(sqrt(d2) * 1000) / 1000));
 }
+static void run_droite_cart(const double *v, const char *const *s, Out *o);
+static int cas_parse(const char *s);
+static void cas_reset(void);
+static int poly(int i, double *c);
+/* « 2x - y + 3 = 0 », « y = 2x + 3 » -> a x + b y + c = 0 ; 0 si ce n'est pas une droite. On remplace y par 0, 1 puis 2
+   et on lit le polynôme en x obtenu (degré ≤ 1, même coefficient de x, termes en y alignés). */
+static int line_parse(const char *in, double *a, double *b, double *c) {
+  double k[3][9];
+  for (int t = 0; t < 3; t++) {
+    char e[320];
+    size_t n = fmt(e, sizeof e, "(");
+    for (const char *p = in; *p && n < sizeof e - 8; p++)
+      n += *p == '=' ? fmt(e + n, sizeof e - n, ")-(") : *p == 'y' || *p == 'Y' ? fmt(e + n, sizeof e - n, "(%d)", t) : fmt(e + n, sizeof e - n, "%c", *p);
+    fmt(e + n, sizeof e - n, ")");
+    cas_reset();
+    int f = cas_parse(e);
+    for (int i = 0; i < 9; i++) k[t][i] = 0;
+    if (f < 0 || poly(f, k[t]) < 0 || poly(f, k[t]) > 1) return 0;
+  }
+  *a = k[0][1], *c = k[0][0], *b = k[1][0] - k[0][0];
+  if (fabs(k[1][1] - *a) > 1e-9 || fabs(k[2][1] - *a) > 1e-9 || fabs(k[2][0] - *c - 2 * *b) > 1e-9 || (*a == 0 && *b == 0)) return 0;
+  if (*a < 0 || (*a == 0 && *b < 0)) *a = -*a, *b = -*b, *c = -*c;
+  return 1;
+}
 static void run_droite(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  for (int i = 0; i < 4; i++) NEED(isfinite(v[i]), "Entre les coordonnées de A et B.");
+  if (s[4][0]) { /* une équation : vecteurs, pente, équation réduite ; et le point A est-il dessus ? */
+    double e[3];
+    NEED(strchr(s[4], 'y') || strchr(s[4], 'x'), "Équation : ex. 2x - y + 3 = 0 ou y = 2x + 3 (y : touche alpha).");
+    NEED(line_parse(s[4], &e[0], &e[1], &e[2]), "Ce n'est pas l'équation d'une droite. Ex : 2x - y + 3 = 0 ou y = 2x + 3.");
+    run_droite_cart(e, s, o);
+    if (isfinite(v[0]) && isfinite(v[1])) {
+      double r = e[0] * v[0] + e[1] * v[1] + e[2];
+      outf(o, "= Le point A(%s ; %s)\n", CP(v[0]), CP(v[1]));
+      outf(o, "%s × %s + %s × %s", CP(e[0]), CPP(v[0]), CPP(e[1]), CPP(v[1]));
+      outf(o, " %s = %s", PMV(e[2]), CP(r));
+      outf(o, fabs(r) < 1e-9 ? ", donc A appartient à la droite.\n" : " ≠ 0, donc A n'appartient pas à la droite.\n");
+    }
+    return;
+  }
+  for (int i = 0; i < 4; i++) NEED(isfinite(v[i]), "Entre les coordonnées de A et B (ou une équation dans le dernier champ).");
   double xa = v[0], ya = v[1], xb = v[2], yb = v[3];
   NEED(!(xa == xb && ya == yb), "A et B sont confondus.");
   outf(o, "= Points\nA(%s ; %s)  B(%s ; %s)\n", CP(xa), CP(ya), CP(xb), CP(yb));
@@ -5241,8 +5278,8 @@ const Solver solvers[] = {
   {"sys2", "Système de 2 équations", "ax + by = c   et   dx + ey = f", 6, {"a", "b", "c", "d", "e", "f"}, {"2", "1", "5", "1", "-1", "1"},
    {"1re équation : devant x", "1re équation : devant y", "1re équation : après le =",
     "2e équation : devant x", "2e équation : devant y", "2e équation : après le ="}, run_sys2},
-  {"droite", "Droite par 2 points", "Équation de (AB), milieu et distance AB.", 4, {"xA", "yA", "xB", "yB"}, {"1", "2", "3", "6"},
-   {"Abscisse de A (le x)", "Ordonnée de A (le y)", "Abscisse de B", "Ordonnée de B"}, run_droite},
+  {"droite", "Droite : équation, pente", "Par 2 points ou par son équation.", 5, {"xA", "yA", "xB", "yB", "ou équation"}, {"1", "2", "3", "6", ""},
+   {"Abscisse de A (le x)", "Ordonnée de A (le y)", "Abscisse de B", "Ordonnée de B", "Ou : 2x - y + 3 = 0, y = 2x + 3 (y : alpha)"}, run_droite},
   {"binom", "Loi binomiale", "X compte les succès sur n essais.", 3, {"n", "p", "k"}, {"10", "1/6", "2"},
    {"Nombre d'essais", "Chance d'un succès (ex : 1/6)", "Nombre de succès voulu"}, run_binom},
   {"pgcd", "PGCD et PPCM", "Avec les étapes d'Euclide.", 2, {"a", "b"}, {"252", "198"},
@@ -5282,8 +5319,6 @@ const Solver solvers[] = {
     "Facultatif : P(B), trouve la branche vide"}, run_probacond},
   {"va", "Variable aléatoire", "Espérance, variance, écart-type.", 2, {"valeurs", "probas"}, {"-2 0 5", "0.5 0.3 0.2"},
    {"Valeurs de X, séparées par des espaces", "Leurs probabilités, dans le même ordre"}, run_va},
-  {"droite_cart", "Droite ax + by + c = 0", "Vecteurs directeur et normal, pente.", 3, {"a", "b", "c"}, {"2", "-1", "3"},
-   {"Le nombre devant x", "Le nombre devant y", "Le nombre seul (0 si vide)"}, run_droite_cart},
   {"reel", "Volume, pouvoir d'achat", "Enlève la hausse des prix d'un montant.", 3, {"valeur", "CM prix", "indice"}, {"2000", "", "110"},
    {"Production ou revenu, en euros", "Ex : 1.05 (ou laisse vide)", "Ex : 105 (ou laisse vide)"}, run_reel},
   {"pib", "PIB par la demande", "PIB = C + FBCF + stocks + X - M", 5, {"C", "FBCF", "stocks", "X", "M"}, {"1200", "500", "10", "700", "750"},
@@ -5299,7 +5334,7 @@ const int solver_count = sizeof solvers / sizeof solvers[0];
 
 const Solver *solver_find(const char *id) {
   /* anciens calculateurs fusionnés : les fiches, favoris et historiques qui les citent ouvrent le nouveau */
-  static const char *const old[][2] = {{"bases", "conv"}, {"todec", "conv"}, {"comp2", "conv"}, {"etude", "deriv"}, {"suite_auto", "suite"}, {"algo_suite", "suite"}};
+  static const char *const old[][2] = {{"bases", "conv"}, {"todec", "conv"}, {"comp2", "conv"}, {"etude", "deriv"}, {"suite_auto", "suite"}, {"algo_suite", "suite"}, {"droite_cart", "droite"}};
   for (unsigned k = 0; k < sizeof old / sizeof *old; k++)
     if (!strcmp(id, old[k][0])) id = old[k][1];
   for (int i = 0; i < solver_count; i++)
