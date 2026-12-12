@@ -57,7 +57,7 @@
 ### Bien choisir le solveur : équations, inéquations et signes
 - `!equa` : résout gauche = droite. Entre les deux membres séparément ; le solveur ramène tout à gauche. Les polynômes de degré 1 ou 2 sont résolus exactement.
 - `!trinome` : entre a, b, c de ax²+bx+c. Il regroupe l'étude complète : domaine, dérivée, variations, Δ, racines, factorisation, forme canonique, sommet, extremum, tableau de signes et quatre ensembles solutions. Si a=0, il traite aussi le cas affine ou constant.
-- `!relative` : entre f(x) puis g(x). Le solveur étudie h(x)=f(x)-g(x), les intersections et les intervalles où Cf est au-dessus ou en dessous. Il traite les différences jusqu'au degré 3, même si f et g sont de degré supérieur. Les racines cubiques sont données numériquement.
+- `!relative` : entre f(x) puis g(x). Le solveur étudie h(x)=f(x)-g(x), les intersections et les intervalles où Cf est au-dessus ou en dessous. Second degré : calcul exact avec Δ. Autres fonctions (degré 3 et plus, e^x, ln, 1/x...) : signe de h lu par morceaux, à justifier dans la copie.
 - `!trigeq` : choisis cos, sin ou tan, le signe (=, <, ≤, >, ≥), le nombre k (√ avec sa touche : √(3)/2) et l'intervalle (R, ]-π ; π] ou [0 ; 2π[). Il donne l'angle de base, toutes les solutions et, pour une inéquation, les intervalles lus sur le cercle.
 - Tableau de signes : les racines sont rangées dans l'ordre croissant. Pour un trinôme, le signe est celui de a à l'extérieur des deux racines et l'opposé entre elles. Une racine double ne change pas le signe.
 - Crochets : < ou > exclut la borne ; ≤ ou ≥ inclut la borne. Si P(x)=0 partout, P≤0 et P≥0 ont pour solution R, tandis que P<0 et P>0 n'ont aucune solution.

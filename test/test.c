@@ -411,10 +411,10 @@ int main(int argc, char **argv) {
   { const char *want[] = {"4 nombres de 0 à 255", NULL}; HAS("ip", "192.168.1.300", "/24", "", 0, 0, 0); }
   { const char *want[] = {"de 0 à 32 bits", NULL}; HAS("ip", "192.168.1.3", "/33", "", 0, 0, 0); }
   /* Sens de variation */
-  { const char *want[] = {"f croissante sur [-10 ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; 10]", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
+  { const char *want[] = {"f croissante sur ]-∞ ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; +∞[", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur [-3 ; 0[, décroissante sur ]0 ; 10]", NULL}; HAS("deriv", "1/x", "-3", "10", 0, 0, 0); }
   { const char *want[] = {"f croissante sur ]0 ; +∞[", NULL}; HAS("deriv", "ln(x)", "", "", 0, 0, 0); }
-  { const char *want[] = {"f croissante sur [0 ; +∞[", NULL}; HAS("deriv", "√x", "-3", "10", 0, 0, 0); }
+  { const char *want[] = {"f croissante sur [0 ; 10]", NULL}; HAS("deriv", "√x", "-3", "10", 0, 0, 0); }
   { const char *want[] = {"Maximum local en x = -1 : f(x) = -2", "Minimum local en x = 1 : f(x) = 2", NULL}; HAS("deriv", "x+1/x", "", "", 0, 0, 0); }
   { const char *want[] = {"borne de droite", NULL}; HAS("deriv", "x^2", "5", "1", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur ]-∞ ; 2,5], puis croissante sur [2,5 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
@@ -455,6 +455,10 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x² + y² - 4x + 2y - 4 = 0", NULL}; HAS("cercle", "2", "-1", "3", "", "", ""); }
   { const char *want[] = {"centre Ω(2 ; -1) et de rayon R = 3", NULL}; HAS("cercle", "", "", "", "-4", "2", "-4"); }
   { const char *want[] = {"a = √39 ≈ 6,245", NULL}; HAS("alkashi", "", "5", "7", "60", 0, 0); }
+  /* Position de deux courbes : cas général (e^x, 1/x, degré 3 et plus) ; avant : refusé, ou « le tableau donne la suite » */
+  { const char *want[] = {"! Cf au-dessus de Cg sur ]-∞ ; 0[ ∪ ]0 ; +∞[", "Intersections en x = 0\n", NULL}; HAS("relative", "e^x", "x+1", 0, 0, 0, 0); }
+  { const char *want[] = {"! Cf au-dessus de Cg sur ]-1 ; 0[ ∪ ]1 ; +∞[", "! Cf en dessous de Cg sur ]-∞ ; -1[ ∪ ]0 ; 1[", NULL}; HAS("relative", "x^3", "x", 0, 0, 0, 0); }
+  { const char *want[] = {"! Cf au-dessus de Cg sur ]-∞ ; -1[ ∪ ]0 ; 1[", NULL}; HAS("relative", "1/x", "x", 0, 0, 0, 0); }
   /* Équations : réponses = les solutions seules ; solutions exactes reconnues après la dichotomie */
   { const char *want[] = {"= Les réponses\n! x = -3 ou x = 1\n= Pour la copie", NULL}; HAS("equa", "x^2+2x", "3", 0, 0, 0, 0); }
   { const char *want[] = {"! x = -1 ; x = 0 ; x = 1\n", NULL}; HAS("equa", "x^3-x", "0", 0, 0, 0, 0); }

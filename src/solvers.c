@@ -2087,15 +2087,15 @@ static const char *var_word(int s) { return s == 1 ? "croissante" : s == -1 ? "d
 static double var_lo = NAN, var_hi = NAN; /* bornes affichées -∞ et +∞ (étude sur R) */
 static const char *var_int(const VarSeg *g) {
   char *b = tmpbuf();
-  if (g->x0 == var_lo) fmt(b, 64, "]-∞ ; %s%s", M(g->x1), g->hi ? "[" : "]");
-  else if (g->x1 == var_hi) fmt(b, 64, "%s%s ; +∞[", g->lo ? "]" : "[", M(g->x0));
-  else fmt(b, 64, "%s%s ; %s%s", g->lo ? "]" : "[", M(g->x0), M(g->x1), g->hi ? "[" : "]");
+  size_t n = g->x0 == var_lo ? fmt(b, 64, "]-∞ ; ") : fmt(b, 64, "%s%s ; ", g->lo ? "]" : "[", M(g->x0));
+  if (g->x1 == var_hi) fmt(b + n, 64 - n, "+∞[");
+  else fmt(b + n, 64 - n, "%s%s", M(g->x1), g->hi ? "[" : "]");
   return b;
 }
 /* Sans bornes saisies, l'étude se fait sur [-10 ; 10] ; si f' garde le même signe (et f existe) bien au-delà,
    jusqu'à ±1000, le premier ou le dernier intervalle s'écrit avec -∞ ou +∞. */
 static void var_infinite(int f, int df, const VarSeg *sg, int n, double a, double b) {
-  static const double far[] = {1.5, 2, 5, 10, 30, 100};
+  static const double far[] = {1.5, 2, 5, 10, 30};
   int okl = n && sg[0].s && sg[0].s != 2 && sg[0].x0 == a, okr = n && sg[n - 1].s && sg[n - 1].s != 2 && sg[n - 1].x1 == b;
   for (unsigned k = 0; k < sizeof far / sizeof *far; k++) {
     double xl = a * far[k], xr = b * far[k], dl = ev(df, xl), dr = ev(df, xr);
@@ -2278,6 +2278,7 @@ static int df_fval(int f, const DFact *F, double x, char *out, size_t cap) { /* 
   return 1;
 }
 static void run_deriv(const double *v, const char *const *s, Out *o) {
+  var_lo = var_hi = NAN; /* (bornes saisies : pas de ±∞) */
   cas_reset();
   int f = cas_parse(s[0]);
   CAS_NEED(f);
@@ -2833,6 +2834,53 @@ static void relative_cubic_conclusion(Out *o, double A,
     outf(o, "À x = %s, les courbes se touchent sans se traverser.\n", N(roots[i]));
 }
 
+/* Position de Cf et Cg dans le cas général (degré ≥ 3, e^x, ln, 1/x...) : signe de h = f - g par morceaux, comme pour
+   les variations (var_segments avec f' remplacée par h), et les intersections là où h s'annule. */
+static void relative_num(Out *o, int h) {
+  VarSeg sg[12];
+  double z[8];
+  int n = var_segments(h, h, -10, 10, sg, 12), nz = roots_on(h, -10, 10, z, 8);
+  var_infinite(h, h, sg, n, -10, 10);
+  char up[160] = "", dn[160] = "", xs[120] = "";
+  size_t lu = 0, ld = 0, lx = 0;
+  for (int i = 0; i < n; i++) { /* intervalles ouverts, coupés aux points où les courbes se touchent */
+    if (sg[i].s != 1 && sg[i].s != -1) continue;
+    VarSeg t = sg[i];
+    t.lo = t.hi = 1;
+    for (int k = 0; k <= nz; k++) {
+      if (k < nz && !(z[k] > t.x0 && z[k] < sg[i].x1)) continue;
+      double x1 = t.x1;
+      if (k < nz) t.x1 = z[k];
+      if (sg[i].s == 1 && lu < 120) lu += fmt(up + lu, sizeof up - lu, "%s%s", lu ? " ∪ " : "", var_int(&t));
+      if (sg[i].s == -1 && ld < 120) ld += fmt(dn + ld, sizeof dn - ld, "%s%s", ld ? " ∪ " : "", var_int(&t));
+      if (k < nz) t.x0 = z[k], t.x1 = x1;
+    }
+  }
+  int approx = 0;
+  for (int i = 0; i < nz && lx < 90; i++) {
+    const char *e = exact_root(h, z[i]);
+    if (!e) approx = 1;
+    lx += fmt(xs + lx, sizeof xs - lx, "%s%s", i ? " ; " : "", e ? e : G(z[i]));
+  }
+  for (int i = 0; i < n; i++) /* les intervalles ouverts : on ne garde pas les points où h s'annule */
+    sg[i].lo = sg[i].hi = 1;
+  COPIE_BEGIN
+  outf(W, "On étudie le signe de h(x) = f(x) - g(x) = ");
+  prv(W, h);
+  outf(W, " (tableau de signes, à justifier : factorisation ou variations de h).\n");
+  for (int i = 0; i < n; i++)
+    if (sg[i].s == 1 || sg[i].s == -1) outf(W, "Sur %s, h(x) %s 0 : Cf est %s de Cg.\n", VS(var_int(&sg[i])), sg[i].s > 0 ? ">" : "<", sg[i].s > 0 ? "au-dessus" : "en dessous");
+  if (nz) outf(W, "h(x) = 0 pour x %s %s : les courbes se coupent (ou se touchent) en ces points.\n", approx ? "≈" : "=", VS(xs));
+  COPIE_END
+  char ans[460];
+  size_t la = 0;
+  if (lu) la += fmt(ans + la, sizeof ans - la, "! Cf au-dessus de Cg sur %s\n", up);
+  if (ld) la += fmt(ans + la, sizeof ans - la, "! Cf en dessous de Cg sur %s\n", dn);
+  la += fmt(ans + la, sizeof ans - la, nz ? "Intersections en x %s %s%s\n" : "Aucune intersection%s%s%s\n", approx ? "≈" : "=", xs,
+            var_lo == var_lo && var_hi == var_hi ? "" : nz ? " (cherchées sur [-10 ; 10])" : " sur [-10 ; 10]"); /* (NAN : pas d'infini) */
+  answers(o, "%s", ans);
+  var_lo = var_hi = NAN;
+}
 static void run_relative(const double *v, const char *const *s, Out *o) {
   (void)v;
   cas_reset();
@@ -2842,11 +2890,16 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
   CAS_NEED(g);
   double cf[PD] = {0}, cg[PD] = {0};
   int df = poly(f, cf), dg = poly(g, cg);
-  NEED(df >= 0 && df <= 8 && dg >= 0 && dg <= 8, "Entre deux fonctions polynômes de degré 8 maximum.");
   int h = mk('-', f, g);
   double c[PD] = {0};
-  int dh = poly(h, c);
-  NEED(dh >= 0 && dh <= 3, "La différence f(x)-g(x) doit être un polynôme de degré 0, 1, 2 ou 3.");
+  int dh = df >= 0 && dg >= 0 ? poly(h, c) : -1;
+  NEED(!perr, "Expression trop longue.");
+  if (dh < 0 || dh > 3) { /* e^x, ln, 1/x, degré 4... : signe de f - g lu par morceaux */
+    prl(o, "= Fonctions étudiées\nf(x) = ", f, "\n");
+    prl(o, "g(x) = ", g, "\n");
+    relative_num(o, h);
+    return;
+  }
   dg = dh;
   outf(o, "= Fonctions étudiées\n");
   prl(o, "f(x) = ", f, "\n");
@@ -2914,8 +2967,8 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
       char xs[96] = "";
       size_t k = 0;
       for (int i = 0; i < nr; i++) k += fmt(xs + k, sizeof xs - k, "%s%s", i ? " ; " : "", N(roots[i]));
-      answers(o, "! Intersections en x = %s\nAvant la première, Cf est %s de Cg ; le tableau de signes donne la suite.\n", xs,
-              c[3] > 0 ? "en dessous" : "au-dessus");
+      (void)xs;
+      relative_num(o, h);
     }
     return;
   }
