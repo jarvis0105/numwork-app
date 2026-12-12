@@ -1025,6 +1025,8 @@ static void content_header(const char *title, int num, const char *desc, const c
   }
 }
 
+static void list_pos(const char *pos) { pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); } /* (hors verre) */
+
 /* ---------- Lecteur de fiche et résultats en cartes ---------- */
 
 #define MAX_LINES 900
@@ -1527,14 +1529,17 @@ static char (*solver_values(const Solver *sv))[FIELD_LEN] {
 }
 
 /* Un champ de saisie : un creux où l'on écrit, « a = 12_ ». Actif : creux entouré de bleu. */
-static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, int top, int rowh, int vx) {
+/* typing : seule la valeur du champ actif change (une frappe) ; le creux et le libellé restent à l'écran. */
+static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, int top, int rowh, int vx, int typing) {
   int y = top + i * rowh, h = rowh - 5, maxc = (300 - vx) / LARGE_W;
-  fill(10, y, 300, h, BG);
-  soft(10, y, 300, h, R_CTRL, act ? 2 : 1, ICE, BG);
   int ty = y + (h - 18) / 2 + 1;
-  char lab[32];
-  fmt(lab, sizeof lab, "%s =", sv->labels[i]);
-  geist_text(F_UI, lab, -1, 20, ty, vx - 26, act ? INK : MUTED, ICE);
+  if (!typing) {
+    fill(10, y, 300, h, BG);
+    soft(10, y, 300, h, R_CTRL, act ? 2 : 1, ICE, BG);
+    char lab[32];
+    fmt(lab, sizeof lab, "%s =", sv->labels[i]);
+    geist_text(F_UI, lab, -1, 20, ty, vx - 26, act ? INK : MUTED, ICE);
+  }
   char v[FIELD_LEN + 2];
   const char *vs = val[i];
   for (int over = width_chars(vs) + act - maxc; over > 0; over--) vs += clen(vs); /* saisie longue : on montre la fin */
@@ -1550,6 +1555,10 @@ static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, 
     if (width_chars(pretty) <= maxc) text_rich(pretty, n, vx, ty, 1, TEXT, ICE);
     else text(pretty, -1, maxc, vx, ty, 1, TEXT, ICE);
   } else text(v, -1, maxc, vx, ty, 1, TEXT, ICE);
+  if (typing) { /* (le reste du creux, après le texte : un caractère effacé disparaît) */
+    int tw = vx + (width_chars(v) < maxc ? width_chars(v) : maxc) * LARGE_W;
+    if (tw < 308) fill(tw, ty, 308 - tw, 18, ICE);
+  }
 }
 
 /* ---------- Tableau de valeurs : les champs « liste » se remplissent case par case ---------- */
@@ -1686,14 +1695,14 @@ static void solver_screen(const Solver *sv) {
       top_bar(sv->title, NULL);
       fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
       text_ex(sv->intro, -1, 44, 10, HEADER_H + 4, 0, MUTED, BG, 0);
-      for (int i = 0; i < sv->nfields; i++) field_row(sv, val, i, i == cur, top, rowh, vx);
+      for (int i = 0; i < sv->nfields; i++) field_row(sv, val, i, i == cur, top, rowh, vx, 0);
       int free_y = top + sv->nfields * rowh + 2;
       (void)free_y;
       footer_at(0, keys, 2, "EXE Calculer");
     } else if (prev != cur) { /* on change de champ : seules deux lignes bougent */
-      field_row(sv, val, prev, 0, top, rowh, vx);
-      field_row(sv, val, cur, 1, top, rowh, vx);
-    } else field_row(sv, val, cur, 1, top, rowh, vx); /* frappe : seule la ligne active change */
+      field_row(sv, val, prev, 0, top, rowh, vx, 0);
+      field_row(sv, val, cur, 1, top, rowh, vx, 0);
+    } else field_row(sv, val, cur, 1, top, rowh, vx, 1); /* frappe : seule la valeur du champ actif change */
     if (full || prev != cur) {
       fill(0, hint_y, 320, 16, BG);
       int lp;
@@ -2013,7 +2022,7 @@ static void menu(int idx, int num) {
       menu_card(idx, psel, psel - top, 0, pg);
       menu_card(idx, sel, sel - top, 1, pg);
       if (n > MENU_ROWS && glass_home) menu_header(idx, sel, num);
-      else if (n > MENU_ROWS) { char pos[16]; fmt(pos, sizeof pos, "%d/%d", sel + 1, n); pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); }
+      else if (n > MENU_ROWS) { char pos[16]; fmt(pos, sizeof pos, "%d/%d", sel + 1, n); list_pos(pos); }
     }
     full = 0;
     psel = sel;
@@ -2727,7 +2736,7 @@ static void settings_screen(void) {
 /* ---------- Favoris ---------- */
 static void fav_screen(void) {
   static const char *const keys[] = {"OK", "Ouvrir", "+", "Retirer"};
-  int sel = 0, top = 0;
+  int sel = 0, top = 0, full = 1, psel = -1, ptop = -1;
   for (;;) {
     if (sel >= nfav) sel = nfav - 1;
     if (sel < 0) sel = 0;
@@ -2735,22 +2744,32 @@ static void fav_screen(void) {
     if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
     char pos[16];
     fmt(pos, sizeof pos, "%d/%d", sel + 1, nfav);
-    content_header("Favoris", 0, nfav ? "Tes fiches et calculateurs" : "Aucun favori pour l'instant", nfav > MENU_ROWS ? pos : NULL);
-    if (!nfav) fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
-    else list_bg(nfav - top < MENU_ROWS ? nfav - top : MENU_ROWS);
-    if (!nfav) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Ajoute tes favoris", "Appuie sur + sur une fiche ou un calculateur.");
-    for (int i = 0; i < MENU_ROWS && top + i < nfav; i++) {
-      int idx = fav[top + i], p = parent_of(idx);
-      list_card(i, node_icon(idx), nodes[idx].title, p > 0 ? nodes[p].title : "", top + i == sel, 0);
+    if (!full && top == ptop && sel != psel) { /* même page : l'ancienne et la nouvelle carte seulement */
+      for (int r = 0; r < 2; r++) {
+        int j = r ? sel : psel, idx = fav[j], p = parent_of(idx);
+        list_card(j - top, node_icon(idx), nodes[idx].title, p > 0 ? nodes[p].title : "", r, 0);
+      }
+      if (nfav > MENU_ROWS && glass_home) content_header("Favoris", 0, "Tes fiches et calculateurs", pos);
+      else if (nfav > MENU_ROWS) list_pos(pos);
+    } else if (full || top != ptop) {
+      content_header("Favoris", 0, nfav ? "Tes fiches et calculateurs" : "Aucun favori pour l'instant", nfav > MENU_ROWS ? pos : NULL);
+      if (!nfav) fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
+      else list_bg(nfav - top < MENU_ROWS ? nfav - top : MENU_ROWS);
+      if (!nfav) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Ajoute tes favoris", "Appuie sur + sur une fiche ou un calculateur.");
+      for (int i = 0; i < MENU_ROWS && top + i < nfav; i++) {
+        int idx = fav[top + i], p = parent_of(idx);
+        list_card(i, node_icon(idx), nodes[idx].title, p > 0 ? nodes[p].title : "", top + i == sel, 0);
+      }
+      if (!glass_home) footer_at(CX, keys, nfav ? 2 : 0, NULL);
     }
-    if (!glass_home) footer_at(CX, keys, nfav ? 2 : 0, NULL);
+    full = 0, psel = sel, ptop = top;
     eadk_event_t e = next_event();
     int d = event_digit(e);
     if (e == eadk_event_down && nfav) sel = (sel + 1) % nfav;
     else if (e == eadk_event_up && nfav) sel = (sel + nfav - 1) % nfav;
-    else if ((e == eadk_event_ok || e == eadk_event_right || e == eadk_event_exe) && nfav) open_node(fav[sel]);
-    else if (d >= 1 && d <= nfav) { sel = d - 1; open_node(fav[sel]); }
-    else if ((e == eadk_event_plus || e == eadk_event_backspace) && nfav) fav_toggle(fav[sel]);
+    else if ((e == eadk_event_ok || e == eadk_event_right || e == eadk_event_exe) && nfav) open_node(fav[sel]), full = 1;
+    else if (d >= 1 && d <= nfav) { sel = d - 1; open_node(fav[sel]); full = 1; }
+    else if ((e == eadk_event_plus || e == eadk_event_backspace) && nfav) fav_toggle(fav[sel]), full = 1;
     else if (e == eadk_event_back || e == eadk_event_left) return;
   }
 }
@@ -2796,37 +2815,45 @@ static void hist_push(const Solver *sv, char (*val)[FIELD_LEN]) {
   out[n++] = 0;
   save_write(HIST_FILE, out, n);
 }
+static void hist_card(const char *p, int i, int act) { /* le calculateur, puis ses valeurs : « 2 ; 9 ; 4 » */
+  char id[32], sub[64];
+  const char *bar = strchr(p, '|');
+  int il = bar ? (int)(bar - p) : (int)strlen(p), sl = 0;
+  copy_n(id, sizeof id, p, il);
+  const Solver *sv = solver_find(id);
+  sub[0] = 0;
+  for (const char *q = bar; q && sl < (int)sizeof sub - 4; ) {
+    const char *e = strchr(q + 1, '|');
+    int vl = e ? (int)(e - q - 1) : (int)strlen(q + 1);
+    if (sl) sl += fmt(sub + sl, sizeof sub - sl, " ; ");
+    copy_n(sub + sl, (int)sizeof sub - sl, q + 1, vl);
+    sl += (int)strlen(sub + sl);
+    q = e;
+  }
+  list_card(i, ICON_CALCULATOR, sv ? sv->title : id, sub, act, 1);
+}
 static void hist_screen(void) {
   char buf[HIST_BUF], *ent[HIST_MAX];
-  int k = hist_entries(buf, ent), sel = 0, top = 0;
+  int k = hist_entries(buf, ent), sel = 0, top = 0, full = 1, psel = -1, ptop = -1;
   for (;;) {
     if (sel < top) top = sel;
     if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
     char pos[16];
     fmt(pos, sizeof pos, "%d/%d", sel + 1, k);
-    content_header("Derniers calculs", 0, k ? "OK : rouvrir avec les mêmes valeurs" : "Aucun calcul pour l'instant", k > MENU_ROWS ? pos : NULL);
-    if (!k) fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
-    else list_bg(k - top < MENU_ROWS ? k - top : MENU_ROWS);
-    if (!k) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Rien à rouvrir", "Chaque calcul fait dans le Solveur s'ajoute ici.");
-    for (int i = 0; i < MENU_ROWS && top + i < k; i++) {
-      char id[32], sub[64];
-      const char *p = ent[top + i], *bar = strchr(p, '|');
-      int il = bar ? (int)(bar - p) : (int)strlen(p);
-      copy_n(id, sizeof id, p, il);
-      const Solver *sv = solver_find(id);
-      int sl = 0;
-      sub[0] = 0;
-      for (const char *q = bar; q && sl < (int)sizeof sub - 4; ) { /* les valeurs : « 2 ; 9 ; 4 » */
-        const char *e = strchr(q + 1, '|');
-        int vl = e ? (int)(e - q - 1) : (int)strlen(q + 1);
-        if (sl) sl += fmt(sub + sl, sizeof sub - sl, " ; ");
-        copy_n(sub + sl, (int)sizeof sub - sl, q + 1, vl);
-        sl += (int)strlen(sub + sl);
-        q = e;
-      }
-      list_card(i, ICON_CALCULATOR, sv ? sv->title : id, sub, top + i == sel, 1);
+    if (!full && top == ptop && sel != psel) { /* même page : l'ancienne et la nouvelle carte seulement */
+      hist_card(ent[psel], psel - top, 0);
+      hist_card(ent[sel], sel - top, 1);
+      if (k > MENU_ROWS && glass_home) content_header("Derniers calculs", 0, "OK : rouvrir avec les mêmes valeurs", pos);
+      else if (k > MENU_ROWS) list_pos(pos);
+    } else if (full || top != ptop) {
+      content_header("Derniers calculs", 0, k ? "OK : rouvrir avec les mêmes valeurs" : "Aucun calcul pour l'instant", k > MENU_ROWS ? pos : NULL);
+      if (!k) fill(CX, 44, 320 - CX, 240 - 44 - (glass_home ? 0 : FOOTER_H), BG);
+      else list_bg(k - top < MENU_ROWS ? k - top : MENU_ROWS);
+      if (!k) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Rien à rouvrir", "Chaque calcul fait dans le Solveur s'ajoute ici.");
+      for (int i = 0; i < MENU_ROWS && top + i < k; i++) hist_card(ent[top + i], i, top + i == sel);
+      if (!glass_home) { static const char *const keys[] = {"OK", "Rouvrir", "Retour", "Revenir"}; footer_at(CX, keys, k ? 2 : 1, NULL); }
     }
-    if (!glass_home) { static const char *const keys[] = {"OK", "Rouvrir", "Retour", "Revenir"}; footer_at(CX, keys, k ? 2 : 1, NULL); }
+    full = 0, psel = sel, ptop = top;
     eadk_event_t e = next_event();
     if (e == eadk_event_down && k) sel = (sel + 1) % k;
     else if (e == eadk_event_up && k) sel = (sel + k - 1) % k;
@@ -2847,7 +2874,7 @@ static void hist_screen(void) {
       set_home(0);
       solver_screen(sv);
       set_home(g);
-      k = hist_entries(buf, ent), sel = 0, top = 0; /* (le calcul refait est remonté en tête) */
+      k = hist_entries(buf, ent), sel = 0, top = 0, full = 1; /* (le calcul refait est remonté en tête) */
     } else if (e == eadk_event_back || e == eadk_event_left) return;
   }
 }

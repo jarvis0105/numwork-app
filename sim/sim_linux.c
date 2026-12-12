@@ -139,7 +139,8 @@ static int script_event(void) {
     {"up", eadk_event_up}, {"down", eadk_event_down}, {"left", eadk_event_left}, {"right", eadk_event_right},
     {"ok", eadk_event_ok}, {"exe", eadk_event_exe}, {"back", eadk_event_back}, {"del", eadk_event_backspace},
     {"clear", eadk_event_clear}, {"pgdn", eadk_event_shift_down}, {"toolbox", eadk_event_toolbox}, {"xnt", eadk_event_xnt},
-    {"exp", eadk_event_exp}, {"ln", eadk_event_ln}, {"sin", eadk_event_sine}, {"sqrt", eadk_event_sqrt}, {"square", eadk_event_square}, {"space", eadk_event_space}, {"pi", eadk_event_pi}};
+    {"exp", eadk_event_exp}, {"ln", eadk_event_ln}, {"sin", eadk_event_sine}, {"sqrt", eadk_event_sqrt}, {"square", eadk_event_square}, {"space", eadk_event_space}, {"pi", eadk_event_pi},
+    {"plus", eadk_event_plus}, {"alpha", eadk_event_alpha}, {"shift", eadk_event_shift}, {"var", eadk_event_var}, {"ans", eadk_event_ans}, {"comma", eadk_event_comma}};
   for (;;) {
     if (stats && call_count) { printf("  %lu appels, %lu pixels\n", call_count, px_count); }
     call_count = px_count = 0;
