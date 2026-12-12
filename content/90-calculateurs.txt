@@ -4,9 +4,9 @@
 ### !equa Équation pas à pas
 ### !dev Développer, réduire
 ? développer ; réduire ; f(a+h)
-### !sys2 Système 2×2
+### !sys2 Système de 2 équations
 ### !frac Fractions exactes
-### !pgcd PGCD, PPCM, Bézout
+### !pgcd PGCD et PPCM
 ## Second degré
 ### !trinome Second degré ax²+bx+c
 ? second degré ; discriminant ; trinôme ; racines ; forme canonique ; parabole
@@ -37,7 +37,7 @@
 ### !probacond Arbre de probabilités
 ### !va Variable aléatoire
 ### !binom Loi binomiale
-### !stats Moyenne, médiane, quartiles
+### !stats Moyenne, médiane
 ## Pourcentages, SES
 ### !evol Taux d'évolution
 ? pourcentage ; coefficient multiplicateur ; hausse ; baisse
