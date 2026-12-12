@@ -31,7 +31,7 @@ En bref : vers quoi tendent les termes quand n devient très grand.
 = Limites de référence
 - 1/n, 1/n², 1/√n → 0
 - n, n², √n → +∞
-! q^n → 0 si -1 < q < 1 ; q^n → +∞ si q > 1 ; pas de limite si q ≤ -1
+! q^n → 0 si -1 < q < 1 ; q^n → +∞ si q > 1 ; q^n = 1 si q = 1 ; pas de limite si q ≤ -1
 = Opérations : formes indéterminées
 ! ∞ - ∞ ; 0 × ∞ ; ∞/∞ ; 0/0
 Lever : factoriser par le terme dominant, ou quantité conjuguée (√).
@@ -252,7 +252,8 @@ u·v = xx' + yy' + zz' ; ||u|| = √(x² + y² + z²)
 - Deux droites : coplanaires (parallèles ou sécantes) ou non coplanaires.
 = Distance et projeté
 Projeté orthogonal H de A sur P : H = intersection de P avec la droite passant par A dirigée par n.
-Distance de A à P = AH = |axA + byA + czA + d|/√(a² + b² + c²).
+Distance de A à P = AH (calculer H, puis la longueur AH).
+La formule |axA + byA + czA + d|/√(a² + b² + c²) est hors programme : la redémontrer si on l'utilise.
 Calculateur : {{vect}}.
 #### Loi binomiale
 En bref : compter les succès quand on répète la même expérience plusieurs fois.
@@ -300,7 +301,7 @@ En bref : les pièges classiques et les bons réflexes le jour J.
 = Pièges fréquents
 - Oublier le domaine de ln (argument > 0).
 - Diviser par ln q < 0 sans changer le sens.
-- Confondre P_A(B) et P(A inter B).
+- Confondre P_A(B) et P(A ∩ B).
 - Dire « croissante donc converge » sans majorant.
 - Oublier « continue » dans le corollaire du TVI.
 = Réflexes

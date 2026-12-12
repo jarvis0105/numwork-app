@@ -108,7 +108,7 @@ Calculateur : {{suite}} : termes pas à pas, formule explicite, sens de variatio
 Une suite converge si ses termes se rapprochent d'une limite réelle finie.
 Elle diverge si elle n'a pas de limite finie : elle peut tendre vers +∞ ou -∞, ou osciller.
 Exemples : 1/(n+1) tend vers 0 ; 2n tend vers +∞ ; (-1)^n oscille entre -1 et 1.
-Exemple : u(0)=2, a=0,5, b=3 donne le point fixe L=6 et la suite converge vers 6.
+Ex : u(0) = 2 et u(n+1) = 0,5u(n) + 3 : point fixe L = 3/(1 - 0,5) = 6, la suite converge vers 6.
 - Arithmétique : r > 0 => +∞ ; r < 0 => -∞ ; r = 0 => constante.
 - Géométrique : si |q| < 1, u(n) tend vers 0 ; q = 1, suite constante.
 - Si q > 1 et u(0) > 0, u(n) tend vers +∞ ; si u(0) < 0, vers -∞.
@@ -192,10 +192,7 @@ Calculateur : {{tangente}}.
 3) Factoriser f'(x) au lieu de développer : son signe se lit plus vite.
 Calculateur : {{deriv}}.
 = Étudier les variations
-1) Calculer f'(x). 2) Factoriser. 3) Tableau de signe de f'. 4) Variations, valeurs aux bornes et aux extremums.
-! f' ≥ 0 sur I ⇒ f croissante ; f' ≤ 0 ⇒ f décroissante.
-Extremum local en a : f'(a) = 0 et f' change de signe.
-Calculateur : {{etude}}.
+Méthode complète et exemples : Ch. 4 Variations.
 = Exemple corrigé
 f(x) = x³ - 3x + 1. Variations ?
 f'(x) = 3x² - 3 = 3(x - 1)(x + 1).
@@ -288,14 +285,11 @@ Cercle de centre O et de rayon 1, parcouru dans le sens inverse des aiguilles d'
 Le point M associé à x a pour coordonnées M(cos x ; sin x).
 En clair : cos se lit sur l'axe horizontal, sin sur l'axe vertical.
 = Radians
-! 2π rad = 360°, donc π rad = 180° ; x° = x × π/180 rad.
-- Un réel x et x + 2kπ (k entier) donnent le même point.
-- Longueur d'un arc de rayon R et d'angle θ (en rad) : L = Rθ.
-= Radian et longueur d'arc
-Un radian est la mesure de l'angle IOM qui intercepte un arc de longueur 1 sur le cercle trigonométrique.
-! Sur le cercle de rayon 1, la longueur de l'arc IM est égale à la mesure de l'angle IOM en radians.
-- Demi-cercle : longueur π, angle 180°. D'où π rad = 180°.
-- 360° = 2π ; 90° = π/2 ; 60° = π/3 ; 45° = π/4 ; 30° = π/6 ; 1° = π/180.
+Un radian est l'angle qui intercepte un arc de longueur 1 sur le cercle trigonométrique.
+! Sur ce cercle, longueur de l'arc IM = mesure de l'angle IOM en radians.
+! π rad = 180° (demi-cercle) ; x° = x × π/180 rad.
+- 90° = π/2 ; 60° = π/3 ; 45° = π/4 ; 30° = π/6.
+- Arc de rayon R et d'angle θ (en rad) : L = Rθ.
 = Enroulement de la droite des réels
 On enroule la droite graduée tangente en I (0 placé en I) autour du cercle : les positifs dans le sens direct, les négatifs dans l'autre sens.
 ! Chaque réel x vient sur un seul point M du cercle : M est l'image de x.
@@ -331,16 +325,14 @@ En clair : sin croît avec l'angle de 0 à π/2 : 0, 1/2, √2/2, √3/2, 1 ; co
 ! cos x = cos a ⇔ x = a + 2kπ ou x = -a + 2kπ
 ! sin x = sin a ⇔ x = a + 2kπ ou x = π - a + 2kπ
 = Signe de cos et sin
-- cos x > 0 à droite de l'axe vertical : x dans ]-π/2 ; π/2[.
-- sin x > 0 au-dessus de l'axe horizontal : x dans ]0 ; π[.
+- Dans ]-π ; π] : cos x > 0 sur ]-π/2 ; π/2[ (à droite de l'axe vertical).
+- sin x > 0 sur ]0 ; π[ (au-dessus de l'axe horizontal).
 = Fonctions cos et sin
 - Périodiques de période 2π : on les étudie sur ]-π ; π], puis on répète.
 - cos est paire (courbe symétrique par rapport à l'axe des ordonnées).
 - sin est impaire (courbe symétrique par rapport à O).
 - cos décroît sur [0 ; π] de 1 à -1 ; sin croît sur [-π/2 ; π/2] de -1 à 1.
-= Dérivées
-! (cos x)' = -sin x et (sin x)' = cos x
-- (cos(ax + b))' = -a sin(ax + b) ; (sin(ax + b))' = a cos(ax + b)
+Les dérivées de cos et sin sont au programme de Terminale.
 Calculateurs : {{trigeq}}, {{angles}}, {{trigconv}}.
 ##### Trigonométrie
 En bref : les trois exercices types, mesure principale, angles associés, équation, pas à pas.

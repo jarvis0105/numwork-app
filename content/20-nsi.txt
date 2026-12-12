@@ -10,11 +10,9 @@ En bref : comment un ordinateur écrit les nombres avec des 0 et des 1.
 - (1011)2 = 1×8 + 0×4 + 1×2 + 1×1 = 11
 - Décimal → binaire : divisions successives par 2, restes lus de bas en haut.
 ! Sur n bits : de 0 à 2^n - 1 (entiers naturels)
-= Relatifs : complément à 2
-Sur n bits : de -2^(n-1) à 2^(n-1) - 1. Sur 8 bits : -128 à 127.
-Pour coder -x : écrire x en binaire, inverser tous les bits, ajouter 1.
-Ex : -5 sur 8 bits : 0000 0101 → 1111 1010 → 1111 1011
-Le bit de poids fort vaut 1 pour un négatif.
+= Méthode : décimal → binaire
+Ex : 13 = 8 + 4 + 1 = (1101)2. Vérifier en recalculant 8 + 4 + 1.
+Entiers négatifs : fiche « Complément à 2 ».
 = Python
 bin(11) → '0b1011' ; hex(255) → '0xff' ; int('1011', 2) → 11
 Calculateurs : {{bases}} ; {{todec}}.
@@ -456,6 +454,10 @@ Programme en cours d'exécution, identifié par un PID. États : prêt, élu (en
 Le système partage le processeur : tourniquet (round-robin), premier arrivé premier servi, plus court d'abord, priorités.
 = Interblocage
 Deux processus attendent chacun une ressource tenue par l'autre. Conditions : exclusion mutuelle, attente circulaire...
+= Système sur puce (SoC)
+Processeur, mémoire, carte graphique, modem... sur une seule puce (smartphone, objets connectés).
+- Avantages : petite taille, faible consommation, coût réduit, échanges plus rapides.
+- Limite : impossible de changer un seul composant.
 #### Calculabilité, mise au point
 En bref : ce qu'un programme peut ou ne peut pas faire, et comment le tester.
 

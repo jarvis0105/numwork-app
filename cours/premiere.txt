@@ -29,7 +29,7 @@ Pour résoudre f(x) > 0, f(x) ≤ 0, etc. :
 3) Construire le tableau de signes.
 4) Lire les intervalles où le signe demandé est vérifié.
 Ex : x² - 5x + 6 ≤ 0. Les racines sont 2 et 3 ; le trinôme est négatif entre elles. S = [2 ; 3].
-Avec < ou >, les racines sont exclues ; avec ≤ ou ≥, elles sont incluses si elles annulent le trinôme.
+Avec < ou >, les racines sont exclues ; avec ≤ ou ≥, elles sont incluses.
 = Position relative de deux courbes
 Pour comparer les courbes de f et g sur un intervalle, on étudie le signe de f(x) - g(x).
 - Si f(x) - g(x) > 0, la courbe Cf est au-dessus de Cg.
@@ -99,23 +99,9 @@ Les points (n ; u(n)) sont alignés : c'est la version « suite » d'une fonctio
 Idée de Gauss : on écrit la somme à l'endroit et à l'envers, chaque paire vaut n + 1.
 ! S = (nombre de termes) × (premier terme + dernier terme)/2
 Ex : 5 + 8 + ... + 35 : 11 termes, S = 11 × 40/2 = 220.
-= Détermination d'un seuil par algorithme ou tableur
-On cherche le plus petit rang n tel que u(n) ≥ M (ou u(n) > M).
-Algorithme : partir de n = 0 et u = u(0), puis répéter tant que la condition n'est pas atteinte : calculer u suivant et augmenter n de 1.
-```python
-n, u = 0, 100
-while u <= 500:
-    u = 1.2*u
-    n += 1
-print(n, u)
-```
-Tableur : saisir les rangs dans la colonne A et les termes dans la colonne B. En B2, saisir le terme initial ; en B3, saisir la formule qui calcule le terme suivant à partir de B2, puis recopier vers le bas. Le premier rang dont le terme dépasse le seuil est la réponse.
+= Seuil
+On cherche le premier rang n tel que u(n) > M : on résout l'inéquation, ou on calcule les termes (boucle while, tableur).
 Calculateur : {{algo_suite}}.
-= Exemple corrigé : population qui dépasse un seuil
-Une population vaut 20 000 au départ et augmente de 3 % par an. Alors u(0) = 20 000 et q = 1 + 3/100 = 1,03.
-La formule est u(n) = 20 000 × 1,03^n. Pour dépasser 30 000, on cherche le premier entier n tel que 20 000 × 1,03^n > 30 000.
-On calcule les termes avec le tableau de la calculatrice ou la boucle while ci-dessus : u(13) ≈ 29 371, inférieur à 30 000, et u(14) ≈ 30 252, supérieur à 30 000.
-Le premier entier convenable est donc n = 14.
 @@ Suites géométriques
 = Définition
 * Définition : une suite est géométrique s'il existe un réel q (la raison) tel que, pour tout n, u(n+1) = q × u(n).
@@ -139,6 +125,9 @@ Ex : un capital de 1000 placé à 2 % par an vaut 1000 × 1,02^n après n année
 ! 1 + q + q² + ... + q^n = (1 - q^(n+1))/(1 - q)
 ! S = premier terme × (1 - q^k)/(1 - q), avec k = nombre de termes
 Ex : 1 + 2 + 4 + ... + 512 (10 termes) = (1 - 2^10)/(1 - 2) = 1023.
+= Seuil
+En Première, pas de logarithme : on calcule les termes (calculatrice, boucle while, tableur).
+Calculateur : {{algo_suite}}.
 @@ Dérivation
 = Taux de variation
 Le taux de variation de f entre a et a + h est [f(a + h) - f(a)]/h. C'est la pente de la droite qui passe par les deux points de la courbe.
@@ -225,23 +214,23 @@ C'est Pythagore généralisé : si l'angle A est droit, cos(A) = 0.
 On l'utilise pour calculer une longueur ou un angle dans un triangle quelconque.
 @@ Probabilités conditionnelles
 = Probabilité conditionnelle
-* Définition : si P(A) ≠ 0, la probabilité de B sachant A est P_A(B) = P(A inter B)/P(A).
+* Définition : si P(A) ≠ 0, la probabilité de B sachant A est P_A(B) = P(A ∩ B)/P(A).
 C'est la probabilité de B quand on sait que A est réalisé : on restreint l'univers à A.
-! P(A inter B) = P(A) × P_A(B)
+! P(A ∩ B) = P(A) × P_A(B)
 = Arbre pondéré
 - Les premières branches portent P(A) et P(Ā).
 - Les branches suivantes portent les probabilités conditionnelles.
 - La somme des branches issues d'un nœud vaut 1.
 - La probabilité d'un chemin est le produit des branches.
 = Formule des probabilités totales
-! P(B) = P(A inter B) + P(Ā inter B)
+! P(B) = P(A ∩ B) + P(Ā ∩ B)
 On additionne tous les chemins qui mènent à B.
 Ex : 60 % de filles, 30 % des filles et 20 % des garçons font du sport. P(sport) = 0,6×0,3 + 0,4×0,2 = 0,26.
 = Indépendance
-* Définition : A et B sont indépendants si P(A inter B) = P(A) × P(B).
+* Définition : A et B sont indépendants si P(A ∩ B) = P(A) × P(B).
 Cela revient à P_A(B) = P(B) : savoir que A est réalisé ne change rien pour B.
 = Inverser le conditionnement
-P_B(A) = P(A inter B)/P(B). On calcule d'abord P(B) par les probabilités totales.
+P_B(A) = P(A ∩ B)/P(B). On calcule d'abord P(B) par les probabilités totales.
 @@ Variables aléatoires
 = Définition
 * Définition : une variable aléatoire X associe un nombre réel à chaque issue d'une expérience.

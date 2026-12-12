@@ -110,7 +110,7 @@ En bref : les courbes à connaître par cœur : affine, carré, inverse, racine,
 - m : coefficient directeur, p : ordonnée à l'origine.
 - m = (f(b) - f(a))/(b - a)
 - m > 0 croissante, m < 0 décroissante.
-- Signe : s'annule en x = -p/m.
+- Si m ≠ 0 : s'annule en x = -p/m, signe de m à droite.
 = Carré x²
 Décroissante sur ]-∞ ; 0], croissante sur [0 ; +∞[. Paire. Parabole de sommet O.
 = Inverse 1/x
@@ -247,6 +247,7 @@ def seuil():
     u = u * 0.9
     n = n + 1
   return n
-! Indentation obligatoire (4 espaces).
+! L'indentation est obligatoire : elle délimite les blocs (4 espaces en général, 2 ici pour l'écran).
 En clair : en Python, les lignes décalées appartiennent au if, au for ou au while juste au-dessus.
+Piège : oublier les « : » ou écrire = (affectation) au lieu de == (test).
 

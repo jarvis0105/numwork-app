@@ -279,7 +279,7 @@ La différence finance la protection sociale (santé, retraite, chômage).
 = Ménages
 ! Revenu disponible = revenus primaires - prélèvements obligatoires + prestations sociales
 * Revenus primaires : revenus du travail et du patrimoine (salaires, loyers, intérêts, dividendes).
-= PIB : trois façons de le calculer
+= PIB : deux calculs à connaître
 ! PIB = somme des valeurs ajoutées + impôts sur les produits - subventions sur les produits
 ! PIB = C + FBCF + variation des stocks + (X - M)
 * FBCF : investissement (formation brute de capital fixe).
