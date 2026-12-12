@@ -424,10 +424,10 @@ static int sup_len(const char *p, const char *end) {
     return q < end && *q == ')' && q > p + 1 ? (int)(q - p + 1) : 0;
   }
   if (q < end && *q == '-') q++;
-  if (q < end && *q >= '0' && *q <= '9') { while (q < end && *q >= '0' && *q <= '9') q++; }
+  if (q < end && *q >= '0' && *q <= '9') { while (q < end && *q >= '0' && *q <= '9') q++; return (int)(q - p); } /* (r²h, cos²(x) : le chiffre seul) */
   else if (q < end && *q >= 'a' && *q <= 'z' && strchr(mini_chars, *q)) q++;
   else return 0;
-  if (q < end && ((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '(')) return 0;
+  if (q < end && ((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '(')) return 0; /* (e^xy : ambigu, laissé tel quel) */
   return (int)(q - p);
 }
 
