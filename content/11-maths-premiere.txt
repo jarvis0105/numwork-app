@@ -105,10 +105,6 @@ Ex : « chaque année, on retire 5 % des livres puis on en achète 6 000 » (en 
 Piège : si on ajoute avant d'appliquer le pourcentage, c'est u(n+1) = 0,95 (u(n) + 6).
 = Limite et divergence
 Calculateur : {{suite}} : termes pas à pas, formule explicite, sens de variation et limite.
-Une suite converge si ses termes se rapprochent d'une limite réelle finie.
-Elle diverge si elle n'a pas de limite finie : elle peut tendre vers +∞ ou -∞, ou osciller.
-Exemples : 1/(n+1) tend vers 0 ; 2n tend vers +∞ ; (-1)^n oscille entre -1 et 1.
-Ex : u(0) = 2 et u(n+1) = 0,5u(n) + 3 : point fixe L = 3/(1 - 0,5) = 6, la suite converge vers 6.
 - Arithmétique : r > 0 => +∞ ; r < 0 => -∞ ; r = 0 => constante.
 - Géométrique : si |q| < 1, u(n) tend vers 0 ; q = 1, suite constante.
 - Si q > 1 et u(0) > 0, u(n) tend vers +∞ ; si u(0) < 0, vers -∞.
@@ -290,16 +286,6 @@ Un radian est l'angle qui intercepte un arc de longueur 1 sur le cercle trigonom
 ! π rad = 180° (demi-cercle) ; x° = x × π/180 rad.
 - 90° = π/2 ; 60° = π/3 ; 45° = π/4 ; 30° = π/6.
 - Arc de rayon R et d'angle θ (en rad) : L = Rθ.
-= Enroulement de la droite des réels
-On enroule la droite graduée tangente en I (0 placé en I) autour du cercle : les positifs dans le sens direct, les négatifs dans l'autre sens.
-! Chaque réel x vient sur un seul point M du cercle : M est l'image de x.
-- Un point est l'image d'une infinité de réels : x + 2kπ, k ∈ Z.
-- Ex : J est l'image de π/2, de 5π/2 = π/2 + 2π et de -3π/2 = π/2 - 2π.
-= Lien avec le triangle rectangle
-Si l'angle HOM est aigu (H projeté de M sur (OI)), dans le triangle OHM rectangle en H, avec OM = 1 :
-- cos x = adjacent/hypoténuse = OH/OM = OH.
-- sin x = opposé/hypoténuse = HM/OM = HM.
-- Pythagore : OH² + HM² = OM² = 1, d'où cos²x + sin²x = 1.
 = Valeurs remarquables
 - 0 : cos 1, sin 0
 - π/6 : cos √3/2, sin 1/2
@@ -586,8 +572,6 @@ Ex : u(n) = 2n² + n donne u(n+1) = 2(n + 1)² + (n + 1) = 2n² + 5n + 3.
 = Sens de variation
 Étudier le signe de u(n+1) - u(n) : positif pour tout n, la suite est croissante.
 Ex : u(n) = 2n² + n : u(n+1) - u(n) = 4n + 3 > 0, donc (u(n)) est croissante.
-- Si u(n) = f(n) et f est croissante sur [0 ; +∞[, alors (u(n)) est croissante.
-- Si tous les termes sont positifs, on peut aussi comparer u(n+1)/u(n) à 1.
 = Modéliser avec un pourcentage et un ajout
 « Chaque année, 10 % disparaissent et on en ajoute 300 » : u(n+1) = 0,9u(n) + 300.
 Justifier : enlever 10 %, c'est multiplier par 1 - 0,1 = 0,9 ; puis on ajoute 300.

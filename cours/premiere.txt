@@ -28,23 +28,7 @@ Pour résoudre f(x) > 0, f(x) ≤ 0, etc. :
 2) Calculer Δ et les racines, ou factoriser si c'est possible.
 3) Construire le tableau de signes.
 4) Lire les intervalles où le signe demandé est vérifié.
-Ex : x² - 5x + 6 ≤ 0. Les racines sont 2 et 3 ; le trinôme est négatif entre elles. S = [2 ; 3].
 Avec < ou >, les racines sont exclues ; avec ≤ ou ≥, elles sont incluses.
-= Position relative de deux courbes
-Pour comparer les courbes de f et g sur un intervalle, on étudie le signe de f(x) - g(x).
-- Si f(x) - g(x) > 0, la courbe Cf est au-dessus de Cg.
-- Si f(x) - g(x) < 0, Cf est en dessous de Cg.
-- Si f(x) - g(x) = 0, les courbes ont la même ordonnée : ce sont les abscisses des points d'intersection.
-Ex : f(x) = x² et g(x) = 2x. f(x) - g(x) = x(x - 2). Les intersections ont pour abscisses 0 et 2 ; Cf est au-dessus hors de [0 ; 2] et en dessous sur ]0 ; 2[.
-Calculateur : {{relative}}.
-= Méthode complète
-1) Identifier a, b, c.
-2) Calculer Δ = b² - 4ac en remplaçant chaque coefficient.
-3) Calculer les racines avec x1 = (-b - √Δ)/(2a) et x2 = (-b + √Δ)/(2a), si Δ > 0.
-4) Factoriser : f(x) = a(x - x1)(x - x2).
-5) Construire le tableau de signes : signe de a à l'extérieur des racines, signe opposé entre elles.
-6) Pour une inéquation, lire les intervalles qui vérifient le signe demandé et écrire l'ensemble solution S avec les bons crochets.
-7) Vérifier une racine en la remplaçant dans f.
 = Exemple corrigé : équation, factorisation et inéquation
 Soit f(x) = x² - 5x + 6. On identifie a = 1, b = -5 et c = 6.
 Δ = b² - 4ac = (-5)² - 4×1×6 = 25 - 24 = 1.
@@ -144,12 +128,8 @@ La fonction x ↦ f'(x) est la dérivée de f. On utilise des formules plutôt q
 = Dérivée et variations
 ! Si f' > 0 sur un intervalle, f y est croissante. Si f' < 0, f y est décroissante.
 Un extremum local se trouve là où f' s'annule en changeant de signe.
-= Méthode d'étude
-1) Calculer f'(x).
-2) Factoriser f'(x) pour étudier son signe.
-3) Faire le tableau de signe de f' puis le tableau de variations de f.
-4) Calculer les valeurs aux extremums.
-Ex : f(x) = x³ - 3x. f'(x) = 3(x - 1)(x + 1). f croît sur ]-∞ ; -1], décroît sur [-1 ; 1], croît sur [1 ; +∞[.
+= Exemple
+f(x) = x³ - 3x. f'(x) = 3(x - 1)(x + 1). f croît sur ]-∞ ; -1], décroît sur [-1 ; 1], croît sur [1 ; +∞[.
 @@ Fonction exponentielle
 = Définition
 * Définition : il existe une unique fonction f dérivable sur R telle que f' = f et f(0) = 1. C'est la fonction exponentielle, notée exp ou e^x.
@@ -177,21 +157,18 @@ C'est le cercle de centre O et de rayon 1, parcouru dans le sens inverse des aig
 = Le radian
 Un tour complet mesure 2π radians (360°). π rad = 180°.
 Pour convertir : angle en radians = angle en degrés × π/180.
-= Valeurs à connaître
-- cos 0 = 1, sin 0 = 0
-- cos(π/6) = √3/2, sin(π/6) = 1/2
-- cos(π/4) = sin(π/4) = √2/2
-- cos(π/3) = 1/2, sin(π/3) = √3/2
-- cos(π/2) = 0, sin(π/2) = 1
-= Propriétés
-! cos²x + sin²x = 1 (Pythagore dans le cercle)
-- -1 ≤ cos x ≤ 1 et -1 ≤ sin x ≤ 1
-- cos(x + 2π) = cos x : on retombe au même point après un tour.
-- cos(-x) = cos x ; sin(-x) = -sin x (symétrie par rapport à l'axe des abscisses).
-= Résoudre cos x = cos a
-Les solutions sont x = a + 2kπ ou x = -a + 2kπ (k entier).
-Pour sin x = sin a : x = a + 2kπ ou x = π - a + 2kπ.
-Ex : cos x = 1/2 sur [0 ; 2π] : x = π/3 ou x = 5π/3.
+= Enroulement de la droite des réels
+On enroule la droite graduée tangente en I (0 placé en I) autour du cercle : les positifs dans le sens direct, les négatifs dans l'autre sens.
+! Chaque réel x vient sur un seul point M du cercle : M est l'image de x.
+- Un point est l'image d'une infinité de réels : x + 2kπ, k ∈ Z.
+- Ex : J est l'image de π/2, de 5π/2 = π/2 + 2π et de -3π/2 = π/2 - 2π.
+= Lien avec le triangle rectangle
+Si l'angle HOM est aigu (H projeté de M sur (OI)), dans le triangle OHM rectangle en H, avec OM = 1 :
+- cos x = adjacent/hypoténuse = OH/OM = OH.
+- sin x = opposé/hypoténuse = HM/OM = HM.
+- Pythagore : OH² + HM² = OM² = 1, d'où cos²x + sin²x = 1.
+= Pour la suite
+Valeurs remarquables, angles associés et équations : voir L'essentiel et Méthode.
 @@ Produit scalaire
 = Définition
 * Définition : u·v = ||u|| × ||v|| × cos(u, v), où (u, v) est l'angle entre les deux vecteurs.
@@ -200,9 +177,7 @@ Le produit scalaire est un nombre (pas un vecteur).
 - Il est positif si l'angle est aigu, négatif s'il est obtus.
 ! u·v = 0 <=> u et v sont orthogonaux.
 = Autres formules
-- Dans un repère orthonormé : u·v = xx' + yy'.
-- Avec un projeté : AB·AC = AB × AH, où H est le projeté orthogonal de C sur (AB).
-- Avec les normes : u·v = (||u + v||² - ||u||² - ||v||²)/2.
+Coordonnées, projeté, normes : voir L'essentiel.
 Ex : u(2 ; 1), v(-1 ; 2) : u·v = -2 + 2 = 0, ils sont orthogonaux.
 = Propriétés de calcul
 - u·v = v·u
@@ -217,11 +192,6 @@ On l'utilise pour calculer une longueur ou un angle dans un triangle quelconque.
 * Définition : si P(A) ≠ 0, la probabilité de B sachant A est P_A(B) = P(A ∩ B)/P(A).
 C'est la probabilité de B quand on sait que A est réalisé : on restreint l'univers à A.
 ! P(A ∩ B) = P(A) × P_A(B)
-= Arbre pondéré
-- Les premières branches portent P(A) et P(Ā).
-- Les branches suivantes portent les probabilités conditionnelles.
-- La somme des branches issues d'un nœud vaut 1.
-- La probabilité d'un chemin est le produit des branches.
 = Formule des probabilités totales
 ! P(B) = P(A ∩ B) + P(Ā ∩ B)
 On additionne tous les chemins qui mènent à B.
@@ -229,8 +199,6 @@ Ex : 60 % de filles, 30 % des filles et 20 % des garçons font du sport. P(sport
 = Indépendance
 * Définition : A et B sont indépendants si P(A ∩ B) = P(A) × P(B).
 Cela revient à P_A(B) = P(B) : savoir que A est réalisé ne change rien pour B.
-= Inverser le conditionnement
-P_B(A) = P(A ∩ B)/P(B). On calcule d'abord P(B) par les probabilités totales.
 @@ Variables aléatoires
 = Définition
 * Définition : une variable aléatoire X associe un nombre réel à chaque issue d'une expérience.
@@ -245,5 +213,3 @@ Ex : E(X) = 5/6 - 5/6 = 0 : le jeu est équitable.
 = Variance et écart-type
 - V(X) = Σ P(X = xi)(xi - E(X))²
 - σ(X) = √V(X) mesure la dispersion autour de l'espérance.
-= Transformation affine
-! E(aX + b) = aE(X) + b ; V(aX + b) = a²V(X)

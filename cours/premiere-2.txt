@@ -19,15 +19,5 @@ On part de u(0) et on applique la relation n fois dans une boucle for.
 = Recherche de seuil
 On cherche le premier n tel que u(n) dépasse une valeur. On utilise une boucle while : tant que la condition n'est pas atteinte, on avance d'un rang.
 ! La boucle while s'arrête dès que sa condition devient fausse.
-Exemple :
-n, u = 0, 100
-while u <= 500:
-    u = 1.2*u
-    n += 1
-= Recherche de seuil avec un tableur
-- Colonne A : rangs 0, 1, 2, 3...
-- Colonne B : terme initial en première ligne.
-- Ligne suivante : formule de récurrence (ex. =B2*1,2), puis recopier vers le bas.
-- Repérer le premier terme qui vérifie le seuil ; lire son rang dans la colonne A.
 = Dichotomie (idée)
 Pour résoudre f(x) = 0 sur [a ; b], on coupe l'intervalle en deux et on garde la moitié où f change de signe. On recommence jusqu'à la précision voulue.
