@@ -1573,7 +1573,7 @@ static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, 
   int y = top + i * rowh, h = rowh - 5, maxc = (300 - vx) / LARGE_W;
   int ty = y + (h - 18) / 2 + 1;
   if (!typing) {
-    fill(10, y, 300, h, BG);
+    for (int c = 0; c < 4; c++) fill(c & 1 ? 310 - R_CTRL : 10, c & 2 ? y + h - R_CTRL : y, R_CTRL, R_CTRL, BG); /* (le fond sous les coins : le creux couvre le reste) */
     soft(10, y, 300, h, R_CTRL, act ? 2 : 1, ICE, BG);
     char lab[32];
     fmt(lab, sizeof lab, "%s =", sv->labels[i]);
@@ -1732,11 +1732,15 @@ static void solver_screen(const Solver *sv) {
   for (;;) {
     if (full) { /* écran entier : à l'ouverture et au retour des résultats */
       top_bar(sv->title, NULL);
-      fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
+      fill(0, HEADER_H, 320, top - HEADER_H, BG); /* le fond seulement autour des champs : ils couvrent le reste */
       text_ex(sv->intro, -1, 44, 10, HEADER_H + 4, 0, MUTED, BG, 0);
-      for (int i = 0; i < sv->nfields; i++) field_row(sv, val, i, i == cur, top, rowh, vx, 0);
-      int free_y = top + sv->nfields * rowh + 2;
-      (void)free_y;
+      for (int i = 0; i < sv->nfields; i++) {
+        int y = top + i * rowh;
+        fill(0, y, 10, rowh - 5, BG), fill(310, y, 10, rowh - 5, BG), fill(0, y + rowh - 5, 320, 5, BG);
+        field_row(sv, val, i, i == cur, top, rowh, vx, 0);
+      }
+      int free_y = top + sv->nfields * rowh;
+      fill(0, free_y, 320, 240 - FOOTER_H - free_y, BG);
       footer_at(0, keys, 2, "EXE Calculer");
     } else if (prev != cur) { /* on change de champ : seules deux lignes bougent */
       field_row(sv, val, prev, 0, top, rowh, vx, 0);
