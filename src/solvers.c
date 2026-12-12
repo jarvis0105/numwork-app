@@ -2067,10 +2067,26 @@ static int var_segments(int f, int df, double a, double b, VarSeg *sg, int max) 
 }
 static const char *var_word(int s) { return s == 1 ? "croissante" : s == -1 ? "décroissante" : s == 2 ? "constante" : "non définie"; }
 /* « [-2 ; 0] », « ]0 ; 10] » : intervalle d'un morceau, bornes interdites exclues */
+static double var_lo = NAN, var_hi = NAN; /* bornes affichées -∞ et +∞ (étude sur R) */
 static const char *var_int(const VarSeg *g) {
   char *b = tmpbuf();
-  fmt(b, 64, "%s%s ; %s%s", g->lo ? "]" : "[", M(g->x0), M(g->x1), g->hi ? "[" : "]");
+  if (g->x0 == var_lo) fmt(b, 64, "]-∞ ; %s%s", M(g->x1), g->hi ? "[" : "]");
+  else if (g->x1 == var_hi) fmt(b, 64, "%s%s ; +∞[", g->lo ? "]" : "[", M(g->x0));
+  else fmt(b, 64, "%s%s ; %s%s", g->lo ? "]" : "[", M(g->x0), M(g->x1), g->hi ? "[" : "]");
   return b;
+}
+/* Sans bornes saisies, l'étude se fait sur [-10 ; 10] ; si f' garde le même signe (et f existe) bien au-delà,
+   jusqu'à ±1000, le premier ou le dernier intervalle s'écrit avec -∞ ou +∞. */
+static void var_infinite(int f, int df, const VarSeg *sg, int n, double a, double b) {
+  static const double far[] = {1.5, 2, 5, 10, 30, 100};
+  int okl = n && sg[0].s && sg[0].s != 2 && sg[0].x0 == a, okr = n && sg[n - 1].s && sg[n - 1].s != 2 && sg[n - 1].x1 == b;
+  for (unsigned k = 0; k < sizeof far / sizeof *far; k++) {
+    double xl = a * far[k], xr = b * far[k], dl = ev(df, xl), dr = ev(df, xr);
+    if (!isfinite(ev(f, xl)) || !(dl * sg[0].s > 0)) okl = 0;
+    if (!isfinite(ev(f, xr)) || !(dr * sg[n - 1].s > 0)) okr = 0;
+  }
+  var_lo = okl ? a : NAN;
+  var_hi = okr ? b : NAN;
 }
 
 /* ---------- f'(x) factorisée, comme dans les sujets ----------
@@ -2257,36 +2273,57 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
     double pc[PD];
     if (!perr) nsg = var_segments(f, df0, va, vb, sg, 12);
     if (!perr) {
-      outf(o, "= Les réponses\n! f'(x) = ");
-      pr(o, df0);
-      outf(o, "\n");
-      if (poly(df0, pc) >= 0) {
-        char t[200];
-        Out w = {t, sizeof t, 0};
-        t[0] = 0;
-        pr(&w, df0);
-        if (strcmp(t, pstr(pc))) outf(o, "Développé : f'(x) = %s\n", pstr(pc));
-      }
+      if (!isfinite(v[1]) && !isfinite(v[2])) var_infinite(f, df0, sg, nsg, va, vb);
       DFact F;
-      char dtx[120] = "", sgt[200] = "";
-      if (dfact(f, df0, &F) && F.kind != 4) {
-        df_text(&F, dtx, sizeof dtx), df_sign_text(&F, sgt, sizeof sgt);
-        outf(o, "! Factorisée : f'(x) = %s\n%s.\n", dtx, sgt);
+      char dtx[120] = "", sgt[200] = "", ext[3][90];
+      double rr[2];
+      int fok = dfact(f, df0, &F), nrr = fok ? df_roots(&F, rr) : 0, ne = 0;
+      if (fok) df_text(&F, dtx, sizeof dtx), df_sign_text(&F, sgt, sizeof sgt);
+      outf(o, "= Les réponses\n! f'(x) = ");
+      if (fok) outf(o, sgt[0] ? "%s\n%s.\n" : "%s\n", dtx, sgt);
+      else {
+        pr(o, df0);
+        outf(o, "\n");
+        if (poly(df0, pc) >= 0) {
+          char t[200];
+          Out w = {t, sizeof t, 0};
+          t[0] = 0;
+          pr(&w, df0);
+          if (strcmp(t, pstr(pc))) outf(o, "Développé : f'(x) = %s\n", pstr(pc));
+        }
       }
       int said = 0; /* le sens de variation, en une phrase (sans les morceaux où f n'existe pas) */
       for (int i = 0; i < nsg; i++)
         if (sg[i].s) outf(o, "%s%s sur %s", said++ ? ", " : "f ", var_word(sg[i].s), var_int(&sg[i]));
       if (said) outf(o, "\n");
-      outf(o, "= Pour la copie\nf est dérivable sur son ensemble de définition et, pour tout x, f'(x) = ");
+      for (int i = 1; i < nsg && ne < 3; i++) /* extremums locaux, valeurs exactes si possible : « f(3) = 8e^(-1,5) + 5 » */
+        if (sg[i - 1].s * sg[i].s == -1 && !sg[i].lo) {
+          double x = sg[i].x0;
+          const char *xs = NULL;
+          char fv[80];
+          for (int k = 0; k < nrr; k++) if (fabs(rr[k] - x) < 1e-6) xs = kstr(rr[k]), x = rr[k];
+          if (!xs) xs = M(x);
+          if (fok && df_fval(f, &F, x, fv, sizeof fv)) fmt(ext[ne], 90, "%s local en x = %s : f(%s) = %s ≈ %s", sg[i - 1].s > 0 ? "maximum" : "minimum", xs, xs, fv, M(ev(f, x)));
+          else fmt(ext[ne], 90, "%s local en x %s %s : f(%s) %s %s", sg[i - 1].s > 0 ? "maximum" : "minimum", EQ(x), xs, xs, EQ(ev(f, x)), M(ev(f, x)));
+          outf(o, "! %c%s\n", ext[ne][0] - 32, ext[ne] + 1);
+          ne++;
+        }
+      outf(o, "= Pour la copie\nf est dérivable sur %s et f'(x) = ", nsg ? "son ensemble de définition" : "R");
       prv(o, df0);
       outf(o, ".\n");
-      if (dtx[0]) outf(o, "Donc f'(x) = %s.\n%s.\n", VS(dtx), VS(sgt));
-      for (int i = 0; i < nsg; i++) {
+      if (dtx[0]) { /* la forme factorisée, si elle diffère */
+        char t[200];
+        Out w = {t, sizeof t, 0};
+        t[0] = 0;
+        prv(&w, df0);
+        if (strcmp(t, VS(dtx))) outf(o, "Donc f'(x) = %s.\n", VS(dtx));
+        if (sgt[0]) outf(o, "%s.\n", VS(sgt));
+      }
+      for (int i = 0, k = 0; i < nsg; i++) {
         if (!sg[i].s) continue;
         if (sg[i].s == 2) outf(o, "Sur %s, f'(x) = 0, donc f est constante.\n", VS(var_int(&sg[i])));
         else outf(o, "Sur %s, f'(x) %s 0, donc f est %s.\n", VS(var_int(&sg[i])), sg[i].s > 0 ? ">" : "<", var_word(sg[i].s));
-        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo)
-          outf(o, "f' s'annule en changeant de signe en x = %s : f admet un %s local, égal à f(%s) %s %s.\n", CP(sg[i].x0), sg[i - 1].s > 0 ? "maximum" : "minimum", CP(sg[i].x0), EQ(ev(f, sg[i].x0)), VIRG(M(ev(f, sg[i].x0))));
+        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo && k < ne) outf(o, "f' s'annule en changeant de signe : f admet un %s.\n", VS(ext[k++]));
       }
       outf(o, "(Dans la copie, justifie le signe de f'(x) : étude du signe de chaque facteur ou tableau de signes.)\n");
     }
@@ -4744,98 +4781,6 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
 }
 
 /* Étude d'une fonction : dérivée, signe de f', variations, extremums sur [a ; b]. */
-static void run_etude(const double *v, const char *const *s, Out *o) {
-  cas_reset();
-  int f = cas_parse(s[0]);
-  NEED(f >= 0, "Je ne comprends pas f(x). Exemple : x^3 - 3x + 1 (x : touche x,n,t).");
-  double a = isfinite(v[1]) ? v[1] : -10, b = isfinite(v[2]) ? v[2] : 10;
-  NEED(b > a, "La borne de droite doit être plus grande que celle de gauche.");
-  int df = d(f);
-  NEED(!perr, "Expression trop longue.");
-  { /* les réponses : où f monte, où elle descend, ses extremums */
-    double zz[8], pp[10];
-    int nz0 = roots_on(df, a, b, zz, 8), np0 = 0, prev0 = -1;
-    pp[np0++] = a;
-    for (int i = 0; i < nz0; i++) if (zz[i] > a && zz[i] < b) pp[np0++] = zz[i];
-    pp[np0++] = b;
-    outf(o, "= Les réponses\n");
-    DFact F;
-    double rr[2];
-    int fok = dfact(f, df, &F), nrr = fok ? df_roots(&F, rr) : 0;
-    char dtx[120] = "", sgt[200] = "";
-    if (fok) { /* f'(x) factorisée, et pourquoi son signe est celui de Q */
-      df_text(&F, dtx, sizeof dtx);
-      df_sign_text(&F, sgt, sizeof sgt);
-      outf(o, "! f'(x) = %s\n", dtx);
-      if (sgt[0]) outf(o, "%s.\n", sgt);
-    }
-    for (int i = 0; i + 1 < np0; i++) {
-      int up = ev(df, (pp[i] + pp[i + 1]) / 2) > 0;
-      if (i > 0 && up != prev0) {
-        const char *xs = NULL;
-        char fv[80];
-        for (int k = 0; k < nrr; k++) if (fabs(rr[k] - pp[i]) < 1e-6) xs = kstr(rr[k]), pp[i] = rr[k];
-        if (xs && df_fval(f, &F, pp[i], fv, sizeof fv)) outf(o, "! %s local en x = %s : f(%s) = %s ≈ %s\n", prev0 ? "Maximum" : "Minimum", xs, xs, fv, M(ev(f, pp[i])));
-        else if (xs) outf(o, "! %s local en x = %s : f(%s) %s %s\n", prev0 ? "Maximum" : "Minimum", xs, xs, EQ(ev(f, pp[i])), M(ev(f, pp[i])));
-        else outf(o, "! %s local en x ≈ %s : f ≈ %s\n", prev0 ? "Maximum" : "Minimum", M(pp[i]), M(ev(f, pp[i])));
-      }
-      prev0 = up;
-    }
-    if (np0 == 2) outf(o, "! f est %s sur [%s ; %s]\n", ev(df, (a + b) / 2) > 0 ? "croissante" : "décroissante", N(a), N(b));
-    outf(o, "Le tableau de variations est détaillé plus bas.\n");
-    {
-      VarSeg sg[12];
-      int ns = var_segments(f, df, a, b, sg, 12);
-      outf(o, "= Pour la copie\nf est dérivable sur [%s ; %s] et f'(x) = ", CP(a), CP(b));
-      prv(o, df);
-      outf(o, ".\n");
-      if (fok && F.kind != 4) outf(o, "Donc f'(x) = %s.\n%s.\n", VS(dtx), VS(sgt));
-      for (int i = 0; i < ns; i++) {
-        if (!sg[i].s) continue;
-        if (sg[i].s == 2) outf(o, "Sur %s, f'(x) = 0 : f est constante.\n", VS(var_int(&sg[i])));
-        else outf(o, "Sur %s, f'(x) %s 0, donc f est %s.\n", VS(var_int(&sg[i])), sg[i].s > 0 ? ">" : "<", var_word(sg[i].s));
-        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo)
-          outf(o, "f'(x) s'annule et change de signe en x %s %s : f admet un %s local, ", EQ(sg[i].x0), VIRG(M(sg[i].x0)), sg[i - 1].s > 0 ? "maximum" : "minimum");
-        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo) outf(o, "f(%s) %s %s.\n", VIRG(M(sg[i].x0)), EQ(ev(f, sg[i].x0)), VIRG(M(ev(f, sg[i].x0))));
-      }
-      outf(o, "On résume ces résultats dans le tableau de variations de f.\n");
-    }
-  }
-  prl(o, "= La fonction\nf(x) = ", f, "\n");
-  outf(o, "Étude sur [%s ; %s].\n= 1) Dérivée\nf'(x) = ", N(a), N(b));
-  pr(o, df);
-  outf(o, "\n");
-  double c[PD];
-  if (poly(df, c) >= 0) {
-    char t[200];
-    Out w = {t, sizeof t, 0};
-    t[0] = 0;
-    pr(&w, df);
-    if (strcmp(t, pstr(c))) outf(o, "  = %s\n", pstr(c));
-  }
-  double z[8];
-  int nz = roots_on(df, a, b, z, 8);
-  outf(o, "= 2) Signe de f'\n");
-  if (!nz) outf(o, "f'(x) ne s'annule pas sur l'intervalle.\n");
-  for (int i = 0; i < nz; i++) outf(o, "f'(x) = 0 pour x ≈ %s\n", M(z[i]));
-  double pts[10];
-  int np = 0;
-  pts[np++] = a;
-  for (int i = 0; i < nz; i++) if (z[i] > a && z[i] < b) pts[np++] = z[i];
-  pts[np++] = b;
-  outf(o, "= 3) Variations\n");
-  int prev = 0;
-  for (int i = 0; i + 1 < np; i++) {
-    double sg = ev(df, (pts[i] + pts[i + 1]) / 2);
-    int up = sg > 0;
-    outf(o, "- sur [%s ; %s] : f' %s 0 donc f %s\n", M(pts[i]), M(pts[i + 1]), up ? ">" : "<", up ? "croissante ↗" : "décroissante ↘");
-    if (i > 0 && up != prev) outf(o, "! En x ≈ %s : %s local, f(x) ≈ %s\n", M(pts[i]), prev ? "maximum" : "minimum", M(ev(f, pts[i])));
-    prev = up;
-  }
-  outf(o, "= 4) Valeurs utiles\n");
-  for (int i = 0; i < np; i++) outf(o, "f(%s) ≈ %s\n", M(pts[i]), M(ev(f, pts[i])));
-  outf(o, "En clair : f' positive, la courbe monte ; f' négative, elle descend.\n");
-}
 
 /* Tangente en a : y = f'(a)(x - a) + f(a). */
 /* Nombre dérivé par la définition (polynômes) : f(a+h) développé, taux de variation, limite quand h tend vers 0. */
@@ -5283,7 +5228,7 @@ const Solver solvers[] = {
     "Facultatif : l'année de u(0) (ex. 2026)"}, run_algo_suite},
   {"suite", "Suites : solveur unique", "u(n+1) = a u(n) + c2 n² + c1 n + d", 6, {"u0", "a", "c2", "c1", "d", "n"}, {"42", "0.95", "0", "0", "6", "4"},
    {"Le premier terme u(0)", "Le nombre qui multiplie u(n)", "Devant n² (0 si rien)", "Devant n (0 si rien)", "Le nombre ajouté", "Rang à calculer (0 à 500)"}, run_suite},
-  {"deriv", "Dérivée pas à pas", "Dérivée, règles et sens de variation.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
+  {"deriv", "Dérivée et variations", "f'(x), variations, maximum et minimum.", 3, {"f(x)", "de", "à"}, {"x^2*e^x", "", ""},
    {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle (vide : -10)", "Fin de l'intervalle (vide : 10)"}, run_deriv},
   {"equa", "Équation pas à pas", "Résout gauche = droite (inconnue x).", 2, {"gauche", "droite"}, {"x^2+2x", "3"},
    {"x : touche x,n,t ; puissance : touche ^", "Vide = 0"}, run_equa},
@@ -5321,8 +5266,6 @@ const Solver solvers[] = {
    {"Séparer par espace (touche virgule ok)", "Facultatif : combien de fois chacune"}, run_stats},
   {"suite_auto", "Suite : je trouve le type", "Donne 3 termes ou plus : je trouve la règle.", 5, {"termes", "1er rang", "rang n", "seuil", "signe"}, {"5 8 11 14", "0", "10", "", ">"},
    {"3 termes ou plus ; ou u2=50 u6=51", "Rang du 1er terme : 0 ou 1", "Facultatif : terme à calculer", "Facultatif : seuil à dépasser", ">, >=, <, <= ou ="}, run_suite_auto},
-  {"etude", "Étude de fonction", "Dérivée, variations, maximum, minimum.", 3, {"f(x)", "de", "à"}, {"x^3-3x+1", "-3", "3"},
-   {"x : touche x,n,t", "Borne de gauche (vide : -10)", "Borne de droite (vide : 10)"}, run_etude},
   {"tauxvar", "Nombre dérivé (définition)", "f'(a) par le taux de variation", 3, {"f(x)", "a", "h (facultatif)"}, {"2x^2-x+3", "1", ""},
    {"Un polynôme en x (touche x,n,t)", "Ex : 1, f(-3), g(-3 + h)", "Facultatif : pente de la sécante"}, run_tauxvar},
   {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a), ou de pente m", 3, {"f(x)", "a", "ou pente m"}, {"x^2+1", "2", ""},
@@ -5356,7 +5299,7 @@ const int solver_count = sizeof solvers / sizeof solvers[0];
 
 const Solver *solver_find(const char *id) {
   /* anciens calculateurs fusionnés : les fiches, favoris et historiques qui les citent ouvrent le nouveau */
-  static const char *const old[][2] = {{"bases", "conv"}, {"todec", "conv"}, {"comp2", "conv"}};
+  static const char *const old[][2] = {{"bases", "conv"}, {"todec", "conv"}, {"comp2", "conv"}, {"etude", "deriv"}};
   for (unsigned k = 0; k < sizeof old / sizeof *old; k++)
     if (!strcmp(id, old[k][0])) id = old[k][1];
   for (int i = 0; i < solver_count; i++)
@@ -5442,12 +5385,12 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     gr_fit(0);
     fmt(leg, sizeof leg, "La parabole. Les points : le sommet S(%s ; %s)%s.", G(al), G(be), D >= -1e-12 ? " et les racines" : " (pas de racine : elle ne coupe pas l'axe)");
     gr_out(o, leg);
-  } else if (!strcmp(id, "tangente") || !strcmp(id, "deriv") || !strcmp(id, "etude")) {
+  } else if (!strcmp(id, "tangente") || !strcmp(id, "deriv")) {
     double lo = -5, hi = 5, a = 0;
     int tg = !strcmp(id, "tangente");
     if (tg) { a = cval(s[1]); if (!isfinite(a)) return; lo = a - 4, hi = a + 4; }
     else {
-      double l = s[1][0] ? cval(s[1]) : (!strcmp(id, "etude") ? -10 : -5), h = s[2][0] ? cval(s[2]) : (!strcmp(id, "etude") ? 10 : 5);
+      double l = s[1][0] ? cval(s[1]) : -5, h = s[2][0] ? cval(s[2]) : 5;
       if (isfinite(l) && isfinite(h) && l < h) lo = l, hi = h;
     }
     gr_begin(GR_COURBES, lo, hi);
@@ -5459,17 +5402,15 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
       trig_graph.u.c.nc = 2;
       gr_mark(a, fa);
       fmt(leg, sizeof leg, "En couleur la courbe de f, en vert sa tangente au point (%s ; %s).", G(a), G(fa));
-    } else if (!strcmp(id, "deriv")) {
+    } else {
       cas_reset();
       int i = cas_parse(s[0]);
       for (int k = 0; k < GR_N && i >= 0; k++) { double x = gr_x(k); trig_graph.u.c.y[1][k] = (float)((ev(i, x + 1e-5) - ev(i, x - 1e-5)) / 2e-5); }
       trig_graph.u.c.nc = 2;
-      fmt(leg, sizeof leg, "En couleur f, en vert sa dérivée f' : f monte là où f' est au-dessus de l'axe.");
-    } else {
       const float *y = trig_graph.u.c.y[0];
       for (int k = 1; k + 1 < GR_N; k++) /* les extremums : là où la courbe change de sens */
         if (isfinite(y[k - 1]) && isfinite(y[k + 1]) && ((y[k] > y[k - 1] && y[k] >= y[k + 1]) || (y[k] < y[k - 1] && y[k] <= y[k + 1]))) gr_mark(gr_x(k), y[k]);
-      fmt(leg, sizeof leg, "La courbe de f sur [%s ; %s] ; les points : ses maximums et minimums.", G(lo), G(hi));
+      fmt(leg, sizeof leg, "En couleur f, en vert f' : f monte là où f' est au-dessus de l'axe. Les points : extremums.");
     }
     gr_fit(0);
     gr_out(o, leg);

@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! f'(x) = (-2x + 6)e^(-0,5x)", "f(3) = 8e^(-1,5) + 5", NULL}; HAS("etude", "(4x-4)*e^(-0.5x)+5", "", "", 0, 0, 0); }
   { const char *want[] = {"! f'(x) = (2x + 3)(2x - 3)/x^2", "x = 3/2", NULL}; HAS("etude", "(4x^2+7x+9)/x", "0", "10", 0, 0, 0); }
   { const char *want[] = {"! f'(x) = (-4x + 3)/e^x", NULL}; HAS("etude", "(4x+1)/e^x", "0", "5", 0, 0, 0); }
-  { const char *want[] = {"Factorisée : f'(x) = (3x + 2)e^x", NULL}; HAS("deriv", "(3x-1)*e^x", "", "", 0, 0, 0); }
+  { const char *want[] = {"! f'(x) = (3x + 2)e^x", NULL}; HAS("deriv", "(3x-1)*e^x", "", "", 0, 0, 0); }
   { const char *want[] = {"En x = 3 : f(3) = 22, tangente y = 3x + 13", NULL}; HAS("tangente", "(4x^2+7x+9)/x", "", "3", 0, 0, 0); }
   { const char *want[] = {"P_Ā(B) = 0,125 = 1/8 (déduite de P(B) = 0,2)", "P_B(A) = 3/4", NULL}; HAS("probacond", "0.6", "0.25", "", "0.2", 0, 0); }
   { const char *want[] = {"P_B(A) = 7/13", NULL}; HAS("probacond", "0.7", "0.2", "0.4", "", 0, 0); }
@@ -413,8 +413,8 @@ int main(int argc, char **argv) {
   /* Sens de variation */
   { const char *want[] = {"f croissante sur [-10 ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; 10]", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur [-3 ; 0[, décroissante sur ]0 ; 10]", NULL}; HAS("deriv", "1/x", "-3", "10", 0, 0, 0); }
-  { const char *want[] = {"f croissante sur ]0 ; 10]", NULL}; HAS("deriv", "ln(x)", "", "", 0, 0, 0); }
-  { const char *want[] = {"f croissante sur [0 ; 10]", NULL}; HAS("deriv", "√x", "-3", "10", 0, 0, 0); }
+  { const char *want[] = {"f croissante sur ]0 ; +∞[", NULL}; HAS("deriv", "ln(x)", "", "", 0, 0, 0); }
+  { const char *want[] = {"f croissante sur [0 ; +∞[", NULL}; HAS("deriv", "√x", "-3", "10", 0, 0, 0); }
   { const char *want[] = {"Maximum local en x = -1 : f(x) = -2", "Minimum local en x = 1 : f(x) = 2", NULL}; HAS("deriv", "x+1/x", "", "", 0, 0, 0); }
   { const char *want[] = {"borne de droite", NULL}; HAS("deriv", "x^2", "5", "1", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur ]-∞ ; 2,5], puis croissante sur [2,5 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
@@ -445,7 +445,11 @@ int main(int argc, char **argv) {
   { const char *want[] = {"u(n+1) = 0,5 × u(n) + 3", "Point fixe L = b / (1 - a) = 6", "se rapproche de L = 6", NULL}; HAS("suite_auto", "2 4 5 5.5", "0", "", "", ">", 0); }
   { const char *want[] = {"Je ne reconnais pas", NULL}; HAS("suite_auto", "1 2 4 7 11", "0", "", "", ">", 0); }
   { const char *want[] = {"au moins 3 termes", NULL}; HAS("suite_auto", "1 2", "0", "", "", ">", 0); }
-  { const char *want[] = {"f'(x) = 3x^2 - 3", "f'(x) = 0 pour x ≈ -1", "f'(x) = 0 pour x ≈ 1", "maximum local, f(x) ≈ 3", "minimum local, f(x) ≈ -1", "croissante", NULL}; HAS("etude", "x^3-3x+1", "-3", "3", 0, 0, 0); }
+  { const char *want[] = {"! f'(x) = 3(x + 1)(x - 1)", "! Maximum local en x = -1 : f(-1) = 3", "! Minimum local en x = 1 : f(1) = -1", "f'(x) = 3x^2 - 3.\nDonc f'(x) = 3(x + 1)(x - 1).", NULL}; HAS("etude", "x^3-3x+1", "-3", "3", 0, 0, 0); }
+  /* sans bornes : -∞ et +∞ quand f' garde son signe au-delà de [-10 ; 10] ; sin : pas de ±∞ */
+  { const char *want[] = {"f croissante sur ]-∞ ; -1], décroissante sur [-1 ; 1], croissante sur [1 ; +∞[", NULL}; HAS("deriv", "x^3-3x+1", "", "", 0, 0, 0); }
+  { const char *want[] = {"f décroissante sur [-10 ; -7,85]", NULL}; HAS("deriv", "sin(x)", "", "", 0, 0, 0); }
+  assert(solver_find("etude") == solver_find("deriv"));
   { const char *want[] = {"f(2) = 5", "f'(2) = 4", "y = 4x - 3", NULL}; HAS("tangente", "x^2+1", "2", 0, 0, 0, 0); }
   { const char *want[] = {"= 3 × (-4) + 4 × 3 = 0", "orthogonaux", NULL}; HAS("scal", "3", "4", "-4", "3", 0, 0); }
   { const char *want[] = {"x² + y² - 4x + 2y - 4 = 0", NULL}; HAS("cercle", "2", "-1", "3", "", "", ""); }

@@ -20,10 +20,10 @@
 ## Dérivation, variations
 ### !tauxvar Nombre dérivé (définition)
 ? taux de variation ; f(a+h) ; nombre dérivé ; limite quand h tend vers 0 ; sécante
-### !deriv Dérivée pas à pas
+### !deriv Dérivée et variations
+? dérivée ; variations ; tableau de variations ; maximum ; minimum ; extremum ; étude de fonction
 ### !tangente Tangente en un point
 ? tangente ; équation de la tangente
-### !etude Étude de fonction
 ## Trigonométrie
 ### !trigeq Équation, inéquation trigo
 ### !angles Angles associés
