@@ -743,7 +743,8 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
   char in_iv[140], out_iv[160]; /* ]x1 ; x2[ et ]-∞ ; x1[ ∪ ]x2 ; +∞[ */
   fmt(in_iv, sizeof in_iv, "]%s ; %s[", x1s, x2s);
   fmt(out_iv, sizeof out_iv, "]-∞ ; %s[ ∪ ]%s ; +∞[", x1s, x2s);
-  outf(o, "= Les réponses\nΔ = %s : %s\n", N(D), D > 0 ? "deux solutions" : D == 0 ? "une solution (double)" : "aucune solution réelle");
+  if (D < 0) outf(o, "= Les réponses\nΔ = %s < 0\n", N(D)); /* (la phrase « aucune solution » suit, une seule fois) */
+  else outf(o, "= Les réponses\nΔ = %s : %s\n", N(D), D > 0 ? "deux solutions" : "une solution (double)");
   if (D > 0) {
     double r1 = (-b - sqrt(D)) / (2*a), r2 = (-b + sqrt(D)) / (2*a);
     if (r1 > r2) { double t = r1; r1 = r2; r2 = t; }
@@ -753,7 +754,7 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     else outf(o, "Forme factorisée : f(x) = %s%s%s\n", AP(a), xminus(r1), xminus(r2));
     outf(o, "f(x) > 0 sur %s\nf(x) < 0 sur %s\n", a > 0 ? out_iv : in_iv, a > 0 ? in_iv : out_iv);
   } else if (D == 0) outf(o, "! f(x) = 0 pour x = %s\nf(x) %s 0 pour tout x ≠ %s\n", N(alpha), a > 0 ? ">" : "<", N(alpha));
-  else outf(o, "! Aucune solution réelle (Δ < 0) : S est vide.\nf(x) %s 0 pour tout réel x\n", a > 0 ? ">" : "<");
+  else outf(o, "! Aucune solution réelle : S est vide.\nf(x) %s 0 pour tout réel x\n", a > 0 ? ">" : "<");
   outf(o, "Sommet S(%s ; %s) : %s de f.\n", N(alpha), N(beta), a > 0 ? "minimum" : "maximum");
   outf(o, "f %s sur ]-∞ ; %s], puis %s sur [%s ; +∞[\n", a > 0 ? "décroissante" : "croissante", N(alpha), a > 0 ? "croissante" : "décroissante", N(alpha));
   {
@@ -7067,7 +7068,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     trig_graph.u.c.nc = 2;
     for (int i = 1; i < np - 1; i += np > 9 ? 2 : 1) gr_mark(X[i], Y[i]);
     gr_fit(0);
-    fmt(leg, sizeof leg, "En couleur la courbe de Lorenz, en vert l'égalité parfaite : plus la courbe s'en éloigne, plus c'est inégal.");
+    fmt(leg, sizeof leg, "En couleur la courbe de Lorenz, dans l'autre couleur l'égalité parfaite : plus la courbe s'en éloigne, plus c'est inégal.");
     gr_out(o, leg);
   } else if (!strcmp(id, "tangente") || !strcmp(id, "deriv")) {
     double lo = -5, hi = 5, a = 0;
@@ -7085,7 +7086,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
       for (int k = 0; k < GR_N; k++) trig_graph.u.c.y[1][k] = (float)(d * (gr_x(k) - a) + fa);
       trig_graph.u.c.nc = 2;
       gr_mark(a, fa);
-      fmt(leg, sizeof leg, "En couleur la courbe de f, en vert sa tangente au point (%s ; %s).", G(a), G(fa));
+      fmt(leg, sizeof leg, "En couleur la courbe de f, dans l'autre couleur sa tangente au point (%s ; %s).", G(a), G(fa));
     } else {
       cas_reset();
       int i = cas_parse(s[0]);
@@ -7094,7 +7095,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
       const float *y = trig_graph.u.c.y[0];
       for (int k = 1; k + 1 < GR_N; k++) /* les extremums : là où la courbe change de sens */
         if (isfinite(y[k - 1]) && isfinite(y[k + 1]) && ((y[k] > y[k - 1] && y[k] >= y[k + 1]) || (y[k] < y[k - 1] && y[k] <= y[k + 1]))) gr_mark(gr_x(k), y[k]);
-      fmt(leg, sizeof leg, "En couleur f, en vert f' : f monte là où f' est au-dessus de l'axe. Les points : extremums.");
+      fmt(leg, sizeof leg, "En couleur f, dans l'autre couleur f' : f monte là où f' est au-dessus de l'axe. Les points : extremums.");
     }
     gr_fit(0);
     gr_out(o, leg);
@@ -7113,7 +7114,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     if (!gr_expr(0, s[0]) || !gr_expr(1, s[1])) { trig_graph.on = 0; return; }
     for (int i = 0; i < nz; i++) gr_mark(z[i], gr_eval(s[0], z[i]));
     gr_fit(0);
-    gr_out(o, "En couleur Cf, en vert Cg ; les points : là où elles se coupent.");
+    gr_out(o, "En couleur Cf, dans l'autre couleur Cg ; les points : là où elles se coupent.");
   } else if (!strcmp(id, "trigsigne")) {
     double lo = 0, hi = 2 * PI, a = v[0], b = v[1], c = v[2];
     int lc = 1, hc = 1;
@@ -7163,7 +7164,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
       }
       if (alg && isfinite(v[3])) g->u.s.hasL = 1, g->u.s.L = (float)v[3];
       else if (!alg && fabs(a) < 1 && c2 == 0 && c1 == 0) g->u.s.hasL = 1, g->u.s.L = (float)(d / (1 - a));
-      fmt(leg, sizeof leg, g->u.s.hasL ? (alg ? "Les points (n ; u(n)) ; en vert le seuil." : "Les points (n ; u(n)) ; en vert la limite.") : "Les points (n ; u(n)).");
+      fmt(leg, sizeof leg, g->u.s.hasL ? (alg ? "Les points (n ; u(n)) ; dans l'autre couleur, le seuil." : "Les points (n ; u(n)) ; dans l'autre couleur, la limite.") : "Les points (n ; u(n)).");
     }
     g->lo = g->u.s.n0 - 0.5, g->hi = g->u.s.n0 + g->u.s.n - 0.5;
     gr_fit(0);

@@ -186,8 +186,8 @@ static int game_run(const char *id) {
 #endif
 
 /* Réglages (en mémoire seulement : l'API des applis NumWorks n'offre pas de stockage). */
-static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* dark : la couleur du fond (Paramètres : Couleur) ; les autres : réglages retirés, gardés pour la taille du fichier */
-#define FOND_N 8 /* les couleurs du fond (Paramètres : Couleur) */
+static struct { int dark, accent, level, open, spare, art; } S = {0, 0, 0, 0, 0, 0}; /* dark : le style (Paramètres : Style) ; les autres : réglages retirés, gardés pour la taille du fichier */
+#define FOND_N 5 /* les styles (Paramètres : Style) */
 /* Fichier de sauvegarde, visible dans l'appli Python : taille fixe (5 chiffres). */
 #define SAVE_NAME "ryannote.py"
 static int last_node = -1; /* dernière fiche lue */
@@ -199,7 +199,7 @@ static int settings_save(void) {
   char d[sizeof save_head + 16];
   int n = sizeof save_head - 1, v[6] = {S.dark, S.accent, S.level, S.open, S.spare, S.art};
   memcpy(d, save_head, n);
-  for (int i = 0; i < 6; i++) d[n++] = i == 5 ? (v[i] ? 'n' : 'o') : (char)((i ? '0' : 'a') + v[i]); /* fond : o (oui) ou n (non) */ /* la couleur en lettre (a-i) */
+  for (int i = 0; i < 6; i++) d[n++] = i == 5 ? (v[i] ? 'n' : 'o') : (char)((i ? '0' : 'p') + v[i]); /* fond : o (oui) ou n (non) */ /* le style en lettre (p-t) */
   d[n++] = '"';
   d[n++] = '\n';
   d[n++] = 0;
@@ -218,50 +218,28 @@ static void settings_load(void) {
   else S.art = 0;
   S.accent = S.open = S.art = S.level = 0; /* (pages, chapitres, fond et niveau : réglages retirés) */
   char t = d[h];
-  if (t >= 'a' && t < 'a' + FOND_N) S.dark = t - 'a';
-  else { /* ancien fichier (11 thèmes en chiffres) : Néo-brutal, Terminal et Néon restent, le reste devient Sombre */
-    S.dark = t == '7' ? 1 : t == '8' ? 2 : t == ':' ? 3 : 0;
-    S.accent = 0;
-  }
+  if (t >= 'p' && t < 'p' + FOND_N) S.dark = t - 'p';
+  else S.dark = t == 'h' || t == '7' || t == '8' || t == ':' ? 1 : 0; /* anciens fichiers : les fonds sombres deviennent Graphite, le reste Papier */
 }
 
-/* Paramètres : Couleur. Chaque couleur donne l'accent de tout l'écran (assombrie sur le papier par deepen) ;
-   Blanc : papier tout blanc, accent bleu ; Noir : papier de nuit, accent argent. */
-static const char *const fond_names[FOND_N] = {"Ciel", "Rose", "Corail", "Pervenche", "Lavande", "Menthe", "Blanc", "Noir"};
-static const rgb fond_accent[FOND_N] = {0x8CC3EA, 0xF2A7C3, 0xF39C8E, 0xA3AEF4, 0xC5B3EE, 0x8FDCC6, 0x5B8DEF, 0xC9CFDA}; /* Blanc : accent bleu ; Noir : argent */
+/* Paramètres : Style. Cinq palettes de calculatrice (DESIGN.md) : un fond, une surface (les touches), une surface
+   active (les touches de fonction), un accent (les opérations) et le texte. Valeurs sur la grille RGB565. */
+typedef struct { rgb bg, card, ice, acc, on, text, muted, ink, red, gr2; } Style;
+static const char *const fond_names[FOND_N] = {"Papier", "Graphite", "Minuit", "Rétro", "Forêt"};
+static const Style styles[FOND_N] = {
+  {0xF0ECE0, 0xFFFFFF, 0xE0DCD0, 0x2058C8, 0xFFFFFF, 0x181818, 0x605C50, 0x1848A8, 0xC02020, 0xC85818}, /* Papier */
+  {0x101010, 0x282828, 0x484848, 0xE8E8E8, 0x101010, 0xF8FCF8, 0xB8B8C0, 0xE8E8E8, 0xFF9890, 0xF0A040}, /* Graphite */
+  {0x081020, 0x182440, 0x283858, 0x3864E0, 0xF8FCF8, 0xF8FCF8, 0xA8B4D0, 0x88ACF8, 0xFF9890, 0xF0B040}, /* Minuit */
+  {0x282824, 0x383430, 0x504C48, 0xE0B040, 0x282824, 0xF0E8D8, 0xD0C4B0, 0xE8B840, 0xFF9890, 0x78C0B0}, /* Rétro */
+  {0x081810, 0x182C24, 0x284838, 0x38BC78, 0x081810, 0xF8FCF8, 0xA8C4B0, 0x58D490, 0xFF9890, 0xF0C060}, /* Forêt */
+};
 #define FOND_I (S.dark < FOND_N ? S.dark : 0)
-static rgb deepen(rgb c);
-#define FOND_BLANC (FOND_I == 6)
-#define FOND_NOIR (FOND_I == 7)
-static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le papier, assez clair sur la nuit */
-  int l = ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8;
-  if (dark && l < 150) return mix(c, 0xFFFFFF, 100 - (150 - l) * 60 / 150);
-  if (!dark && l > 110) return mix(c, 0x000000, 100 - (l - 110) * 55 / 145);
-  return c;
-}
-static rgb deepen(rgb c) { /* la même teinte, plus saturée et plus sombre : nette sur le papier */
-  float r = (c >> 16 & 255) / 255.0f, g = (c >> 8 & 255) / 255.0f, b = (c & 255) / 255.0f;
-  float mx = fmaxf(r, fmaxf(g, b)), mn = fminf(r, fminf(g, b)), sat = mx > 0 ? (mx - mn) / mx : 0, s2 = fminf(1, sat * 2.4f + 0.25f), v2 = 0.58f;
-  float k[3] = {r, g, b};
-  rgb out = 0;
-  for (int i = 0; i < 3; i++) { /* même ordre des composantes : on étire l'écart au maximum */
-    float t = mx > mn ? (k[i] - mn) / (mx - mn) : 1; /* 1 pour la plus forte, 0 pour la plus faible */
-    float v = v2 * (1 - s2 + s2 * t);
-    out = out << 8 | (rgb)(v * 255 + 0.5f);
-  }
-  return out;
-}
-static void apply_theme(void) { /* Papier (DESIGN.md) : la couleur choisie donne l'accent ; Blanc : fond blanc ; Noir : papier de nuit */
-  rgb a = fond_accent[FOND_I];
-  if (FOND_NOIR) {
-    BG = 0x101418; CARD = 0x181C21; EDGE = 0x313439; EDGE_IN = 0x393C42; TEXT = 0xEFF3F7; MUTED = 0x9CA2AD; RED = 0xFF8A80;
-    BLUE = lum_fix(a, 1); ICE = 0x212429; INK = BLUE; CYAN = mix(BLUE, BG, 55); ON = BG; BTN = BLUE;
-  } else {
-    BG = FOND_BLANC ? 0xFFFFFF : 0xF7F7EF; CARD = 0xFFFFFF; EDGE = FOND_BLANC ? 0xD6D7D6 : 0xDEDBCE; EDGE_IN = FOND_BLANC ? 0xC6C7C6 : 0xCECFC6;
-    TEXT = 0x212021; MUTED = 0x6B6D63; RED = 0xC62828;
-    BLUE = deepen(a); ICE = mix(BLUE, WHITE, 9); INK = mix(BLUE, TEXT, 78); CYAN = mix(BLUE, WHITE, 55); ON = WHITE; BTN = INK;
-  }
-  LINE = EDGE;
+static rgb GR2; /* la deuxième courbe (tangente, Cg, f'), les droites */
+static void apply_theme(void) {
+  const Style *t = &styles[FOND_I];
+  BG = t->bg; CARD = t->card; ICE = t->ice; BLUE = BTN = t->acc; ON = t->on; TEXT = t->text; MUTED = t->muted;
+  INK = t->ink; RED = t->red; GR2 = t->gr2;
+  CYAN = mix(BLUE, CARD, 55); LINE = EDGE = mix(ICE, BG, 60); EDGE_IN = mix(MUTED, ICE, 40);
 }
 
 #define HEADER_H 26
@@ -270,46 +248,62 @@ static void apply_theme(void) { /* Papier (DESIGN.md) : la couleur choisie donne
 #define SMALL_W 7
 #define LINE_H 16
 #define CX 0 /* début de la zone de contenu (plus de barre latérale : tout l'écran) */
-/* Rayons des coins (voir DESIGN.md) : légèrement arrondis, jamais en capsule. */
-#define R_CARD 6  /* cartes, bulles, fenêtres */
-#define R_CTRL 5  /* champs, boutons, éléments de liste */
-#define R_PILL 4  /* petites étiquettes (touches, pages, En clair) */
+/* Rayons des coins (voir DESIGN.md) : très arrondis ; les contrôles en pilule (le rayon est ramené à la demi-hauteur). */
+#define R_CARD 12 /* cartes, tuiles, bulles, fenêtres */
+#define R_CTRL 99 /* pilule : champs, boutons, éléments de liste */
+#define R_PILL 99 /* pilule : petites étiquettes et touches */
+#define R_MAX 24  /* (au-delà, le coin reste à 24 px) */
 
-static eadk_color_t *row_buf; /* une ligne composée en mémoire (row_y) : fill() y écrit au lieu de l'écran */
-static int row_y, row_x0, row_x1;
 static void fill(int x, int y, int w, int h, rgb c) {
   if (w <= 0 || h <= 0) return;
-  if (row_buf) {
-    if (y > row_y || y + h <= row_y) return;
-    int a = x < 0 ? 0 : x, e = x + w > 320 ? 320 : x + w;
-    for (int i = a; i < e; i++) row_buf[i] = C(c);
-    if (a < row_x0) row_x0 = a;
-    if (e > row_x1) row_x1 = e;
-    return;
-  }
   eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
 }
-/* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas. */
-static void rbox(int x, int y, int w, int h, int r, rgb c, rgb bg, int corners) {
-  if (r < 0) r = 0;
+/* Couverture (0-100) du pixel (k, i) du coin haut gauche d'un arrondi de rayon r : une racine pour le seul bord. */
+static int corner_cov(int r, int k, int i) {
+  float dx = r - k - 0.5f, dy = r - i - 0.5f, d2 = dx * dx + dy * dy, lo = r - 0.5f, hi = r + 0.5f;
+  if (d2 <= lo * lo) return 100;
+  if (d2 >= hi * hi) return 0;
+  return (int)((hi - sqrtf(d2)) * 100);
+}
+/* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas.
+   Chaque coin part en un bloc r × r, le reste en trois aplats : 7 envois au plus, chaque pixel une fois. */
+static void rbox_ring(int x, int y, int w, int h, int r, rgb c, rgb bg, int corners, rgb ring, int bw) {
   if (w <= 0 || h <= 0) return;
   if (2 * r > h) r = h / 2;
   if (2 * r > w) r = w / 2;
-  for (int i = 0; i < r; i++) {
-    float dy = r - i - 0.5f, dx = r - sqrtf(r * r - dy * dy);
-    int in = (int)dx;
-    rgb edge = mix(c, bg, 100 - (int)((dx - in) * 100)); /* pixel du bord, couvert en partie */
-    for (int b = 0; b < 2; b++) {
-      if (!(corners >> b & 1)) continue;
-      int yy = b ? y + h - 1 - i : y + i;
-      fill(x + in, yy, 1, 1, edge);
-      fill(x + w - 1 - in, yy, 1, 1, edge);
-      fill(x + in + 1, yy, w - 2 * in - 2, 1, c);
+  if (r > R_MAX) r = R_MAX;
+  if (r < 0) r = 0;
+  if (bw > r) bw = 0;
+  int t = corners & 1 ? r : 0, b = corners & 2 ? r : 0;
+  if (r) {
+    unsigned char cv[R_MAX * R_MAX], ci[R_MAX * R_MAX];
+    eadk_color_t q[R_MAX * R_MAX];
+    for (int i = 0; i < r; i++)
+      for (int k = 0; k < r; k++) {
+        cv[i * r + k] = (unsigned char)corner_cov(r, k, i);
+        ci[i * r + k] = (unsigned char)(!bw ? 100 : k >= bw && i >= bw ? corner_cov(r - bw, k - bw, i - bw) : 0);
+      }
+    for (int n = 0; n < 4; n++) {
+      int bot = n >> 1, right = n & 1;
+      if (!(corners >> bot & 1)) continue;
+      for (int i = 0; i < r; i++)
+        for (int k = 0; k < r; k++) {
+          int j = (bot ? r - 1 - i : i) * r + (right ? r - 1 - k : k);
+          rgb in = ci[j] >= 100 ? c : mix(c, ring, ci[j]); /* (la surface, puis l'anneau, puis le fond) */
+          q[i * r + k] = C(cv[j] >= 100 ? in : mix(in, bg, cv[j]));
+        }
+      eadk_display_push_rect((eadk_rect_t){right ? x + w - r : x, bot ? y + h - r : y, r, r}, q);
     }
   }
-  int t = corners & 1 ? r : 0, b = corners & 2 ? r : 0;
-  fill(x, y + t, w, h - t - b, c);
+  int tb = t ? bw : 0, bb = b ? bw : 0; /* l'anneau : bandes du haut et du bas entre les coins, côtés au milieu */
+  if (tb) fill(x + r, y, w - 2 * r, tb, ring);
+  if (t) fill(x + r, y + tb, w - 2 * r, t - tb, c);
+  if (bb) fill(x + r, y + h - bb, w - 2 * r, bb, ring);
+  if (b) fill(x + r, y + h - b, w - 2 * r, b - bb, c);
+  if (bw) { fill(x, y + t, bw, h - t - b, ring); fill(x + w - bw, y + t, bw, h - t - b, ring); }
+  fill(x + bw, y + t, w - 2 * bw, h - t - b, c);
 }
+static void rbox(int x, int y, int w, int h, int r, rgb c, rgb bg, int corners) { rbox_ring(x, y, w, h, r, c, bg, corners, c, 0); }
 static int is_comb(const char *p) { return (unsigned char)*p == 0xCC || (unsigned char)*p == 0xCD; }
 static int clen(const char *p) {
   unsigned char c = (unsigned char)*p;
@@ -456,43 +450,11 @@ static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, r
 #undef FLUSH
 }
 
-/* Aplat arrondi (DESIGN.md), avec un filet de bw px de couleur e (0 : sans filet). Coins composés ligne par ligne, le milieu en
-   2 ou 3 rectangles : chaque pixel envoyé une fois. */
-static void flat_box(int x, int y, int w, int h, int r, rgb face, rgb e, int bw, rgb bg, int corners) {
-  int t = corners & 1, b = corners >> 1 & 1;
-  if (w <= 0 || h <= 0) return;
-  if (row_buf) {
-    if (bw) { rbox(x, y, w, h, r, e, bg, corners); rbox(x + bw, y + bw * t, w - 2 * bw, h - bw * (t + b), r - bw, face, e, corners); }
-    else rbox(x, y, w, h, r, face, bg, corners);
-    return;
-  }
-  int ht = t ? r + bw : 0, hb = b ? r + bw : 0;
-  if (ht + hb > h) ht = h, hb = 0;
-  eadk_color_t row[320];
-  for (int j = y; j < y + h; j++) {
-    if (j == y + ht && h - ht - hb > 0) { /* le milieu */
-      int hm = h - ht - hb;
-      if (bw) {
-        eadk_display_push_rect_uniform((eadk_rect_t){x, j, bw, hm}, C(e));
-        eadk_display_push_rect_uniform((eadk_rect_t){x + w - bw, j, bw, hm}, C(e));
-      }
-      eadk_display_push_rect_uniform((eadk_rect_t){x + bw, j, w - 2 * bw, hm}, C(face));
-      j += hm - 1;
-      continue;
-    }
-    row_buf = row, row_y = j, row_x0 = 320, row_x1 = 0;
-    fill(x, j, w, 1, bg); /* (le dehors des coins arrondis : le fond, pas ce qui était à l'écran) */
-    flat_box(x, y, w, h, r, face, e, bw, bg, corners);
-    row_buf = NULL;
-    if (row_x1 > row_x0) eadk_display_push_rect((eadk_rect_t){row_x0, j, row_x1 - row_x0, 1}, row + row_x0);
-  }
-}
-/* Les surfaces (DESIGN.md), à plat, dans le rectangle (x, y, w, h) sur le fond bg. mode 0 : carte (filet EDGE) ;
-   1 : creux, là où l'on écrit (filet EDGE_IN) ; 2 : choisi (filet de 2 px de l'accent). corners : 1 = haut, 2 = bas
-   (cartes de fiche découpées ligne par ligne). */
+/* Les surfaces (DESIGN.md) : des aplats arrondis, sans filet ni ombre, dans le rectangle (x, y, w, h) sur le fond bg.
+   La teinte dit l'état : face donnée par l'appelant (surface, surface active ou accent). corners : 1 = haut, 2 = bas
+   (cartes de fiche découpées ligne par ligne). mode 2 sur une face autre que l'accent : champ actif, anneau de 2 px. */
 static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
-  rgb e = mode == 2 ? BLUE : mode == 1 ? EDGE_IN : EDGE;
-  flat_box(x, y, w, h, r, face, e, mode == 2 ? 2 : e == face ? 0 : 1, bg, corners);
+  rbox_ring(x, y, w, h, r, face, bg, corners, BLUE, mode == 2 && face != BLUE ? 2 : 0); /* champ actif : anneau de 2 px de l'accent */
 }
 static void soft(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg) { soft_c(x, y, w, h, r, mode, face, bg, 3); }
 /* Bouton principal : un aplat de l'accent. */
@@ -515,15 +477,18 @@ static void ramp16(eadk_color_t *ramp, rgb fg, rgb bg) {
 static void icon(int id, int x0, int y0, rgb fg, rgb bg) {
   int s = icon_info[id].size;
   const unsigned char *b = icon_bits + icon_info[id].off;
-  eadk_color_t ramp[16], row[48];
+  eadk_color_t ramp[16], px[20 * 20]; /* (l'icône entière en un envoi) */
+  if (s > 20) return;
   ramp16(ramp, fg, bg);
-  for (int y = 0; y < s; y++) {
-    for (int x = 0; x < s; x++) {
-      int i = y * s + x;
-      row[x] = ramp[(b[i >> 1] >> (i & 1 ? 0 : 4)) & 15];
-    }
-    eadk_display_push_rect((eadk_rect_t){x0, y0 + y, s, 1}, row);
-  }
+  for (int i = 0; i < s * s; i++) px[i] = ramp[(b[i >> 1] >> (i & 1 ? 0 : 4)) & 15];
+  eadk_display_push_rect((eadk_rect_t){x0, y0, s, s}, px);
+}
+
+/* Une icône dans sa touche ronde (listes, tuiles) : disque de d px au ton des touches de fonction ; choisie : l'accent éclairci. */
+static void icon_key(int id, int x, int y, int d, int sel, rgb face) {
+  rgb k = sel ? mix(ON, BLUE, 20) : ICE;
+  rbox(x, y, d, d, R_PILL, k, face, 3);
+  icon(id, x + (d - 18) / 2, y + (d - 18) / 2, sel ? ON : INK, k);
 }
 
 /* ---------- Texte en Geist : SemiBold 15 (en-têtes), SemiBold 13 (titres de carte), Medium 11 (touches, libellés) ---------- */
@@ -648,16 +613,16 @@ static void text_words(const char *s, int maxc, int x, int y, rgb fg, rgb bg) {
 }
 /* Petite étiquette arrondie (pages, « En clair ») : creux discret. Renvoie sa largeur. */
 static int pill(const char *s, int x, int y, rgb fg, rgb bg, rgb under) {
-  int w = width_chars(s) * SMALL_W + 10;
+  int w = width_chars(s) * SMALL_W + 14;
   rbox(x, y, w, 16, R_PILL, bg, under, 3);
-  text(s, -1, 20, x + 5, y + 1, 0, fg == BLUE ? INK : fg, bg);
+  text(s, -1, 20, x + 7, y + 1, 0, fg == BLUE ? INK : fg, bg);
   return w;
 }
-/* Touche du clavier (barre du bas) : une petite carte blanche à filet. */
+/* Touche du clavier (barre du bas) : une petite pilule, au ton des touches de fonction. */
 static int keycap(const char *s, int x, int y, rgb under) {
-  int w = ui_width(s) + 10;
-  soft(x, y, w, 17, R_PILL, 0, CARD, under);
-  geist_text(F_UI, s, -1, x + 5, y - 2, w, INK, CARD);
+  int w = ui_width(s) + 14;
+  soft(x, y, w, 17, R_PILL, 0, ICE, under);
+  geist_text(F_UI, s, -1, x + 7, y - 2, w, TEXT, ICE);
   return w;
 }
 /* En-tête des écrans plein écran (fiche, calculateur) : retour, titre en Geist, position à droite ;
@@ -672,7 +637,7 @@ static void top_bar(const char *title, const char *right) {
   fill(0, 0, 320, HEADER_H - 1, BG);
   fill(0, HEADER_H - 1, 320, 1, LINE);
   chevron(10, 8, -1, INK);
-  int rw = right ? width_chars(right) * SMALL_W + 10 : 0, sw = bar_star ? 22 : 0;
+  int rw = right ? width_chars(right) * SMALL_W + 14 : 0, sw = bar_star ? 22 : 0;
   title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, hf, hb);
   if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, hb);
   if (right) pill(right, 312 - rw, 5, INK, ICE, hb);
@@ -682,7 +647,6 @@ static void top_bar(const char *title, const char *right) {
 static void footer_at(int x0, const char *const *items, int n, const char *primary) {
   int y = 240 - FOOTER_H;
   fill(x0, y, 320 - x0, FOOTER_H, BG);
-  fill(x0, y, 320 - x0, 1, LINE);
   int x = x0 + (primary ? 4 : 8);
   for (int i = 0; i < n; i++) {
     x += keycap(items[2 * i], x, y + 2, BG) + 4;
@@ -693,10 +657,10 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
     const char *act = primary, *key = NULL;
     if (!strncmp(primary, "EXE ", 4)) { key = "EXE"; act = primary + 4; }
     int kw = key ? ui_width(key) + 5 : 0, tw = geist_width(F_CARD, act, -1);
-    int w = kw + (tw > 0 ? tw : width_chars(act) * LARGE_W) + 16;
-    button(317 - w, y + 2, w, 18, BG);
-    if (key) geist_text(F_UI, key, -1, 325 - w, y + 1, kw, mix(ON, BTN, 62), BTN);
-    geist_text(F_CARD, act, -1, 325 - w + kw, y + 2, w - 16 - kw, ON, BTN);
+    int w = kw + (tw > 0 ? tw : width_chars(act) * LARGE_W) + 20;
+    button(317 - w, y + 1, w, 18, BG);
+    if (key) geist_text(F_UI, key, -1, 327 - w, y, kw, mix(ON, BTN, 70), BTN);
+    geist_text(F_CARD, act, -1, 327 - w + kw, y + 1, w - 20 - kw, ON, BTN);
   }
 }
 
@@ -754,7 +718,7 @@ static void content_header(const char *title, int num, const char *desc, const c
   rgb hb = BG, hf = TEXT, hm = MUTED;
   fill(CX, 0, 320 - CX, 44, BG);
   fill(CX + 12, 42, 320 - CX - 24, 1, LINE);
-  int rw = right ? width_chars(right) * SMALL_W + 10 : 0;
+  int rw = right ? width_chars(right) * SMALL_W + 14 : 0;
   title_text(title, -1, CX + 12, 6, 320 - CX - 24 - rw, hf, hb);
   if (right) pill(right, 312 - rw, 7, INK, ICE, hb);
   if (desc) {
@@ -765,7 +729,7 @@ static void content_header(const char *title, int num, const char *desc, const c
   }
 }
 
-static void list_pos(const char *pos) { pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); }
+static void list_pos(const char *pos) { pill(pos, 312 - (width_chars(pos) * SMALL_W + 14), 7, INK, ICE, BG); }
 
 /* ---------- Lecteur de fiche et résultats en cartes ---------- */
 
@@ -901,7 +865,7 @@ static void plot_other(int y, int h, rgb bg);
 static void plot_draw(int y, int h, rgb bg) {
   const TrigGraph *g = &trig_graph;
   if (g->kind != GR_TRIG) { plot_other(y, h, bg); return; }
-  soft(12, y + 2, 288, h - 4, R_CTRL, 1, ICE, bg);
+  soft(12, y + 2, 288, h - 4, R_CARD, 1, ICE, bg);
   int X0 = 44, X1 = 292, Y0 = y + 8, Y1 = y + h - 20;
   double lo = g->lo, hi = g->hi, ylo = g->ylo, yhi = g->yhi;
   #define SX(v) (X0 + (int)(((v) - lo) / (hi - lo) * (X1 - X0) + 0.5))
@@ -948,7 +912,6 @@ static void plot_draw(int y, int h, rgb bg) {
 }
 
 /* Les autres graphiques (voir solvers.h) : courbes échantillonnées, termes d'une suite, cercle (repère orthonormé). */
-#define GR2 0x2A9D8F /* la deuxième courbe (tangente, Cg, f'), les droites : un vert */
 static void gr_dot(int x, int y, rgb c) { rbox(x - 3, y - 3, 7, 7, 3, c, ICE, 3); }
 static void gr_dash(int x0, int y0, int x1, int y1, rgb c) { /* un trait horizontal ou vertical en pointillés */
   if (y0 == y1) for (int x = x0; x <= x1; x += 6) fill(x, y0, 3, 1, c);
@@ -956,7 +919,7 @@ static void gr_dash(int x0, int y0, int x1, int y1, rgb c) { /* un trait horizon
 }
 static void plot_other(int y, int h, rgb bg) {
   const TrigGraph *g = &trig_graph;
-  soft(12, y + 2, 288, h - 4, R_CTRL, 1, ICE, bg);
+  soft(12, y + 2, 288, h - 4, R_CARD, 1, ICE, bg);
   rgb grid = mix(LINE, ICE, 55);
   if (g->kind == GR_CERCLE) { /* repère orthonormé : une unité = autant de pixels dans les deux sens */
     int Y0 = y + 10, Y1 = y + h - 12, cyp = (Y0 + Y1) / 2, cxp = 156;
@@ -1127,10 +1090,7 @@ static eadk_event_t reader(const char *title, const char *body) {
         if (brief) {
           int t = !continues(src, k), b = k + 1 >= n || !continues(src, k + 1);
           fill(0, y, 6, h, BG), fill(306, y, 6, h, BG); /* (le fond autour de l'encadré et sous ses coins : il couvre le reste) */
-          if (t) fill(6, y, R_CARD, R_CARD, BG), fill(306 - R_CARD, y, R_CARD, R_CARD, BG);
-          if (b) fill(6, y + h - R_CARD, R_CARD, R_CARD, BG), fill(306 - R_CARD, y + h - R_CARD, R_CARD, R_CARD, BG);
           soft_c(6, y, 300, h, R_CARD, 1, ICE, BG, t | b << 1);
-          fill(8, y + (t ? 4 : 0), 2, h - (t ? 4 : 0) - (b ? 3 : 0), CYAN);
           bg = ICE;
         } else fill(0, y, 312, h, BG), bg = BG;
         x = 14;
@@ -1143,8 +1103,7 @@ static eadk_event_t reader(const char *title, const char *body) {
         bg = ans ? mix(BLUE, CARD, 8) : CARD;
         fill(0, y, 6, h, BG); /* (le fond seulement autour de la carte : elle couvre le reste) */
         fill(306, y, 6, h, BG);
-        if (t) fill(6, y, 300, CARD_GAP + R_CARD, BG); /* (et sous les coins arrondis) */
-        if (b) fill(6, y + h - R_CARD, R_CARD, R_CARD, BG), fill(306 - R_CARD, y + h - R_CARD, R_CARD, R_CARD, BG);
+        if (t) fill(6, y, 300, CARD_GAP, BG); /* (l'espace entre deux cartes ; les coins portent leur fond) */
         soft_c(6, y0, 300, hh, R_CARD, 0, bg, BG, t | b << 1);
       }
       if (st == WRAP_PLOT) { plot_draw(y, h - (card_end(k) ? 4 : 0), bg); y += h; continue; }
@@ -1153,7 +1112,6 @@ static eadk_event_t reader(const char *title, const char *body) {
         hero_parse(p, len, &hr);
         int base = y + 29;
         soft(12, y + 3, 288, 33, R_CTRL, 1, ICE, bg);
-        fill(16, y + 8, 3, 23, CYAN);
         char name[48];
         memcpy(name, p, (size_t)hr.var); /* hr.var <= 22 */
         fmt(name + hr.var, sizeof name - (size_t)hr.var, " %s", hr.op);
@@ -1283,18 +1241,18 @@ static char (*solver_values(const Solver *sv))[FIELD_LEN] {
 static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, int top, int rowh, int vx, int typing) {
   int y = top + i * rowh, h = rowh - 5, maxc = (300 - vx) / LARGE_W;
   int ty = y + (h - 18) / 2 + 1;
+  rgb face = act ? ICE : CARD; /* actif : la surface active, libellé à l'accent */
   if (!typing) {
-    for (int c = 0; c < 4; c++) fill(c & 1 ? 310 - R_CTRL : 10, c & 2 ? y + h - R_CTRL : y, R_CTRL, R_CTRL, BG); /* (le fond sous les coins : le creux couvre le reste) */
-    soft(10, y, 300, h, R_CTRL, act ? 2 : 1, ICE, BG);
+    soft(10, y, 300, h, R_CTRL, act ? 2 : 1, face, BG);
     char lab[32];
     fmt(lab, sizeof lab, "%s =", sv->labels[i]);
-    geist_text(F_UI, lab, -1, 20, ty, vx - 26, act ? INK : MUTED, ICE);
+    geist_text(F_UI, lab, -1, 22, ty, vx - 28, act ? INK : MUTED, face);
   }
   char v[FIELD_LEN + 2];
   const char *vs = val[i];
   for (int over = width_chars(vs) + act - maxc; over > 0; over--) vs += clen(vs); /* saisie longue : on montre la fin */
   fmt(v, sizeof v, act ? "%s_" : "%s", vs);
-  if (!act && strchr(v, '*') == NULL && strchr(v, '^') == NULL) text(v, -1, maxc, vx, ty, 1, TEXT, ICE);
+  if (!act && strchr(v, '*') == NULL && strchr(v, '^') == NULL) text(v, -1, maxc, vx, ty, 1, TEXT, face);
   else if (!act) { /* x^2*e^x -> x²×e^x dessiné : on remplace * par × et on dessine les exposants */
     char pretty[2 * FIELD_LEN];
     int n = 0;
@@ -1302,12 +1260,12 @@ static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, 
       if (*p == '*') { memcpy(pretty + n, "×", 2); n += 2; }
       else pretty[n++] = *p;
     pretty[n] = 0;
-    if (width_chars(pretty) <= maxc) text_rich(pretty, n, vx, ty, 1, TEXT, ICE);
-    else text(pretty, -1, maxc, vx, ty, 1, TEXT, ICE);
-  } else text(v, -1, maxc, vx, ty, 1, TEXT, ICE);
+    if (width_chars(pretty) <= maxc) text_rich(pretty, n, vx, ty, 1, TEXT, face);
+    else text(pretty, -1, maxc, vx, ty, 1, TEXT, face);
+  } else text(v, -1, maxc, vx, ty, 1, TEXT, face);
   if (typing) { /* (le reste du creux, après le texte : un caractère effacé disparaît) */
     int tw = vx + (width_chars(v) < maxc ? width_chars(v) : maxc) * LARGE_W;
-    if (tw < 308) fill(tw, ty, 308 - tw, 18, ICE);
+    if (tw < 300) fill(tw, ty, 300 - tw, 18, face);
   }
 }
 
@@ -1357,11 +1315,12 @@ static int table_join(char *out, int col, int last) {
 }
 static void table_cell(int col, int row, int vis, int act, int ncol) {
   int w = ncol == 2 ? 128 : 200, x = 52 + col * (w + 8), y = HEADER_H + 32 + vis * 22;
-  soft(x, y, w, 20, R_CTRL, act ? 2 : 1, ICE, BG);
+  rgb face = act ? ICE : CARD;
+  soft(x, y, w, 20, R_CTRL, act ? 2 : 1, face, BG);
   fill(x, y + 20, w, 1, BG);
   char b[TCELL + 2];
   fmt(b, sizeof b, act ? "%s_" : "%s", tcell[col][row]);
-  text(b, -1, (w - 12) / SMALL_W, x + 8, y + 4, 0, TEXT, ICE);
+  text(b, -1, (w - 20) / SMALL_W, x + 10, y + 4, 0, TEXT, face);
 }
 static void table_row(int row, int vis, int r, int c, int ncol) {
   int y = HEADER_H + 32 + vis * 22;
@@ -1466,7 +1425,7 @@ static void solver_screen(const Solver *sv) {
       const char *hint = list_field(sv, cur, &lp) >= 0 ? "OK : remplir le tableau, case par case" : sv->hints[cur];
       if (hint) { /* aide du champ, avec une ampoule */
         int w = width_chars(hint), hx = w <= 41 ? 30 : 10;
-        if (w <= 41) icon(ICON_LIGHTBULB, 8, hint_y - 1, CYAN, BG);
+        if (w <= 41) icon(ICON_LIGHTBULB, 8, hint_y - 1, INK, BG); /* (l'accent foncé, comme le texte) */
         if (w <= 44) text_rich(hint, (int)strlen(hint), hx, hint_y, 0, INK, BG);
         else text(hint, -1, 44, hx, hint_y, 0, INK, BG);
       }
@@ -1706,15 +1665,16 @@ static int node_icon(int k) {
 static int card_star; /* la carte suivante est un favori : une étoile à droite */
 static void list_card(int i, int icon_id, const char *title, const char *sub, int act, int chev) {
   int x = CX + 8, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
-  rgb in = act ? ICE : CARD;
-  soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG); /* (elle couvre tout son rectangle, coins compris) */ /* choisie : teinte de l'accent, filet de 2 px */
-  icon(icon_id, x + 11, y + (h - 18) / 2, INK, in); /* l'icône seule, à l'encre de l'accent */
+  int sel = act == 1; /* choisie : la pilule de l'accent ; enfoncée (OK) : la surface active */
+  rgb in = sel ? BLUE : act ? ICE : CARD, fg = sel ? ON : TEXT;
+  soft(x, y, w, h, R_CTRL, sel ? 2 : act ? 1 : 0, in, BG); /* (elle couvre tout son rectangle, coins compris) */
+  icon_key(icon_id, x + 6, y + (h - 28) / 2, 28, sel, in);
   if (sub && sub[0]) {
-    geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
-    text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 19, MUTED, in);
-  } else geist_text(F_CARD, title, -1, x + 41, y + (h - 16) / 2 - 1, w - 41 - 22, TEXT, in);
-  if (chev) chevron(x + w - 16, y + (h - 9) / 2, 1, act ? INK : mix(MUTED, in, 45));
-  else if (card_star) icon(ICON_STAR, x + w - 24, y + (h - 18) / 2, GOLD, in);
+    geist_text(F_CARD, title, -1, x + 42, y + 2, w - 42 - 24, fg, in);
+    text_words(sub, (w - 42 - 24) / SMALL_W, x + 42, y + 19, sel ? ON : MUTED, in);
+  } else geist_text(F_CARD, title, -1, x + 42, y + (h - 16) / 2 - 1, w - 42 - 24, fg, in);
+  if (chev) chevron(x + w - 20, y + (h - 9) / 2, 1, sel ? ON : mix(MUTED, in, 45));
+  else if (card_star) icon(ICON_STAR, x + w - 28, y + (h - 18) / 2, sel ? ON : GOLD, in);
   card_star = 0;
 }
 static void menu_card(int idx, int k, int i, int act, unsigned char *pg) {
@@ -1957,9 +1917,9 @@ static void search_key(int i, int active) {
   kb_pos(i, &x, &y, &w);
   char l[2] = {letters[i < 26 ? i : 0], 0};
   const char *lab = i < 26 ? l : big[i - 26];
-  rgb bg = active ? ICE : CARD, fg = active || i == 28 ? INK : TEXT; /* touche choisie : enfoncée */
+  rgb bg = active ? BLUE : i >= 26 ? ICE : CARD, fg = active ? ON : i == 28 ? INK : TEXT; /* touche choisie : l'accent */
   soft(x, y, w, 20, R_CTRL, active ? 2 : 0, bg, BG);
-  text(lab, -1, 8, x + (w - width_chars(lab) * SMALL_W) / 2 + active, y + 2 + active, 0, fg, bg);
+  text(lab, -1, 8, x + (w - width_chars(lab) * SMALL_W) / 2, y + 2, 0, fg, bg);
 }
 static int search_key_move(int selected, int direction) {
   int x, y, w;
@@ -1984,11 +1944,12 @@ static int search_key_move(int selected, int direction) {
 
 static void search_draw_box(const char *q, int focus) {
   fill(CX, 0, 320 - CX, 6, BG), fill(CX, 6, 8, 28, BG), fill(312, 6, 8, 28, BG), fill(CX, 34, 320 - CX, 6, BG);
-  soft(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? 2 : 1, ICE, BG);
-  icon(ICON_SEARCH, CX + 16, 12, focus ? INK : MUTED, ICE);
+  rgb face = focus ? ICE : CARD;
+  soft(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? 2 : 1, face, BG);
+  icon(ICON_SEARCH, CX + 20, 11, focus ? INK : MUTED, face);
   char shown[32];
   fmt(shown, sizeof shown, focus ? "%s_" : "%s", q);
-  if (*q || focus) text(shown, -1, 22, CX + 42, 11, 1, TEXT, ICE);
+  if (*q || focus) text(shown, -1, 22, CX + 46, 11, 1, TEXT, face);
 }
 
 static char search_first; /* la lettre tapée sur l'accueil, qui a ouvert la recherche */
@@ -2110,12 +2071,12 @@ static void search_screen(void) {
         else if (p > 0) fmt(path, sizeof path, "%s", nodes[p].title);
         /* même carte que les menus, sous la bulle */
         int x = CX + 8, y = y0 + i * 38, w = 320 - CX - 16, h = 34;
-        rgb in = act ? ICE : CARD;
-        soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
+        rgb in = act ? BLUE : CARD;
+        soft(x, y, w, h, R_CTRL, act ? 2 : 0, in, BG);
         int ic = r >= 0 ? node_icon(k) : notions[-1 - r].kind == 1 ? ICON_LIGHTBULB : notions[-1 - r].kind == 2 ? ICON_GRADUATION_CAP : ICON_FILE_TEXT;
-        icon(ic, x + 8, y + 8, INK, in);
-        geist_text(F_CARD, r >= 0 ? nodes[k].title : notions[-1 - r].name, -1, x + 34, y + 1, w - 42, TEXT, in);
-        text(path, -1, (w - 42) / SMALL_W, x + 34, y + 18, 0, MUTED, in);
+        icon_key(ic, x + 5, y + 4, 26, act, in);
+        geist_text(F_CARD, r >= 0 ? nodes[k].title : notions[-1 - r].name, -1, x + 40, y + 1, w - 56, act ? ON : TEXT, in);
+        text(path, -1, (w - 56) / SMALL_W, x + 40, y + 18, 0, act ? ON : MUTED, in);
       }
     if (all) footer_at(CX, keyboard ? kb_keys : keys, 2, NULL);
     drawn_sel = sel, drawn_top = top;
@@ -2312,7 +2273,7 @@ static const char about_text[] =
   "= Sauvegarde\n"
   "Les paramètres sont enregistrés dans ryannote.py (appli Python). Si la sauvegarde échoue, ils restent actifs jusqu'à la fermeture : libère de la place dans Python puis réessaie. Supprimer ryannote.py remet les réglages d'origine.";
 
-static const char *const set_labels[] = {"Couleur", "Horloge", "Mémoire", "À propos", "Réinitialiser"};
+static const char *const set_labels[] = {"Style", "Horloge", "Mémoire", "À propos", "Réinitialiser"};
 #define SET_NV 1 /* réglage à valeurs (la couleur) ; puis Horloge, Mémoire, À propos et Réinitialiser */
 static const char *set_value(int i, int v) { (void)i; return fond_names[v]; }
 #define SET_N 5
@@ -2322,16 +2283,16 @@ static const char *set_value(int i, int v) { (void)i; return fond_names[v]; }
 static void settings_row(int i, int r, int act) {
   int *val[SET_NV] = {&S.dark};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
-  rgb in = act ? ICE : CARD;
+  rgb in = act ? BLUE : CARD, fg = act ? ON : TEXT; /* choisi : la pilule de l'accent */
   soft(x, y, w, h, R_CTRL, act ? 2 : 0, in, BG);
   fill(x, y + h, w, SET_RH - h, BG);
-  geist_text(F_CARD, set_labels[i], -1, x + 10, y + 1, 130, TEXT, in);
+  geist_text(F_CARD, set_labels[i], -1, x + 14, y + 1, 130, fg, in);
   if (i < SET_NV) {
     const char *v = set_value(i, *val[i]);
-    int vx = x + w - 16 - width_chars(v) * SMALL_W;
-    text(v, -1, 13, vx, y + 3, 0, act ? INK : MUTED, in);
-    if (act) { chevron(vx - 9, y + 6, -1, INK); chevron(x + w - 11, y + 6, 1, INK); }
-  } else chevron(x + w - 14, y + 6, 1, act ? INK : mix(MUTED, CARD, 45));
+    int vx = x + w - 20 - width_chars(v) * SMALL_W;
+    text(v, -1, 13, vx, y + 3, 0, act ? ON : MUTED, in);
+    if (act) { chevron(vx - 9, y + 6, -1, ON); chevron(x + w - 15, y + 6, 1, ON); }
+  } else chevron(x + w - 18, y + 6, 1, act ? ON : mix(MUTED, CARD, 45));
 }
 static void settings_page(int sel, int focus) {
   int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0;
@@ -2433,7 +2394,7 @@ static void memory_screen(void) {
 
 static void settings_screen(void) {
   static const int nopt[SET_NV] = {FOND_N};
-  static const char *const hints[] = {"La couleur du fond et des boutons.",
+  static const char *const hints[] = {"Cinq styles de calculatrice.",
                                       "L'heure, en haut de l'accueil.", "Voir et libérer la place.",
                                       "Mode d'emploi et crédits.", "Revenir aux réglages d'origine."};
   static const char *const keys[] = {"<>", "Changer", "Retour", "Revenir"};
@@ -2445,14 +2406,14 @@ static void settings_screen(void) {
     else if (psel != sel) {
       char pos[8];
       fmt(pos, sizeof pos, "%d/%d", sel + 1, SET_N);
-      pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG);
+      pill(pos, 312 - (width_chars(pos) * SMALL_W + 14), 7, INK, ICE, BG);
       settings_row(psel, psel - top, 0); settings_row(sel, sel - top, 1);
     }
     else settings_row(sel, sel - top, 1);
     int hy = SET_Y0 + SET_ROWS * SET_RH + 1;
     const char *hint = !saved ? "Mémoire pleine : voir Mémoire, ci-dessus." : done ? "Paramètres d'origine remis." : hints[sel];
     fill(CX, hy, 320 - CX, 240 - FOOTER_H - hy, BG);
-    text(hint, -1, 38, CX + 10, hy, 0, !saved ? RED : done ? 0x12A57A : MUTED, BG);
+    text(hint, -1, 38, CX + 10, hy, 0, !saved ? RED : done ? INK : MUTED, BG);
     done = full = 0;
     psel = sel;
     eadk_event_t e = next_event();
@@ -2625,23 +2586,24 @@ static int bar_part; /* 0 : rien de choisi, 1 : la recherche, 2 : la roue */
 static void dash_bar(int part) { /* un creux : la loupe, « Rechercher », l'heure, un filet, la roue */
   int x = 8, y = 8, w = 304, h = 30, m = clock_now();
   bar_part = part;
-  soft(x, y, w, h, R_CTRL, part == 1 ? 2 : 1, ICE, BG);
+  rgb face = part == 1 ? ICE : CARD; /* la recherche choisie : la surface active */
+  soft(x, y, w, h, R_CTRL, part == 1 ? 2 : 1, face, BG);
   rgb fg = part == 1 ? INK : MUTED;
-  icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg, ICE);
+  icon(ICON_SEARCH, x + 13, y + (h - 18) / 2, fg, face);
   int end = BAR_GX - 8;
   if (m >= 0) {
     char c[8];
     clock_text(c, m);
     end -= geist_width(F_CARD, c, -1);
-    geist_text(F_CARD, c, -1, end, y + (h - 18) / 2, 60, TEXT, ICE);
+    geist_text(F_CARD, c, -1, end, y + (h - 18) / 2, 60, TEXT, face);
     end -= 8;
   }
   clk_shown = m;
-  geist_text(F_CARD, part == 1 ? "_" : "Rechercher", -1, x + 34, y + (h - 18) / 2, end - x - 34, part == 1 ? TEXT : MUTED, ICE);
-  int gx = BAR_GX + 3, gw = x + w - BAR_GX - 6;
-  if (part == 2) rbox(gx, y + 4, gw, h - 8, R_PILL, BLUE, ICE, 3);
-  else { fill(gx, y + 4, gw, h - 8, ICE); fill(BAR_GX, y + 7, 1, h - 14, EDGE_IN); }
-  icon(ICON_SETTINGS, BAR_GX + (x + w - BAR_GX - 18) / 2, y + (h - 18) / 2, part == 2 ? ON : MUTED, part == 2 ? BLUE : ICE);
+  geist_text(F_CARD, part == 1 ? "_" : "Rechercher", -1, x + 38, y + (h - 18) / 2, end - x - 38, part == 1 ? TEXT : MUTED, face);
+  int gx = BAR_GX, gw = x + w - BAR_GX - 4; /* la roue : choisie, une pilule de l'accent dans la barre */
+  if (part == 2) rbox(gx, y + 4, gw, h - 8, R_PILL, BLUE, face, 3);
+  else fill(gx, y + 4, gw, h - 8, face);
+  icon(ICON_SETTINGS, gx + (gw - 18) / 2, y + (h - 18) / 2, part == 2 ? ON : MUTED, part == 2 ? BLUE : face);
 }
 static void dash_search(int act) { dash_bar(act ? 1 : 0); }
 static void dash_gear(int act) { dash_bar(act ? 2 : 0); }
@@ -2653,15 +2615,16 @@ static void dash_card(int i, int act) { /* une grande tuile : l'icône en haut, 
   static const char *const subs[4] = {"Cours et fiches", "Pas à pas", "Tes raccourcis", "Une pause"};
   int x, y, w, h;
   dash_rect(i + 1, &x, &y, &w, &h);
-  rgb face = act == 2 ? mix(TEXT, ICE, 6) : act ? ICE : CARD; /* choisie : teinte de l'accent et filet de 2 px */
-  soft(x, y, w, h, R_CARD, act ? 2 : 0, face, BG);
-  icon(icons_[i], x + 14, y + 14, INK, face);
-  geist_text(F_TITLE, titles[i], -1, x + 12, y + h - 40, w - 24, TEXT, face);
-  text(subs[i], -1, (w - 24) / SMALL_W, x + 12, y + h - 21, 0, MUTED, face);
+  int sel = act == 1; /* choisie : l'aplat de l'accent ; enfoncée (OK) : la surface active */
+  rgb face = sel ? BLUE : act ? ICE : CARD, fg = sel ? ON : TEXT;
+  soft(x, y, w, h, R_CARD, sel ? 2 : 0, face, BG);
+  icon_key(icons_[i], x + 10, y + 10, 34, sel, face);
+  geist_text(F_TITLE, titles[i], -1, x + 14, y + h - 40, w - 28, fg, face);
+  text(subs[i], -1, (w - 28) / SMALL_W, x + 14, y + h - 22, 0, sel ? ON : MUTED, face);
   if (i == DASH_FAVORIS && nfav) { /* le nombre de favoris */
     char nb[8];
     fmt(nb, sizeof nb, "%d", nfav);
-    pill(nb, x + w - 12 - (width_chars(nb) * SMALL_W + 10), y + 12, INK, act ? CARD : ICE, face);
+    pill(nb, x + w - 14 - (width_chars(nb) * SMALL_W + 14), y + 12, sel ? ON : INK, sel ? mix(ON, BLUE, 22) : ICE, face);
   }
 }
 static void dashboard_page(int sel) { /* le fond autour des éléments seulement (chaque pixel une fois) */
