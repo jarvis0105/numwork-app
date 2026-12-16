@@ -88,6 +88,12 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x = π/4 + kπ/2, k entier", NULL}; HAS("trigeq", "cos(x)^2", "1", "1/2", "1", 0, 0); }
   { const char *want[] = {"x = π/4 + kπ/2, k entier", NULL}; HAS("trigeq", "sin^2(x)", "1", "1/2", "1", 0, 0); }
   { const char *want[] = {"x = π/4 + kπ/2, k entier", NULL}; HAS("trigeq", "sin²(x)", "1", "1/2", "1", 0, 0); }
+  { /* inéquation sans point frontière : la copie ne dit plus « pas de solution » quand S est tout l'intervalle */
+    const char *want[] = {"l'inégalité est toujours vraie", "S = [0 ; 2π[", NULL}; HAS("trigeq", "sin²(x)", "2", "3", "3", 0, 0);
+    const char *r = run("trigeq", "sin²(x)", "2", "3", "3", 0, 0);
+    if (strstr(r, "il n'y a pas de solution")) { printf("ECHEC trigeq : pas de solution alors que S = [0 ; 2π[ :\n%s\n", r); fails++; }
+    const char *want2[] = {"l'inégalité est toujours fausse", NULL};
+    { const char *const *want = want2; HAS("trigeq", "sin²(x)", "4", "3", "3", 0, 0); } }
   { const char *want[] = {"S = {-2π/3 ; 2π/3}", "cos(x) = (0 - 1) / 2 = -1/2", NULL}; HAS("trigeq", "2cos(x)+1", "1", "0", "2", 0, 0); }
   { const char *want[] = {"S = [π/12 ; 5π/12] ∪ [13π/12 ; 17π/12]", NULL}; HAS("trigeq", "sin(2x)", "5", "1/2", "3", 0, 0); }
   { const char *want[] = {"x = π/4 + 2kπ, k entier", NULL}; HAS("trigeq", "cos(x-π/4)", "1", "1", "1", 0, 0); }

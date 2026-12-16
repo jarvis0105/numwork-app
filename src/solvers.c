@@ -4218,7 +4218,10 @@ static void run_trigeq_(const double *v, const char *const *s, Out *o) {
   COPIE_BEGIN
   if (T.A != 1 || fabs(T.B) > 1e-12) outf(W, "%s %s %s ⇔ %s %s %s.\n", VS(ex_s), RS[rel], VS(ks), gs, RS[rel1], VS(kstr(K1)));
   if (T.p == 2 && nc == 2) outf(W, "%s = %s ⇔ %s = %s ou %s = %s.\n", gu2, VS(kstr(K1)), gu, VS(kstr(cs[0])), gu, VS(kstr(cs[1])));
-  if (!any) outf(W, "Pour tout réel x, -1 ≤ %s ≤ 1 : il n'y a pas de solution.\n", gu);
+  if (!any && rel == 1) outf(W, "Pour tout réel x, -1 ≤ %s ≤ 1 : il n'y a pas de solution.\n", gu);
+  else if (!any) /* inéquation sans point frontière : vraie partout, ou nulle part */
+    outf(W, "Pour tout réel x, -1 ≤ %s ≤ 1 : l'égalité n'est jamais atteinte, et l'inégalité est %s sur %s.\n", gu,
+         np ? "toujours vraie" : "toujours fausse", I_s);
   else if (plain && exact && nc == 1) {
     double al = f == 1 ? acos(fmax(-1, fmin(1, K))) : f == 2 ? asin(fmax(-1, fmin(1, K))) : atan(K);
     outf(W, "On sait que %s(%s) = %s.\n", fn, pi_frac(al), VS(ks));
