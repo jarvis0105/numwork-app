@@ -806,10 +806,17 @@ En bref : quelle action publique pour l'environnement ?
 = Pour la copie
 Limites : acceptabilité sociale (gilets jaunes et taxe carbone), fuites de carbone, effet rebond, lobbying.
 ### Calculateurs
-#### !evol Taux d'évolution
+#### !evol Taux d'évolution, TCAM
 #### !points Points ou pourcentage ?
+#### !indice Indices base 100
+#### !croise Tableau croisé
 #### !reel Volume, pouvoir d'achat
-#### !chomage Taux de chômage
+#### !treel Taux réel, inflation
+#### !chomage Marché du travail
+#### !partva Valeur ajoutée, productivité
+#### !budget Consommation, épargne
+#### !inegal Inégalités : D9/D1, Lorenz
+#### !mobil Table de mobilité
 #### !prod Coûts, recette, profit
 #### !elast Élasticité-prix
 #### !equil Équilibre de marché

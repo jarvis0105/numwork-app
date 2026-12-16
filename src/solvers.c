@@ -1800,8 +1800,8 @@ static void run_evol(const double *v, const char *const *s, Out *o) {
 static void run_evol_(const double *v, const char *const *s, Out *o) {
   (void)s;
   double vd = v[0], va = v[1], n = s[2][0] ? v[2] : 1;
-  NEED(isfinite(vd) && isfinite(va) && vd != 0, "Valeur de départ non nulle requise.");
-  NEED(is_int(n) && n >= 1, "Nombre de périodes : entier ≥ 1.");
+  NEED(isfinite(vd) && isfinite(va) && vd != 0, "Donne la valeur de départ (non nulle) et la valeur d'arrivée.");
+  NEED(is_int(n) && n >= 1, "Nombre d'années (ou de périodes) : entier ≥ 1.");
   double cm = va / vd, t = cm - 1;
   outf(o, "= Évolution de %s à %s\n", N(vd), N(va));
   outf(o, "Variation absolue = VA - VD = %s\n", N(va - vd));
@@ -1814,19 +1814,20 @@ static void run_evol_(const double *v, const char *const *s, Out *o) {
     outf(o, "En clair : pour revenir à %s, il faudrait %s de %s %% : ce n'est pas le même pourcentage.\n", N(vd), cm > 1 ? "une baisse" : "une hausse", M(fabs(1 / cm - 1) * 100));
     if (n > 1) {
       tm = (pow(cm, 1 / n) - 1) * 100;
-      outf(o, "= Sur %s périodes\nTaux moyen = CM^(1/n) - 1 = %s^(1/%s) - 1\n  ≈ %s %% par période\n", N(n), G(cm), N(n), M(tm));
+      outf(o, "= Sur %s ans : le TCAM\nTaux de croissance annuel moyen = CM^(1/n) - 1 = %s^(1/%s) - 1\n  ≈ %s %% par an\n", N(n), G(cm), N(n), M(tm));
+      outf(o, "C'est le taux constant qui, répété %s fois, donne la même évolution. Ce n'est pas %s / %s = %s %% : les taux ne s'additionnent pas.\n", N(n), M(t * 100), N(n), M(t * 100 / n));
       outf(o, "Vérification : %s %% répété %s fois redonne × %s.\n", M(tm), N(n), G(pow(1 + tm / 100, n)));
     }
   }
   outf(o, "= Pour la copie\nTaux d'évolution : t = (%s - %s)/%s × 100 %s %s %%\n", CP(va), CPP(vd), CPP(vd), EQ(t * 100), VIRG(M(t * 100)));
   outf(o, "CM = %s/%s %s %s ; indice = %s\n", CP(va), CPP(vd), EQ(cm), VIRG(G(cm)), VIRG(M(cm * 100)));
-  if (isfinite(tm)) outf(o, "Taux moyen : %s^(1/%s) - 1 ≈ %s, soit ≈ %s %% par période.\n", VIRG(G(cm)), N(n), VIRG(G(tm / 100)), VIRG(M(tm)));
+  if (isfinite(tm)) outf(o, "TCAM : %s^(1/%s) - 1 ≈ %s, soit ≈ %s %% par an.\n", VIRG(G(cm)), N(n), VIRG(G(tm / 100)), VIRG(M(tm)));
   outf(o, "\"Entre [date 1] et [date 2], [la grandeur] a %s de %s %% : elle a été multipliée par %s.\"\n", t >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(t) * 100)), VIRG(G(cm)));
   outf(o, "\"Base 100 en [date 1], l'indice vaut %s en [date 2].\"\n", VIRG(M(cm * 100)));
   if (cm >= 2) outf(o, "Multipliée par %s = hausse de %s %% (et non de %s %%).\n", G(cm), M(t * 100), M(cm * 100));
-  if (isfinite(tm)) outf(o, "\"En moyenne, elle a %s de %s %% par période.\"\n", tm >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(tm))));
+  if (isfinite(tm)) outf(o, "\"Entre [date 1] et [date 2], elle a %s en moyenne de %s %% par an.\"\n", tm >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(tm))));
   outf(o, "= Rappel\nDes taux successifs se multiplient\n(via les CM), ils ne s'additionnent pas.\n");
-  if (isfinite(tm)) answers(o, "! %s%s %% (CM = %s)\nTaux moyen ≈ %s %% par période, sur %s périodes\n", t >= 0 ? "+" : "", M(t * 100), G(cm), M(tm), N(n));
+  if (isfinite(tm)) answers(o, "! %s%s %% (CM = %s)\nTCAM ≈ %s %% par an, sur %s ans\n", t >= 0 ? "+" : "", M(t * 100), G(cm), M(tm), N(n));
   else answers(o, "! %s%s %% (CM = %s)\n", t >= 0 ? "+" : "", M(t * 100), G(cm));
 }
 
@@ -5198,25 +5199,6 @@ static void run_salaire(const double *v, const char *const *s, Out *o) {
   answers(o, "! Salaire net = %s\n", M(net));
 }
 
-static void run_chomage(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  double ch = v[0], occ = v[1], act = v[2];
-  NEED(isfinite(ch) && ch >= 0, "Nombre de chômeurs : un nombre ≥ 0.");
-  NEED(isfinite(occ) || isfinite(act), "Donne les actifs en emploi OU la population active.");
-  if (!isfinite(act)) {
-    act = occ + ch;
-    outf(o, "= Population active\nActifs en emploi + chômeurs = %s + %s = %s\n", M(occ), M(ch), M(act));
-  }
-  NEED(act > 0 && ch <= act, "La population active doit être positive et contenir les chômeurs.");
-  double t = ch / act * 100;
-  outf(o, "= Taux de chômage\n! Taux = chômeurs / population active × 100\n");
-  outf(o, "= Pour la copie\nTaux de chômage = %s / %s × 100 %s %s %%\n", VIRG(M(ch)), VIRG(M(act)), EQ(t), VIRG(M(t)));
-  outf(o, "\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", VIRG(M(t)));
-  outf(o, "= Piège\nLe taux se calcule sur les actifs, pas sur toute la population : les inactifs (élèves, retraités...) ne comptent pas.\n");
-  outf(o, "* Chômeur (BIT) : sans emploi, disponible sous 15 jours, en recherche active.\n");
-  answers(o, "! Taux de chômage %s %s %%\nPopulation active : %s\n", EQ(t), M(t), M(act));
-}
-
 /* SES : coûts, recette et profit à partir d'un tableau (quantités et coûts totaux), prix de marché donné. */
 static void run_prod(const double *v, const char *const *s, Out *o) {
   double q[16], ct[16];
@@ -5321,6 +5303,504 @@ static void run_points_(const double *v, const char *const *s, Out *o) {
 
  /* 0 : pas de hiérarchie claire */
 
+
+/* ---------- SES : tableaux croisés, mobilité, indices, revenus, inégalités ---------- */
+/* Pourcentage au dixième, comme dans les tableaux de SES : 33.333 -> "33.3" (virgule à l'affichage) */
+static const char *P1(double x) {
+  char *b = tmpbuf();
+  if (!isfinite(x)) return N(x);
+  double r = round(x * 10) / 10;
+  if (fabs(r) < 0.05) r = 0;
+  fmt_g(b, r, 12);
+  return b;
+}
+static const char *EQ1(double x) { return fabs(x * 10 - round(x * 10)) < 1e-6 ? "=" : "≈"; }
+/* La réponse u (dec décimales tapées) vaut-elle e ? 2 : exacte ; 1 : arrondie ou tronquée (à l'unité si aucune décimale) ; 0 : non. */
+static int ses_near(double u, int dec, double e) {
+  if (!isfinite(u) || !isfinite(e)) return 0;
+  if (fabs(u - e) <= 1e-9 * fmax(1, fabs(e))) return 2;
+  double q = pow(10, -(dec > 0 ? dec : 0));
+  return fabs(u - e) <= q / 2 * (1 + 1e-9) || (u * e >= 0 && fabs(e) - fabs(u) > 0 && fabs(e) - fabs(u) < q * (1 - 1e-9));
+}
+static int ses_dec(const char *s) { /* décimales du dernier nombre tapé : "2 3 = 25.5" -> 1 */
+  const char *d = strrchr(s, '.');
+  int k = 0;
+  if (d) while (isdigit((unsigned char)d[k + 1])) k++;
+  return k;
+}
+
+#define TX 6
+typedef struct { int nr, nc, totc, totr; double t[TX][TX], r[TX], c[TX], n; } Tab;
+/* Lit le tableau : une ligne d'effectifs par champ (s[0] à s[maxr - 1]). Une colonne ou une ligne Total tapée par
+   habitude est reconnue et retirée. Renvoie le message à afficher si la saisie ne va pas, sinon NULL. */
+static const char *tab_read(const char *const *s, int maxr, Tab *T) {
+  double raw[TX + 1][TX + 2];
+  int last = -1, nc = 0;
+  memset(T, 0, sizeof *T);
+  for (int i = 0; i < maxr; i++) if (s[i][0]) last = i;
+  if (last < 1) return "Tape au moins 2 lignes d'effectifs : des nombres séparés par des espaces.";
+  for (int i = 0; i <= last; i++) {
+    if (!s[i][0]) return "Une ligne est vide au milieu : remplis-la, ou remonte les suivantes.";
+    int k = parse_list(s[i], raw[i], TX + 2);
+    if (k < 0) return "Une ligne contient autre chose que des nombres : tape seulement les effectifs.";
+    if (k < 2) return "Chaque ligne doit avoir au moins 2 cases.";
+    if (i && k != nc) return "Toutes les lignes doivent avoir le même nombre de cases.";
+    nc = k;
+    for (int j = 0; j < k; j++)
+      if (!isfinite(raw[i][j]) || raw[i][j] < 0 || raw[i][j] > 1e12) return "Effectifs : des nombres positifs ou nuls (au plus 10^12).";
+  }
+  int nr = last + 1, tot = nc >= 3;
+  for (int i = 0; i < nr && tot; i++) { /* colonne Total ? */
+    double z = 0;
+    for (int j = 0; j < nc - 1; j++) z += raw[i][j];
+    tot = z > 0 && fabs(z - raw[i][nc - 1]) <= 0.005 * z;
+  }
+  if (tot) T->totc = 1, nc--;
+  if (nc > TX) return "Au plus 6 colonnes (sans compter le total).";
+  tot = nr >= 3;
+  for (int j = 0; j < nc && tot; j++) { /* ligne Total ? */
+    double z = 0;
+    for (int i = 0; i < nr - 1; i++) z += raw[i][j];
+    tot = z > 0 && fabs(z - raw[nr - 1][j]) <= 0.005 * z;
+  }
+  if (tot) T->totr = 1, nr--;
+  T->nr = nr, T->nc = nc;
+  for (int i = 0; i < nr; i++)
+    for (int j = 0; j < nc; j++) T->t[i][j] = raw[i][j], T->r[i] += raw[i][j], T->c[j] += raw[i][j], T->n += raw[i][j];
+  for (int i = 0; i < nr; i++) if (T->r[i] <= 0) return "Une ligne ne contient que des 0 : ses pourcentages ne se calculent pas.";
+  for (int j = 0; j < nc; j++) if (T->c[j] <= 0) return "Une colonne ne contient que des 0 : ses pourcentages ne se calculent pas.";
+  return NULL;
+}
+/* Un tableau ligne par ligne. mode 0 : effectifs et totaux ; 1 : % en ligne, puis la ligne Ens. ; 2 : % en colonne,
+   puis la colonne Ens. (après |) ; 3 : % du total. */
+static void tab_show(Out *o, const Tab *T, int mode, const char *const *ab) {
+  for (int i = 0; i <= T->nr; i++) {
+    if (i == T->nr && mode == 2) break;
+    outf(o, "%s :", i < T->nr ? ab[i] : mode == 1 ? "Ens" : "Tot");
+    for (int j = 0; j < T->nc; j++) {
+      double x = i < T->nr ? T->t[i][j] : T->c[j];
+      if (mode == 0) outf(o, " %s", M(x));
+      else outf(o, " %s", P1(100 * x / (mode == 1 ? (i < T->nr ? T->r[i] : T->n) : mode == 2 ? T->c[j] : T->n)));
+    }
+    double z = i < T->nr ? T->r[i] : T->n;
+    if (mode == 0) outf(o, " | %s", M(z));
+    else if (mode >= 2) outf(o, " | %s", P1(100 * z / T->n));
+    outf(o, "\n");
+  }
+}
+/* Le champ « case » : « 2 3 » (ligne, colonne), suivi ou non de ta réponse : « 2 3 = 25 », « 2 3 25 % ».
+   Renvoie 2 (une case), 3 (une case et une réponse), ou -1. */
+static int case_read(const char *s, int *i, int *j, double *u) {
+  char t[FIELD_LEN + 4];
+  size_t k = 0;
+  for (; *s && k < sizeof t - 1; s++) t[k++] = *s == '=' || *s == '%' || isalpha((unsigned char)*s) ? ' ' : *s;
+  t[k] = 0;
+  double x[4];
+  int n = parse_list(t, x, 4);
+  if ((n != 2 && n != 3) || !is_int(x[0]) || !is_int(x[1])) return -1;
+  *i = (int)x[0] - 1, *j = (int)x[1] - 1, *u = n == 3 ? x[2] : NAN;
+  return n == 3 && !isfinite(*u) ? -1 : n;
+}
+
+static void run_croise(const double *v, const char *const *s, Out *o) {
+  (void)v;
+  Tab T;
+  const char *e = tab_read(s, 5, &T);
+  NEED(!e, e);
+  int ci = 0, cj = 0, cn = 0;
+  double u = NAN;
+  if (s[5][0]) {
+    cn = case_read(s[5], &ci, &cj, &u);
+    NEED(cn > 0, "Case : la ligne puis la colonne, ex : 2 3 (ou 2 3=25 pour vérifier ta réponse).");
+    NEED(ci >= 0 && ci < T.nr && cj >= 0 && cj < T.nc, "Cette case n'existe pas dans ton tableau (ligne, puis colonne).");
+  }
+  static const char *const ab[TX] = {"L1", "L2", "L3", "L4", "L5", "L6"};
+  double x = T.t[ci][cj], pl = 100 * x / T.r[ci], pc = 100 * x / T.c[cj], pt = 100 * x / T.n, ens = 100 * T.c[cj] / T.n;
+  if (T.totc || T.totr) outf(o, "= Totaux\nJ'ai reconnu %s Total : je ne la compte pas comme des cases.\n", T.totc && T.totr ? "une ligne et une colonne" : T.totc ? "une colonne" : "une ligne");
+  outf(o, "= Effectifs\nColonnes C1 à C%d, puis | le total.\n", T.nc);
+  tab_show(o, &T, 0, ab);
+  outf(o, "= %% en ligne (répartition)\nChaque ligne fait 100 %%. Ens : toutes les lignes ensemble.\nSe lit : sur 100 [ligne], x sont [colonne].\n");
+  tab_show(o, &T, 1, ab);
+  outf(o, "= %% en colonne (composition)\nChaque colonne fait 100 %%. Après | : toutes les colonnes ensemble.\nSe lit : sur 100 [colonne], x sont [ligne].\n");
+  tab_show(o, &T, 2, ab);
+  outf(o, "= %% du total\nTout le tableau fait 100 %%.\n");
+  tab_show(o, &T, 3, ab);
+  outf(o, "= Pièges\n- Avant de lire un %%, cherche où est le 100 %% : au bout de la ligne ou en bas de la colonne. Ce total est le dénominateur.\n");
+  outf(o, "- On additionne les %% d'une même ligne (tableau en ligne) ou d'une même colonne (tableau en colonne), jamais dans l'autre sens.\n");
+  outf(o, "- Comparer une case à la ligne Ens dit si un groupe est surreprésenté.\n");
+  COPIE_BEGIN
+  outf(W, "Case ligne %d, colonne %d : %s.\n", ci + 1, cj + 1, CP(x));
+  outf(W, "En ligne : %s / %s × 100 %s %s %%.\n\"En [année], selon [source], sur 100 [ligne %d], %s sont [colonne %d].\"\n", CP(x), CP(T.r[ci]), EQ1(pl), P1(pl), ci + 1, P1(pl), cj + 1);
+  outf(W, "En colonne : %s / %s × 100 %s %s %%.\n\"Sur 100 [colonne %d], %s sont [ligne %d].\"\n", CP(x), CP(T.c[cj]), EQ1(pc), P1(pc), cj + 1, P1(pc), ci + 1);
+  outf(W, "Du total : %s / %s × 100 %s %s %%.\n\"%s %% des personnes sont à la fois [ligne %d] et [colonne %d].\"\n", CP(x), CP(T.n), EQ1(pt), P1(pt), P1(pt), ci + 1, cj + 1);
+  if (fabs(pl - ens) >= 0.05)
+    outf(W, "Comparer : \"%s %% des [ligne %d] sont [colonne %d], contre %s %% de l'ensemble : ils y sont %s.\"\n", P1(pl), ci + 1, cj + 1, P1(ens), pl > ens ? "surreprésentés" : "sous-représentés");
+  COPIE_END
+  if (cn) answers(o, "! Case (%d ; %d) = %s\nEn ligne %s %% ; en colonne %s %% ; du total %s %%\n", ci + 1, cj + 1, M(x), P1(pl), P1(pc), P1(pt));
+  else answers(o, "! Total = %s (%d lignes, %d colonnes)\nCase (1 ; 1) : en ligne %s %% ; en colonne %s %%\nTape une case (ex : 2 3) pour ses phrases.\n", M(T.n), T.nr, T.nc, P1(pl), P1(pc));
+  if (cn != 3) return;
+  int d = ses_dec(s[5]), rl = ses_near(u, d, pl), rc = ses_near(u, d, pc), rt = ses_near(u, d, pt);
+  outf(o, "= Ta réponse\n");
+  if (rl && rc) outf(o, "! Juste : ici le %% en ligne et le %% en colonne sont égaux.\n");
+  else if (rl) outf(o, "! %s %% est le %% en ligne : \"sur 100 [ligne %d], %s sont [colonne %d]\".\nJuste si la question part des [ligne %d]. Si elle part des [colonne %d], c'est %s %% : ne lis pas une répartition comme une composition.\n", P1(u), ci + 1, P1(pl), cj + 1, ci + 1, cj + 1, P1(pc));
+  else if (rc) outf(o, "! %s %% est le %% en colonne : \"sur 100 [colonne %d], %s sont [ligne %d]\".\nJuste si la question part des [colonne %d]. Si elle part des [ligne %d], c'est %s %% : ne lis pas une composition comme une répartition.\n", P1(u), cj + 1, P1(pc), ci + 1, cj + 1, ci + 1, P1(pl));
+  else if (rt) outf(o, "! %s %% est la part du total (parmi tout le monde).\nSi la question part d'une ligne : %s %% ; d'une colonne : %s %%.\n", P1(u), P1(pl), P1(pc));
+  else if (ses_near(u, d, pl / 100) || ses_near(u, d, pc / 100) || ses_near(u, d, pt / 100)) outf(o, "Faux. Erreur probable : oubli du × 100 (c'est une proportion, pas un %%).\n");
+  else if (x > 0 && (ses_near(u, d, 100 * T.r[ci] / x) || ses_near(u, d, 100 * T.c[cj] / x))) outf(o, "Faux. Erreur probable : division à l'envers (le total va au dénominateur).\n");
+  else outf(o, "Faux. Les trois lectures de cette case : en ligne %s %%, en colonne %s %%, du total %s %%.\n", P1(pl), P1(pc), P1(pt));
+}
+
+/* Table de mobilité : origine (le père) en ligne, position (l'enfant) en colonne. Tableau carré, 6 × 6 : les groupes de
+   l'INSEE dans leur ordre habituel. */
+static const char *const PCS_N[TX] = {"agriculteurs", "artisans, commerçants et chefs d'entreprise", "cadres", "professions intermédiaires", "employés", "ouvriers"};
+static const char *grp(int six, int k, int de) { /* « cadres », « de cadres », « d'ouvriers » ; sinon « membres du groupe 2 » */
+  char *b = tmpbuf();
+  if (!six) fmt(b, 64, de ? "du groupe %d" : "membres du groupe %d", k + 1);
+  else if (de) fmt(b, 64, strchr("aeiou", PCS_N[k][0]) ? "d'%s" : "de %s", PCS_N[k]);
+  else fmt(b, 64, "%s", PCS_N[k]);
+  return b;
+}
+static void run_mobil(const double *v, const char *const *s, Out *o) {
+  (void)v;
+  Tab T;
+  const char *e = tab_read(s, 6, &T);
+  NEED(!e, e);
+  NEED(T.nr == T.nc, "Une table de mobilité est carrée : autant de groupes en ligne (origine) qu'en colonne (position).");
+  int n = T.nr, six = n == 6, a = six ? 2 : 0, b = n - 1;
+  static const char *const ab6[TX] = {"Agri", "Arti", "Cadr", "PI", "Empl", "Ouvr"}, *const abg[TX] = {"G1", "G2", "G3", "G4", "G5", "G6"};
+  const char *const *ab = six ? ab6 : abg;
+  double dg = 0, st = 0;
+  for (int k = 0; k < n; k++) dg += T.t[k][k], st += fabs(T.r[k] - T.c[k]);
+  double im = 100 * dg / T.n, ob = 100 - im, sm = 50 * st / T.n;
+  double orr = T.t[a][b] > 0 && T.t[b][a] > 0 ? (T.t[a][a] / T.t[a][b]) / (T.t[b][a] / T.t[b][b]) : NAN;
+  outf(o, "= La table\nEn ligne : l'origine (le groupe du père). En colonne : la position de l'enfant.\n");
+  if (six) outf(o, "Ordre de l'INSEE : agriculteurs, artisans-commerçants, cadres, prof. intermédiaires, employés, ouvriers. Si ton tableau suit un autre ordre, change les noms dans les phrases.\n");
+  if (T.totc || T.totr) outf(o, "J'ai reconnu les totaux : je ne les compte pas comme des cases.\n");
+  outf(o, "= Effectifs\n");
+  tab_show(o, &T, 0, ab);
+  outf(o, "= Destinée (%% en ligne)\nQue deviennent les enfants de chaque groupe ? Chaque ligne fait 100 %%.\n");
+  tab_show(o, &T, 1, ab);
+  outf(o, "= Recrutement (%% en colonne)\nD'où viennent les membres de chaque groupe ? Chaque colonne fait 100 %%. Après | : les origines de tous.\n");
+  tab_show(o, &T, 2, ab);
+  outf(o, "= La diagonale\nCeux qui sont dans le même groupe que leur père : l'immobilité.\n");
+  for (int k = 0; k < n; k++) outf(o, "- %s : %s %% des enfants y restent ; %s %% des membres en viennent.\n", ab[k], P1(100 * T.t[k][k] / T.r[k]), P1(100 * T.t[k][k] / T.c[k]));
+  outf(o, "= Mobilité observée et structurelle\nImmobilité = diagonale / total = %s / %s %s %s %%.\nMobilité observée = 100 - %s = %s %%.\n", M(dg), M(T.n), EQ1(im), P1(im), P1(im), P1(ob));
+  outf(o, "Mobilité structurelle (au moins) = la moitié des écarts entre la structure des pères (totaux en ligne) et celle des enfants (totaux en colonne) = %s %%.\n", P1(sm));
+  outf(o, "En clair : même si chacun cherchait à rester dans son groupe, au moins %s %% des personnes auraient dû changer de groupe, parce que les emplois ont changé (moins d'agriculteurs, plus de cadres...).\n", P1(sm));
+  if (isfinite(orr)) outf(o, "= Fluidité sociale\nRapport des chances relatives (odds ratio) = (%s / %s) / (%s / %s) %s %s\n1 : fluidité parfaite (l'origine ne joue pas). Plus il est grand, plus l'origine pèse.\n", M(T.t[a][a]), M(T.t[a][b]), M(T.t[b][a]), M(T.t[b][b]), EQ1(orr), P1(orr));
+  outf(o, "= Limites des tables\n- On compare souvent au seul père, et des groupes très larges cachent les mobilités à l'intérieur d'un groupe.\n- Le contenu des groupes change d'une génération à l'autre (un employé d'hier n'a pas le même métier qu'aujourd'hui).\n");
+  COPIE_BEGIN
+  outf(W, "Mobilité observée = (total - diagonale) / total × 100 = (%s - %s) / %s × 100 %s %s %%.\n", CP(T.n), CP(dg), CP(T.n), EQ1(ob), P1(ob));
+  outf(W, "\"En [année], selon l'INSEE, %s %% des personnes appartiennent à un autre groupe social que leur père.\"\n", P1(ob));
+  outf(W, "Destinée : %s / %s × 100 %s %s %%.\n\"Sur 100 enfants %s, %s sont devenus %s et %s %s.\"\n", CP(T.t[b][b]), CP(T.r[b]), EQ1(100 * T.t[b][b] / T.r[b]), P1(100 * T.t[b][b] / T.r[b]),
+       grp(six, b, 1), P1(100 * T.t[b][b] / T.r[b]), grp(six, b, 0), P1(100 * T.t[b][a] / T.r[b]), grp(six, a, 0));
+  outf(W, "Recrutement : %s / %s × 100 %s %s %%.\n\"Sur 100 %s, %s sont des enfants %s.\"\n", CP(T.t[a][a]), CP(T.c[a]), EQ1(100 * T.t[a][a] / T.c[a]), P1(100 * T.t[a][a] / T.c[a]), grp(six, a, 0), P1(100 * T.t[a][a] / T.c[a]), grp(six, a, 1));
+  if (isfinite(orr)) {
+    if (six) outf(W, "\"Un enfant de cadre a %s fois plus de chances qu'un enfant d'ouvrier d'être cadre plutôt qu'ouvrier.\"\n", P1(orr));
+    else outf(W, "\"Un enfant du groupe 1 a %s fois plus de chances qu'un enfant du groupe %d d'être dans le groupe 1 plutôt que dans le groupe %d.\"\n", P1(orr), n, n);
+  }
+  outf(W, "Ne confonds pas : la destinée part de l'origine (les lignes), le recrutement part de la position (les colonnes).\n");
+  COPIE_END
+  if (isfinite(orr)) answers(o, "! Mobilité observée %s %s %% ; immobilité %s %%\nMobilité structurelle : au moins %s %%\nOdds ratio %s / %s %s %s\n", EQ1(ob), P1(ob), P1(im), P1(sm), ab[a], ab[b], EQ1(orr), P1(orr));
+  else answers(o, "! Mobilité observée %s %s %% ; immobilité %s %%\nMobilité structurelle : au moins %s %%\n", EQ1(ob), P1(ob), P1(im), P1(sm));
+}
+
+/* Indices base 100 : une série (valeurs ou indices), ses années, l'année de base, une 2e série à comparer. */
+static void run_indice(const double *v, const char *const *s, Out *o) {
+  double x[16], an[16], y[16], I[16], J[16];
+  int n = parse_list(s[0], x, 16), na = s[1][0] ? parse_list(s[1], an, 16) : 0, ny = s[3][0] ? parse_list(s[3], y, 16) : 0, b = 0;
+  NEED(n >= 2, "Valeurs : au moins 2 nombres séparés par des espaces (ex : 200 210 225).");
+  NEED(na == 0 || na == n, "Années : autant d'années que de valeurs (ou laisse vide).");
+  NEED(ny == 0 || ny == n, "Série 2 : autant de valeurs que la série 1 (ou laisse vide).");
+  for (int i = 0; i < n; i++) {
+    NEED(isfinite(x[i]) && x[i] > 0 && x[i] <= 1e12 && (!ny || (isfinite(y[i]) && y[i] > 0 && y[i] <= 1e12)), "Valeurs : des nombres positifs (un indice compare des grandeurs > 0).");
+    NEED(!na || (is_int(an[i]) && fabs(an[i]) < 1e5 && (!i || an[i] > an[i - 1])), "Années : des entiers rangés dans l'ordre (ex : 2015 2018 2022).");
+  }
+  if (s[2][0]) {
+    NEED(isfinite(v[2]), "Base : l'année de base (ou le rang de la valeur de base, sans années).");
+    if (na) { b = -1; for (int i = 0; i < n; i++) if (an[i] == v[2]) b = i; NEED(b >= 0, "L'année de base doit être dans la liste des années."); }
+    else { NEED(is_int(v[2]) && v[2] >= 1 && v[2] <= n, "Base : le rang de la valeur de base (1 = la première)."); b = (int)v[2] - 1; }
+  }
+  char dt[16][12];
+  for (int i = 0; i < n; i++) if (na) fmt(dt[i], 12, "%lld", (ll)an[i]); else fmt(dt[i], 12, "[date %d]", i + 1);
+  for (int i = 0; i < n; i++) I[i] = x[i] / x[b] * 100, J[i] = ny ? y[i] / y[b] * 100 : 0;
+  int l = b == n - 1 ? 0 : n - 1; /* la date comparée à la base */
+  double per = na ? an[n - 1] - an[0] : n - 1, tg = (x[n - 1] / x[0] - 1) * 100, tc = per >= 2 ? (pow(x[n - 1] / x[0], 1 / per) - 1) * 100 : NAN;
+  outf(o, "= Indices base 100 en %s\nIndice = valeur / valeur de l'année de base × 100\n", dt[b]);
+  for (int i = 0; i < n; i++) outf(o, "%s : %s -> %s (%s%s %%)\n", dt[i], M(x[i]), P1(I[i]), I[i] >= 100 ? "+" : "", P1(I[i] - 100));
+  outf(o, "Entre parenthèses : l'évolution depuis %s = indice - 100.\n", dt[b]);
+  outf(o, "Changer de base : chaque indice / l'indice de la nouvelle année de base × 100 (même calcul que ci-dessus).\n");
+  int p = n - 2 == b ? -1 : n - 2; /* deux dates hors base : on ne soustrait pas les indices */
+  if (p >= 0) outf(o, "= Entre deux dates hors base\nDe %s à %s : (%s / %s - 1) × 100 %s %s %%.\nL'écart %s - %s = %s est en points d'indice : ce n'est pas un %%.\n",
+                   dt[p], dt[n - 1], P1(I[n - 1]), P1(I[p]), EQ1((I[n - 1] / I[p] - 1) * 100), P1((I[n - 1] / I[p] - 1) * 100), P1(I[n - 1]), P1(I[p]), P1(I[n - 1] - I[p]));
+  if (isfinite(tc)) outf(o, "= Taux annuel moyen\nDe %s à %s (%s %s) : (%s / %s)^(1/%s) - 1 ≈ %s %% par %s.\n", dt[0], dt[n - 1], N(per), na ? "ans" : "périodes", M(x[n - 1]), M(x[0]), N(per), P1(tc), na ? "an" : "période");
+  if (ny) {
+    outf(o, "= Série 2, base 100 en %s\n", dt[b]);
+    for (int i = 0; i < n; i++) outf(o, "%s : %s -> %s\n", dt[i], M(y[i]), P1(J[i]));
+    outf(o, "Les indices comparent des évolutions, pas des niveaux : une série peut augmenter plus vite en restant plus petite.\n");
+  }
+  COPIE_BEGIN
+  outf(W, "Indice %s = %s / %s × 100 %s %s.\n", dt[l], CP(x[l]), CP(x[b]), EQ1(I[l]), P1(I[l]));
+  if (l > b) outf(W, "\"Base 100 en %s, l'indice vaut %s en %s : [la grandeur] a %s de %s %% entre %s et %s.\"\n", dt[b], P1(I[l]), dt[l], I[l] >= 100 ? "augmenté" : "baissé", P1(fabs(I[l] - 100)), dt[b], dt[l]);
+  else outf(W, "\"Base 100 en %s, l'indice vaut %s en %s : [la grandeur] était %s %s %% en %s.\"\n", dt[b], P1(I[l]), dt[l], I[l] >= 100 ? "supérieure de" : "inférieure de", P1(fabs(I[l] - 100)), dt[l]);
+  if (p >= 0) outf(W, "Entre %s et %s : (%s / %s - 1) × 100 %s %s %% (et non %s : c'est un écart en points d'indice).\n", dt[p], dt[n - 1], P1(I[n - 1]), P1(I[p]), EQ1((I[n - 1] / I[p] - 1) * 100), P1((I[n - 1] / I[p] - 1) * 100), P1(I[n - 1] - I[p]));
+  if (isfinite(tc)) outf(W, "TCAM : (%s / %s)^(1/%s) - 1 ≈ %s %% : \"entre %s et %s, [la grandeur] a %s en moyenne de %s %% par %s.\"\n", CP(x[n - 1]), CP(x[0]), N(per), P1(tc), dt[0], dt[n - 1], tc >= 0 ? "augmenté" : "baissé", P1(fabs(tc)), na ? "an" : "période");
+  if (ny && fabs(I[l] - J[l]) >= 0.05) outf(W, "\"En %s, l'indice de la série 1 (%s) est %s à celui de la série 2 (%s) : depuis %s, la série 1 a %s augmenté que la série 2.\"\n", dt[l], P1(I[l]), I[l] > J[l] ? "supérieur" : "inférieur", P1(J[l]), dt[b], I[l] > J[l] ? "plus" : "moins");
+  COPIE_END
+  if (isfinite(tc)) answers(o, "! Indice %s %s %s (base 100 en %s)\nDe %s à %s : %s%s %% ; TCAM ≈ %s %%\n", dt[l], EQ1(I[l]), P1(I[l]), dt[b], dt[0], dt[n - 1], tg >= 0 ? "+" : "", P1(tg), P1(tc));
+  else answers(o, "! Indice %s %s %s (base 100 en %s)\nDe %s à %s : %s%s %%\n", dt[l], EQ1(I[l]), P1(I[l]), dt[b], dt[0], dt[n - 1], tg >= 0 ? "+" : "", P1(tg));
+}
+
+/* Taux réel : un taux (intérêt, salaire, PIB en valeur) sans la hausse des prix. */
+static void ck_treel(Out *o, double i, double p, const char *ans) {
+  Ans A;
+  if (ans_one(ans, &A) < 0) { ck_say(o, -1, NULL, "2.5 (pour 2,5 %)"); return; }
+  double u = A.x[0], tx = ((1 + i / 100) / (1 + p / 100) - 1) * 100;
+  int d = A.dec[0] > 0 ? A.dec[0] : 0, r;
+  if ((r = ses_near(u, d, tx))) ck_say(o, r == 2 ? 2 : 3, NULL, NULL);
+  else if (ses_near(u, d, i - p)) ck_say(o, 3, NULL, "C'est la valeur approchée (nominal - inflation), acceptée en SES.");
+  else if (ses_near(u, d, i + p)) ck_say(o, 0, "l'inflation ajoutée au lieu d'être retirée", "taux réel ≈ taux nominal - inflation.");
+  else if (ses_near(u, d, p - i)) ck_say(o, 0, "le sens de la soustraction", "on part du taux nominal et on retire l'inflation.");
+  else if (ses_near(u, d, ((1 + i / 100) * (1 + p / 100) - 1) * 100)) ck_say(o, 0, "multiplié au lieu de divisé", "CM réel = CM nominal / CM des prix.");
+  else if (p != 0 && ses_near(u, d, i / p)) ck_say(o, 0, "des taux divisés l'un par l'autre", "on soustrait les taux (ou on divise les CM).");
+  else ck_say(o, 0, NULL, "taux réel ≈ taux nominal - inflation.");
+}
+static void run_treel(const double *v, const char *const *s, Out *o) {
+  double i = v[0], p = v[1];
+  NEED(isfinite(i) && isfinite(p), "Donne le taux nominal et l'inflation, en % (tx : 4 et 1.5).");
+  NEED(i > -100 && p > -100 && i <= 1e4 && p <= 1e4, "Un taux en % doit être compris entre -100 et 10 000.");
+  double ap = i - p, tx = ((1 + i / 100) / (1 + p / 100) - 1) * 100;
+  outf(o, "= Taux réel\nValeur approchée : taux nominal - inflation = %s - %s = %s %%\n", N(i), NP(p), G(ap));
+  outf(o, "Formule exacte : (1 + %s/100) / (1 + %s/100) - 1 %s %s %%\n", N(i), N(p), EQ1(tx * 10), M(tx));
+  outf(o, "L'écart entre les deux est faible quand les taux sont petits : en SES, la valeur approchée suffit.\n");
+  outf(o, "= Ce que ça veut dire\n");
+  if (ap > 0) outf(o, "Taux d'intérêt réel positif : le prêteur gagne du pouvoir d'achat ; l'emprunteur rembourse plus, en pouvoir d'achat, qu'il n'a emprunté.\n");
+  else if (ap < 0) outf(o, "Taux d'intérêt réel négatif : l'inflation allège la dette de l'emprunteur ; le prêteur perd du pouvoir d'achat. Cela pousse à emprunter et à investir.\n");
+  else outf(o, "Taux réel nul : la hausse des prix efface exactement le taux nominal.\n");
+  outf(o, "Même calcul pour un salaire (pouvoir d'achat) ou le PIB (croissance en volume) : valeur nominale, moins la hausse des prix.\n");
+  outf(o, "* Taux nominal : le taux affiché. Taux réel : ce qu'il reste une fois la hausse des prix (l'inflation) retirée.\n");
+  COPIE_BEGIN
+  outf(W, "Taux réel ≈ taux nominal - inflation = %s - %s = %s %% (exactement : %s / %s - 1 %s %s %%).\n", CP(i), CPP(p), VIRG(G(ap)), VIRG(G(1 + i / 100)), VIRG(G(1 + p / 100)), EQ1(tx * 10), VIRG(M(tx)));
+  outf(W, "\"Avec un taux d'intérêt nominal de %s %% et une inflation de %s %%, le taux d'intérêt réel est d'environ %s %%.\"\n", CP(i), CP(p), VIRG(G(ap)));
+  outf(W, "Pour un PIB : \"le PIB a augmenté de %s %% en valeur et les prix de %s %% : la croissance en volume est d'environ %s %%.\"\n", CP(i), CP(p), VIRG(M(tx)));
+  COPIE_END
+  answers(o, "! Taux réel ≈ %s %% (exact %s %s %%)\n%s\n", G(ap), EQ1(tx * 10), M(tx), ap > 0 ? "Positif : le prêteur gagne du pouvoir d'achat." : ap < 0 ? "Négatif : l'inflation allège les dettes." : "Nul.");
+  if (ck_want(o, s[2])) ck_treel(o, i, p, s[2]);
+}
+
+/* Valeur ajoutée, partage, productivité. */
+static void run_partva(const double *v, const char *const *s, Out *o) {
+  double pr = v[0], ci = v[1], sal = v[2], imp = v[3], emp = v[4], h = v[5];
+  int hci = s[1][0] != 0, hs = s[2][0] != 0, hi = s[3][0] != 0, he = s[4][0] != 0, hh = s[5][0] != 0;
+  NEED(isfinite(pr) && pr > 0, "Production (ou valeur ajoutée) : un nombre positif.");
+  NEED(!hci || (isfinite(ci) && ci >= 0 && ci < pr), "CI : un montant positif, plus petit que la production (ou laisse vide).");
+  NEED(!hs || (isfinite(sal) && sal >= 0), "Salaires : un montant positif (ou laisse vide).");
+  NEED(!hi || (isfinite(imp) && fabs(imp) <= 1e12), "Impôts sur la production : un montant (ou laisse vide).");
+  NEED(!he || (isfinite(emp) && emp > 0), "Emplois : un nombre de travailleurs positif (ou laisse vide).");
+  NEED(!hh || (isfinite(h) && h > 0), "Heures : le total des heures travaillées, positif (ou laisse vide).");
+  NEED(hci || hs || he || hh, "Ajoute au moins les CI, les salaires, les emplois ou les heures.");
+  double va = hci ? pr - ci : pr, ebe = va - (hs ? sal : 0) - (hi ? imp : 0);
+  const char *w = hci || hs || hi ? "valeur ajoutée" : "production";
+  char rep[300];
+  size_t k = 0;
+  rep[0] = 0;
+  if (hci) {
+    outf(o, "= Valeur ajoutée\n! VA = production - consommations intermédiaires\n  = %s - %s = %s\n", M(pr), M(ci), M(va));
+    outf(o, "* Consommations intermédiaires : biens et services achetés à d'autres entreprises et détruits pendant la production (énergie, matières...).\n");
+    k += fmt(rep + k, sizeof rep - k, "! VA = %s\n", M(va));
+  }
+  if (hs) {
+    double ps = 100 * sal / va, pm = 100 * ebe / va;
+    outf(o, "= Partage de la valeur ajoutée\nPart des salaires = salaires / VA × 100 = %s / %s × 100 %s %s %%\n", M(sal), M(va), EQ1(ps), P1(ps));
+    if (hi) outf(o, "Part des impôts sur la production = %s %%\n", P1(100 * imp / va));
+    outf(o, "EBE = VA - salaires%s = %s\nTaux de marge = EBE / VA × 100 %s %s %%\n", hi ? " - impôts sur la production" : "", M(ebe), EQ1(pm), P1(pm));
+    outf(o, "* Salaires : salaires bruts + cotisations sociales des employeurs (la rémunération des salariés).\n* EBE (excédent brut d'exploitation) : ce qui reste à l'entreprise ; il sert à investir, rembourser, verser des dividendes.\n");
+    if (ebe < 0) outf(o, "! EBE négatif : l'entreprise ne couvre pas ses salaires avec sa valeur ajoutée.\n");
+    k += fmt(rep + k, sizeof rep - k, "Salaires %s %% de la VA ; taux de marge %s %%\n", P1(ps), P1(pm));
+  }
+  if (he || hh) outf(o, "= Productivité du travail\n");
+  if (he) { outf(o, "Par travailleur = %s / emplois = %s / %s %s %s\n", w, M(va), M(emp), EQ(va / emp), G(va / emp)); k += fmt(rep + k, sizeof rep - k, "Productivité par tête %s %s\n", EQ(va / emp), G(va / emp)); }
+  if (hh) { outf(o, "Horaire = %s / heures travaillées = %s / %s %s %s\n", w, M(va), M(h), EQ(va / h), G(va / h)); k += fmt(rep + k, sizeof rep - k, "Productivité horaire %s %s\n", EQ(va / h), G(va / h)); }
+  if (he && hh) outf(o, "Durée moyenne du travail = %s / %s %s %s heures par travailleur.\n", M(h), M(emp), EQ(h / emp), G(h / emp));
+  if (he || hh) outf(o, "La productivité horaire compare mieux deux pays : elle ne dépend pas de la durée du travail (temps partiel, congés).\nSon évolution se calcule avec le taux d'évolution.\n");
+  COPIE_BEGIN
+  if (hci) outf(W, "VA = production - CI = %s - %s = %s.\n", CP(pr), CP(ci), CP(va));
+  if (hs) {
+    outf(W, "Part des salaires = %s / %s × 100 %s %s %% ; taux de marge = %s / %s × 100 %s %s %%.\n", CP(sal), CP(va), EQ1(100 * sal / va), P1(100 * sal / va), CP(ebe), CP(va), EQ1(100 * ebe / va), P1(100 * ebe / va));
+    outf(W, "\"En [année], sur 100 euros de valeur ajoutée, %s vont aux salariés (salaires et cotisations)%s%s%s et %s restent à l'entreprise (taux de marge).\"\n", P1(100 * sal / va), hi ? ", " : "", hi ? P1(100 * imp / va) : "", hi ? " à l'État (impôts sur la production)" : "", P1(100 * ebe / va));
+  }
+  if (he) outf(W, "Productivité par tête = %s / %s %s %s : \"en moyenne, chaque travailleur produit %s [euros] de %s.\"\n", CP(va), CP(emp), EQ(va / emp), VIRG(G(va / emp)), VIRG(G(va / emp)), w);
+  if (hh) outf(W, "Productivité horaire = %s / %s %s %s : \"une heure de travail produit en moyenne %s [euros] de %s.\"\n", CP(va), CP(h), EQ(va / h), VIRG(G(va / h)), VIRG(G(va / h)), w);
+  COPIE_END
+  answers(o, "%s", rep);
+}
+
+/* Revenu disponible : consommation, épargne, coefficient budgétaire, propensions. */
+static void run_budget(const double *v, const char *const *s, Out *o) {
+  double R = v[0], C = v[1], P = v[2], R2 = v[3], C2 = v[4];
+  NEED(isfinite(R) && R > 0, "Revenu disponible : un montant positif.");
+  NEED(isfinite(C) && C >= 0, "Consommation : un montant positif ou nul.");
+  NEED(!s[2][0] || (isfinite(P) && P >= 0 && P <= C), "Poste : une dépense entre 0 et la consommation totale (ou laisse vide).");
+  NEED(!s[3][0] == !s[4][0], "Revenu 2 et consommation 2 vont ensemble (ou laisse les deux vides).");
+  NEED(!s[3][0] || (isfinite(R2) && isfinite(C2) && R2 > 0 && C2 >= 0 && R2 != R), "Revenu 2 : un autre revenu positif, avec sa consommation.");
+  double S = R - C, te = 100 * S / R, pmc = C / R;
+  outf(o, "= Épargne\nÉpargne = revenu disponible - consommation = %s - %s = %s\n", M(R), M(C), M(S));
+  outf(o, "Taux d'épargne = épargne / revenu disponible × 100 %s %s %%\n", EQ1(te), P1(te));
+  if (S < 0) outf(o, "! Épargne négative : le ménage consomme plus que son revenu (il puise dans son patrimoine ou s'endette).\n");
+  outf(o, "= Propensions\nPropension moyenne à consommer = C / R %s %s\nPropension moyenne à épargner = S / R %s %s\nLes deux font 1 : tout revenu est consommé ou épargné.\n", EQ(pmc), G(pmc), EQ(1 - pmc), G(1 - pmc));
+  outf(o, "* Revenu disponible : revenus (travail, patrimoine, prestations sociales) moins impôts directs et cotisations.\n");
+  double cb = s[2][0] && C > 0 ? 100 * P / C : NAN, pm = s[3][0] ? (C2 - C) / (R2 - R) : NAN;
+  if (isfinite(cb)) outf(o, "= Coefficient budgétaire\nPoste / consommation totale × 100 = %s / %s × 100 %s %s %%\nLoi d'Engel : la part de l'alimentation baisse quand le revenu augmente.\n", M(P), M(C), EQ1(cb), P1(cb));
+  if (isfinite(pm)) {
+    outf(o, "= Propension marginale à consommer\nΔC / ΔR = (%s - %s) / (%s - %s) %s %s\n", M(C2), M(C), M(R2), M(R), EQ(pm), G(pm));
+    outf(o, "En clair : sur 100 euros de revenu en plus, %s sont consommés.\n", G(100 * pm));
+    if (pm < 0 || pm > 1) outf(o, "Inhabituel : en général, elle est entre 0 et 1.\n");
+  }
+  COPIE_BEGIN
+  outf(W, "Épargne = %s - %s = %s ; taux d'épargne = %s / %s × 100 %s %s %%.\n", CP(R), CP(C), CP(S), CP(S), CP(R), EQ1(te), P1(te));
+  outf(W, "\"En [année], selon l'INSEE, les ménages ont épargné %s %% de leur revenu disponible : sur 100 euros, ils en ont consommé %s.\"\n", P1(te), P1(100 * pmc));
+  if (isfinite(cb)) outf(W, "Coefficient budgétaire = %s / %s × 100 %s %s %% : \"%s %% des dépenses de consommation vont à ce poste.\"\n", CP(P), CP(C), EQ1(cb), P1(cb), P1(cb));
+  if (isfinite(pm)) outf(W, "Propension marginale à consommer = %s / %s %s %s : \"sur 100 euros de revenu supplémentaire, %s sont consommés.\"\n", CP(C2 - C), CP(R2 - R), EQ(pm), VIRG(G(pm)), VIRG(G(100 * pm)));
+  COPIE_END
+  char t[120] = "";
+  size_t k = 0;
+  if (isfinite(cb)) k += fmt(t + k, sizeof t - k, "Coefficient budgétaire %s %s %%\n", EQ1(cb), P1(cb));
+  if (isfinite(pm)) fmt(t + k, sizeof t - k, "Propension marginale %s %s\n", EQ(pm), G(pm));
+  answers(o, "! Taux d'épargne %s %s %% (épargne %s)\nPropension moyenne à consommer %s %s\n%s", EQ1(te), P1(te), M(S), EQ(pmc), G(pmc), t);
+}
+
+/* Inégalités. Les points de la courbe de Lorenz (en %) : à partir des parts par groupes égaux (s[1]) ou des revenus un
+   par un (s[0]) ; X[0] = Y[0] = 0. Renvoie le nombre de points, 0 si rien d'utilisable. *rev : parts données à l'envers. */
+static int lorenz_pts(const char *const *s, double *X, double *Y, int *rev) {
+  double q[24];
+  int k = s[1][0] ? parse_list(s[1], q, 11) : 0, by = k > 0;
+  *rev = 0;
+  if (!k) k = s[0][0] ? parse_list(s[0], q, 24) : 0;
+  if (k < 2 || (by && k > 10)) return 0;
+  double z = 0;
+  for (int i = 0; i < k; i++) { if (!isfinite(q[i]) || q[i] < 0 || q[i] > 1e12) return 0; z += q[i]; }
+  if (z <= 0 || (by && fabs(z - 100) > 1.5)) return 0;
+  for (int i = 1; i < k; i++) for (int j = i; j > 0 && q[j] < q[j - 1]; j--) { double t = q[j]; q[j] = q[j - 1]; q[j - 1] = t; *rev = 1; }
+  X[0] = Y[0] = 0;
+  for (int i = 0; i < k; i++) X[i + 1] = 100.0 * (i + 1) / k, Y[i + 1] = Y[i] + 100 * q[i] / z;
+  return k + 1;
+}
+static void run_inegal(const double *v, const char *const *s, Out *o) {
+  double x[24], X[25], Y[25], d1 = v[2], d9 = v[3];
+  int n = s[0][0] ? parse_list(s[0], x, 24) : 0, k = s[1][0] ? parse_list(s[1], X, 11) : 0, hd = s[2][0] || s[3][0], rev = 0;
+  NEED(n >= 0, "Revenus : des nombres séparés par des espaces.");
+  NEED(k >= 0, "Parts : des pourcentages séparés par des espaces (ex : 8 13 17 23 39).");
+  NEED(n || k || hd, "Remplis les revenus, OU les parts par groupe (quintiles, déciles), OU D1 et D9.");
+  NEED(!n || n >= 4, "Revenus : au moins 4 valeurs.");
+  for (int i = 0; i < n; i++) NEED(isfinite(x[i]) && x[i] >= 0 && x[i] <= 1e12, "Revenus : des montants positifs ou nuls.");
+  NEED(!k || (k >= 2 && k <= 10), "Parts : de 2 à 10 groupes de même taille (5 : quintiles, 10 : déciles).");
+  if (k) {
+    double z = 0;
+    for (int i = 0; i < k; i++) { NEED(isfinite(X[i]) && X[i] >= 0 && X[i] <= 100, "Parts : des pourcentages entre 0 et 100."); z += X[i]; }
+    NEED(fabs(z - 100) <= 1.5, "Les parts de tous les groupes doivent faire 100 % en tout.");
+  }
+  NEED(!hd || (isfinite(d1) && isfinite(d9) && d1 > 0 && d9 >= d1 && d9 <= 1e12), "D1 et D9 : deux revenus positifs, avec D9 ≥ D1.");
+  char rep[300];
+  size_t m = 0;
+  rep[0] = 0;
+  COPIE_BEGIN
+  if (n) {
+    for (int i = 1; i < n; i++) for (int j = i; j > 0 && x[j] < x[j - 1]; j--) { double t = x[j]; x[j] = x[j - 1]; x[j - 1] = t; }
+    double moy = 0;
+    for (int i = 0; i < n; i++) moy += x[i] / n;
+    double med = n % 2 ? x[n / 2] : (x[n / 2 - 1] + x[n / 2]) / 2, a1 = x[(int)ceil(n * 0.1 - 1e-9) - 1], a9 = x[(int)ceil(n * 0.9 - 1e-9) - 1];
+    outf(o, "= Les revenus (%d valeurs)\nMoyenne %s %s ; médiane = %s\n", n, EQ(moy), G(moy), G(med));
+    outf(o, "D1 = %s (au moins 10 %% des valeurs sont ≤ D1) ; D9 = %s (au moins 90 %% sont ≤ D9)\n", G(a1), G(a9));
+    if (a1 > 0) outf(o, "D9 / D1 %s %s\n", EQ1(a9 / a1), P1(a9 / a1));
+    outf(o, moy > med ? "Moyenne > médiane : quelques hauts revenus tirent la moyenne vers le haut.\n" : "Moyenne ≤ médiane : pas de très hauts revenus isolés.\n");
+    if (n < 10) outf(o, "Avec moins de 10 valeurs, les déciles sont peu parlants.\n");
+    outf(W, "Médiane = %s : \"la moitié des personnes gagnent moins de %s, l'autre moitié plus.\"\n", VIRG(G(med)), VIRG(G(med)));
+    m += fmt(rep + m, sizeof rep - m, "! Médiane = %s ; moyenne %s %s\n", G(med), EQ(moy), G(moy));
+    if (a1 > 0) m += fmt(rep + m, sizeof rep - m, "D9 / D1 %s %s\n", EQ1(a9 / a1), P1(a9 / a1));
+  }
+  int np = lorenz_pts(s, X, Y, &rev);
+  if (np) {
+    int g = np - 1;
+    double gi = 1;
+    for (int i = 1; i < np; i++) gi -= (X[i] - X[i - 1]) * (Y[i] + Y[i - 1]) / 1e4;
+    outf(o, "= Courbe de Lorenz\n");
+    if (rev && k) outf(o, "Parts rangées du groupe le plus pauvre au plus riche (une courbe de Lorenz se lit dans cet ordre).\n");
+    for (int i = 1; i < np - 1; i++) outf(o, "Les %s %% les plus pauvres : %s %% du revenu total\n", P1(X[i]), P1(Y[i]));
+    outf(o, "Indice de Gini ≈ %s (0 : égalité parfaite ; 1 : une seule personne a tout)\n", VIRG(G(gi)));
+    if (k) outf(o, "Calculé avec %d groupes, il sous-estime un peu les inégalités (on suppose l'égalité dans chaque groupe).\n", g);
+    double pt = Y[g] - Y[g - 1], p0 = Y[1];
+    outf(W, "\"Les %s %% les plus pauvres reçoivent %s %% du revenu total, les %s %% les plus riches %s %%.\"\n", P1(X[1]), P1(p0), P1(100 - X[g - 1]), P1(pt));
+    if (k == 5) outf(W, "S80/S20 = %s / %s %s %s : \"les 20 %% les plus riches reçoivent %s fois plus que les 20 %% les plus pauvres.\"\n", P1(pt), P1(p0), EQ1(pt / p0), P1(pt / p0), P1(pt / p0));
+    if (k == 10) {
+      double r = (Y[10] - Y[8]) / Y[2];
+      outf(W, "S80/S20 = %s / %s %s %s.\n", P1(Y[10] - Y[8]), P1(Y[2]), EQ1(r), P1(r));
+    }
+    outf(W, "Indice de Gini ≈ %s : plus il est proche de 1, plus la répartition est inégalitaire.\n", VIRG(G(gi)));
+    m += fmt(rep + m, sizeof rep - m, "%sGini ≈ %s ; les %s %% les plus riches : %s %%\n", m ? "" : "! ", G(gi), P1(100 - X[g - 1]), P1(pt));
+  }
+  if (hd) {
+    double r = d9 / d1;
+    outf(o, "= Rapport interdécile\nD9 / D1 = %s / %s %s %s\n* D1 : revenu en dessous duquel se trouvent les 10 %% les plus modestes. D9 : revenu au-dessus duquel se trouvent les 10 %% les plus aisés.\n", M(d9), M(d1), EQ1(r), P1(r));
+    outf(o, "Il ne dit rien des écarts à l'intérieur des 10 %% du haut : pour les très hauts revenus, on regarde la part du top 1 %%.\n");
+    outf(W, "D9 / D1 = %s / %s %s %s : \"en [année], selon l'INSEE, le revenu minimal des 10 %% les plus aisés est %s fois plus élevé que le revenu maximal des 10 %% les plus modestes.\"\n", CP(d9), CP(d1), EQ1(r), P1(r), P1(r));
+    m += fmt(rep + m, sizeof rep - m, "%sD9 / D1 %s %s\n", m ? "" : "! ", EQ1(r), P1(r));
+  }
+  COPIE_END
+  answers(o, "%s", rep);
+}
+
+/* Marché du travail : taux de chômage, d'activité, d'emploi (ancien « Taux de chômage », même identifiant). */
+static void ck_chomage(Out *o, double ch, double occ, double act, double pop, const char *ans) {
+  Ans A;
+  if (ans_one(ans, &A) < 0) { ck_say(o, -1, NULL, "7.4 (pour 7,4 %)"); return; }
+  double u = A.x[0], t = 100 * ch / act, ta = pop > 0 ? 100 * act / pop : NAN, te = pop > 0 ? 100 * occ / pop : NAN;
+  int d = A.dec[0] > 0 ? A.dec[0] : 0, r;
+  if ((r = ses_near(u, d, t))) ck_say(o, r == 2 ? 2 : 3, NULL, "(c'est le taux de chômage)");
+  else if ((r = ses_near(u, d, ta))) ck_say(o, r == 2 ? 2 : 3, NULL, "(c'est le taux d'activité)");
+  else if ((r = ses_near(u, d, te))) ck_say(o, r == 2 ? 2 : 3, NULL, "(c'est le taux d'emploi)");
+  else if (occ > 0 && ses_near(u, d, 100 * ch / occ)) ck_say(o, 0, "chômeurs divisés par les seuls actifs en emploi", "le taux de chômage divise par toute la population active, chômeurs compris.");
+  else if (pop > 0 && ses_near(u, d, 100 * ch / pop)) ck_say(o, 0, "chômeurs divisés par toute la population", "le taux de chômage divise par les actifs, pas par les 15-64 ans.");
+  else if (ses_near(u, d, 100 - t)) ck_say(o, 0, "100 - taux de chômage pris pour le taux d'emploi", "le taux d'emploi divise par les 15-64 ans, pas par les actifs.");
+  else if (ses_near(u, d, t / 100)) ck_say(o, 0, "oubli du × 100", "un taux en % : (chômeurs / actifs) × 100.");
+  else ck_say(o, 0, NULL, "taux de chômage = chômeurs / population active × 100.");
+}
+static void run_chomage(const double *v, const char *const *s, Out *o) {
+  double ch = v[0], occ = v[1], act = v[2], pop = v[3];
+  NEED(isfinite(ch) && ch >= 0, "Nombre de chômeurs : un nombre ≥ 0.");
+  NEED(!s[1][0] || (isfinite(occ) && occ >= 0), "Actifs en emploi : un nombre ≥ 0 (ou laisse vide).");
+  NEED(!s[2][0] || (isfinite(act) && act > 0), "Population active : un nombre positif (ou laisse vide).");
+  NEED(isfinite(occ) || isfinite(act), "Donne les actifs en emploi OU la population active.");
+  if (!isfinite(act)) {
+    act = occ + ch;
+    outf(o, "= Population active\nActifs en emploi + chômeurs = %s + %s = %s\n", M(occ), M(ch), M(act));
+  } else if (!isfinite(occ)) occ = act - ch;
+  else NEED(fabs(occ + ch - act) <= 1e-6 * act, "Emploi + chômeurs doit égaler la population active : vérifie, ou laisse un des deux vide.");
+  NEED(act > 0 && ch <= act, "La population active doit être positive et contenir les chômeurs.");
+  NEED(!s[3][0] || (isfinite(pop) && pop >= act && pop <= 1e12), "Population de 15 à 64 ans : elle doit contenir tous les actifs (ou laisse vide).");
+  int hp = s[3][0] != 0;
+  double t = ch / act * 100, ta = hp ? 100 * act / pop : NAN, te = hp ? 100 * occ / pop : NAN;
+  outf(o, "= Taux de chômage\n! Taux = chômeurs / population active × 100\n  = %s / %s × 100 %s %s %%\n", M(ch), M(act), EQ1(t), P1(t));
+  if (hp) {
+    outf(o, "= Activité et emploi\n! Taux d'activité = actifs / population de 15 à 64 ans × 100\n  = %s / %s × 100 %s %s %%\n", M(act), M(pop), EQ1(ta), P1(ta));
+    outf(o, "! Taux d'emploi = actifs en emploi / population de 15 à 64 ans × 100\n  = %s / %s × 100 %s %s %%\n", M(occ), M(pop), EQ1(te), P1(te));
+    outf(o, "Inactifs (élèves, retraités, au foyer...) : %s\n", M(pop - act));
+  }
+  outf(o, "= Définitions\n* Chômeur (BIT) : sans emploi, disponible sous 15 jours, en recherche active.\n* Population active : actifs en emploi + chômeurs.\n");
+  outf(o, "* Halo du chômage : sans emploi, veulent travailler, mais ne remplissent pas toutes les conditions du BIT : ils ne sont pas comptés.\n");
+  outf(o, "= Piège\nLe taux se calcule sur les actifs, pas sur toute la population : les inactifs (élèves, retraités...) ne comptent pas.\n");
+  outf(o, "Le taux de chômage et le taux d'emploi n'ont pas le même dénominateur : 7 %% de chômage ne veut pas dire que 93 %% des 15-64 ans travaillent.\n");
+  COPIE_BEGIN
+  outf(W, "Taux de chômage = %s / %s × 100 %s %s %%\n", VIRG(M(ch)), VIRG(M(act)), EQ1(t), P1(t));
+  outf(W, "\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", P1(t));
+  if (hp) {
+    outf(W, "Taux d'activité = %s / %s × 100 %s %s %% ; taux d'emploi = %s / %s × 100 %s %s %%.\n", CP(act), CP(pop), EQ1(ta), P1(ta), CP(occ), CP(pop), EQ1(te), P1(te));
+    outf(W, "\"%s %% des 15-64 ans sont actifs (en emploi ou au chômage) et %s %% occupent un emploi.\"\n", P1(ta), P1(te));
+  }
+  COPIE_END
+  if (hp) answers(o, "! Taux de chômage %s %s %%\nTaux d'activité %s %s %% ; taux d'emploi %s %s %%\n", EQ1(t), P1(t), EQ1(ta), P1(ta), EQ1(te), P1(te));
+  else answers(o, "! Taux de chômage %s %s %%\nPopulation active : %s\n", EQ1(t), P1(t), M(act));
+  if (ck_want(o, s[4])) ck_chomage(o, ch, occ, act, hp ? pop : 0, s[4]);
+}
 
 /* ---------- Première spé : solveurs généraux ---------- */
 
@@ -6418,8 +6898,8 @@ const Solver solvers[] = {
    {"Ex : 42, -42, 1011, FF (lettres : alpha)", "Base du nombre : 10, 2 ou 16", "Facultatif : complément à 2 sur n bits", "Facultatif : ex : 101010, 2A, 42"}, run_conv},
   {"ip", "Adresse IP et masque", "Réseau, diffusion, machines.", 3, {"adresse IP", "masque", "autre IP"}, {"192.168.1.37", "/24", ""},
    {"Ex : 192.168.1.37", "/24, 24 ou 255.255.255.0", "Facultatif : est-elle sur le même réseau ?"}, run_ip},
-  {"evol", "Taux d'évolution", "Hausse ou baisse en %, CM, indice.", 4, {"départ", "arrivée", "périodes", "ta réponse"}, {"200", "250", "5", ""},
-   {"Valeur au début", "Valeur à la fin", "Nombre d'années (taux moyen)", "Facultatif : 25 (en %), 4.56, ou cm=1.25"}, run_evol},
+  {"evol", "Taux d'évolution, TCAM", "Hausse ou baisse en %, CM, taux moyen.", 4, {"départ", "arrivée", "années", "ta réponse"}, {"200", "250", "5", ""},
+   {"Valeur au début", "Valeur à la fin", "Facultatif : nombre d'années (TCAM)", "Facultatif : 25 (en %), 4.56, ou cm=1.25"}, run_evol},
   {"elast", "Élasticité-prix", "Les achats suivent-ils le prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},
    {"Variation du prix en % (ex : 10)", "Variation des achats en % (ex : -15)"}, run_elast},
   {"prod", "Coûts, recette, profit", "Coût marginal, recette, profit.", 4, {"q", "CT", "prix", "CI/unité"},
@@ -6451,8 +6931,32 @@ const Solver solvers[] = {
    {"Consommation finale des ménages", "Investissement (FBCF)", "Variation des stocks (0 si vide)", "Exportations", "Importations"}, run_pib},
   {"salaire", "Salaire et coût du travail", "Du brut au net, coût employeur.", 3, {"brut", "cot. sal.", "cot. patr."}, {"2000", "440", "900"},
    {"Salaire brut, en euros", "Cotisations salariales, en euros", "Facultatif : cotisations patronales"}, run_salaire},
-  {"chomage", "Taux de chômage", "Chômeurs / population active.", 3, {"chômeurs", "en emploi", "actifs"}, {"2.3", "28", ""},
-   {"Nombre de chômeurs (ex : en millions)", "Actifs qui ont un emploi", "Ou : population active totale"}, run_chomage},
+  {"chomage", "Marché du travail", "Taux de chômage, d'activité, d'emploi.", 5, {"chômeurs", "en emploi", "actifs", "pop. 15-64", "ta réponse"}, {"2.3", "28", "", "41", ""},
+   {"Nombre de chômeurs (ex : en millions)", "Actifs qui ont un emploi", "Ou : population active totale",
+    "Facultatif : population de 15 à 64 ans", "Facultatif : ton taux, ex : 7.6"}, run_chomage},
+  {"croise", "Tableau croisé", "% en ligne, en colonne, phrases de lecture.", 6, {"ligne 1", "ligne 2", "ligne 3", "ligne 4", "ligne 5", "case"},
+   {"120 200 80", "30 120 150", "", "", "", ""},
+   {"Effectifs de la ligne, séparés par espace", "Effectifs de la ligne 2", "Facultatif : ligne 3", "Facultatif : ligne 4", "Facultatif : ligne 5",
+    "Facultatif : 2 3 (ligne, colonne), ou 2 3=25"}, run_croise},
+  {"mobil", "Table de mobilité", "Destinée, recrutement, mobilité.", 6, {"origine 1", "origine 2", "origine 3", "origine 4", "origine 5", "origine 6"},
+   {"275 110 110 187 88 330", "24 264 264 264 108 276", "11 88 517 297 88 99", "13 117 429 377 130 234", "9 72 225 243 135 216", "33 264 363 726 396 1518"},
+   {"Père agriculteur : enfants par groupe", "Père artisan, commerçant, chef d'ent.", "Père cadre", "Père de profession intermédiaire",
+    "Père employé", "Père ouvrier (ou laisse vide)"}, run_mobil},
+  {"indice", "Indices base 100", "Indice, évolution, changement de base.", 4, {"valeurs", "années", "base", "série 2"}, {"200 210 225 240", "2015 2018 2020 2022", "", ""},
+   {"Valeurs (ou indices), séparées par espace", "Facultatif : années, ex : 2015 2020", "Facultatif : année de base (vide : 1re)",
+    "Facultatif : 2e série, pour comparer"}, run_indice},
+  {"treel", "Taux réel, inflation", "Intérêt, salaire ou PIB sans l'inflation.", 3, {"nominal %", "inflation %", "ta réponse"}, {"4", "1.5", ""},
+   {"Taux nominal (affiché), en %", "Hausse des prix, en %", "Facultatif : ton taux réel, ex : 2.5"}, run_treel},
+  {"partva", "Valeur ajoutée, productivité", "VA, partage, taux de marge, productivité.", 6, {"prod. ou VA", "CI", "salaires", "impôts prod.", "emplois", "heures"},
+   {"500000", "200000", "195000", "15000", "6", "9600"},
+   {"Production ; ou la VA si CI est vide", "Facultatif : consommations intermédiaires", "Facultatif : salaires + cotisations",
+    "Facultatif : impôts sur la production", "Facultatif : nombre de travailleurs", "Facultatif : total des heures travaillées"}, run_partva},
+  {"budget", "Consommation, épargne", "Taux d'épargne, coefficient budgétaire.", 5, {"revenu dispo.", "consommation", "un poste", "revenu 2", "conso. 2"},
+   {"2000", "1700", "340", "", ""},
+   {"Revenu disponible, en euros", "Dépenses de consommation", "Facultatif : dépense d'un poste (alim...)",
+    "Facultatif : un autre revenu", "Facultatif : la consommation avec ce revenu"}, run_budget},
+  {"inegal", "Inégalités : D9/D1, Lorenz", "Médiane, déciles, Gini, courbe de Lorenz.", 4, {"revenus", "parts %", "D1", "D9"}, {"", "8 13 17 23 39", "", ""},
+   {"Facultatif : revenus un par un", "Ou : part de chaque groupe en % (quintiles)", "Ou : 1er décile (revenu)", "et 9e décile (revenu)"}, run_inegal},
   {"points", "Points ou pourcentage ?", "Écart en points et en %.", 3, {"taux 1 %", "taux 2 %", "ta réponse"}, {"8", "10", ""},
    {"Le taux de départ, en % (ex : 8)", "Le taux d'arrivée, en % (ex : 10)", "Facultatif : 2 pts, ou 25 pourcent"}, run_points},
 };
@@ -6545,6 +7049,22 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     else if (fabs(D) <= 1e-12) gr_mark(al, 0);
     gr_fit(0);
     fmt(leg, sizeof leg, "La parabole. Les points : le sommet S(%s ; %s)%s.", G(al), G(be), D >= -1e-12 ? " et les racines" : " (pas de racine : elle ne coupe pas l'axe)");
+    gr_out(o, leg);
+  } else if (!strcmp(id, "inegal")) { /* courbe de Lorenz et droite d'égalité */
+    double X[25], Y[25];
+    int rev, np = lorenz_pts(s, X, Y, &rev), j = 1;
+    if (!np) return;
+    gr_begin(GR_COURBES, 0, 100);
+    for (int k = 0; k < GR_N; k++) {
+      double x = gr_x(k);
+      while (j < np - 1 && x > X[j]) j++;
+      trig_graph.u.c.y[0][k] = (float)(Y[j - 1] + (Y[j] - Y[j - 1]) * (x - X[j - 1]) / (X[j] - X[j - 1]));
+      trig_graph.u.c.y[1][k] = (float)x;
+    }
+    trig_graph.u.c.nc = 2;
+    for (int i = 1; i < np - 1; i += np > 9 ? 2 : 1) gr_mark(X[i], Y[i]);
+    gr_fit(0);
+    fmt(leg, sizeof leg, "En couleur la courbe de Lorenz, en vert l'égalité parfaite : plus la courbe s'en éloigne, plus c'est inégal.");
     gr_out(o, leg);
   } else if (!strcmp(id, "tangente") || !strcmp(id, "deriv")) {
     double lo = -5, hi = 5, a = 0;
