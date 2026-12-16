@@ -5264,6 +5264,120 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
   else answers(o, "! Profit maximal = %s pour q = %s\nRègle : on produit tant que Rm (%s) ≥ Cm\n%s", M(p * q[best] - ct[best]), N(q[best]), M(p), extra);
 }
 
+/* ---------- SES Seconde : parts et répartition, offre et demande en tableau ---------- */
+static const char *P1(double x);
+static const char *EQ1(double x);
+/* Part en % : partie / total × 100 ; plusieurs parties : la répartition ; une part donnée : la partie qu'elle représente. */
+static void run_part(const double *v, const char *const *s, Out *o) {
+  double x[16];
+  int n = parse_list(s[0], x, 16);
+  NEED(n >= 1, "Parties : une ou plusieurs valeurs, séparées par des espaces (ex : 120 300 80).");
+  double sum = 0;
+  for (int i = 0; i < n; i++) {
+    NEED(isfinite(x[i]) && fabs(x[i]) < 1e15, "Une partie n'est pas un nombre utilisable.");
+    NEED(x[i] >= 0, "Une partie ne peut pas être négative (un effectif, une somme d'argent...).");
+    sum += x[i];
+  }
+  int given = s[1][0] != 0;
+  double tot = given ? v[1] : sum, pt = v[2];
+  NEED(!given || (isfinite(tot) && fabs(tot) < 1e15), "Total : un nombre (ou laisse vide : la somme des parties).");
+  NEED(tot > 0, given ? "Le total doit être strictement positif." : "Les parties valent toutes 0 : pas de part à calculer.");
+  for (int i = 0; i < n; i++) NEED(x[i] <= tot * (1 + 1e-12), "Une partie dépasse le total : une part ne peut pas dépasser 100 %.");
+  NEED(sum <= tot * (1 + 1e-9), "La somme des parties dépasse le total : vérifie les valeurs.");
+  NEED(!s[2][0] || (isfinite(pt) && pt >= 0 && pt <= 100), "Part donnée : un pourcentage entre 0 et 100 (ou laisse vide).");
+  outf(o, "= La formule\n! Part (en %%) = partie / total × 100\n");
+  outf(o, "En clair : sur 100 éléments du total, combien appartiennent à la partie.\n");
+  outf(o, "= Le calcul\nTotal = %s%s\n", N(tot), given ? "" : " (la somme des parties)");
+  char ans[600];
+  size_t an = 0;
+  ans[0] = 0;
+  for (int i = 0; i < n; i++) {
+    double t = x[i] / tot * 100;
+    outf(o, "Partie %d : %s / %s × 100 %s %s %%\n", i + 1, N(x[i]), N(tot), EQ1(t), P1(t));
+    if (an < sizeof ans - 60) an += fmt(ans + an, sizeof ans - an, "%sPartie %d : %s %%\n", i == 0 ? "! " : "", i + 1, P1(t));
+  }
+  if (n > 1 && !given) outf(o, "Somme des parts : 100 %% (les parties forment tout l'ensemble : c'est une répartition).\n");
+  else if (sum < tot * (1 - 1e-9)) {
+    double r = tot - sum;
+    outf(o, "Reste (hors des parties données) : %s, soit %s %%.\n", N(r), P1(r / tot * 100));
+  }
+  outf(o, "Arrondi au dixième ; vérification : la somme de toutes les parts d'une répartition fait 100 %%.\n");
+  if (s[2][0]) {
+    double q = pt / 100 * tot;
+    outf(o, "= Retrouver une partie\n! Partie = part / 100 × total = %s / 100 × %s = %s\n", N(pt), N(tot), N(q));
+    if (an < sizeof ans - 60) an += fmt(ans + an, sizeof ans - an, "%s %% du total : %s\n", N(pt), N(q));
+  }
+  COPIE_BEGIN
+  double t0 = x[0] / tot * 100;
+  outf(W, "\"En [date], [la partie 1] représente %s %% de [l'ensemble] (%s sur %s).\"\n", VIRG(P1(t0)), VIRG(N(x[0])), VIRG(N(tot)));
+  outf(W, "Autre façon de le dire : sur 100 [éléments de l'ensemble], environ %s sont [de la partie 1].\n", VIRG(P1(t0)));
+  outf(W, "Toujours citer la source, la date, le lieu et l'unité.\n");
+  COPIE_END
+  answers(o, "%s", ans);
+}
+
+/* Offre et demande en tableau (Seconde) : à chaque prix, pénurie ou excédent ; le prix d'équilibre où Qd = Qo. */
+static void run_offdem(const double *v, const char *const *s, Out *o) {
+  (void)v;
+  double p[16], d[16], q[16];
+  int n = parse_list(s[0], p, 16), nd = parse_list(s[1], d, 16), nq = parse_list(s[2], q, 16);
+  NEED(n >= 2, "Prix : au moins 2 valeurs, séparées par des espaces (ex : 1 2 3 4 5).");
+  NEED(nd == n && nq == n, "Il faut une quantité demandée et une quantité offerte pour chaque prix.");
+  for (int i = 0; i < n; i++) {
+    NEED(isfinite(p[i]) && isfinite(d[i]) && isfinite(q[i]) && fabs(p[i]) < 1e15 && fabs(d[i]) < 1e15 && fabs(q[i]) < 1e15,
+         "Une valeur n'est pas un nombre utilisable.");
+    NEED(p[i] >= 0 && d[i] >= 0 && q[i] >= 0, "Prix et quantités ne peuvent pas être négatifs.");
+    NEED(i == 0 || p[i] > p[i - 1], "Range les prix dans l'ordre croissant, sans doublon.");
+  }
+  outf(o, "= Prix par prix\n");
+  int eq = -1, lo = -1;
+  for (int i = 0; i < n; i++) {
+    double e = q[i] - d[i];
+    outf(o, "P = %s : demande %s, offre %s : ", N(p[i]), N(d[i]), N(q[i]));
+    if (fabs(e) < 1e-9) { outf(o, "équilibre\n"); if (eq < 0) eq = i; }
+    else if (e > 0) outf(o, "excédent de %s (offre > demande)\n", N(e));
+    else outf(o, "pénurie de %s (demande > offre)\n", N(-e));
+    if (i && lo < 0 && eq < 0 && (d[i - 1] - q[i - 1]) * (d[i] - q[i]) < 0) lo = i - 1;
+  }
+  outf(o, "= Ce qui se passe\n");
+  outf(o, "* Pénurie : des acheteurs ne trouvent rien ; ils acceptent de payer plus : le prix monte.\n");
+  outf(o, "* Excédent : des vendeurs ne vendent pas tout ; ils baissent leur prix : le prix baisse.\n");
+  outf(o, "Le prix s'arrête là où la quantité demandée égale la quantité offerte : le prix d'équilibre.\n");
+  int dec = 1, inc = 1;
+  for (int i = 1; i < n; i++) { if (d[i] > d[i - 1]) dec = 0; if (q[i] < q[i - 1]) inc = 0; }
+  if (!dec) outf(o, "Attention : la demande devrait baisser quand le prix monte (loi de la demande). Vérifie le tableau.\n");
+  if (!inc) outf(o, "Attention : l'offre devrait monter avec le prix (les vendeurs gagnent plus). Vérifie le tableau.\n");
+  if (eq >= 0) {
+    outf(o, "= L'équilibre\n! P* = %s ; Q* = %s\n", N(p[eq]), N(d[eq]));
+    outf(o, "Dépense des acheteurs = recette des vendeurs = P* × Q* = %s\n", N(p[eq] * d[eq]));
+    COPIE_BEGIN
+    outf(W, "\"Au prix de %s, la quantité demandée (%s) est égale à la quantité offerte (%s) : c'est le prix d'équilibre.\"\n",
+         VIRG(N(p[eq])), VIRG(N(d[eq])), VIRG(N(q[eq])));
+    int k = eq > 0 ? eq - 1 : eq + 1 < n ? eq + 1 : -1;
+    if (k >= 0 && fabs(d[k] - q[k]) > 1e-9) {
+      int pen = d[k] > q[k];
+      outf(W, "\"Au prix de %s, la demande (%s) %s l'offre (%s) : il y a %s de %s, le prix va %s.\"\n", VIRG(N(p[k])), VIRG(N(d[k])),
+           pen ? "dépasse" : "est inférieure à", VIRG(N(q[k])), pen ? "une pénurie" : "un excédent", VIRG(N(fabs(d[k] - q[k]))), pen ? "monter" : "baisser");
+    }
+    COPIE_END
+    answers(o, "! Prix d'équilibre P* = %s ; quantité Q* = %s\nEn dessous : pénurie ; au-dessus : excédent.\n", N(p[eq]), N(d[eq]));
+  } else if (lo >= 0) {
+    double e0 = d[lo] - q[lo], e1 = d[lo + 1] - q[lo + 1], t = e0 / (e0 - e1);
+    double P = p[lo] + t * (p[lo + 1] - p[lo]), Q = d[lo] + t * (d[lo + 1] - d[lo]);
+    outf(o, "= L'équilibre\nAucun prix du tableau ne donne demande = offre : l'équilibre est entre %s et %s.\n", N(p[lo]), N(p[lo + 1]));
+    outf(o, "En reliant les points par des droites : P* ≈ %s ; Q* ≈ %s\n", M(P), M(Q));
+    COPIE_BEGIN
+    outf(W, "\"Au prix de %s, il y a %s ; au prix de %s, il y a %s : le prix d'équilibre se situe entre %s et %s.\"\n",
+         VIRG(N(p[lo])), e0 > 0 ? "une pénurie" : "un excédent", VIRG(N(p[lo + 1])), e1 > 0 ? "une pénurie" : "un excédent", VIRG(N(p[lo])), VIRG(N(p[lo + 1])));
+    COPIE_END
+    answers(o, "! Prix d'équilibre entre %s et %s\nEnviron P* ≈ %s ; Q* ≈ %s\n", N(p[lo]), N(p[lo + 1]), M(P), M(Q));
+  } else {
+    int pen = d[0] > q[0];
+    outf(o, "= L'équilibre\nPas de croisement dans le tableau : %s à tous les prix.\n", pen ? "pénurie" : "excédent");
+    answers(o, "! Pas d'équilibre dans le tableau\n%s à tous les prix : il faudrait des prix %s.\n", pen ? "Pénurie" : "Excédent", pen ? "plus hauts" : "plus bas");
+  }
+}
+
 /* ---------- SES : lire des données comme au bac (EC2) ---------- */
 
 /* Points de pourcentage ou pourcentage : le piège classique des taux qui varient. */
@@ -6910,6 +7024,11 @@ const Solver solvers[] = {
    {"Quantités produites", "Coûts totaux (un par quantité)", "Prix de vente d'une unité", "Facultatif : consommations interm."}, run_prod},
   {"equil", "Équilibre de marché", "Le prix où offre = demande.", 5, {"a", "b", "c", "d", "prix testé"}, {"100", "2", "10", "1", ""},
    {"Demande Qd = a - b×P : a", "Demande Qd = a - b×P : b", "Offre Qo = c + d×P : c", "Offre Qo = c + d×P : d", "Facultatif : un prix à tester"}, run_equil},
+  {"part", "Part et répartition", "Part en %, répartition, phrase de lecture.", 3, {"parties", "total", "part %"}, {"120 300 80", "", ""},
+   {"Une ou plusieurs valeurs, ex : 120 300 80", "Facultatif : vide = somme des parties", "Facultatif : une part en %, ex : 20"}, run_part},
+  {"offdem", "Offre et demande (tableau)", "Équilibre, pénurie ou excédent par prix.", 3, {"prix", "demande", "offre"},
+   {"1 2 3 4 5", "50 40 30 20 10", "10 20 30 40 50"},
+   {"Prix, du plus bas au plus haut", "Quantités demandées, une par prix", "Quantités offertes, une par prix"}, run_offdem},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, σ.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Séparer par espace (touche virgule ok)", "Facultatif : combien de fois chacune"}, run_stats},
   {"tauxvar", "Nombre dérivé (définition)", "f'(a) avec le taux de variation.", 4, {"f(x)", "a", "h (facultatif)", "ta réponse"}, {"2x^2-x+3", "1", "", ""},

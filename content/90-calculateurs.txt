@@ -41,6 +41,8 @@
 ## Pourcentages, SES
 ### !evol Taux d'évolution, TCAM
 ? pourcentage ; coefficient multiplicateur ; hausse ; baisse ; TCAM ; taux de croissance annuel moyen ; taux moyen
+### !part Part et répartition
+? part ; proportion ; pourcentage de répartition ; répartition ; part en pourcentage ; phrase de lecture
 ### !points Points ou pourcentage ?
 ### !indice Indices base 100
 ? indice ; base 100 ; changement de base ; points d'indice
@@ -60,6 +62,8 @@
 ### !inegal Inégalités : D9/D1, Lorenz
 ? rapport interdécile ; courbe de Lorenz ; indice de Gini ; coefficient de Gini ; décile ; S80/S20
 ### !prod Coûts, recette, profit
+### !offdem Offre et demande (tableau)
+? offre ; demande ; pénurie ; excédent ; prix d'équilibre ; tableau d'offre et de demande
 ### !elast Élasticité-prix
 ### !equil Équilibre de marché
 ### !pib PIB par la demande
