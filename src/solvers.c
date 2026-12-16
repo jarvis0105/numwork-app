@@ -5378,6 +5378,157 @@ static void run_offdem(const double *v, const char *const *s, Out *o) {
   }
 }
 
+/* ---------- SES Première : surplus et taxe, monopole, dilemme du prisonnier ---------- */
+/* Surplus et taxe : demande Qd = a - b×P, offre Qo = c + d×P ; taxe t par unité (négative : subvention). */
+static double sp_area(double c, double d, double lo, double hi) { return c * (hi - lo) + d * (hi * hi - lo * lo) / 2; } /* ∫ (c + dP) dP */
+static void run_surplus(const double *v, const char *const *s, Out *o) {
+  double a = v[0], b = v[1], c = v[2], d = v[3], t = s[4][0] ? v[4] : 0;
+  NEED(isfinite(a) && isfinite(b) && isfinite(c) && isfinite(d), "Remplis a, b, c et d (demande Qd = a - b×P, offre Qo = c + d×P).");
+  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(c) < 1e9 && fabs(d) < 1e9, "Des valeurs plus petites, s'il te plaît (moins d'un milliard).");
+  NEED(b > 0, "b doit être positif : la demande baisse quand le prix monte.");
+  NEED(d > 0, "d doit être positif : l'offre monte avec le prix.");
+  NEED(isfinite(t) && fabs(t) < 1e9, "Taxe par unité : un nombre (négatif pour une subvention), ou laisse vide.");
+  double P = (a - c) / (b + d), Q = a - b * P, pmax = a / b, lo = fmax(0, -c / d);
+  NEED(P > 0 && Q > 0 && P < pmax && P > lo, "Pas d'équilibre avec un prix et une quantité positifs : vérifie a, b, c, d.");
+  double SC = (pmax - P) * Q / 2, SP = sp_area(c, d, lo, P);
+  outf(o, "= L'équilibre sans taxe\nQd = Qo : %s = %s\n", lin3(a, -b, 0, "", "P", NULL), lin3(c, d, 0, "", "P", NULL));
+  outf(o, "! P* = %s ; Q* = %s\n", M(P), M(Q));
+  outf(o, "= Les surplus\n* Surplus du consommateur : ce que les acheteurs étaient prêts à payer en plus du prix. Aire entre la demande et le prix.\n");
+  outf(o, "Prix maximal (Qd = 0) : %s / %s = %s\nSC = (%s - %s) × %s / 2 = %s\n", N(a), N(b), M(pmax), M(pmax), M(P), M(Q), M(SC));
+  outf(o, "* Surplus du producteur : ce que les vendeurs reçoivent en plus du prix minimal auquel ils auraient vendu. Aire entre le prix et l'offre.\n");
+  outf(o, "SP = %s\n! Surplus total = SC + SP = %s\n", M(SP), M(SC + SP));
+  outf(o, "En clair : en concurrence, l'équilibre rend le surplus total le plus grand possible.\n");
+  char tx[400] = "";
+  if (t != 0) {
+    int sub = t < 0;
+    double Pa = (a - c + d * t) / (b + d), Pv = Pa - t, Qt = a - b * Pa;
+    outf(o, "= Avec une %s de %s par unité\n", sub ? "subvention" : "taxe", M(fabs(t)));
+    NEED(Qt > 0 && Pv > lo - 1e-9, "Avec cette taxe, plus rien ne s'échange : le marché disparaît.");
+    outf(o, "Le vendeur %s %s par unité : il reçoit le prix payé %s %s.\n", sub ? "touche" : "reverse", M(fabs(t)), sub ? "plus" : "moins", M(fabs(t)));
+    outf(o, "%s = %s ⇔ prix payé par l'acheteur = %s\n", lin3(a, -b, 0, "", "Pa", NULL), lin3(c - d * t, d, 0, "", "Pa", NULL), M(Pa));
+    outf(o, "! Prix payé = %s ; prix reçu par le vendeur = %s ; quantité = %s\n", M(Pa), M(Pv), M(Qt));
+    double ga = (Pa - P) / t * 100;
+    outf(o, "Part %s par l'acheteur : (%s - %s) / %s = %s %% ; par le vendeur : %s %%\n", sub ? "reçue" : "payée", M(Pa), M(P), M(t), M(ga), M(100 - ga));
+    outf(o, "En clair : le côté le moins sensible au prix (le moins élastique) %s la plus grande part.\n", sub ? "en reçoit" : "en paie");
+    double R = fabs(t) * Qt, DW = t * (Q - Qt) / 2;
+    outf(o, "%s de l'État = %s × %s = %s\n", sub ? "Dépense" : "Recette", M(fabs(t)), M(Qt), M(R));
+    outf(o, "! Perte sèche = %s × |%s - %s| / 2 = %s\n", M(fabs(t)), M(Q), M(Qt), M(DW));
+    outf(o, "* Perte sèche : les échanges utiles qui %s ; personne ne les récupère.\n", sub ? "n'auraient pas eu lieu sans aide (ils coûtent plus qu'ils ne rapportent)" : "n'ont plus lieu à cause de la taxe");
+    fmt(tx, sizeof tx, "%s %s : prix payé %s, reçu %s, Q = %s\nPerte sèche = %s ; %s de l'État = %s\n", sub ? "Subvention" : "Taxe", M(fabs(t)), M(Pa), M(Pv), M(Qt), M(DW), sub ? "dépense" : "recette", M(R));
+    COPIE_BEGIN
+    outf(W, "Sans %s, l'équilibre s'établit au prix de %s pour une quantité de %s : le surplus total vaut %s.\n", sub ? "subvention" : "taxe", VIRG(M(P)), VIRG(M(Q)), VIRG(M(SC + SP)));
+    outf(W, "La %s de %s par unité %s le prix payé par les acheteurs à %s et %s le prix reçu par les vendeurs à %s ; la quantité échangée %s à %s.\n",
+         sub ? "subvention" : "taxe", VIRG(M(fabs(t))), sub ? "abaisse" : "élève", VIRG(M(Pa)), sub ? "élève" : "abaisse", VIRG(M(Pv)), sub ? "augmente" : "baisse", VIRG(M(Qt)));
+    outf(W, "Il en résulte une perte sèche de %s : une partie du surplus disparaît.\n", VIRG(M(DW)));
+    COPIE_END
+  } else {
+    COPIE_BEGIN
+    outf(W, "À l'équilibre (P* = %s, Q* = %s), le surplus du consommateur vaut %s et celui du producteur %s : les gains à l'échange atteignent %s.\n",
+         VIRG(M(P)), VIRG(M(Q)), VIRG(M(SC)), VIRG(M(SP)), VIRG(M(SC + SP)));
+    COPIE_END
+  }
+  answers(o, "! P* = %s ; Q* = %s\nSurplus : consommateur %s, producteur %s, total %s\n%s", M(P), M(Q), M(SC), M(SP), M(SC + SP), tx);
+}
+
+/* Monopole : demande P = a - b×Q, coût marginal constant ; comparé à la concurrence (P = Cm). */
+static void run_monop(const double *v, const char *const *s, Out *o) {
+  double a = v[0], b = v[1], cm = v[2], cf = s[3][0] ? v[3] : 0;
+  NEED(isfinite(a) && isfinite(b) && isfinite(cm), "Remplis a et b (demande P = a - b×Q) et le coût marginal.");
+  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(cm) < 1e9, "Des valeurs plus petites, s'il te plaît (moins d'un milliard).");
+  NEED(b > 0, "b doit être positif : plus la quantité est grande, plus le prix baisse.");
+  NEED(cm >= 0, "Le coût marginal ne peut pas être négatif.");
+  NEED(a > cm, "a doit dépasser le coût marginal : sinon personne n'achète à un prix qui couvre le coût.");
+  NEED(isfinite(cf) && cf >= 0 && cf < 1e12, "Coûts fixes : un nombre positif, ou laisse vide.");
+  double qm = (a - cm) / (2 * b), pm = a - b * qm, qc = (a - cm) / b, pc = cm;
+  double pr = (pm - cm) * qm - cf, dw = (pm - cm) * (qc - qm) / 2, sc_m = (a - pm) * qm / 2, sc_c = (a - pc) * qc / 2;
+  outf(o, "= Le monopole\nRecette totale RT = P × Q = %s\n", lin3(0, a, -b, "", "Q", "Q²"));
+  outf(o, "Recette marginale Rm = %s (la pente de la demande, doublée)\n", lin3(a, -2 * b, 0, "", "Q", NULL));
+  outf(o, "Le monopole produit tant que Rm ≥ Cm : %s = %s ⇔ Q = %s\n", lin3(a, -2 * b, 0, "", "Q", NULL), N(cm), M(qm));
+  outf(o, "! Q monopole = %s ; prix = %s - %s × %s = %s\n", M(qm), N(a), N(b), M(qm), M(pm));
+  outf(o, "Profit = (%s - %s) × %s%s = %s\n", M(pm), M(cm), M(qm), cf > 0 ? " - coûts fixes" : "", M(pr));
+  outf(o, "En clair : il fixe le prix sur la courbe de demande ; vendre une unité de plus l'obligerait à baisser le prix de toutes les autres.\n");
+  outf(o, "= En concurrence\nChaque vendeur prend le prix ; on produit tant que P ≥ Cm : P = Cm = %s\n", M(pc));
+  outf(o, "! Q concurrence = (%s - %s) / %s = %s\n", N(a), N(cm), N(b), M(qc));
+  outf(o, "= La comparaison\nPrix : %s (monopole) contre %s ; quantité : %s contre %s\n", M(pm), M(pc), M(qm), M(qc));
+  outf(o, "Surplus du consommateur : %s contre %s\n", M(sc_m), M(sc_c));
+  outf(o, "! Perte sèche = (%s - %s) × (%s - %s) / 2 = %s\n", M(pm), M(cm), M(qc), M(qm), M(dw));
+  outf(o, "Indice de Lerner (pouvoir de marché) = (P - Cm) / P = %s\n", M((pm - cm) / pm));
+  COPIE_BEGIN
+  outf(W, "Le monopole maximise son profit en égalisant recette marginale et coût marginal : il produit %s unités et les vend au prix de %s.\n", VIRG(M(qm)), VIRG(M(pm)));
+  outf(W, "En concurrence, le prix serait égal au coût marginal (%s) et la quantité échangée de %s.\n", VIRG(M(pc)), VIRG(M(qc)));
+  outf(W, "Le pouvoir de marché du monopole se traduit donc par un prix plus élevé, une quantité plus faible et une perte sèche de %s pour la collectivité.\n", VIRG(M(dw)));
+  COPIE_END
+  answers(o, "! Monopole : Q = %s ; P = %s ; profit = %s\nConcurrence : Q = %s ; P = %s\nPerte sèche = %s\n", M(qm), M(pm), M(pr), M(qc), M(pc), M(dw));
+}
+
+/* Dilemme du prisonnier : deux joueurs, deux stratégies (1 : coopérer, ex : prix haut ; 2 : trahir, ex : prix bas). */
+static void run_jeu(const double *v, const char *const *s, Out *o) {
+  (void)v;
+  double g[4][2]; /* (A, B) = (1,1), (1,2), (2,1), (2,2) */
+  static const char *const cell[4] = {"A:1 B:1", "A:1 B:2", "A:2 B:1", "A:2 B:2"};
+  for (int k = 0; k < 4; k++) {
+    double x[3];
+    int n = parse_list(s[k], x, 3);
+    NEED(n == 2, "Chaque case : deux gains, celui de A puis celui de B (ex : 5 5).");
+    NEED(isfinite(x[0]) && isfinite(x[1]) && fabs(x[0]) < 1e9 && fabs(x[1]) < 1e9, "Un gain n'est pas un nombre utilisable.");
+    g[k][0] = x[0], g[k][1] = x[1];
+  }
+#define GA(i, j) g[(i) * 2 + (j)][0]
+#define GB(i, j) g[(i) * 2 + (j)][1]
+  outf(o, "= Le tableau des gains (A, B)\n");
+  for (int k = 0; k < 4; k++) outf(o, "%s : A gagne %s, B gagne %s\n", cell[k], N(g[k][0]), N(g[k][1]));
+  outf(o, "= Ce que A a intérêt à jouer\n");
+  int ba[2], bb[2];
+  for (int j = 0; j < 2; j++) {
+    ba[j] = GA(0, j) > GA(1, j) ? 0 : GA(1, j) > GA(0, j) ? 1 : -1;
+    outf(o, "Si B joue %d : A gagne %s en jouant 1, %s en jouant 2 : %s\n", j + 1, N(GA(0, j)), N(GA(1, j)), ba[j] < 0 ? "égalité" : ba[j] ? "A joue 2" : "A joue 1");
+  }
+  outf(o, "= Ce que B a intérêt à jouer\n");
+  for (int i = 0; i < 2; i++) {
+    bb[i] = GB(i, 0) > GB(i, 1) ? 0 : GB(i, 1) > GB(i, 0) ? 1 : -1;
+    outf(o, "Si A joue %d : B gagne %s en jouant 1, %s en jouant 2 : %s\n", i + 1, N(GB(i, 0)), N(GB(i, 1)), bb[i] < 0 ? "égalité" : bb[i] ? "B joue 2" : "B joue 1");
+  }
+  int da = ba[0] >= 0 && ba[0] == ba[1] ? ba[0] : -1, db = bb[0] >= 0 && bb[0] == bb[1] ? bb[0] : -1;
+  outf(o, "* Stratégie dominante : la meilleure quoi que fasse l'autre.\n");
+  outf(o, "A : %s ; B : %s\n", da < 0 ? "aucune" : da ? "jouer 2" : "jouer 1", db < 0 ? "aucune" : db ? "jouer 2" : "jouer 1");
+  int nash[4], nn = 0, opt[4];
+  char eq[80] = "";
+  for (int i = 0; i < 2; i++)
+    for (int j = 0; j < 2; j++) {
+      int k = i * 2 + j;
+      nash[k] = GA(i, j) >= GA(1 - i, j) && GB(i, j) >= GB(i, 1 - j);
+      if (nash[k]) { nn++; if (strlen(eq) < 60) fmt(eq + strlen(eq), sizeof eq - strlen(eq), "%s%s", eq[0] ? " ; " : "", cell[k]); }
+    }
+  for (int k = 0; k < 4; k++) {
+    opt[k] = 1;
+    for (int m = 0; m < 4; m++)
+      if (g[m][0] >= g[k][0] && g[m][1] >= g[k][1] && (g[m][0] > g[k][0] || g[m][1] > g[k][1])) opt[k] = 0;
+  }
+  outf(o, "= L'issue du jeu\n* Équilibre de Nash : une case où aucun joueur ne gagne à changer seul de stratégie.\n");
+  outf(o, nn ? "! Équilibre : %s\n" : "! Pas d'équilibre (en stratégies simples)\n", eq);
+  int dil = nn == 1 && !opt[nash[0] ? 0 : nash[1] ? 1 : nash[2] ? 2 : 3];
+  int ke = nash[0] ? 0 : nash[1] ? 1 : nash[2] ? 2 : 3, kb = -1;
+  for (int k = 0; k < 4; k++) if (opt[k] && g[k][0] >= g[ke][0] && g[k][1] >= g[ke][1] && k != ke) kb = k;
+  if (dil && kb >= 0) {
+    outf(o, "! Dilemme du prisonnier : en %s, les deux gagneraient plus (%s et %s au lieu de %s et %s)\n", cell[kb], N(g[kb][0]), N(g[kb][1]), N(g[ke][0]), N(g[ke][1]));
+    outf(o, "Mais chacun a intérêt à changer seul de stratégie : sans engagement crédible, ils finissent en %s.\n", cell[ke]);
+    outf(o, "En clair (oligopole) : une entente sur des prix hauts rapporte à tous, mais chaque entreprise gagne à tricher en baissant ses prix ; l'entente est donc instable, et en plus interdite par le droit de la concurrence.\n");
+  } else if (nn == 1) outf(o, "Ici, l'équilibre est aussi la meilleure issue possible pour les deux : pas de dilemme.\n");
+  COPIE_BEGIN
+  if (dil && kb >= 0) {
+    outf(W, "Quelle que soit la stratégie de l'autre, chaque joueur a intérêt à %s : c'est sa stratégie dominante.\n", da >= 0 && db >= 0 ? (da ? "jouer 2" : "jouer 1") : "changer de stratégie");
+    outf(W, "L'équilibre (%s) leur rapporte %s et %s, alors qu'en %s ils gagneraient %s et %s : la poursuite par chacun de son intérêt individuel conduit à une situation moins favorable pour tous. C'est un dilemme du prisonnier, qui explique l'instabilité des ententes entre entreprises.\n",
+         cell[ke], VIRG(N(g[ke][0])), VIRG(N(g[ke][1])), cell[kb], VIRG(N(g[kb][0])), VIRG(N(g[kb][1])));
+  } else if (nn) outf(W, "L'équilibre de Nash est %s : aucun joueur n'a intérêt à changer seul de stratégie.\n", eq);
+  else outf(W, "Aucune case n'est stable : un joueur a toujours intérêt à changer de stratégie.\n");
+  COPIE_END
+  if (dil && kb >= 0) answers(o, "! Équilibre : %s (gains %s et %s)\nDilemme : en %s, les deux gagneraient plus\n", cell[ke], N(g[ke][0]), N(g[ke][1]), cell[kb]);
+  else if (nn) answers(o, "! Équilibre : %s\n%s\n", eq, nn == 1 ? "Pas de dilemme : c'est la meilleure issue commune." : "Plusieurs équilibres : il faut se coordonner.");
+  else answers(o, "! Pas d'équilibre en stratégies simples\nUn joueur a toujours intérêt à changer.\n");
+#undef GA
+#undef GB
+}
+
 /* ---------- SES : lire des données comme au bac (EC2) ---------- */
 
 /* Points de pourcentage ou pourcentage : le piège classique des taux qui varient. */
@@ -7029,6 +7180,12 @@ const Solver solvers[] = {
   {"offdem", "Offre et demande (tableau)", "Équilibre, pénurie ou excédent par prix.", 3, {"prix", "demande", "offre"},
    {"1 2 3 4 5", "50 40 30 20 10", "10 20 30 40 50"},
    {"Prix, du plus bas au plus haut", "Quantités demandées, une par prix", "Quantités offertes, une par prix"}, run_offdem},
+  {"surplus", "Surplus et taxe", "Surplus, taxe ou subvention, perte sèche.", 5, {"a", "b", "c", "d", "taxe"}, {"100", "2", "10", "1", "6"},
+   {"Demande Qd = a - b×P : a", "Demande Qd = a - b×P : b", "Offre Qo = c + d×P : c", "Offre Qo = c + d×P : d", "Par unité ; négatif : subvention ; ou vide"}, run_surplus},
+  {"monop", "Monopole ou concurrence", "Rm = Cm, prix, perte sèche, Lerner.", 4, {"a", "b", "Cm", "CF"}, {"100", "1", "20", ""},
+   {"Demande P = a - b×Q : a", "Demande P = a - b×Q : b", "Coût marginal (constant)", "Facultatif : coûts fixes"}, run_monop},
+  {"jeu", "Dilemme du prisonnier", "Oligopole : équilibre, entente instable.", 4, {"A1 B1", "A1 B2", "A2 B1", "A2 B2"}, {"5 5", "0 8", "8 0", "2 2"},
+   {"A joue 1, B joue 1 : gains de A puis B", "A joue 1, B joue 2 : gains de A puis B", "A joue 2, B joue 1 : gains de A puis B", "A joue 2, B joue 2 : gains de A puis B"}, run_jeu},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, σ.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Séparer par espace (touche virgule ok)", "Facultatif : combien de fois chacune"}, run_stats},
   {"tauxvar", "Nombre dérivé (définition)", "f'(a) avec le taux de variation.", 4, {"f(x)", "a", "h (facultatif)", "ta réponse"}, {"2x^2-x+3", "1", "", ""},

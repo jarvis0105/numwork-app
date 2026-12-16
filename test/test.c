@@ -390,6 +390,14 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Prix d'équilibre entre 2 et 3", "P* ≈ 2,25 ; Q* ≈ 35", NULL}; HAS("offdem", "1 2 3", "50 40 20", "10 30 50", 0, 0, 0); }
   { const char *want[] = {"! Pas d'équilibre dans le tableau", NULL}; HAS("offdem", "1 2", "50 40", "10 20", 0, 0, 0); }
   { const char *want[] = {"! Il faut une quantité demandée", NULL}; HAS("offdem", "1 2 3", "50 40", "10 20 30", 0, 0, 0); }
+  { const char *want[] = {"! P* = 30 ; Q* = 40", "consommateur 400, producteur 750, total 1150", "prix payé 32, reçu 26, Q = 36", "Perte sèche = 12 ; recette de l'État = 216", NULL}; HAS("surplus", "100", "2", "10", "1", "6", 0); }
+  { const char *want[] = {"Subvention 6", "prix payé 28, reçu 34, Q = 44", "Perte sèche = 12 ; dépense de l'État = 264", NULL}; HAS("surplus", "100", "2", "10", "1", "-6", 0); }
+  { const char *want[] = {"! Avec cette taxe, plus rien ne s'échange", NULL}; HAS("surplus", "100", "2", "10", "1", "200", 0); }
+  { const char *want[] = {"! Monopole : Q = 40 ; P = 60 ; profit = 1600", "Concurrence : Q = 80 ; P = 20", "Perte sèche = 800", "Indice de Lerner (pouvoir de marché) = (P - Cm) / P = 0,67", NULL}; HAS("monop", "100", "1", "20", "", 0, 0); }
+  { const char *want[] = {"! a doit dépasser le coût marginal", NULL}; HAS("monop", "10", "1", "20", "", 0, 0); }
+  { const char *want[] = {"! Équilibre : A:2 B:2 (gains 2 et 2)", "Dilemme : en A:1 B:1, les deux gagneraient plus", "A : jouer 2 ; B : jouer 2", NULL}; HAS("jeu", "5 5", "0 8", "8 0", "2 2", 0, 0); }
+  { const char *want[] = {"Plusieurs équilibres", NULL}; HAS("jeu", "3 3", "0 0", "0 0", "1 1", 0, 0); }
+  { const char *want[] = {"! Pas d'équilibre en stratégies simples", NULL}; HAS("jeu", "1 0", "0 1", "0 1", "1 0", 0, 0); }
   { const char *want[] = {"Pénurie", "il manque 30 unités", NULL}; HAS("equil", "100", "2", "10", "1", "20", 0); }
   { const char *want[] = {"= 2200 / 1,1 = 2000", "= 2200 / 110 × 100 = 2000", "fait perdre 200", NULL}; HAS("reel", "2200", "1.1", "110", 0, 0, 0); }
   { const char *want[] = {"Donne le coefficient", NULL}; HAS("reel", "2200", "", "", 0, 0, 0); }
