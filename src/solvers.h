@@ -7,8 +7,8 @@
 /* Calcul formel sur la calculatrice : place de son arbre dans rn_arena (main.c vérifie que tout tient) */
 #define CAS_ARENA_OFFSET 16384
 #define CAS_ARENA_BYTES 17408
-/* Données de l'appli qui n'ont pas à survivre à un jeu : dans rn_arena (la zone des jeux), après tout ce que l'appli y
-   met déjà (tampon du verre : 0 à 110 000 ; lecteur, calcul formel, texte des fiches : plus bas). main.c le vérifie,
+/* Données de l'appli qui n'ont pas à survivre à un jeu : dans rn_arena (la zone des jeux), loin après ce que l'appli y
+   met déjà (lecteur, calcul formel, texte des fiches : moins de 43 000 octets). main.c le vérifie,
    les remet à zéro au lancement et au retour d'un jeu. Arène trop petite (jeux plus légers) : de simples statiques. */
 #define SCR_BASE 110000
 #define SCR_TRIG SCR_BASE           /* trig_graph (1 016 o) ; multiples de 8 : il contient des double */

@@ -29,12 +29,11 @@ static rgb mix(rgb a, rgb b, int pct) { /* pct % de a, le reste de b */
   for (int s = 0; s < 24; s += 8) r |= ((((a >> s) & 0xFF) * pct + ((b >> s) & 0xFF) * (100 - pct)) / 100) << s;
   return r;
 }
-/* Palette (DESIGN.md) : Cloud #F4F5F7, Silver #E7EBF0, Deep Navy #193451, Blue #4C91C9, Cyan #8DC9DC.
-   HI / SH / SH2 : lumière et ombres du relief (1 à 2 px) ; INK : bleu des textes, plus foncé pour rester lisible. */
-static rgb BG, CARD, LINE, TEXT, MUTED, RED, ICE, CYAN, BLUE, HOME, HI, SH, SH2, INK, ON; /* ON : texte posé sur le bleu */
+/* Palette Papier (DESIGN.md, apply_theme) : papier #F7F7EF, cartes blanches, filets #DEDBCE, encre #212021.
+   INK : l'accent des textes, plus foncé pour rester lisible. */
+static rgb BG, CARD, LINE, TEXT, MUTED, RED, ICE, CYAN, BLUE, INK, ON; /* ON : texte posé sur l'accent */
 static rgb BTN; /* fond du bouton principal (EXE) */
-/* Style : forme des cartes et des touches. Doux = relief (DESIGN.md) ; les autres dessinent des aplats (flat_c). */
-static int dark_ui;
+static rgb EDGE, EDGE_IN; /* le filet des cartes et celui des creux (champs) */
 #define WHITE 0xFFFFFF
 #define CALC BLUE
 
@@ -47,7 +46,7 @@ static int is_game(const char *id) { return id && !strncmp(id, "g_", 2); }
 #if defined(REVIA_SIM) || defined(RN_NO_GAMES)
 static int game_run(const char *id) { (void)id; return 0; } /* aperçu PC, ou appli construite sans jeux */
 #endif
-#if !defined(REVIA_SIM) && defined(RN_NO_GAMES) /* sans jeux : la même zone commune, pour le verre, le lecteur et le calcul */
+#if !defined(REVIA_SIM) && defined(RN_NO_GAMES) /* sans jeux : la même zone commune, pour le lecteur et le calcul */
 #include "../games/arena.h"
 __attribute__((used, externally_visible, aligned(8))) char rn_arena[RN_ARENA];
 #elif !defined(REVIA_SIM)
@@ -226,17 +225,14 @@ static void settings_load(void) {
   }
 }
 
-/* Les couleurs : une par fond (Paramètres : Couleur). L'accueil : du verre sombre sur le fond animé. Les cours,
-   calculateurs et réglages : un cahier de brouillon (papier quadrillé), à l'accent de la couleur choisie. */
-/* des couleurs pastel : douces sur le fond sombre, assombries juste ce qu'il faut sur le papier (lum_fix) */
+/* Paramètres : Couleur. Chaque couleur donne l'accent de tout l'écran (assombrie sur le papier par deepen) ;
+   Blanc : papier tout blanc, accent bleu ; Noir : papier de nuit, accent argent. */
 static const char *const fond_names[FOND_N] = {"Ciel", "Rose", "Corail", "Pervenche", "Lavande", "Menthe", "Blanc", "Noir"};
 static const rgb fond_accent[FOND_N] = {0x8CC3EA, 0xF2A7C3, 0xF39C8E, 0xA3AEF4, 0xC5B3EE, 0x8FDCC6, 0x5B8DEF, 0xC9CFDA}; /* Blanc : accent bleu ; Noir : argent */
 #define FOND_I (S.dark < FOND_N ? S.dark : 0)
 static rgb deepen(rgb c);
 #define FOND_BLANC (FOND_I == 6)
 #define FOND_NOIR (FOND_I == 7)
-static rgb fond_dark(void) { return FOND_BLANC ? 0xE4E8F0 : FOND_NOIR ? 0x060709 : mix(deepen(fond_accent[FOND_I]), 0x05060C, 42); } /* le fond : la teinte, saturée et sombre (vive, pas grise) */
-static int glass_home; /* les rubriques en verre : le fond animé, barre, en-têtes et cartes de verre, pas de touches en bas */
 static rgb lum_fix(rgb c, int dark) { /* un accent lisible : assez sombre sur le papier, assez clair sur la nuit */
   int l = ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8;
   if (dark && l < 150) return mix(c, 0xFFFFFF, 100 - (150 - l) * 60 / 150);
@@ -255,37 +251,18 @@ static rgb deepen(rgb c) { /* la même teinte, plus saturée et plus sombre : ne
   }
   return out;
 }
-static void apply_theme(void) {
-  rgb dk = fond_dark(), acc = fond_accent[FOND_I], li = mix(acc, 0xFFFFFF, 30), acc2;
-  if (glass_home && FOND_BLANC) { /* l'accueil sur fond blanc : encre sombre, accent bleu */
-    dark_ui = 0;
-    BG = dk; CARD = 0xFFFFFF; LINE = 0xC9D1DE; TEXT = 0x1C2233; MUTED = 0x5A6378; RED = 0xD23C3C;
-    ICE = mix(acc, 0xFFFFFF, 18); acc2 = mix(acc, TEXT, 55);
-  } else if (glass_home) { /* l'accueil : le fond sombre, son accent */
-    dark_ui = 1;
-    BG = dk; CARD = mix(0xFFFFFF, dk, 8); LINE = mix(0xFFFFFF, dk, 20); TEXT = mix(li, 0xFFFFFF, 18); MUTED = mix(TEXT, dk, 62);
-    RED = 0xF08A84; ICE = mix(acc, dk, 22); acc = lum_fix(acc, 1); acc2 = mix(acc, li, 50);
-  } else if (FOND_NOIR) { /* pages sur fond Noir : Night (DESIGN.md), l'accent bleu */
-    dark_ui = 1;
-    BG = 0x111C29; CARD = 0x1B2A3A; LINE = 0x293D52; TEXT = 0xDCE6F0; MUTED = mix(TEXT, BG, 62); RED = 0xF08A84;
-    ICE = 0x0C1520; acc = 0x64A9E0; acc2 = 0x76C9DC;
-  } else { /* pages : Glacier, une seule surface (fond = cartes) ; la couleur choisie teinte les creux et l'accent */
-    dark_ui = 0;
-    BG = CARD = 0xEFF3F7; LINE = 0xCED7E7; TEXT = 0x29384A; MUTED = 0x5F6880; RED = 0xD23C3C;
-    ICE = mix(acc, BG, 16); acc = deepen(acc); acc2 = mix(acc, TEXT, 55); /* creux pastel, traits et titres profonds */
-  }
-  if (dark_ui) {
-    HI = LINE; SH = mix(0x000000, BG, 45); SH2 = mix(0x000000, BG, 22);
-    BLUE = acc; INK = BLUE; CYAN = acc2;
+static void apply_theme(void) { /* Papier (DESIGN.md) : la couleur choisie donne l'accent ; Blanc : fond blanc ; Noir : papier de nuit */
+  rgb a = fond_accent[FOND_I];
+  if (FOND_NOIR) {
+    BG = 0x101418; CARD = 0x181C21; EDGE = 0x313439; EDGE_IN = 0x393C42; TEXT = 0xEFF3F7; MUTED = 0x9CA2AD; RED = 0xFF8A80;
+    BLUE = lum_fix(a, 1); ICE = 0x212429; INK = BLUE; CYAN = mix(BLUE, BG, 55); ON = BG; BTN = BLUE;
   } else {
-    HI = 0xFFFFFF; SH = mix(TEXT, BG, 23); SH2 = mix(TEXT, BG, 11);
-    BLUE = acc; INK = mix(acc, TEXT, 68); CYAN = acc2;
+    BG = FOND_BLANC ? 0xFFFFFF : 0xF7F7EF; CARD = 0xFFFFFF; EDGE = FOND_BLANC ? 0xD6D7D6 : 0xDEDBCE; EDGE_IN = FOND_BLANC ? 0xC6C7C6 : 0xCECFC6;
+    TEXT = 0x212021; MUTED = 0x6B6D63; RED = 0xC62828;
+    BLUE = deepen(a); ICE = mix(BLUE, WHITE, 9); INK = mix(BLUE, TEXT, 78); CYAN = mix(BLUE, WHITE, 55); ON = WHITE; BTN = INK;
   }
-  ON = dark_ui ? BG : WHITE;
-  BTN = INK;
-  HOME = BLUE;
+  LINE = EDGE;
 }
-static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_theme(); } } /* (l'accueil et les pages n'ont pas les mêmes couleurs) */
 
 #define HEADER_H 26
 #define FOOTER_H 20
@@ -298,35 +275,6 @@ static void set_home(int on) { if (glass_home != on) { glass_home = on; apply_th
 #define R_CTRL 5  /* champs, boutons, éléments de liste */
 #define R_PILL 4  /* petites étiquettes (touches, pages, En clair) */
 
-/* ---------- Fond de l'accueil : un dégradé fixe de la couleur choisie (calculé, pas d'image stockée) ---------- */
-static rgb fond_base(int x, int y) { /* le dégradé : plus clair en haut à gauche, sombre en bas */
-  static rgb dk, hi, last; /* (ses deux couleurs, calculées une fois par couleur de fond : deepen coûte cher à chaque pixel) */
-  static signed char for_i = -1, last_k = -1; /* (et le dernier mélange : le fond se lit colonne par colonne, k change peu) */
-  if (for_i != FOND_I) {
-    for_i = (signed char)FOND_I, last_k = -1;
-    dk = fond_dark(), hi = FOND_BLANC ? 0xFFFFFF : FOND_NOIR ? 0x24262C : mix(deepen(fond_accent[FOND_I]), fond_accent[FOND_I], 70);
-  }
-  int k = 62 - y * 46 / 240 - x * 12 / 320; /* % de couleur claire */
-  if (k < 0) k = 0;
-  if (k != last_k) last_k = (signed char)k, last = mix(hi, dk, k);
-  return last;
-}
-static rgb fond_rgb(int x, int y) { /* la couleur du fond en un pixel */
-  if (x < 0 || x >= 320 || y < 0 || y >= 240) return BG;
-  return fond_base(x, y);
-}
-static void art_fill(int x0, int y0, int w, int h) { /* une zone du fond, colonne par colonne */
-  if (x0 < 0) w += x0, x0 = 0;
-  if (x0 + w > 320) w = 320 - x0;
-  if (y0 < 0) h += y0, y0 = 0;
-  if (y0 + h > 240) h = 240 - y0;
-  if (w <= 0 || h <= 0) return;
-  eadk_color_t col[240];
-  for (int x = x0; x < x0 + w; x++) {
-    for (int y = y0; y < y0 + h; y++) col[y - y0] = C(fond_rgb(x, y));
-    eadk_display_push_rect((eadk_rect_t){x, y0, 1, h}, col);
-  }
-}
 static eadk_color_t *row_buf; /* une ligne composée en mémoire (row_y) : fill() y écrit au lieu de l'écran */
 static int row_y, row_x0, row_x1;
 static void fill(int x, int y, int w, int h, rgb c) {
@@ -339,7 +287,6 @@ static void fill(int x, int y, int w, int h, rgb c) {
     if (e > row_x1) row_x1 = e;
     return;
   }
-  if (glass_home && c == BG) { art_fill(x, y, w, h); return; }
   eadk_display_push_rect_uniform((eadk_rect_t){x, y, w, h}, C(c));
 }
 /* Rectangle aux coins arrondis, bords lissés sur le fond bg ; corners : 1 = coins du haut, 2 = du bas. */
@@ -474,7 +421,11 @@ static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, r
       text(" ", 1, 1, x, y, large, fg, bg);
       int l = x + sc, r = x + cw - 2 * sc, t = y + (large ? 5 : 4), b = y + (large ? 14 : 11);
       if (sign == 2) { fill(l, t + sc, sc, b - t - sc, fg); fill(r, t + sc, sc, b - t - sc, fg); fill(l + sc, t, r - l - sc, sc, fg); }
-      else if (sign == 3) { fill(l, t, sc, b - t - sc, fg); fill(r, t, sc, b - t - sc, fg); fill(l + sc, b - sc, r - l - sc, sc, fg); }
+      else if (sign == 3) { /* ∪ : plus large et plus arrondi qu'un U */
+        int L = x, R = x + cw - sc;
+        fill(L, t, sc, b - t - 2 * sc, fg); fill(R, t, sc, b - t - 2 * sc, fg);
+        fill(L + sc, b - 2 * sc, sc, sc, fg); fill(R - sc, b - 2 * sc, sc, sc, fg); fill(L + 2 * sc, b - sc, R - L - 3 * sc, sc, fg);
+      }
       else { fill(l, t + sc, sc, b - t - 2 * sc, fg); fill(l + sc, t, r - l, sc, fg); fill(l + sc, b - sc, r - l, sc, fg); }
       x += cw;
       p += *p >= 2 && *p <= 4 ? 1 : 3;
@@ -505,75 +456,48 @@ static void text_rich(const char *s, int len, int x, int y, int large, rgb fg, r
 #undef FLUSH
 }
 
-
-/* Relief doux (DESIGN.md) dans le rectangle (x, y, w, h), sur le fond bg.
-   mode 0 : surélevé (lumière 1 px en haut à gauche, ombre 2 px en bas à droite) ;
-   mode 1 : enfoncé (ombre 2 px en haut à gauche, lumière 1 px en bas à droite) ; mode 2 : enfoncé et choisi (anneau bleu 1 px).
-   corners : 1 = haut, 2 = bas (cartes de fiche découpées ligne par ligne). */
-static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
+/* Aplat arrondi (DESIGN.md), avec un filet de bw px de couleur e (0 : sans filet). Coins composés ligne par ligne, le milieu en
+   2 ou 3 rectangles : chaque pixel envoyé une fois. */
+static void flat_box(int x, int y, int w, int h, int r, rgb face, rgb e, int bw, rgb bg, int corners) {
   int t = corners & 1, b = corners >> 1 & 1;
-  if (mode == 0 && r >= 1) { /* (rapide : les coins comme d'habitude, le milieu en 3 aplats ; chaque pixel une seule fois) */
-    int ht = t ? 2 * r + 1 : 0, hb = b ? 2 * r + 4 : 0;
-    if (h > ht + hb) {
-      if (ht) { soft_c(x, y, w, ht, r, 3, face, bg, 1); }
-      if (hb) { soft_c(x, y + h - hb, w, hb, r, 3, face, bg, 2); }
-      int ym = y + ht, hm = h - ht - hb;
-      eadk_display_push_rect_uniform((eadk_rect_t){x, ym, 1, hm}, C(HI));
-      eadk_display_push_rect_uniform((eadk_rect_t){x + 1, ym, w - 2, hm}, C(face));
-      eadk_display_push_rect_uniform((eadk_rect_t){x + w - 1, ym, 1, hm}, C(SH));
-      return;
-    }
-  }
-  if ((mode == 1 || mode == 2) && r >= 1 && w > 8) { /* enfoncé, même principe : coins au détail, le milieu en colonnes (5 couches empilées sinon) */
-    int ht = t ? 2 * r + 2 : 0, hb = b ? 2 * r + 2 : 0;
-    if (h > ht + hb) {
-      if (ht) soft_c(x, y, w, ht, r, mode, face, bg, 1);
-      if (hb) soft_c(x, y + h - hb, w, hb, r, mode, face, bg, 2);
-      int ym = y + ht, hm = h - ht - hb, ring = mode == 2;
-      if (ring) { eadk_display_push_rect_uniform((eadk_rect_t){x, ym, 1, hm}, C(BLUE)); eadk_display_push_rect_uniform((eadk_rect_t){x + w - 1, ym, 1, hm}, C(BLUE)); x++, w -= 2; }
-      eadk_display_push_rect_uniform((eadk_rect_t){x, ym, 1, hm}, C(SH));
-      eadk_display_push_rect_uniform((eadk_rect_t){x + 1, ym, 1, hm}, C(SH2));
-      eadk_display_push_rect_uniform((eadk_rect_t){x + 2, ym, w - 3, hm}, C(face));
-      eadk_display_push_rect_uniform((eadk_rect_t){x + w - 1, ym, 1, hm}, C(HI));
-      return;
-    }
-  }
-  if (!glass_home && !row_buf && x >= 0 && x + w <= 320) { /* les couches empilées, composées ligne par ligne : chaque pixel envoyé une fois */
-    eadk_color_t row[320];
-    for (int j = y; j < y + h; j++) {
-      row_buf = row, row_y = j, row_x0 = 320, row_x1 = 0;
-      soft_c(x, y, w, h, r, mode, face, bg, corners);
-      row_buf = NULL;
-      if (row_x1 > row_x0) eadk_display_push_rect((eadk_rect_t){row_x0, j, row_x1 - row_x0, 1}, row + row_x0);
-    }
+  if (w <= 0 || h <= 0) return;
+  if (row_buf) {
+    if (bw) { rbox(x, y, w, h, r, e, bg, corners); rbox(x + bw, y + bw * t, w - 2 * bw, h - bw * (t + b), r - bw, face, e, corners); }
+    else rbox(x, y, w, h, r, face, bg, corners);
     return;
   }
-  if (mode == 0 || mode == 3) { /* tranche 3D de 3 px en bas (deux sombres, une claire), ombre 1 px à droite */
-    rbox(x, y, w, h, r, SH2, bg, corners);
-    rbox(x, y, w, h - b, r, SH, bg, corners);
-    rbox(x, y, w, h - 2 * b, r, SH, bg, corners);
-    rbox(x, y, w - 1, h - 3 * b, r, HI, bg, corners);
-    rbox(x + 1, y + t, w - 2, h - t - 3 * b, r - 1, face, HI, corners);
-  } else {
-    if (mode == 2) { /* choisi : anneau bleu de 1 px, le creux à l'intérieur */
-      rbox(x, y, w, h, r, BLUE, bg, corners);
-      bg = BLUE; x++; w -= 2;
-      if (t) { y++; h--; }
-      if (b) h--;
-      r--;
+  int ht = t ? r + bw : 0, hb = b ? r + bw : 0;
+  if (ht + hb > h) ht = h, hb = 0;
+  eadk_color_t row[320];
+  for (int j = y; j < y + h; j++) {
+    if (j == y + ht && h - ht - hb > 0) { /* le milieu */
+      int hm = h - ht - hb;
+      if (bw) {
+        eadk_display_push_rect_uniform((eadk_rect_t){x, j, bw, hm}, C(e));
+        eadk_display_push_rect_uniform((eadk_rect_t){x + w - bw, j, bw, hm}, C(e));
+      }
+      eadk_display_push_rect_uniform((eadk_rect_t){x + bw, j, w - 2 * bw, hm}, C(face));
+      j += hm - 1;
+      continue;
     }
-    rbox(x, y, w, h, r, HI, bg, corners);
-    rbox(x, y, w - 1, h - b, r, SH, bg, corners);
-    rbox(x + 1, y + t, w - 2, h - t - b, r - 1, SH2, SH, corners);
-    rbox(x + 2, y + 2 * t, w - 3, h - 2 * t - b, r - 1, face, SH2, corners);
+    row_buf = row, row_y = j, row_x0 = 320, row_x1 = 0;
+    fill(x, j, w, 1, bg); /* (le dehors des coins arrondis : le fond, pas ce qui était à l'écran) */
+    flat_box(x, y, w, h, r, face, e, bw, bg, corners);
+    row_buf = NULL;
+    if (row_x1 > row_x0) eadk_display_push_rect((eadk_rect_t){row_x0, j, row_x1 - row_x0, 1}, row + row_x0);
   }
 }
+/* Les surfaces (DESIGN.md), à plat, dans le rectangle (x, y, w, h) sur le fond bg. mode 0 : carte (filet EDGE) ;
+   1 : creux, là où l'on écrit (filet EDGE_IN) ; 2 : choisi (filet de 2 px de l'accent). corners : 1 = haut, 2 = bas
+   (cartes de fiche découpées ligne par ligne). */
+static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg, int corners) {
+  rgb e = mode == 2 ? BLUE : mode == 1 ? EDGE_IN : EDGE;
+  flat_box(x, y, w, h, r, face, e, mode == 2 ? 2 : e == face ? 0 : 1, bg, corners);
+}
 static void soft(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg) { soft_c(x, y, w, h, r, mode, face, bg, 3); }
-/* Bouton principal : bleu, légèrement surélevé (lumière et ombre d'un pixel). */
+/* Bouton principal : un aplat de l'accent. */
 static void button(int x, int y, int w, int h, rgb bg) {
-  rbox(x, y, w, h, R_CTRL, SH, bg, 3);
-  rbox(x, y, w - 1, h - 1, R_CTRL, mix(0xFFFFFF, INK, 30), bg, 3);
-  rbox(x + 1, y + 1, w - 2, h - 2, R_CTRL - 1, INK, INK, 3);
+  rbox(x, y, w, h, R_CTRL, BTN, bg, 3);
 }
 /* Chevron fin : dir 1 = vers la droite, -1 = vers la gauche ; hauteur 9 px. */
 static void chevron(int x, int y, int dir, rgb c) {
@@ -729,7 +653,7 @@ static int pill(const char *s, int x, int y, rgb fg, rgb bg, rgb under) {
   text(s, -1, 20, x + 5, y + 1, 0, fg == BLUE ? INK : fg, bg);
   return w;
 }
-/* Touche du clavier, dessinée comme une petite touche en relief (barre du bas). */
+/* Touche du clavier (barre du bas) : une petite carte blanche à filet. */
 static int keycap(const char *s, int x, int y, rgb under) {
   int w = ui_width(s) + 10;
   soft(x, y, w, 17, R_PILL, 0, CARD, under);
@@ -744,31 +668,28 @@ static int cur_node; /* (définis avec les favoris, plus bas) */
 static int fav_index(int idx);
 static void fav_toggle(int idx);
 static void top_bar(const char *title, const char *right) {
-  fill(0, 0, 320, HEADER_H - 2, BG);
-  fill(0, HEADER_H - 2, 320, 1, SH2);
-  fill(0, HEADER_H - 1, 320, 1, HI);
+  rgb hb = BG, hf = TEXT;
+  fill(0, 0, 320, HEADER_H - 1, BG);
+  fill(0, HEADER_H - 1, 320, 1, LINE);
   chevron(10, 8, -1, INK);
   int rw = right ? width_chars(right) * SMALL_W + 10 : 0, sw = bar_star ? 22 : 0;
-  title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, TEXT, BG);
-  if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, BG);
-  if (right) pill(right, 312 - rw, 5, INK, ICE, BG);
+  title_text(title, -1, 24, 4, 320 - 24 - rw - sw - 14, hf, hb);
+  if (bar_star) icon(ICON_STAR, 312 - rw - (right ? 22 : 18), 4, GOLD, hb);
+  if (right) pill(right, 312 - rw, 5, INK, ICE, hb);
 }
 
 /* Barre du bas : paires (touche, action) en pastilles ; primary = bouton bleu à droite (ou NULL). */
-static void glass_footer(const char *const *items, int n);
 static void footer_at(int x0, const char *const *items, int n, const char *primary) {
   int y = 240 - FOOTER_H;
-  if (glass_home && !primary) { glass_footer(items, n); return; }
   fill(x0, y, 320 - x0, FOOTER_H, BG);
-  fill(x0, y, 320 - x0, 1, SH2);
-  fill(x0, y + 1, 320 - x0, 1, HI);
+  fill(x0, y, 320 - x0, 1, LINE);
   int x = x0 + (primary ? 4 : 8);
   for (int i = 0; i < n; i++) {
     x += keycap(items[2 * i], x, y + 2, BG) + 4;
     geist_text(F_UI, items[2 * i + 1], -1, x, y, 80, MUTED, BG);
     x += ui_width(items[2 * i + 1]) + (primary ? 9 : 13);
   }
-  if (primary) { /* bouton principal : bleu en relief ; « EXE » en petit, l'action en Geist 13 blanc */
+  if (primary) { /* bouton principal : un aplat de l'accent ; « EXE » en petit, l'action en Geist 13 blanc */
     const char *act = primary, *key = NULL;
     if (!strncmp(primary, "EXE ", 4)) { key = "EXE"; act = primary + 4; }
     int kw = key ? ui_width(key) + 5 : 0, tw = geist_width(F_CARD, act, -1);
@@ -828,246 +749,23 @@ static void sections_init(void) {
   games_node = root_child("Jeux");
 }
 
-/* Barre latérale : gris très clair, séparée par un pli (ombre + lumière) ; rubrique choisie : touche enfoncée. */
-/* ---------- Verre (« liquid glass ») sur le fond animé de l'accueil ----------
-   Un élément (la barre, un bouton) se compose dans un tampon : le fond dessous, une teinte sombre, un reflet
-   plus clair en haut, des bords lumineux ; puis icônes et texte, mélangés pixel par pixel ; puis il part à l'écran.
-   Sur la calculatrice, le tampon est la zone des jeux (libre à l'accueil). */
-#define CV_MAX 27500 /* le plus grand élément : le cadre des idées de la recherche (260 x 100 = 26 000) */
-#if defined(REVIA_SIM)
-static rgb cv_buf[CV_MAX];
-#define CV ((rgb *)cv_buf)
-#else
-#define CV ((rgb *)(void *)rn_arena)
-_Static_assert(CV_MAX * 4 <= RN_ARENA, "le tampon du verre doit tenir dans rn_arena");
-#endif
-static int cvx, cvy, cvw, cvh;
-static rgb glass_under(int x, int y) { /* le fond sous le verre (déjà doux : pas besoin de flou) */
-  return fond_rgb(x, y);
-}
-static void cv_begin(int x, int y, int w, int h) { /* le fond sous l'élément (colonne par colonne : les rubans une fois par colonne) */
-  if (w * h > CV_MAX) h = CV_MAX / w;
-  cvx = x, cvy = y, cvw = w, cvh = h;
-  for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) CV[j * w + i] = fond_rgb(x + i, y + j);
-}
-static void cv_end(void) {
-  eadk_color_t row[320];
-  for (int j = 0; j < cvh; j++) {
-    for (int i = 0; i < cvw; i++) row[i] = C(CV[j * cvw + i]);
-    eadk_display_push_rect((eadk_rect_t){cvx, cvy + j, cvw, 1}, row);
-  }
-}
-static void cv_mix(int x, int y, rgb c, int pct) { /* pct % de c sur le pixel */
-  int i = x - cvx, j = y - cvy;
-  if (i < 0 || j < 0 || i >= cvw || j >= cvh || pct <= 0) return;
-  rgb *p = &CV[j * cvw + i];
-  *p = pct >= 100 ? c : mix(c, *p, pct);
-}
-/* Une plaque de verre arrondie, façon « liquid glass ». tint : sa teinte, k : la force de la teinte (en %), rim : le bord.
-   - réfraction : près des bords, (retirée : le fond est déjà doux) ;
-   - flou : inutile, le fond est déjà doux (glass_under) ;
-   - reflets : un dégradé clair en haut, une traînée lumineuse en diagonale, un liseré vif en haut à gauche ;
-   - profondeur : le bas de la plaque s'assombrit un peu, son bord du bas est plus sombre que celui du haut. */
-static float sd_rrect(float px, float py, float w, float h, float r) { /* distance signée au rectangle arrondi */
-  float dx = fabsf(px - w / 2) - (w / 2 - r), dy = fabsf(py - h / 2) - (h / 2 - r);
-  float ox = dx > 0 ? dx : 0, oy = dy > 0 ? dy : 0, in = dx > dy ? dx : dy;
-  return sqrtf(ox * ox + oy * oy) + (in < 0 ? in : 0) - r;
-}
-static void cv_glass(int x, int y, int w, int h, int r, rgb tint, int k, rgb rim) {
-  for (int j = 0; j < h; j++)
-    for (int i = 0; i < w; i++) {
-      float sd = sd_rrect(i + 0.5f, j + 0.5f, (float)w, (float)h, (float)r);
-      if (sd > 0.5f) continue;
-      int cover = sd < -0.5f ? 100 : (int)((0.5f - sd) * 100);
-      float e = -sd; /* profondeur sous le bord, en pixels */
-      rgb g = k >= 100 ? tint : mix(tint, glass_under(x + i, y + j), k); /* (flou propre : ni lentille ni traînée) */
-      float fy = (float)j / (h > 1 ? h - 1 : 1);
-      int sheen = fy < 0.45f ? (int)((0.45f - fy) * 40) : 0; /* reflet du haut : 18 % au bord, rien à mi-hauteur */
-      if (sheen > 0) g = mix(0xFFFFFF, g, sheen);
-      if (fy > 0.7f) g = mix(0x000000, g, (int)((fy - 0.7f) * 30)); /* profondeur : le bas un peu plus sombre */
-      if (e < 1.6f) g = fy < 0.5f ? mix(rim, g, 70) : mix(mix(rim, 0x000000, 40), g, 35); /* liseré : vif en haut, sombre en bas */
-      else if (e < 3.2f && fy < 0.5f) g = mix(0xFFFFFF, g, 12);                           /* lueur juste sous le liseré */
-      cv_mix(x + i, y + j, g, cover);
-    }
-}
-/* La tranche 3D d'une plaque (x, y, w, h, rayon r), visible sous elle sur depth px : couleur c, de pct0 % (en haut)
-   à pct1 % (en bas) sur ce qui est dessous. À dessiner avant la plaque ; on ne touche pas à la plaque elle-même. */
-static void cv_slab(int x, int y, int w, int h, int r, int depth, rgb c, int pct0, int pct1) {
-  for (int j = h - r - 1; j < h + depth; j++)
-    for (int i = 0; i < w; i++) {
-      if (j >= 0 && j < h && sd_rrect(i + 0.5f, j + 0.5f, (float)w, (float)h, (float)r) <= -0.5f) continue; /* (sous la plaque) */
-      int best = 0; /* la couche la plus haute qui couvre ce pixel en entier, sinon la meilleure couverture partielle */
-      for (int d = 1; d <= depth; d++) {
-        float sd = sd_rrect(i + 0.5f, j - d + 0.5f, (float)w, (float)h, (float)r);
-        if (sd > 0.5f) continue;
-        int pct = depth > 1 ? pct0 + (pct1 - pct0) * (d - 1) / (depth - 1) : pct0, v = sd < -0.5f ? pct : (int)(pct * (0.5f - sd));
-        if (sd < -0.5f) { best = v; break; }
-        if (v > best) best = v;
-      }
-      if (best > 0) cv_mix(x + i, y + j, c, best);
-    }
-}
-static void cv_icon(int id, int x, int y, rgb fg) {
-  int sz = icon_info[id].size;
-  const unsigned char *b = icon_bits + icon_info[id].off;
-  for (int j = 0; j < sz; j++)
-    for (int i = 0; i < sz; i++) {
-      int k = j * sz + i, a = (b[k >> 1] >> (k & 1 ? 0 : 4)) & 15;
-      if (a) cv_mix(x + i, y + j, fg, a * 100 / 15);
-    }
-}
-static int cv_text(const GeistFont *f, const char *s, int x, int y, rgb fg) { /* Geist ; renvoie la largeur */
-  const char *p = s, *end = s + strlen(s);
-  int x0 = x;
-  while (p < end) {
-    int g = title_glyph(f, title_cp(&p, end));
-    if (g < 0) continue;
-    const TitleGlyph *gl = &f->glyphs[g];
-    NibRd rd = {title_bits + gl->off, 0, 0};
-    for (int i = 0; i < gl->adv * f->h; i++) {
-      int a = nib_get(&rd);
-      if (a) cv_mix(x + i % gl->adv, y + 14 - f->base + i / gl->adv, fg, a * 100 / 15);
-    }
-    x += gl->adv;
-  }
-  return x - x0;
-}
-/* Les couleurs du verre, selon le thème : verre sombre (ou blanc en Néo-brutal) au repos, clair pour l'élément choisi. */
-static rgb glass_tint(void) { return FOND_BLANC ? 0xFFFFFF : mix(0xFFFFFF, mix(deepen(fond_accent[FOND_I]), BG, 60), 20); } /* verre clair, teinté par l'accent */
-static int glass_k(void) { return 55; } /* la part de teinte du verre (le fond est sombre : le texte reste lisible) */
-static rgb glass_fg(void) { return TEXT; }
-static rgb glass_muted(void) { return mix(TEXT, glass_tint(), 72); }
-static rgb glass_sel_tint(void) { return BLUE; } /* l'élément choisi : un aplat plein, pas du verre */
-static int rgb_lum(rgb c) { return ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8; }
-static rgb glass_sel_fg(void) { return rgb_lum(glass_sel_tint()) > 150 ? mix(BG, 0x000000, 50) : 0xFFFFFF; }
-static rgb glass_rim(int sel) { return sel ? mix(0xFFFFFF, BLUE, 55) : mix(0xFFFFFF, glass_tint(), 38); } /* (un liseré fin, pas un néon) */
-#define GLASS_DARK (glass_tint())
-/* Du texte de la calculatrice sur le verre : on l'écrit en blanc sur noir à sa place, on relit l'écran pour en tirer la
-   transparence de chaque pixel, puis on le mélange au tampon (qui recouvre aussitôt l'écran). */
-static void cv_native(const char *s, int len, int maxc, int x, int y, int large, rgb fg) {
-  if (len < 0) len = (int)strlen(s);
-  int cw = large ? LARGE_W : SMALL_W, chh = large ? 18 : 14, n = width_n(s, len);
-  if (n > maxc) n = maxc;
-  if (n <= 0) return;
-  int w = n * cw;
-  text(s, len, maxc, x, y, large, 0xFFFFFF, 0x000000);
-  eadk_color_t row[320];
-  if (w > 320) w = 320;
-  for (int j = 0; j < chh; j++) {
-    eadk_display_pull_rect((eadk_rect_t){x, y + j, w, 1}, row);
-    for (int i = 0; i < w; i++) { int g = row[i] >> 5 & 63; if (g) cv_mix(x + i, y + j, fg, g * 100 / 63); }
-  }
-}
-/* Geist sur le verre, coupé avec ".." au-delà de maxw ; repli en police de la calculatrice */
-static int cv_label(const GeistFont *f, const char *s, int x, int y, int maxw, rgb fg) {
-  int w = geist_width(f, s, -1);
-  if (w < 0) {
-    int large = f == F_TITLE || f == F_CARD, cw = large ? LARGE_W : SMALL_W;
-    cv_native(s, -1, maxw / cw, x, y + (large ? 0 : 3), large, fg);
-    return width_chars(s) * cw;
-  }
-  if (w <= maxw) return cv_text(f, s, x, y, fg);
-  char b[96];
-  int n = (int)strlen(s);
-  if (n > 90) n = 90;
-  for (; n > 0; n--) {
-    while (n > 0 && (((unsigned char)s[n] & 0xC0) == 0x80 || is_comb(s + n))) n--;
-    memcpy(b, s, (size_t)n); strcpy(b + n, "..");
-    if (geist_width(f, b, -1) <= maxw) break;
-  }
-  return cv_text(f, b, x, y, fg);
-}
-static void cv_chevron(int x, int y, rgb c) {
-  for (int k = 0; k < 5; k++) { cv_mix(x + k, y + k, c, 100); cv_mix(x + k, y + 8 - k, c, 100); cv_mix(x + k + 1, y + k, c, 60); cv_mix(x + k + 1, y + 8 - k, c, 60); }
-}
-/* Une ligne de liste en verre : pastille d'icône, titre, sous-titre, chevron ou étoile ; act : 0 repos, 1 choisie, 2 appuyée */
-static void glass_row(int x, int y, int w, int h, int ic, const char *title, const char *sub, int act, int chev, int star) {
-  rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? mix(glass_sel_fg(), glass_sel_tint(), 70) : glass_muted();
-  cv_begin(x, y, w, h);
-  h -= 3; /* la plaque, et sa tranche 3D de 3 px dessous */
-  cv_slab(x, y, w, h, R_CTRL, 3, act ? mix(BLUE, 0x0A192D, 55) : 0x0A192D, act ? 100 : FOND_BLANC ? 30 : 60, act ? 100 : FOND_BLANC ? 18 : 40);
-  cv_glass(x, y, w, h, R_CTRL, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
-  int iy = y + (h - 26) / 2 + 1; /* la pastille : un petit cube (tranche de 3 px) */
-  cv_slab(x + 7, iy, 26, 23, R_PILL, 3, mix(0x000000, BLUE, act ? 60 : 45), 100, 100);
-  cv_glass(x + 7, iy, 26, 23, R_PILL, act ? mix(0x000000, BLUE, 30) : mix(BLUE, BG, 18), act ? 100 : 85, act ? glass_sel_fg() : mix(BLUE, BG, 45));
-  cv_icon(ic, x + 11, iy + 2, act ? 0xFFFFFF : FOND_BLANC ? BLUE : mix(BLUE, 0xFFFFFF, 75));
-  if (sub && sub[0]) {
-    cv_label(F_CARD, title, x + 41, y + 2, w - 41 - 22, fg);
-    cv_native(sub, -1, (w - 41 - 22) / SMALL_W, x + 41, y + 19, 0, mu);
-  } else cv_label(F_CARD, title, x + 41, y + (h - 16) / 2 - 1, w - 41 - 22, fg);
-  if (chev) cv_chevron(x + w - 16, y + (h - 9) / 2, act ? fg : mu);
-  else if (star) cv_icon(ICON_STAR, x + w - 24, y + (h - 18) / 2, GOLD);
-  cv_end();
-}
-/* En-tête de verre : titre, description, et à droite la position (« 3/12 ») */
-static void glass_header(const char *title, const char *desc, const char *right) { /* le titre posé sur le fond, sans cadre */
-  cv_begin(CX, 0, 320 - CX, 44);
-  int rw = 0, one = !desc || !desc[0], ty = one ? 12 : 4;
-  if (right) {
-    rw = width_chars(right) * SMALL_W + 12;
-    cv_glass(312 - rw, ty + 1, rw, 17, R_PILL, mix(BLUE, BG, 25), 90, mix(BLUE, BG, 50));
-    cv_native(right, -1, 8, 312 - rw + 6, ty + 2, 0, BLUE);
-  }
-  cv_label(F_TITLE, title, CX + 12, ty, 320 - CX - 30 - rw, glass_fg());
-  if (!one) cv_native(desc, -1, (320 - CX - 30) / SMALL_W, CX + 12, 24, 0, glass_muted());
-  for (int x = CX + 12; x < 308; x++) cv_mix(x, 42, BLUE, 35); /* un filet fin sous l'en-tête */
-  cv_end();
-}
-/* La barre du bas sur le verre : les mêmes petites touches (une plaque de verre et sa tranche), posées sur le fond */
-static void glass_footer(const char *const *items, int n) {
-  cv_begin(0, 240 - FOOTER_H, 320, FOOTER_H);
-  int x = 8, y = 240 - FOOTER_H + 2;
-  for (int i = 0; i < n; i++) {
-    int w = ui_width(items[2 * i]) + 10;
-    cv_slab(x, y, w, 14, R_PILL, 2, 0x0A192D, FOND_BLANC ? 30 : 60, FOND_BLANC ? 18 : 40);
-    cv_glass(x, y, w, 14, R_PILL, glass_tint(), glass_k(), glass_rim(0));
-    cv_label(F_UI, items[2 * i], x + 5, y - 3, w, glass_fg());
-    x += w + 4;
-    x += cv_label(F_UI, items[2 * i + 1], x, y - 3, 90, glass_muted()) + 13;
-  }
-  cv_end();
-}
-/* La bulle d'explication, sans Archimède : un cadre de verre, un titre, le message */
-static void glass_say(int x, int y, const char *title, const char *msg) {
-  int w = 312 - x;
-  cv_begin(x, y, w + 2, 60);
-  cv_glass(x, y, w, 58, R_CARD, glass_tint(), glass_k(), glass_rim(0));
-  int ty = y + 5;
-  if (title) { cv_label(F_CARD, title, x + 10, ty, w - 20, CYAN); ty += 19; }
-  Line l[5];
-  int cw = (w - 20) / SMALL_W, max = title ? 2 : 3, n = wrap_text(msg, cw, l, max + 1);
-  for (int i = 0; i < n && i < max; i++) {
-    int len = l[i].len;
-    while (len && l[i].p[len - 1] == '\n') len--;
-    if (i == max - 1 && n > max) { /* trop long : la dernière ligne finit par "..." */
-      char b[64];
-      while (len > 0 && width_n(l[i].p, len) > cw - 3) len--;
-      while (len > 0 && (((unsigned char)l[i].p[len] & 0xC0) == 0x80 || is_comb(l[i].p + len))) len--;
-      while (len > 0 && l[i].p[len - 1] == ' ') len--;
-      if (len > (int)sizeof b - 4) len = (int)sizeof b - 4;
-      memcpy(b, l[i].p, (size_t)len);
-      strcpy(b + len, "...");
-      cv_native(b, -1, cw, x + 10, ty + i * 14, 0, glass_fg());
-    } else cv_native(l[i].p, len, cw, x + 10, ty + i * 14, 0, glass_fg());
-  }
-  cv_end();
-}
 /* En-tête de la zone de contenu : titre en Geist, puis « 03 · description » en petit. */
 static void content_header(const char *title, int num, const char *desc, const char *right) {
-  if (glass_home) { (void)num; glass_header(title, desc, right); return; }
+  rgb hb = BG, hf = TEXT, hm = MUTED;
   fill(CX, 0, 320 - CX, 44, BG);
+  fill(CX + 12, 42, 320 - CX - 24, 1, LINE);
   int rw = right ? width_chars(right) * SMALL_W + 10 : 0;
-  title_text(title, -1, CX + 12, 6, 320 - CX - 24 - rw, TEXT, BG);
-  if (right) pill(right, 312 - rw, 7, INK, ICE, BG);
+  title_text(title, -1, CX + 12, 6, 320 - CX - 24 - rw, hf, hb);
+  if (right) pill(right, 312 - rw, 7, INK, ICE, hb);
   if (desc) {
     char b[64];
     fmt(b, sizeof b, "%s", desc); /* (num : la rubrique, déjà montrée par la barre de gauche) */
     (void)num;
-    text(b, -1, (320 - CX - 24) / SMALL_W, CX + 12, 26, 0, MUTED, BG);
+    text(b, -1, (320 - CX - 24) / SMALL_W, CX + 12, 26, 0, hm, hb);
   }
 }
 
-static void list_pos(const char *pos) { pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); } /* (hors verre) */
+static void list_pos(const char *pos) { pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG); }
 
 /* ---------- Lecteur de fiche et résultats en cartes ---------- */
 
@@ -1089,7 +787,7 @@ static char out_buf[OUT_BUF_SIZE];
 _Static_assert(sizeof(Line) * MAX_LINES + OUT_BUF_SIZE <= CAS_ARENA_OFFSET && CAS_ARENA_OFFSET + CAS_ARENA_BYTES <= RN_ARENA,
                "lecteur et calcul formel doivent tenir dans rn_arena");
 _Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= RN_ARENA, "le texte décompressé d'une fiche doit tenir dans rn_arena");
-_Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= SCR_BASE && CV_MAX * 4 <= SCR_BASE, "verre, lecteur et fiches ne doivent pas toucher aux données de SCR_BASE");
+_Static_assert(BODY_ARENA_OFFSET + BODY_MAX + 1 <= SCR_BASE, "lecteur, calcul formel et fiches ne doivent pas toucher aux données de SCR_BASE");
 #endif
 
 static int g_n, g_fh; /* texte en cours de mise en page : nombre de lignes, premier titre */
@@ -1489,6 +1187,9 @@ static eadk_event_t reader(const char *title, const char *body) {
           p += clair ? 10 : 9;
           len -= clair ? 10 : 9;
           while (len && *p == ' ') { p++; len--; }
+        } else if (!continues(src, k) && starts(l, "Faux.")) { /* le verdict de « ta réponse », en rouge */
+          text("Faux.", 5, 5, x, y, 0, RED, bg);
+          x += 5 * SMALL_W, p += 5, len -= 5;
         }
         text_rich(p, len, x, y, 0, fg, bg);
       }
@@ -1500,7 +1201,7 @@ static eadk_event_t reader(const char *title, const char *body) {
     if (total > 1) { /* barre de défilement fine */
       int hh = TEXT_H - 4, bh = hh * shown / n;
       if (bh < 12) bh = 12;
-      fill(315, TEXT_TOP, 1, hh, SH2);
+      fill(315, TEXT_TOP, 1, hh, LINE);
       rbox(314, TEXT_TOP + (hh - bh) * top / (maxtop ? maxtop : 1), 3, bh, 2, mix(BLUE, BG, 72), BG, 3);
     }
     for (;;) {
@@ -1656,8 +1357,8 @@ static int table_join(char *out, int col, int last) {
 }
 static void table_cell(int col, int row, int vis, int act, int ncol) {
   int w = ncol == 2 ? 128 : 200, x = 52 + col * (w + 8), y = HEADER_H + 32 + vis * 22;
-  fill(x, y, w, 21, BG);
   soft(x, y, w, 20, R_CTRL, act ? 2 : 1, ICE, BG);
+  fill(x, y + 20, w, 1, BG);
   char b[TCELL + 2];
   fmt(b, sizeof b, act ? "%s_" : "%s", tcell[col][row]);
   text(b, -1, (w - 12) / SMALL_W, x + 8, y + 4, 0, TEXT, ICE);
@@ -2005,13 +1706,9 @@ static int node_icon(int k) {
 static int card_star; /* la carte suivante est un favori : une étoile à droite */
 static void list_card(int i, int icon_id, const char *title, const char *sub, int act, int chev) {
   int x = CX + 8, y = LIST_TOP + i * ROW_H, w = 320 - CX - 16, h = ROW_H - 5;
-  if (glass_home) { glass_row(CX + 8, y, w, h, icon_id, title, sub, act, chev, card_star); card_star = 0; return; }
   rgb in = act ? ICE : CARD;
-  fill(CX + 8, y, w + 8, h, BG);
-  soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG);
-  int iy = y + (h - 26) / 2;
-  rbox(x + 7, iy, 26, 26, R_CTRL, act ? BLUE : ICE, in, 3);
-  icon(icon_id, x + 11, iy + 4, act ? ON : INK, act ? BLUE : ICE);
+  soft(x, y, w, h, R_CARD, act == 2 ? 1 : act ? 2 : 0, in, BG); /* (elle couvre tout son rectangle, coins compris) */ /* choisie : teinte de l'accent, filet de 2 px */
+  icon(icon_id, x + 11, y + (h - 18) / 2, INK, in); /* l'icône seule, à l'encre de l'accent */
   if (sub && sub[0]) {
     geist_text(F_CARD, title, -1, x + 41, y + 2, w - 41 - 22, TEXT, in);
     text_words(sub, (w - 41 - 22) / SMALL_W, x + 41, y + 19, MUTED, in);
@@ -2089,8 +1786,7 @@ static void menu(int idx, int num) {
     } else if (psel != sel) { /* même page : on ne redessine que l'ancienne et la nouvelle carte */
       menu_card(idx, psel, psel - top, 0, pg);
       menu_card(idx, sel, sel - top, 1, pg);
-      if (n > MENU_ROWS && glass_home) menu_header(idx, sel, num);
-      else if (n > MENU_ROWS) { char pos[16]; fmt(pos, sizeof pos, "%d/%d", sel + 1, n); list_pos(pos); }
+      if (n > MENU_ROWS) { char pos[16]; fmt(pos, sizeof pos, "%d/%d", sel + 1, n); list_pos(pos); }
     }
     full = 0;
     psel = sel;
@@ -2220,7 +1916,6 @@ static void explain(int k, char *out, int cap) {
 
 /* La bulle d'explication (jusqu'à 3 lignes). */
 static void guide_say(int pose, int x, int y, const char *title, const char *msg) {
-  if (glass_home) { (void)pose; fill(x, y, 2, 60, BG); fill(314, y, 6, 60, BG); glass_say(x + 2, y, title, msg); return; } /* (le verre couvre le reste) */
   fill(x, y, 320 - x, 60, BG);
   (void)pose; /* (plus de personnage : la bulle seule, sur toute la largeur) */
   int bx = x + 2, bw = 312 - bx;
@@ -2263,7 +1958,6 @@ static void search_key(int i, int active) {
   char l[2] = {letters[i < 26 ? i : 0], 0};
   const char *lab = i < 26 ? l : big[i - 26];
   rgb bg = active ? ICE : CARD, fg = active || i == 28 ? INK : TEXT; /* touche choisie : enfoncée */
-  fill(x, y, w, 19, BG);
   soft(x, y, w, 20, R_CTRL, active ? 2 : 0, bg, BG);
   text(lab, -1, 8, x + (w - width_chars(lab) * SMALL_W) / 2 + active, y + 2 + active, 0, fg, bg);
 }
@@ -2289,18 +1983,7 @@ static int search_key_move(int selected, int direction) {
 }
 
 static void search_draw_box(const char *q, int focus) {
-  if (glass_home) {
-    cv_begin(CX, 0, 320 - CX, 40);
-    cv_glass(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? glass_sel_tint() : glass_tint(), focus ? 100 : glass_k(), glass_rim(focus));
-    rgb fg = focus ? glass_sel_fg() : glass_fg();
-    cv_icon(ICON_SEARCH, CX + 16, 12, focus ? glass_sel_fg() : glass_muted());
-    char shown[32];
-    fmt(shown, sizeof shown, focus ? "%s_" : "%s", q);
-    if (*q || focus) cv_native(shown, -1, 22, CX + 42, 11, 1, fg);
-    cv_end();
-    return;
-  }
-  fill(CX, 0, 320 - CX, 40, BG);
+  fill(CX, 0, 320 - CX, 6, BG), fill(CX, 6, 8, 28, BG), fill(312, 6, 8, 28, BG), fill(CX, 34, 320 - CX, 6, BG);
   soft(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? 2 : 1, ICE, BG);
   icon(ICON_SEARCH, CX + 16, 12, focus ? INK : MUTED, ICE);
   char shown[32];
@@ -2427,11 +2110,6 @@ static void search_screen(void) {
         else if (p > 0) fmt(path, sizeof path, "%s", nodes[p].title);
         /* même carte que les menus, sous la bulle */
         int x = CX + 8, y = y0 + i * 38, w = 320 - CX - 16, h = 34;
-        if (glass_home) {
-          int ic = r >= 0 ? node_icon(k) : notions[-1 - r].kind == 1 ? ICON_LIGHTBULB : notions[-1 - r].kind == 2 ? ICON_GRADUATION_CAP : ICON_FILE_TEXT;
-          glass_row(x, y, w, h, ic, r >= 0 ? nodes[k].title : notions[-1 - r].name, path, act, 0, 0);
-          continue;
-        }
         rgb in = act ? ICE : CARD;
         soft(x, y, w, h, R_CARD, act ? 2 : 0, in, BG);
         int ic = r >= 0 ? node_icon(k) : notions[-1 - r].kind == 1 ? ICON_LIGHTBULB : notions[-1 - r].kind == 2 ? ICON_GRADUATION_CAP : ICON_FILE_TEXT;
@@ -2496,13 +2174,7 @@ static const char *fiche_title(int idx) {
 }
 
 static void open_node_(int idx);
-static void open_node(int idx) { /* les listes restent en verre ; fiches, calculateurs, jeux et paramètres : fond normal */
-  const Node *c = &nodes[idx];
-  int g = glass_home;
-  if ((!c->count || c->solver) && !(c->solver && !strcmp(c->solver, "historique"))) set_home(0); /* (Derniers calculs : une liste) */
-  open_node_(idx);
-  set_home(g);
-}
+static void open_node(int idx) { open_node_(idx); }
 static void hist_screen(void);
 static void open_node_(int idx) {
   const Node *c = &nodes[idx];
@@ -2650,26 +2322,9 @@ static const char *set_value(int i, int v) { (void)i; return fond_names[v]; }
 static void settings_row(int i, int r, int act) {
   int *val[SET_NV] = {&S.dark};
   int x = CX + 8, w = 320 - CX - 16, y = SET_Y0 + r * SET_RH, h = SET_RH - 2;
-  if (glass_home) { /* une plaque de verre par réglage : nom, valeur à droite, flèches quand elle est choisie */
-    rgb fg = act ? glass_sel_fg() : glass_fg(), mu = act ? glass_sel_fg() : glass_muted();
-    cv_begin(x, y, w, SET_RH);
-    h -= 2; /* la plaque, et sa tranche 3D de 3 px dessous */
-    cv_slab(x, y, w, h, R_CTRL, 3, act ? mix(BLUE, 0x0A192D, 55) : 0x0A192D, act ? 100 : FOND_BLANC ? 30 : 60, act ? 100 : FOND_BLANC ? 18 : 40);
-    cv_glass(x, y, w, h, R_CTRL, act ? glass_sel_tint() : glass_tint(), act ? 100 : glass_k(), glass_rim(act));
-    cv_label(F_CARD, set_labels[i], x + 10, y + 3, 130, fg);
-    if (i < SET_NV) {
-      const char *v = set_value(i, *val[i]);
-      int vx = x + w - 16 - width_chars(v) * SMALL_W;
-      cv_native(v, -1, 13, vx, y + 5, 0, mu);
-      if (act) for (int k = 0; k < 4; k++) { cv_mix(vx - 6 + k, y + 12 - k, fg, 100); cv_mix(vx - 6 + k, y + 12 + k, fg, 100); }
-      if (act) cv_chevron(x + w - 11, y + 8, fg);
-    } else cv_chevron(x + w - 14, y + 8, mu);
-    cv_end();
-    return;
-  }
   rgb in = act ? ICE : CARD;
-  fill(x, y, w, SET_RH, BG);
   soft(x, y, w, h, R_CTRL, act ? 2 : 0, in, BG);
+  fill(x, y + h, w, SET_RH - h, BG);
   geist_text(F_CARD, set_labels[i], -1, x + 10, y + 1, 130, TEXT, in);
   if (i < SET_NV) {
     const char *v = set_value(i, *val[i]);
@@ -2682,12 +2337,8 @@ static void settings_page(int sel, int focus) {
   int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0;
   char pos[8];
   fmt(pos, sizeof pos, "%d/%d", sel + 1, SET_N);
-  fill(CX, 0, 320 - CX, 240 - (glass_home ? 0 : FOOTER_H), BG);
-  if (glass_home) glass_header("Paramètres", NULL, focus ? pos : NULL);
-  else {
-    title_text("Paramètres", -1, CX + 12, 6, 180, TEXT, BG);
-    if (focus) pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG);
-  }
+  fill(CX, 0, 320 - CX, 240 - FOOTER_H, BG);
+  content_header("Paramètres", 0, NULL, focus ? pos : NULL);
   for (int r = 0; r < SET_ROWS; r++) settings_row(top + r, r, focus && top + r == sel);
 }
 
@@ -2790,29 +2441,18 @@ static void settings_screen(void) {
   for (;;) {
     int *val[SET_NV] = {&S.dark};
     int top = sel >= SET_ROWS ? sel - SET_ROWS + 1 : 0, ptop = psel >= SET_ROWS ? psel - SET_ROWS + 1 : 0;
-    if (full || top != ptop) { settings_page(sel, 1); if (!glass_home) footer_at(CX, keys, 2, NULL); }
+    if (full || top != ptop) { settings_page(sel, 1); footer_at(CX, keys, 2, NULL); }
     else if (psel != sel) {
       char pos[8];
       fmt(pos, sizeof pos, "%d/%d", sel + 1, SET_N);
-      if (glass_home) { /* (l'en-tête d'abord : la première plaque passe par-dessus, comme au premier dessin) */
-        glass_header("Paramètres", NULL, pos);
-        if (top != psel && top != sel) settings_row(top, 0, 0);
-      } else pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG);
+      pill(pos, 312 - (width_chars(pos) * SMALL_W + 10), 7, INK, ICE, BG);
       settings_row(psel, psel - top, 0); settings_row(sel, sel - top, 1);
     }
     else settings_row(sel, sel - top, 1);
     int hy = SET_Y0 + SET_ROWS * SET_RH + 1;
     const char *hint = !saved ? "Mémoire pleine : voir Mémoire, ci-dessus." : done ? "Paramètres d'origine remis." : hints[sel];
-    if (glass_home) { /* l'aide du réglage, sur une bande de verre */
-      fill(CX, hy, 320 - CX, 240 - hy, BG);
-      cv_begin(CX + 8, hy + 2, 320 - CX - 16, 22);
-      cv_glass(CX + 8, hy + 2, 320 - CX - 16, 22, R_CTRL, glass_tint(), glass_k(), glass_rim(0));
-      cv_native(hint, -1, 37, CX + 16, hy + 6, 0, !saved ? RED : done ? 0x12A57A : glass_muted());
-      cv_end();
-    } else {
-      fill(CX, hy, 320 - CX, 240 - FOOTER_H - hy, BG);
-      text(hint, -1, 38, CX + 10, hy, 0, !saved ? RED : done ? 0x12A57A : MUTED, BG);
-    }
+    fill(CX, hy, 320 - CX, 240 - FOOTER_H - hy, BG);
+    text(hint, -1, 38, CX + 10, hy, 0, !saved ? RED : done ? 0x12A57A : MUTED, BG);
     done = full = 0;
     psel = sel;
     eadk_event_t e = next_event();
@@ -2822,9 +2462,9 @@ static void settings_screen(void) {
     else if (e == eadk_event_back) return;
     else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel == 0;
       apply_theme(); saved = settings_save(); full = th; }
-    else if (dir > 0 && sel == SET_NV) { int g = glass_home; set_home(0); clock_screen(); set_home(g); full = 1; }
+    else if (dir > 0 && sel == SET_NV) { clock_screen(); full = 1; }
     else if (dir > 0 && sel == SET_NV + 1) { memory_screen(); saved = settings_save(); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 2) { int g = glass_home; set_home(0); reader("À propos", about_text); set_home(g); full = 1; }
+    else if (dir > 0 && sel == SET_NV + 2) { reader("À propos", about_text); full = 1; }
     else if (dir > 0 && sel == SET_NV + 3) { S.dark = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
@@ -2846,8 +2486,7 @@ static void fav_screen(void) {
         int j = r ? sel : psel, idx = fav[j], p = parent_of(idx);
         list_card(j - top, node_icon(idx), nodes[idx].title, p > 0 ? nodes[p].title : "", r, 0);
       }
-      if (nfav > MENU_ROWS && glass_home) content_header("Favoris", 0, "Tes fiches et calculateurs", pos);
-      else if (nfav > MENU_ROWS) list_pos(pos);
+      if (nfav > MENU_ROWS) list_pos(pos);
     } else if (full || top != ptop) {
       content_header("Favoris", 0, nfav ? "Tes fiches et calculateurs" : "Aucun favori pour l'instant", nfav > MENU_ROWS ? pos : NULL);
       if (!nfav) fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
@@ -2940,8 +2579,7 @@ static void hist_screen(void) {
     if (!full && top == ptop && sel != psel) { /* même page : l'ancienne et la nouvelle carte seulement */
       hist_card(ent[psel], psel - top, 0);
       hist_card(ent[sel], sel - top, 1);
-      if (k > MENU_ROWS && glass_home) content_header("Derniers calculs", 0, "OK : rouvrir avec les mêmes valeurs", pos);
-      else if (k > MENU_ROWS) list_pos(pos);
+      if (k > MENU_ROWS) list_pos(pos);
     } else if (full || top != ptop) {
       content_header("Derniers calculs", 0, k ? "OK : rouvrir avec les mêmes valeurs" : "Aucun calcul pour l'instant", k > MENU_ROWS ? pos : NULL);
       if (!k) fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
@@ -2967,122 +2605,76 @@ static void hist_screen(void) {
         copy_n(val[i], FIELD_LEN, bar + 1, vl);
         bar = q;
       }
-      int g = glass_home;
-      set_home(0);
       solver_screen(sv);
-      set_home(g);
       k = hist_entries(buf, ent), sel = 0, top = 0, full = 1; /* (le calcul refait est remonté en tête) */
     } else if (e == eadk_event_back || e == eadk_event_left) return;
   }
 }
 
-/* ---------- Accueil : 4 boutons d'accès rapide ---------- */
-
 /* ---------- L'accueil : une barre en haut (la recherche, élément 0, l'heure, puis la roue des réglages, élément 5),
-   4 tuiles en grille 2 x 2 (1 à 4) en bas ; le milieu reste libre. Marges de 8 px partout. ---------- */
+   puis 4 grandes tuiles en grille 2 x 2 (1 à 4) qui remplissent l'écran. Marges de 8 px partout. ---------- */
 #define BAR_GX 274 /* la roue : la fin de la barre, après un filet */
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   if (i == 0) { *x = 8, *y = 8, *w = BAR_GX - 8, *h = 30; return; }
   if (i == 5) { *x = BAR_GX, *y = 8, *w = 312 - BAR_GX, *h = 30; return; }
   if (i == 6) { *x = *y = *w = *h = 0; return; } /* (l'heure est dans la barre) */
-  *w = 148, *h = 50, *x = 8 + ((i - 1) % 2) * 156, *y = 118 + ((i - 1) / 2) * 62;
+  *w = 148, *h = 84, *x = 8 + ((i - 1) % 2) * 156, *y = 50 + ((i - 1) / 2) * 92;
 }
-/* Le focus : élément blanc plein, texte sombre, contour de 2 px de la couleur du tableau. */
-#define HOME_SEL (FOND_BLANC ? mix(fond_accent[FOND_I], 0xFFFFFF, 28) : 0xF4F6FA)
-#define HOME_SEL_FG 0x16181D
-/* Les tuiles au repos : verre sombre, teinté par la couleur dominante du tableau ; plus opaque sur un tableau clair. */
-#define HOME_TINT (FOND_BLANC ? 0xFFFFFF : mix(0xFFFFFF, mix(deepen(fond_accent[FOND_I]), fond_dark(), 60), 22))
-#define HOME_FG (FOND_BLANC ? 0x1C2233 : 0xFFFFFF) /* le texte des tuiles */ /* les tuiles : un verre clair sur le fond vif */
-#define HOME_K 58
-static void focus_ring(int x, int y, int w, int h, int r) {
-  for (int j = 0; j < h; j++)
-    for (int q = 0; q < w; q++) {
-      float sd = sd_rrect(q + 0.5f, j + 0.5f, (float)w, (float)h, (float)r);
-      if (sd > -2.4f && sd <= 0.5f) cv_mix(x + q, y + j, BLUE, sd > -0.5f ? 60 : 100);
-    }
-}
-/* L'icône posée sur une pastille de la couleur du tableau : blanche, ou sombre si cette couleur est claire. */
-#define ICON_ON_ACCENT (rgb_lum(BLUE) > 150 ? 0x1A1A1A : 0xFFFFFF)
-/* La barre : la recherche (choisie : pleine, couleur du tableau, curseur), l'heure, la roue (choisie : une plaque claire). */
 static int clk_shown = -1; /* la minute affichée à l'accueil */
 static int bar_part; /* 0 : rien de choisi, 1 : la recherche, 2 : la roue */
-static void dash_bar(int part) {
+static void dash_bar(int part) { /* un creux : la loupe, « Rechercher », l'heure, un filet, la roue */
   int x = 8, y = 8, w = 304, h = 30, m = clock_now();
   bar_part = part;
-  cv_begin(x - 2, y - 2, w + 4, h + 4);
-  rgb fg = part == 1 ? ICON_ON_ACCENT : HOME_FG, rim = FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60);
-  cv_glass(x, y, w, h, R_CTRL, part == 1 ? BLUE : mix(0x000000, HOME_TINT, FOND_BLANC ? 6 : 30), part == 1 ? 100 : HOME_K, part == 1 ? BLUE : rim);
-  if (part != 1) for (int d = 1; d <= 2; d++) for (int i = x + R_CTRL; i < x + w - R_CTRL; i++) cv_mix(i, y + d, 0x000000, d == 1 ? 35 : 15); /* creusée : ombre en haut */
-  cv_icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg);
+  soft(x, y, w, h, R_CTRL, part == 1 ? 2 : 1, ICE, BG);
+  rgb fg = part == 1 ? INK : MUTED;
+  icon(ICON_SEARCH, x + 10, y + (h - 18) / 2, fg, ICE);
   int end = BAR_GX - 8;
   if (m >= 0) {
     char c[8];
     clock_text(c, m);
     end -= geist_width(F_CARD, c, -1);
-    cv_label(F_CARD, c, end, y + (h - 18) / 2, 60, fg);
+    geist_text(F_CARD, c, -1, end, y + (h - 18) / 2, 60, TEXT, ICE);
     end -= 8;
   }
   clk_shown = m;
-  cv_label(F_CARD, part == 1 ? "_" : "Rechercher", x + 34, y + (h - 18) / 2, end - x - 34, part == 1 ? fg : mix(HOME_FG, HOME_TINT, 85));
-  if (part == 2) {
-    cv_glass(BAR_GX, y, x + w - BAR_GX, h, R_CTRL, HOME_SEL, 100, BLUE);
-    focus_ring(BAR_GX, y, x + w - BAR_GX, h, R_CTRL);
-  } else for (int j = y + 7; j < y + h - 7; j++) cv_mix(BAR_GX, j, fg, 35);
-  cv_icon(ICON_SETTINGS, BAR_GX + (x + w - BAR_GX - 18) / 2, y + (h - 18) / 2, part == 2 ? HOME_SEL_FG : fg);
-  cv_end();
+  geist_text(F_CARD, part == 1 ? "_" : "Rechercher", -1, x + 34, y + (h - 18) / 2, end - x - 34, part == 1 ? TEXT : MUTED, ICE);
+  int gx = BAR_GX + 3, gw = x + w - BAR_GX - 6;
+  if (part == 2) rbox(gx, y + 4, gw, h - 8, R_PILL, BLUE, ICE, 3);
+  else { fill(gx, y + 4, gw, h - 8, ICE); fill(BAR_GX, y + 7, 1, h - 14, EDGE_IN); }
+  icon(ICON_SETTINGS, BAR_GX + (x + w - BAR_GX - 18) / 2, y + (h - 18) / 2, part == 2 ? ON : MUTED, part == 2 ? BLUE : ICE);
 }
 static void dash_search(int act) { dash_bar(act ? 1 : 0); }
 static void dash_gear(int act) { dash_bar(act ? 2 : 0); }
 /* Les tuiles, dans l'ordre d'usage : Matières et Solveur en haut, Favoris et Jeux en bas. */
 enum { DASH_MATIERES, DASH_SOLVEUR, DASH_FAVORIS, DASH_JEUX };
-static void dash_card(int i, int act) { /* act : 0 repos, 1 choisie, 2 appuyée */
+static void dash_card(int i, int act) { /* une grande tuile : l'icône en haut, le nom et une ligne d'aide en bas */
   static const unsigned char icons_[4] = {ICON_SIGMA, ICON_CALCULATOR, ICON_STAR, ICON_GAMEPAD_2};
   static const char *const titles[4] = {"Matières", "Solveur", "Favoris", "Jeux"};
+  static const char *const subs[4] = {"Cours et fiches", "Pas à pas", "Tes raccourcis", "Une pause"};
   int x, y, w, h;
   dash_rect(i + 1, &x, &y, &w, &h);
-  rgb tint = act ? HOME_SEL : HOME_TINT;
-  int k = act ? 100 : HOME_K, lift = act == 1 ? 3 : act == 2 ? -2 : 0, depth = 4 + lift; /* choisie : soulevée ; appuyée : enfoncée */
-  if (act == 2) tint = mix(0x000000, tint, 12);
-  rgb fg = act ? HOME_SEL_FG : HOME_FG;
-  cv_begin(x - 3, y - 4, w + 6, h + 9); /* (toujours la même zone, marge du fond comprise : le fond revient quand la tuile redescend) */
-  y -= lift;
-  if (act) cv_slab(x, y, w, h, R_CARD, depth, mix(BLUE, 0x0A192D, 55), 100, 100);
-  else cv_slab(x, y, w, h, R_CARD, depth, 0x0A192D, FOND_BLANC ? 30 : 70, FOND_BLANC ? 18 : 50);
-  cv_glass(x, y, w, h, R_CARD, tint, k, act ? 0xFFFFFF : (FOND_BLANC ? 0xC9D1DE : mix(0xFFFFFF, HOME_TINT, 60)));
-  if (act) focus_ring(x, y, w, h, R_CARD);
-  int ts = 32, tx = x + 9, ty = y + (h - ts) / 2 - 1; /* la pastille d'icône : un petit cube de la couleur du tableau ; le nom à côté */
-  cv_slab(tx, ty, ts, ts - 3, R_CTRL, 3, mix(0x000000, BLUE, 35), 100, 100);
-  cv_glass(tx, ty, ts, ts - 3, R_CTRL, BLUE, 100, mix(0xFFFFFF, BLUE, 45));
-  int sz = icon_info[icons_[i]].size;
-  cv_icon(icons_[i], tx + (ts - sz) / 2, ty + (ts - 3 - sz) / 2, ICON_ON_ACCENT);
-  if (geist_width(F_CARD, titles[i], -1) > 0) cv_text(F_CARD, titles[i], tx + ts + 9, y + (h - 18) / 2, fg);
-  else cv_native(titles[i], -1, 9, tx + ts + 9, y + (h - 14) / 2, 0, fg);
-  if (i == DASH_FAVORIS && nfav) { /* le nombre de favoris : un badge */
+  rgb face = act == 2 ? mix(TEXT, ICE, 6) : act ? ICE : CARD; /* choisie : teinte de l'accent et filet de 2 px */
+  soft(x, y, w, h, R_CARD, act ? 2 : 0, face, BG);
+  icon(icons_[i], x + 14, y + 14, INK, face);
+  geist_text(F_TITLE, titles[i], -1, x + 12, y + h - 40, w - 24, TEXT, face);
+  text(subs[i], -1, (w - 24) / SMALL_W, x + 12, y + h - 21, 0, MUTED, face);
+  if (i == DASH_FAVORIS && nfav) { /* le nombre de favoris */
     char nb[8];
     fmt(nb, sizeof nb, "%d", nfav);
-    int bw = width_chars(nb) * SMALL_W + 8;
-    cv_glass(tx + ts - bw / 2 - 2, ty - 5, bw, 15, R_PILL, 0xFF3B30, 100, 0xFF8A80);
-    cv_native(nb, -1, 3, tx + ts - bw / 2 + 2, ty - 5, 0, 0xFFFFFF);
+    pill(nb, x + w - 12 - (width_chars(nb) * SMALL_W + 10), y + 12, INK, act ? CARD : ICE, face);
   }
-  cv_end();
 }
-static void dash_rect(int i, int *x, int *y, int *w, int *h);
-static void dashboard_page(int sel) {
-  for (int x = 0; x < 320; x++) { /* le fond, colonne par colonne, sauf sous les éléments (leur dessin le contient) */
-    unsigned char cov[240] = {0};
-    for (int i = 0; i < 7; i++) {
-      int ix, iy, w, h, m = i == 0 || i >= 5 ? 2 : 3;
-      dash_rect(i, &ix, &iy, &w, &h);
-      if (!w || x < ix - m || x >= ix + w + m) continue;
-      for (int q = iy - m; q < iy + h + m; q++) if (q >= 0 && q < 240) cov[q] = 1;
-    }
-    for (int y0 = 0; y0 < 240;) {
-      if (cov[y0]) { y0++; continue; }
-      int y1 = y0;
-      while (y1 < 240 && !cov[y1]) y1++;
-      art_fill(x, y0, 1, y1 - y0);
-      y0 = y1;
-    }
+static void dashboard_page(int sel) { /* le fond autour des éléments seulement (chaque pixel une fois) */
+  fill(0, 0, 320, 8, BG);
+  fill(0, 8, 8, 30, BG);
+  fill(312, 8, 8, 30, BG);
+  fill(0, 38, 320, 12, BG);
+  for (int row = 0; row < 2; row++) {
+    int y = 50 + row * 92;
+    fill(0, y, 8, 84, BG);
+    fill(156, y, 8, 84, BG);
+    fill(312, y, 8, 84, BG);
+    fill(0, y + 84, 320, row ? 240 - y - 84 : 8, BG);
   }
   dash_bar(sel == 0 ? 1 : sel == 5 ? 2 : 0);
   for (int i = 0; i < 4; i++) dash_card(i, i + 1 == sel);
@@ -3129,7 +2721,6 @@ static void dashboard(void) {
       else if (sel == 1 + DASH_FAVORIS) fav_screen();
       else if (sel == 1 + DASH_JEUX && sec_node[SEC_GAMES] >= 0) menu(sec_node[SEC_GAMES], SEC_GAMES + 1);
       else if (sel == 5) enter(SEC_SETTINGS);
-      set_home(1);
       full = 1;
     }
   }
@@ -3142,7 +2733,7 @@ static void enter(int s) {
 }
 
 static void home(void) { /* l'accueil : la grille en plein écran (la barre latérale reste dans les rubriques) */
-  for (;;) { set_home(1); dashboard(); }
+  for (;;) dashboard();
 }
 
 static char event_letter(eadk_event_t e) {
@@ -3184,7 +2775,7 @@ int main(int argc, char *argv[]) {
   settings_load();
   fav_load();
   clock_load();
-  glass_home = 1; apply_theme(); /* (l'accueil d'abord : ses couleurs) */
+  apply_theme();
   sections_init();
   wrap_head_fits = head_fits;
   home();
