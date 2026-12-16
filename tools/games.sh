@@ -70,7 +70,7 @@ prebuilt() { # nom : prebuilt/<nom>.nwa, une appli NumPlay déjà compilée (obj
 }
 rm -rf output/games && mkdir -p output/games
 echo "/* Écrit par tools/games.sh : RAM de chaque jeu ; la zone commune fait la plus grande. */" > output/games/arena.h
-ARENA=110000 # au moins le tampon du verre de NumR (CV_MAX * 4, src/main.c) : la zone sert aussi hors des jeux
+ARENA=118304 # au moins SCR_END (src/solvers.h) : le verre de NumR (0-110 000) puis graphique, valeurs retenues et tampons de calcul
 DATA=0
 
 game g2048 "-std=c11" $NP/games/g2048/src/main.c
@@ -84,7 +84,7 @@ game connectfour "-std=c11" $NP/games/connectfour/src/main.c
 # Splash : jeu original de Nova (games/splash), à -O2 pour la 3D
 game splash "-std=gnu11 -O2" games/splash/splash.c games/splash/plat_eadk.c
 # Jeux déjà compilés (NumPlay 1.24) : ceux de prebuilt/ qui sont présents sont ajoutés (voir README)
-for n in ${RN_PREBUILT:-motox3m jetpack stickman}; do
+for n in ${RN_PREBUILT:-jetpack stickman}; do
   case " ${RN_UNLOCK-crossyroad stickman} " in *" $n "*) unlocked $n ;; *) prebuilt $n ;; esac
 done
 echo "#define RN_ARENA $ARENA" >> output/games/arena.h
