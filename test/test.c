@@ -427,12 +427,18 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite", "5 8 11 14", "", "", "", 0, 0); }
   { const char *want[] = {"= 0,5 × u(n)", "strictement croissante", NULL}; HAS("suite", "4 6 9 13.5", "", "", "", 0, 0); }
   /* SES : coûts, recette, profit (tableau) */
-  { const char *want[] = {"! Profit maximal = 50 pour q = 4 ou 5", "Coût moyen minimal pour q = 4", "q = 3 : CT = 115 (CF 40, CV 75) ; CM = 38,33 ; Cm = 25 ; RT = 150 ; profit = 35",
+  { const char *want[] = {"! Profit maximal = 50 pour q = 4 ou 5", "Seuil de rentabilité : CM min = 37,5 (q = 4)", "q = 3 : CT = 115 (CF 40, CV 75) ; CM = 38,33 ; CVM = 25 ; Cm = 25 ; RT = 150 ; profit = 35 ; profit marginal = 25",
                           "de 5 à 6 : Cm = 70 > Rm = 50 : on y perd", "Passer de 3 à 4 unités", NULL}; HAS("prod", "0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "50", "", 0, 0); }
   { const char *want[] = {"! Profit maximal = -200 pour q = 20", "reste négatif", "Valeur ajoutée = chiffre d'affaires - consommations intermédiaires", "= 800 - 12 × 20 = 560", NULL};
-    HAS("prod", "0 10 20 30", "500 800 1000 1500", "40", "12", 0, 0); }
+    HAS("prod", "0 10 20 30", "500 800 1000 1500", "40", "", "12", 0); }
   { const char *want[] = {"autant de coûts totaux", NULL}; HAS("prod", "0 1 2", "10 20", "5", "", 0, 0); }
   { const char *want[] = {"ordre croissant", NULL}; HAS("prod", "0 2 1", "10 20 30", "5", "", 0, 0); }
+  { const char *want[] = {"Seuil de fermeture : CVM min = 25 (q = 2)", "entre les deux seuils", NULL}; HAS("prod", "0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "30", "", "", 0); }
+  { const char *want[] = {"sous le seuil de fermeture", NULL}; HAS("prod", "0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "20", "", "", 0); }
+  { const char *want[] = {"Seuil de fermeture : CVM min = 25 (q = 2)", NULL}; HAS("prod", "1 2 3 4", "70 90 115 150", "50", "40", "", 0); }
+  { const char *want[] = {"il faut le coût fixe", NULL}; HAS("prod", "1 2 3 4", "70 90 115 150", "50", "", "", 0); }
+  { const char *want[] = {"laisse le champ CF vide", NULL}; HAS("prod", "0 1 2", "40 70 90", "50", "30", "", 0); }
+  { const char *want[] = {"plus petit que le coût fixe", NULL}; HAS("prod", "1 2", "20 90", "50", "40", "", 0); }
   /* NSI : adresse IP */
   { const char *want[] = {"! Réseau : 192.168.1.0/24", "254 machines possibles : de 192.168.1.1 à 192.168.1.254", "11111111.11111111.11111111.00000000",
                           "Adresse réseau = 192.168.1.0", "La partie machine mise à 1 : 192.168.1.255", NULL}; HAS("ip", "192.168.1.37", "/24", "", 0, 0, 0); }

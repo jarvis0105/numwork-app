@@ -247,17 +247,28 @@ En bref : le producteur compare ce que coûte et ce que rapporte une unité de p
 * Coût fixe (CF) : coût qui ne dépend pas de la quantité produite (loyer, machines, assurance).
 * Coût variable (CV) : coût qui augmente avec la quantité produite (matières premières, énergie, salaires des intérimaires).
 * Coût total (CT) : somme du coût fixe et du coût variable.
-* Coût moyen (CM) : coût total divisé par la quantité produite, le coût d'une unité en moyenne.
+* Coût moyen ou coût unitaire (CM) : coût total divisé par la quantité produite, le coût d'une unité en moyenne.
+* Coût variable moyen (CVM) : coût variable divisé par la quantité produite.
 * Coût marginal (Cm) : coût de production d'une unité supplémentaire.
 * Recette totale (RT) : chiffre d'affaires, prix × quantité vendue.
 * Recette marginale (Rm) : recette tirée de la vente d'une unité supplémentaire ; en concurrence, elle est égale au prix.
 * Profit : recette totale - coût total.
+* Profit marginal : variation du profit quand on produit une unité de plus ; il vaut Rm - Cm.
+* Seuil de rentabilité : prix égal au minimum du coût moyen ; au-dessus, l'entreprise fait un profit.
+* Seuil de fermeture : prix égal au minimum du coût variable moyen ; en dessous, l'entreprise a intérêt à arrêter de produire à court terme.
 = Les formules
 ! CT = CF + CV
 ! CM = CT / q
 ! Cm = variation du CT / variation de q
 ! RT = prix × q
 ! Profit = RT - CT
+! Profit marginal = Rm - Cm
+= Les seuils, à court terme
+- Prix > CM minimal : l'entreprise est rentable.
+- CVM minimal < prix < CM minimal : elle perd de l'argent, mais moins qu'en fermant (elle couvre ses coûts variables et une partie des coûts fixes) : elle continue.
+- Prix < CVM minimal : elle ne couvre même pas ses coûts variables : elle ferme (elle ne perd alors que ses coûts fixes).
+Ex (tableau ci-dessous) : CM minimal = 37,5 et CVM minimal = 25. Au prix de 30, l'entreprise produit à perte mais continue ; à 20, elle ferme.
+Calculateur : {{prod}}.
 = Lire un tableau de coûts
 Ex : q = 3 coûte 115, q = 4 coûte 150. Cm de la 4e unité = 150 - 115 = 35. Si le prix est 50, cette unité rapporte 50 : on y gagne 15.
 - Le coût fixe se lit à q = 0 : on le paie même sans produire.
