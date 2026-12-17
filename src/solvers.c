@@ -1984,7 +1984,8 @@ static int prec(int i) {
   switch (ex[i].op) {
     case 'n': return ex[i].v < 0 ? 1 : strchr(N(ex[i].v), '/') ? 2 : 4;
     case '+': case '-': case 'm': return 1;
-    case '*': case '/': return 2;
+    case '*': return ex[ex[i].a].op == 'n' && ex[ex[i].a].v < 0 ? 1 : 2; /* -0,5x : comme une différence */
+    case '/': return 2;
     case '^': case 'E': return 3;
   }
   return 4;
@@ -1998,6 +1999,15 @@ static void pr_exp(Out *o, int i) { /* exposant : x², x^-1, e^x ; sinon entre p
   if (ex[i].op == 'x' || (ex[i].op == 'n' && ex[i].v == floor(ex[i].v))) pr(o, i);
   else { outf(o, "("); pr(o, i); outf(o, ")"); }
 }
+/* Produit à coefficient négatif, -0,5×x : écrit « -0,5x » (et « a - 0,5x » dans une somme), jamais « (-0,5)x » ni « + -0,5x ». */
+static int pr_neg(int i) { return ex[i].op == '*' && ex[ex[i].a].op == 'n' && ex[ex[i].a].v < 0; }
+static void pr_abs(Out *o, int i) { /* |coefficient| × le reste */
+  E e = ex[i];
+  double c = -ex[e.a].v;
+  if (c != 1) outf(o, strchr(N(c), '/') ? "(%s)" : "%s", N(c));
+  if (c != 1 && ex[e.b].op == 'n') outf(o, "×");
+  prp(o, e.b, c == 1 ? 3 : ex[e.b].op == '*' ? 2 : 3);
+}
 static void pr(Out *o, int i) {
   E e = ex[i];
   static const char *const fname[] = {"ln", "sin", "cos", "tan"};
@@ -2006,10 +2016,17 @@ static void pr(Out *o, int i) {
     case 'x': outf(o, "%c", VAR); return;
     case 'p': outf(o, "π"); return;
     case 'e': outf(o, "e"); return;
-    case '+': pr(o, e.a); outf(o, " + "); prp(o, e.b, 1); return;
-    case '-': pr(o, e.a); outf(o, " - "); prp(o, e.b, 2); return;
+    case '+':
+      pr(o, e.a);
+      if (pr_neg(e.b)) { outf(o, " - "); pr_abs(o, e.b); return; }
+      outf(o, " + "); prp(o, e.b, 1); return;
+    case '-':
+      pr(o, e.a);
+      if (pr_neg(e.b)) { outf(o, " + "); pr_abs(o, e.b); return; }
+      outf(o, " - "); prp(o, e.b, 2); return;
     case 'm': outf(o, "-"); prp(o, e.a, 2); return;
     case '*':
+      if (pr_neg(i)) { outf(o, "-"); pr_abs(o, i); return; }
       prp(o, e.a, ex[e.a].op == 'n' ? 3 : 2);
       if (ex[e.a].op != 'n' && prec(e.b) >= 3) outf(o, "×");
       prp(o, e.b, ex[e.b].op == '*' ? 2 : 3); /* 2x×e^x : produit dans un produit, sans parenthèses */
@@ -2307,11 +2324,24 @@ static int var_segments(int f, int df, double a, double b, VarSeg *sg, int max) 
 static const char *var_word(int s) { return s == 1 ? "croissante" : s == -1 ? "décroissante" : s == 2 ? "constante" : "non définie"; }
 /* « [-2 ; 0] », « ]0 ; 10] » : intervalle d'un morceau, bornes interdites exclues */
 static double var_lo = NAN, var_hi = NAN; /* bornes affichées -∞ et +∞ (étude sur R) */
+/* Borne d'intervalle exacte quand c'est une valeur simple (-2/3, √2, 3/2), comme on l'écrit dans une copie ; sinon arrondie. */
+static const char *kstr(double k);
+static const char *var_b(double x) {
+  for (int q = 1; q <= 12; q++) {
+    double r = round(x * q) / q;
+    if (fabs(x - r) < 1e-9 && fabs(r) < 1e6) return kstr(r);
+  }
+  for (int q = 1; q <= 12; q++) {
+    double r = round(x * x * q) / q;
+    if (r > 0 && r < 1e4 && fabs(x * x - r) < 1e-8) return kstr(x < 0 ? -sqrt(r) : sqrt(r));
+  }
+  return M(x);
+}
 static const char *var_int(const VarSeg *g) {
   char *b = tmpbuf();
-  size_t n = g->x0 == var_lo ? fmt(b, 64, "]-∞ ; ") : fmt(b, 64, "%s%s ; ", g->lo ? "]" : "[", M(g->x0));
+  size_t n = g->x0 == var_lo ? fmt(b, 64, "]-∞ ; ") : fmt(b, 64, "%s%s ; ", g->lo ? "]" : "[", var_b(g->x0));
   if (g->x1 == var_hi) fmt(b + n, 64 - n, "+∞[");
-  else fmt(b + n, 64 - n, "%s%s", M(g->x1), g->hi ? "[" : "]");
+  else fmt(b + n, 64 - n, "%s%s", var_b(g->x1), g->hi ? "[" : "]");
   return b;
 }
 /* Sans bornes saisies, l'étude se fait sur [-10 ; 10] ; si f' garde le même signe (et f existe) bien au-delà,
@@ -2548,7 +2578,19 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
           outf(o, "! %c%s\n", ext[ne][0] - 32, ext[ne] + 1);
           ne++;
         }
-      outf(o, "= Pour la copie\nf est dérivable sur %s et f'(x) = ", nsg ? "son ensemble de définition" : "R");
+      outf(o, "= Pour la copie\n");
+      { /* démarche : nommer la règle (produit, quotient) et les fonctions u et v */
+        int top = f;
+        while (ex[top].op == '+' && cst(ex[top].b)) top = ex[top].a; /* f = u×v + 5 : la constante ne change rien */
+        E t = ex[top];
+        if ((t.op == '*' && !cst(t.a) && !cst(t.b)) || (t.op == '/' && !cst(t.b) && !cst(t.a))) {
+          outf(o, "f est de la forme %s%s avec u(x) = ", t.op == '*' ? "u × v" : "u / v", top != f ? " + k (k constante, de dérivée nulle)" : "");
+          prv(o, t.a), outf(o, " et v(x) = "), prv(o, t.b);
+          outf(o, ".\nu'(x) = "), prv(o, d(t.a)), outf(o, " et v'(x) = "), prv(o, d(t.b));
+          outf(o, t.op == '*' ? ", et (uv)' = u'v + uv'.\n" : ", et (u/v)' = (u'v - uv')/v^2.\n");
+        }
+      }
+      outf(o, "f est dérivable sur %s et f'(x) = ", nsg ? "son ensemble de définition" : "R");
       prv(o, df0);
       outf(o, ".\n");
       if (dtx[0]) { /* la forme factorisée, si elle diffère */
@@ -6182,10 +6224,22 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
     }
     if (nx) L += fmt(ans + L, sizeof ans - L, "Garde seulement les x de l'ensemble de définition de f.\n");
     COPIE_BEGIN
-    outf(W, "La tangente au point d'abscisse a a pour coefficient directeur f'(a). Elle est %s si f'(a) = %s.\n", m == 0 ? "horizontale" : "parallèle à une droite de pente m", CP(m));
-    outf(W, "f'(x) = "); prv(W, df); outf(W, ".\n");
+    if (m == 0) outf(W, "La tangente au point d'abscisse a a pour coefficient directeur f'(a) : elle est horizontale si et seulement si f'(a) = 0.\n");
+    else outf(W, "La tangente au point d'abscisse a a pour coefficient directeur f'(a). Deux droites sont parallèles si et seulement si elles ont le même coefficient directeur : on cherche les a tels que f'(a) = %s.\n", CP(m));
+    outf(W, "f'(x) = "); prv(W, df);
+    { DFact F; char dt[120] = ""; if (dfact(f, df, &F)) { df_text(&F, dt, sizeof dt); char t[220]; Out w = {t, sizeof t, 0}; t[0] = 0; prv(&w, df); if (strcmp(t, VS(dt))) outf(W, " = %s", VS(dt)); } }
+    outf(W, ".\n");
     if (!nx) outf(W, "L'équation f'(x) = %s n'a pas de solution : il n'existe pas de telle tangente.\n", CP(m));
-    for (int i = 0; i < nx; i++) outf(W, "f'(x) = %s pour x = %s : la tangente en ce point a pour équation y = %s.\n", CP(m), VS(kstr(xs[i])), VS(lin3(m, ev(f, xs[i]) - m * xs[i], 0, "x", "", NULL)));
+    else {
+      outf(W, "L'équation f'(a) = %s a pour solution%s ", CP(m), nx > 1 ? "s" : "");
+      for (int i = 0; i < nx; i++) outf(W, "%sa = %s", i ? (i == nx - 1 ? " et " : ", ") : "", VS(kstr(xs[i])));
+      outf(W, ".\n");
+    }
+    for (int i = 0; i < nx; i++) {
+      double y0 = ev(f, xs[i]);
+      outf(W, "En a = %s : f(%s) = %s, donc y = %s%s %s, ", VS(kstr(xs[i])), VS(kstr(xs[i])), CP(y0), VS(kstr(m)), xminus(xs[i]), VS(PMV(y0)));
+      outf(W, "soit y = %s.\n", VS(lin3(m, y0 - m * xs[i], 0, "x", "", NULL)));
+    }
     COPIE_END
     answers(o, "%s", ans);
     return;
@@ -6257,7 +6311,10 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
       outf(W, "‖%s‖ = √(%s² + %s²) = %s ; ", U, CPP(x), CPP(y), VS(root_str(x * x + y * y)));
       outf(W, "‖%s‖ = √(%s² + %s²) = %s.\n", V, CPP(x2), CPP(y2), VS(root_str(x2 * x2 + y2 * y2)));
       double cc = fmax(-1, fmin(1, ps / (n1 * n2)));
-      outf(W, "cos(%s, %s) = %s·%s / (‖%s‖ × ‖%s‖) %s %s, donc l'angle mesure environ %s°.\n", U, V, U, V, U, V, EQ(cc), VIRG(G(cc)), VIRG(M(acos(cc) * 180 / PI)));
+      double deg = acos(cc) * 180 / PI;
+      if (fabs(deg - round(deg)) < 1e-7 && fmod(round(deg), 15) == 0) /* angle remarquable : valeur exacte */
+        outf(W, "cos(%s, %s) = %s·%s / (‖%s‖ × ‖%s‖) = %s, donc l'angle mesure %s°.\n", U, V, U, V, U, V, VS(kstr(cc)), N(round(deg)));
+      else outf(W, "cos(%s, %s) = %s·%s / (‖%s‖ × ‖%s‖) %s %s, donc l'angle mesure environ %s° (à la calculatrice : arccos).\n", U, V, U, V, U, V, EQ(cc), VIRG(G(cc)), VIRG(M(deg)));
     }
     COPIE_END
     if (pts && n1 > 0 && n2 > 0) answers(o, "! AB·AC = %s ; AB = %s ; AC = %s%s\n%s\n", N(ps), root_str(x * x + y * y), root_str(x2 * x2 + y2 * y2), an,
@@ -6282,8 +6339,10 @@ static void run_cercle(const double *v, const char *const *s, Out *o) {
       outf(o, "= Forme développée\nx² + y²%s%s = 0\n", all0 ? "" : rest[0] == '-' ? " - " : " + ", all0 ? "" : rest[0] == '-' ? rest + 1 : rest);
     }
     COPIE_BEGIN
-    outf(W, "M(x ; y) appartient au cercle de centre Ω(%s ; %s) et de rayon %s\n⇔ ΩM = %s ⇔ ΩM² = %s\n", CP(xo), CP(yo), CP(R), CP(R), CP(R * R));
-    outf(W, "⇔ (%s)² + (%s)² = %s.\n", VS(lin3(1, -xo, 0, "x", "", NULL)), VS(lin3(0, 1, -yo, NULL, "y", "")), CP(R * R));
+    char RS[40], R2[40]; /* rayon et carré exacts : √37/2 et 37/4, pas 3,0414 */
+    { const char *fr = frac_or(R * R); fmt(RS, sizeof RS, "%s", VS(kstr(R))); fmt(R2, sizeof R2, "%s", fr[0] ? fr : CP(R * R)); }
+    outf(W, "M(x ; y) appartient au cercle de centre Ω(%s ; %s) et de rayon %s\n⇔ ΩM = %s ⇔ ΩM² = %s (ΩM et R sont positifs)\n", CP(xo), CP(yo), RS, RS, R2);
+    outf(W, "⇔ (%s)² + (%s)² = %s.\n", VS(lin3(1, -xo, 0, "x", "", NULL)), VS(lin3(0, 1, -yo, NULL, "y", "")), R2);
     COPIE_END
     { const char *fr = frac_or(R * R), *rs = kstr(R);
       answers(o, "! (%s)² + (%s)² = %s\nCentre Ω(%s ; %s), rayon %s.\n", lin3(1, -xo, 0, "x", "", NULL), lin3(0, 1, -yo, NULL, "y", ""), fr[0] ? fr : N(R * R), N(xo), N(yo), rs); }
