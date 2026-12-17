@@ -44,14 +44,8 @@
 ### !part Part et répartition
 ? part ; proportion ; pourcentage de répartition ; répartition ; part en pourcentage ; phrase de lecture
 ### !reel Volume, pouvoir d'achat
-### !treel Taux réel, inflation
-? taux d'intérêt réel ; taux réel ; taux nominal ; croissance en volume
 ### !mobil Table de mobilité
 ? table de mobilité ; table de destinée ; table de recrutement ; mobilité observée ; mobilité structurelle ; fluidité sociale ; odds ratio
-### !chomage Marché du travail
-? taux de chômage ; taux d'activité ; taux d'emploi ; population active
-### !partva Valeur ajoutée, productivité
-? valeur ajoutée ; partage de la valeur ajoutée ; taux de marge ; EBE ; productivité ; productivité horaire
 ### !prod Coûts, recette, profit
 ### !offdem Offre et demande (tableau)
 ? offre ; demande ; pénurie ; excédent ; prix d'équilibre ; tableau d'offre et de demande
@@ -65,10 +59,6 @@
 ### !equil Équilibre de marché
 ### !pib PIB par la demande
 ### !salaire Salaire et coût du travail
-## NSI
-### !conv Binaire, hexa, décimal
-? binaire ; hexadécimal ; complément à 2 ; base 2 ; base 16 ; conversion
-### !ip Adresse IP et masque
 ## Mode d'emploi
 ### Bien choisir le solveur : équations, inéquations et signes
 - `!equa` : résout gauche = droite. Entre les deux membres séparément ; le solveur ramène tout à gauche. Les polynômes de degré 1 ou 2 sont résolus exactement.

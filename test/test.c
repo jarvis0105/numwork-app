@@ -253,15 +253,6 @@ int main(int argc, char **argv) {
   { const char *want[] = {"PGCD(252 ; 198) = 18", "PPCM = 252 × 198 / 18 = 2772", "36 = 18 × 2 + 0", "252 = 2^2 × 3^2 × 7", "198 = 2 × 3^2 × 11", NULL}; HAS("pgcd", "252", "198", 0, 0, 0, 0); }
   { const char *want[] = {"orthogonaux.", "‖u‖ = 3", NULL}; HAS("vect", "1", "2", "2", "2", "-1", "0"); }
   /* NSI : bases et complément à 2, un seul calculateur (les anciens identifiants y mènent) */
-  assert(solver_find("bases") == solver_find("conv") && solver_find("comp2") == solver_find("conv"));
-  { const char *want[] = {"! 42 = 0010 1010 en binaire", "! 42 = 2A en hexadécimal", "21 = 2 × 10 + 1", "2 × 16^1 + 10 × 16^0 = 42", NULL}; HAS("conv", "42", "10", "", 0, 0, 0); }
-  { const char *want[] = {"! -42 sur 8 bits : 1101 0110", "On inverse les bits : 1101 0101\nOn ajoute 1 : 1101 0110", "2^8 - 42 = 214", "D6", NULL}; HAS("conv", "-42", "", "", 0, 0, 0); }
-  { const char *want[] = {"= 11 en décimal", NULL}; HAS("conv", "1011", "2", "", 0, 0, 0); }
-  { const char *want[] = {"= 255 en décimal", NULL}; HAS("conv", "FF", "16", "", 0, 0, 0); }
-  { const char *want[] = {"= -42 en décimal", "214 - 2^8 = -42", NULL}; HAS("conv", "11010110", "2", "8", 0, 0, 0); }
-  { const char *want[] = {"= 5 en décimal", NULL}; HAS("conv", "0101", "2", "8", 0, 0, 0); }
-  { const char *want[] = {"dépassement", NULL}; HAS("conv", "200", "10", "8", 0, 0, 0); }
-  { const char *want[] = {"Base : 10, 2 ou 16", NULL}; HAS("conv", "12", "40", "", 0, 0, 0); }
   { const char *want[] = {"= 25 %", "CM = VA/VD = 1,25", "≈ 4,56 % par an", "! +25 % (CM = 1,25)", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
   { const char *want[] = {"3/4 + 5/6 = 9/12 + 10/12 = 19/12", "Forme mixte : 1 + 7/12", NULL}; HAS("frac", "3/4", "+", "5/6", 0, 0, 0); }
   { const char *want[] = {"! 3/4 - (-1) = 7/4", NULL}; HAS("frac", "3/4", "-", "-1", 0, 0, 0); } /* bug : « 3/4 - -1 » */
@@ -440,13 +431,6 @@ int main(int argc, char **argv) {
   { const char *want[] = {"laisse le champ CF vide", NULL}; HAS("prod", "0 1 2", "40 70 90", "50", "30", "", 0); }
   { const char *want[] = {"plus petit que le coût fixe", NULL}; HAS("prod", "1 2", "20 90", "50", "40", "", 0); }
   /* NSI : adresse IP */
-  { const char *want[] = {"! Réseau : 192.168.1.0/24", "254 machines possibles : de 192.168.1.1 à 192.168.1.254", "11111111.11111111.11111111.00000000",
-                          "Adresse réseau = 192.168.1.0", "La partie machine mise à 1 : 192.168.1.255", NULL}; HAS("ip", "192.168.1.37", "/24", "", 0, 0, 0); }
-  { const char *want[] = {"! Réseau : 10.0.0.0/8", "16777214 machines", "10.200.3.4 est sur le même réseau", NULL}; HAS("ip", "10.1.2.3", "255.0.0.0", "10.200.3.4", 0, 0, 0); }
-  { const char *want[] = {"! Réseau : 172.16.4.0/22", "1022 machines", "172.16.8.1 est sur un autre réseau", NULL}; HAS("ip", "172.16.5.9", "22", "172.16.8.1", 0, 0, 0); }
-  { const char *want[] = {"bits à 1 doivent être tous à gauche", NULL}; HAS("ip", "192.168.1.37", "255.0.255.0", "", 0, 0, 0); }
-  { const char *want[] = {"4 nombres de 0 à 255", NULL}; HAS("ip", "192.168.1.300", "/24", "", 0, 0, 0); }
-  { const char *want[] = {"de 0 à 32 bits", NULL}; HAS("ip", "192.168.1.3", "/33", "", 0, 0, 0); }
   /* Sens de variation */
   { const char *want[] = {"f croissante sur ]-∞ ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; +∞[", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur [-3 ; 0[, décroissante sur ]0 ; 10]", NULL}; HAS("deriv", "1/x", "-3", "10", 0, 0, 0); }
@@ -464,11 +448,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"t = (60 - 80)/80 × 100 = -25 %", NULL}; HAS("evol", "80", "60", "", "", 0, 0); } /* périodes vide : 1 */
   { const char *want[] = {"Q* = 0 - 2 × (-10/3)", "pas d'équilibre réaliste", NULL}; HAS("equil", "0", "2", "10", "1", "", 0); } /* bug : « 2 × -10/3 » */
   { const char *want[] = {"Valeur réelle = 2000 / 110 × 100 ≈ 1818,18", NULL}; HAS("reel", "2000", "", "110", 0, 0, 0); }
-  { const char *want[] = {"des actifs sont au chômage au sens du BIT", NULL}; HAS("chomage", "3", "", "30", 0, 0, 0); }
   { const char *want[] = {"PIB = 1660", "Solde commercial = X - M = -50", "déficit commercial", "Ressources : PIB + M = 2410", "Emplois : C + FBCF + stocks + X = 2410", NULL}; HAS("pib", "1200", "500", "10", "700", "750", 0); }
   { const char *want[] = {"= 2000 - 440 = 1560", "= 1560 + 440 + 900 = 2900", "85,9 % de plus", NULL}; HAS("salaire", "2000", "440", "900", 0, 0, 0); }
-  { const char *want[] = {"28 + 2 = 30", "Taux de chômage = 2 / 30 × 100 ≈ 6,7 %", NULL}; HAS("chomage", "2", "28", "", 0, 0, 0); }
-  { const char *want[] = {"Taux de chômage = 3 / 30 × 100 = 10 %", NULL}; HAS("chomage", "3", "", "30", 0, 0, 0); }
   /* SES : tableau croisé (lectures, totaux reconnus, réponse de l'élève lue comme répartition ou composition) */
   /* SES : table de mobilité (exemple 6 × 6 par défaut), tableau non carré, 2 × 2 sans noms */
   { const char *want[] = {"! Mobilité observée ≈ 65,3 % ; immobilité 34,7 %", "au moins 18,5 %", "Odds ratio Cadr / Ouvr ≈ 21,8",
@@ -479,35 +460,10 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Sur 100 enfants du groupe 2, 80 sont devenus membres du groupe 2", "! Mobilité observée = 30 %", "odds ratio) = (60 / 40) / (20 / 80) = 6", NULL}; HAS("mobil", "60 40", "20 80", "", "", "", ""); }
   /* SES : indices base 100 (changement de base, deux dates hors base, comparaison de deux séries) */
   /* SES : taux réel (approché et exact) et erreurs typiques */
-  { const char *want[] = {"! Taux réel ≈ 2,5 % (exact ≈ 2,46 %)", "la croissance en volume est d'environ 2,46 %", NULL}; HAS("treel", "4", "1.5", "", 0, 0, 0); }
-  { const char *want[] = {"Taux d'intérêt réel négatif", NULL}; HAS("treel", "1", "3", "", 0, 0, 0); }
-  { const char *want[] = {"entre -100 et 10 000", NULL}; HAS("treel", "4", "-150", "", 0, 0, 0); }
-  VERD("! Juste", "treel", "4", "1.5", "2.5", 0, 0, 0);
-  VERD("! Juste", "treel", "4", "1.5", "2.46", 0, 0, 0);
-  VERD("l'inflation ajoutée", "treel", "4", "1.5", "5.5", 0, 0, 0);
-  VERD("le sens de la soustraction", "treel", "4", "1.5", "-2.5", 0, 0, 0);
-  VERD("multiplié au lieu de divisé", "treel", "4", "1.5", "5.56", 0, 0, 0);
-  VERD("des taux divisés", "treel", "4", "1.5", "2.67", 0, 0, 0);
   /* SES : valeur ajoutée, partage, productivité */
-  { const char *want[] = {"! VA = 300000", "Salaires 65 % de la VA ; taux de marge 30 %", "Productivité horaire = 31,25", "5 à l'État", "1600 heures par travailleur", NULL};
-    HAS("partva", "500000", "200000", "195000", "15000", "6", "9600"); }
-  { const char *want[] = {"Productivité par tête = 20", "production / emplois", NULL}; HAS("partva", "1000", "", "", "", "50", ""); }
-  { const char *want[] = {"plus petit que la production", NULL}; HAS("partva", "1000", "1200", "", "", "", ""); }
-  { const char *want[] = {"Ajoute au moins", NULL}; HAS("partva", "1000", "", "", "", "", ""); }
-  { const char *want[] = {"EBE négatif", NULL}; HAS("partva", "1000", "400", "700", "", "", ""); }
   /* SES : consommation, épargne */
   /* SES : inégalités (parts par quintile, revenus un par un, D9/D1) */
   /* SES : marché du travail (ancien « Taux de chômage ») : activité, emploi, réponse de l'élève */
-  { const char *want[] = {"! Taux de chômage ≈ 7,6 %", "Taux d'activité ≈ 73,9 % ; taux d'emploi ≈ 68,3 %", "73,9 % des 15-64 ans sont actifs", NULL}; HAS("chomage", "2.3", "28", "", "41", "", 0); }
-  { const char *want[] = {"doit égaler la population active", NULL}; HAS("chomage", "2", "28", "31", "", "", 0); }
-  { const char *want[] = {"doit contenir tous les actifs", NULL}; HAS("chomage", "2", "28", "", "20", "", 0); }
-  VERD("(c'est le taux de chômage)", "chomage", "2.3", "28", "", "41", "7.6", 0);
-  VERD("(c'est le taux d'emploi)", "chomage", "2.3", "28", "", "41", "68.3", 0);
-  VERD("seuls actifs en emploi", "chomage", "2.3", "28", "", "41", "8.2", 0);
-  VERD("toute la population", "chomage", "2.3", "28", "", "41", "5.6", 0);
-  VERD("100 - taux de chômage", "chomage", "2.3", "28", "", "41", "92.4", 0);
-  VERD("oubli du × 100", "chomage", "2.3", "28", "", "41", "0.076", 0);
-  assert(solver_find("chomage")->nfields == 5);
   { const char *want[] = {"Ce n'est pas 25 / 5 = 5 %", "= Sur 5 ans : le TCAM", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
   /* Première : solveurs généraux */
   { const char *want[] = {"On multiplie toujours par 0,9", "le premier rang recherché est n = 5", NULL}; HAS("suite", "1000 900 810", "", "", "", "600", "<"); }
@@ -715,23 +671,6 @@ int main(int argc, char **argv) {
   VERD("Faux", "frac", "12/18", "", "", "10^30", 0, 0);
   VERD("Je ne peux pas vérifier", "frac", "12/18", "", "", "deux tiers", 0, 0);
   /* binaire, hexa, décimal */
-  VERD("! Juste.", "conv", "42", "10", "", "101010", 0, 0);
-  VERD("! Juste.", "conv", "42", "10", "", "0010 1010", 0, 0);
-  VERD("! Juste.", "conv", "42", "10", "", "2A", 0, 0);
-  VERD("les restes lus dans le mauvais sens", "conv", "42", "10", "", "010101", 0, 0);
-  VERD("Faux", "conv", "42", "10", "", "101011", 0, 0);
-  VERD("Je ne peux pas vérifier", "conv", "42", "10", "", "quarante", 0, 0);
-  VERD("! Juste.", "conv", "-42", "10", "", "1101 0110", 0, 0);
-  VERD("l'oubli du +1", "conv", "-42", "10", "", "11010101", 0, 0);
-  VERD("bit de signe + valeur absolue", "conv", "-42", "10", "", "10101010", 0, 0);
-  VERD("le signe oublié", "conv", "-42", "10", "", "00101010", 0, 0);
-  VERD("exactement 8 bits", "conv", "-42", "10", "", "110101", 0, 0);
-  VERD("! Juste.", "conv", "11010110", "2", "8", "-42", 0, 0);
-  VERD("lu sans le complément à 2", "conv", "11010110", "2", "8", "214", 0, 0);
-  VERD("! Juste.", "conv", "1011", "2", "", "11", 0, 0);
-  VERD("les rangs comptés à l'envers", "conv", "1011", "2", "", "13", 0, 0);
-  VERD("! Juste.", "conv", "FF", "16", "", "255", 0, 0);
-  VERD("Faux", "conv", "FF", "16", "", "10^30", 0, 0);
   /* taux d'évolution : 200 -> 250 en 5 ans */
   VERD("! Juste.", "evol", "200", "250", "", "5", "25", 0);
   VERD("! Juste.", "evol", "200", "250", "", "5", "+25", 0);

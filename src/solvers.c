@@ -1467,309 +1467,15 @@ static void run_frac_(const double *v, const char *const *s, Out *o) {
 
 /* ---------- NSI ---------- */
 
-static void bits(Out *o, unsigned long long x, int width) {
-  for (int i = width - 1; i >= 0; i--) {
-    outf(o, "%c", (x >> i) & 1 ? '1' : '0');
-    if (i && i % 4 == 0) outf(o, " ");
-  }
-}
 
-static void run_bases(const double *v, const char *const *s, Out *o) { /* entier positif -> binaire et hexa */
-  (void)s;
-  ll a = (ll)v[0];
-  int w = 1;
-  while (w < 63 && (a >> w)) w++;
-  w = (w + 3) / 4 * 4; /* des paquets de 4 bits complets : 0010 1010 */
-  char bb[80];
-  size_t k = 0;
-  for (int i = w - 1; i >= 0 && k < sizeof bb - 3; i--) { bb[k++] = (char)('0' + ((a >> i) & 1)); if (i && i % 4 == 0) bb[k++] = ' '; }
-  bb[k] = 0;
-  COPIE_BEGIN
-  if (a <= 4095) {
-    outf(W, "Divisions successives par 2 :\n");
-    ll x = a;
-    do { outf(W, "%lld = 2 × %lld + %lld\n", x, x / 2, x % 2); x /= 2; } while (x);
-    outf(W, "On lit les restes de bas en haut : %lld = %s en binaire.\n", a, bb);
-  } else outf(W, "Divisions successives par 2, restes lus de bas en haut : %lld = %s en binaire.\n", a, bb);
-  outf(W, "Paquets de 4 bits, chacun donne un chiffre hexadécimal :\n");
-  for (int i = w / 4 - 1; i >= 0; i--) outf(W, "%s%c", i == w / 4 - 1 ? "" : " ", "0123456789ABCDEF"[(a >> (4 * i)) & 15]);
-  outf(W, ", donc %lld = %llX en hexadécimal.\n", a, a);
-  COPIE_END
-  outf(o, "= Vérification\n%llX en hexadécimal = ", a);
-  for (int i = w / 4 - 1; i >= 0; i--) outf(o, "%s%d × 16^%d", i == w / 4 - 1 ? "" : " + ", (int)((a >> (4 * i)) & 15), i);
-  outf(o, " = %lld\n", a);
-  answers(o, "! %lld = %s en binaire\n! %lld = %llX en hexadécimal\n", a, bb, a, a);
-}
 
-static void run_comp2(const double *v, const char *const *s, Out *o);
-static void run_todec(const double *v, const char *const *s, Out *o);
 /* NSI : un seul calculateur de conversion. Base 10 : vers binaire et hexa (négatif : complément à 2) ;
    base 2 avec n bits : lecture en complément à 2 ; autre base : vers le décimal. */
-/* Un nombre écrit dans la base b (espaces ignorés) ; -1 si un chiffre n'est pas de cette base. rev : lu à l'envers. */
-static ll ck_digits(const char *s, int b, int rev, int *len) {
-  char t[FIELD_LEN];
-  int n = 0;
-  for (; *s && n < FIELD_LEN - 1; s++) if (*s != ' ') t[n++] = *s;
-  ll acc = 0;
-  *len = n;
-  if (!n || n > 40) return -1;
-  for (int i = 0; i < n; i++) {
-    char c = t[rev ? n - 1 - i : i];
-    int d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 99;
-    if (d >= b || acc >= (1LL << 52)) return -1;
-    acc = acc * b + d;
-  }
-  return acc;
-}
 /* Binaire, hexa, décimal : la conversion demandée (binaire ou hexa d'un entier positif ; complément à 2 sur n bits ;
    valeur décimale). */
-static void ck_conv(Out *o, const double *v, const char *const *s) {
-  const char *ans = s[3], *eq = strrchr(ans, '=');
-  if (eq) ans = eq + 1;
-  int base = s[1][0] ? (int)v[1] : 10, L, L2;
-  if (base == 10 && v[0] >= 0 && !s[2][0]) { /* vers le binaire ou l'hexadécimal */
-    ll a = (ll)v[0], b2 = ck_digits(ans, 2, 0, &L), h = ck_digits(ans, 16, 0, &L2);
-    if (b2 == a || h == a) ck_say(o, 2, NULL, NULL);
-    else if (b2 >= 0 && ck_digits(ans, 2, 1, &L) == a) ck_say(o, 0, "les restes lus dans le mauvais sens", "on lit les restes de bas en haut : le dernier reste est le bit de gauche.");
-    else if (b2 >= 0) ck_say(o, 0, NULL, "divise par 2 jusqu'à 0, et lis les restes de bas en haut.");
-    else if (h >= 0) ck_say(o, 0, NULL, "des paquets de 4 bits ; chacun donne un chiffre (A = 10, ..., F = 15).");
-    else ck_say(o, -1, NULL, "101010 (binaire) ou 2A (hexa)");
-    return;
-  }
-  if (base == 10) { /* complément à 2 sur w bits */
-    int w = s[2][0] ? (int)v[2] : v[0] >= -128 ? 8 : v[0] >= -32768 ? 16 : 32;
-    ll n = (ll)v[0], m = (1LL << w) - 1, want = n & m, u = ck_digits(ans, 2, 0, &L), an = n < 0 ? -n : n;
-    char hw[48];
-    fmt(hw, sizeof hw, "écris exactement %d bits.", w);
-    if (u < 0) ck_say(o, -1, NULL, "1101 0110 (des 0 et des 1)");
-    else if (L == w && u == want) ck_say(o, 2, NULL, NULL);
-    else if (L < w && n >= 0 && u == n) ck_say(o, 2, NULL, "Sur la copie, complète à gauche avec des 0.");
-    else if (L != w) ck_say(o, 0, NULL, hw);
-    else if (n < 0 && u == (~an & m)) ck_say(o, 0, "l'oubli du +1", "complément à 2 : on inverse les bits de |n|, puis on ajoute 1.");
-    else if (n < 0 && u == ((1LL << (w - 1)) | an)) ck_say(o, 0, "bit de signe + valeur absolue", "ce n'est pas le complément à 2 : inverse les bits de |n|, puis ajoute 1.");
-    else if (n < 0 && u == an) ck_say(o, 0, "le signe oublié", "pour un nombre négatif : inverse les bits de |n|, puis ajoute 1.");
-    else ck_say(o, 0, NULL, n < 0 ? "inverse les bits de |n|, puis ajoute 1." : "divise par 2 jusqu'à 0, et lis les restes de bas en haut.");
-    return;
-  }
-  Ans A; /* vers le décimal */
-  if (ans_read(ans, &A, 0) != 1 || A.dec[0] > 0) { ck_say(o, -1, NULL, "42"); return; }
-  ll u = (ll)A.x[0], val = ck_digits(s[0], base, 0, &L), want = val;
-  if (base == 2 && s[2][0]) want = val >= (1LL << ((int)v[2] - 1)) ? val - (1LL << (int)v[2]) : val;
-  if (A.x[0] == (double)want) ck_say(o, 2, NULL, NULL);
-  else if (want != val && u == val) ck_say(o, 0, "lu sans le complément à 2", "le bit de gauche vaut 1 : le nombre est négatif, il vaut -2^(n-1).");
-  else if (u == ck_digits(s[0], base, 1, &L)) ck_say(o, 0, "les rangs comptés à l'envers", "le rang 0 est le chiffre de droite.");
-  else ck_say(o, 0, NULL, "chaque chiffre × la base puissance son rang (rang 0 à droite), puis la somme.");
-}
-static void run_conv_(const double *v, const char *const *s, Out *o);
-static void run_conv(const double *v, const char *const *s, Out *o) {
-  run_conv_(v, s, o);
-  if (ck_want(o, s[3])) ck_conv(o, v, s);
-}
-static void run_conv_(const double *v, const char *const *s, Out *o) {
-  int base = s[1][0] ? (int)(is_int(v[1]) ? v[1] : 0) : 10;
-  NEED(base >= 2 && base <= 16, "Base : 10, 2 ou 16 (de 2 à 16).");
-  NEED(!s[2][0] || (is_int(v[2]) && v[2] >= 2 && v[2] <= 32), "n bits : un entier de 2 à 32 (ou laisse vide).");
-  if (base == 10) {
-    NEED(is_int(v[0]) && fabs(v[0]) < 2147483648.0, "Un entier entre -2^31 et 2^31 - 1.");
-    if (v[0] >= 0 && !s[2][0]) { run_bases(v, s, o); return; }
-    double nb = s[2][0] ? v[2] : v[0] >= -128 ? 8 : v[0] >= -32768 ? 16 : 32;
-    const double v2[3] = {v[0], NAN, nb};
-    const char *const s2[3] = {s[0], "", "8"};
-    run_comp2(v2, s2, o);
-  } else if (base == 2 && s[2][0]) {
-    const double v2[3] = {NAN, NAN, v[2]};
-    const char *const s2[3] = {"", s[0], s[2]};
-    run_comp2(v2, s2, o);
-  } else run_todec(v, s, o);
-}
 
-/* Complément à 2 : décimal -> binaire (champ 1) ou binaire -> décimal (champ 2), sur n bits. */
-/* ---------- NSI : adresse IPv4 et masque ---------- */
-/* "192.168.1.37" -> 32 bits ; 0 si l'écriture n'est pas 4 nombres de 0 à 255 séparés par des points. */
-static int ip_parse(const char *s, unsigned long *out) {
-  unsigned long v = 0;
-  for (int k = 0; k < 4; k++) {
-    if (*s < '0' || *s > '9') return 0;
-    unsigned long b = 0;
-    int nd = 0;
-    while (*s >= '0' && *s <= '9') { b = b * 10 + (unsigned long)(*s++ - '0'); if (++nd > 3) return 0; }
-    if (b > 255) return 0;
-    v = v << 8 | b;
-    if (k < 3) { if (*s != '.') return 0; s++; }
-  }
-  while (*s == ' ') s++;
-  if (*s) return 0;
-  *out = v;
-  return 1;
-}
-static const char *ip_str(unsigned long v) {
-  char *b = tmpbuf();
-  fmt(b, 64, "%d.%d.%d.%d", (int)(v >> 24 & 255), (int)(v >> 16 & 255), (int)(v >> 8 & 255), (int)(v & 255));
-  return b;
-}
-static const char *ip_bin(unsigned long v) { /* 11000000.10101000.00000001.00100101 */
-  char *b = tmpbuf();
-  int n = 0;
-  for (int i = 31; i >= 0; i--) { b[n++] = (char)('0' + (v >> i & 1)); if (i && i % 8 == 0) b[n++] = '.'; }
-  b[n] = 0;
-  return b;
-}
-static void run_ip(const double *v, const char *const *s, Out *o) {
-  (void)v;
-  unsigned long ip, other = 0, mask;
-  int n = -1;
-  NEED(ip_parse(s[0], &ip), "Adresse IP : 4 nombres de 0 à 255 séparés par des points (ex : 192.168.1.37).");
-  const char *m = s[1];
-  while (*m == ' ' || *m == '/') m++;
-  if (strchr(m, '.')) { /* masque écrit 255.255.255.0 : les 1 doivent être à gauche */
-    NEED(ip_parse(m, &mask), "Masque : /24, 24 ou 255.255.255.0.");
-    n = 0;
-    while (n < 32 && (mask >> (31 - n) & 1)) n++;
-    NEED(mask == (n ? (0xFFFFFFFFUL << (32 - n)) & 0xFFFFFFFFUL : 0), "Ce masque n'est pas valable : ses bits à 1 doivent être tous à gauche (ex : 255.255.255.0).");
-  } else {
-    char *end;
-    long k = strtol(m, &end, 10);
-    NEED(end != m && !*end && k >= 0 && k <= 32, "Masque : /24, 24 ou 255.255.255.0 (de 0 à 32 bits).");
-    n = (int)k;
-    mask = n ? (0xFFFFFFFFUL << (32 - n)) & 0xFFFFFFFFUL : 0;
-  }
-  int has_other = s[2][0] != 0;
-  NEED(!has_other || ip_parse(s[2], &other), "Autre IP : 4 nombres de 0 à 255 séparés par des points (ou laisse vide).");
-  unsigned long net = ip & mask, bc = net | (~mask & 0xFFFFFFFFUL);
-  double hosts = n >= 31 ? 0 : pow(2, 32 - n) - 2;
-  /* les réponses d'abord */
-  char ans[300];
-  size_t L = fmt(ans, sizeof ans, "! Réseau : %s/%d\n", ip_str(net), n);
-  if (n <= 30) L += fmt(ans + L, sizeof ans - L, "%s machines possibles : de %s à %s\n", N(hosts), ip_str(net + 1), ip_str(bc - 1));
-  if (has_other) L += fmt(ans + L, sizeof ans - L, (other & mask) == net ? "%s est sur le même réseau : communication directe.\n"
-                                                                         : "%s est sur un autre réseau : il faut passer par un routeur.\n", ip_str(other));
-  outf(o, "= Le masque\n/%d = %s\nEn binaire : %s\n", n, ip_str(mask), ip_bin(mask));
-  outf(o, "En clair : les %d premiers bits donnent le réseau, les %d derniers la machine.\n", n, 32 - n);
-  outf(o, "= Adresse réseau\nOn fait un ET bit à bit entre l'adresse et le masque :\n");
-  outf(o, "   %s\nET %s\n = %s\n", ip_bin(ip), ip_bin(mask), ip_bin(net));
-  outf(o, "! Adresse réseau = %s\n", ip_str(net));
-  outf(o, "= Adresse de diffusion\nLa partie machine mise à 1 : %s\n", ip_str(bc));
-  outf(o, "En clair : un message envoyé à cette adresse arrive à toutes les machines du réseau.\n");
-  outf(o, "= Nombre de machines\n");
-  if (n <= 30) outf(o, "! 2^(32 - %d) - 2 = %s\nOn enlève l'adresse du réseau et celle de diffusion.\n", n, N(hosts));
-  else outf(o, "Masque /%d : cas particulier (lien entre deux routeurs, ou une seule machine).\n", n);
-  if (has_other) {
-    outf(o, "= Même réseau ?\n%s ET masque = %s\n", ip_str(other), ip_str(other & mask));
-    outf(o, (other & mask) == net ? "Même adresse réseau que %s : les deux machines communiquent directement.\n"
-                                  : "Adresse réseau différente de %s : il faut passer par un routeur.\n", ip_str(net));
-  }
-  COPIE_BEGIN
-  outf(W, "Le masque /%d contient %d bits à 1 (partie réseau) et %d bits à 0 (partie machine).\n", n, n, 32 - n);
-  outf(W, "L'adresse du réseau s'obtient par un ET logique bit à bit entre l'adresse et le masque : %s.\n", ip_str(net));
-  outf(W, "L'adresse de diffusion s'obtient en mettant à 1 tous les bits de la partie machine : %s.\n", ip_str(bc));
-  if (n <= 30) outf(W, "Nombre de machines : 2^(32 - %d) - 2 = %s (on retire l'adresse du réseau et celle de diffusion).\n", n, N(hosts));
-  if (has_other) outf(W, (other & mask) == net ? "%s ET masque = %s : même adresse réseau, les deux machines communiquent directement.\n"
-                                               : "%s ET masque = %s : adresse réseau différente, il faut passer par un routeur.\n", ip_str(other), ip_str(other & mask));
-  COPIE_END
-  answers(o, "%s", ans);
-}
 
-static const char *bitstr(ll x, int w) { /* 1101 0110 */
-  char *b = tmpbuf();
-  int k = 0;
-  for (int i = w - 1; i >= 0 && k < 60; i--) { b[k++] = (char)('0' + ((x >> i) & 1)); if (i && i % 4 == 0) b[k++] = ' '; }
-  b[k] = 0;
-  return b;
-}
-static void run_comp2(const double *v, const char *const *s, Out *o) {
-  NEED(is_int(v[2]) && v[2] >= 2 && v[2] <= 32, "Nombre de bits n : entier de 2 à 32.");
-  int w = (int)v[2];
-  ll lo = -(1LL << (w - 1)), hi = (1LL << (w - 1)) - 1, mask = (1LL << w) - 1;
-  if (s[0][0]) {
-    NEED(is_int(v[0]), "Décimal : un entier (négatif possible).");
-    ll n = (ll)v[0];
-    if (n < lo || n > hi) { outf(o, "! Sur %d bits : de %lld à %lld seulement (dépassement).\n", w, lo, hi); return; }
-    outf(o, "= En hexadécimal\n");
-    for (int i = (w + 3) / 4 - 1; i >= 0; i--) outf(o, "%c", "0123456789ABCDEF"[((n & mask) >> (4 * i)) & 15]);
-    outf(o, "\nSur %d bits : de %lld à %lld.\n", w, lo, hi);
-    {
-      char bb[48];
-      size_t k = 0;
-      for (int i = w - 1; i >= 0; i--) { bb[k++] = (char)('0' + (((n & mask) >> i) & 1)); if (i && i % 4 == 0) bb[k++] = ' '; }
-      bb[k] = 0;
-      COPIE_BEGIN
-      if (n >= 0) outf(W, "%lld ≥ 0 : on l'écrit en binaire et on complète à gauche par des 0 jusqu'à %d bits : %s.\n", n, w, bb);
-      else outf(W, "|%lld| = %lld = %s sur %d bits.\nOn inverse les bits : %s\nOn ajoute 1 : %s\nVérification : 2^%d - %lld = %lld = %s en binaire.\n", n, -n, bitstr(-n, w), w,
-                bitstr(~(-n) & mask, w), bb, w, -n, (1LL << w) + n, bb);
-      COPIE_END
-      answers(o, "! %lld sur %d bits : %s\nBit de gauche = %d : %s.\n", n, w, bb, n < 0, n < 0 ? "c'est un nombre négatif" : "c'est un nombre positif");
-    }
-    return;
-  }
-  const char *p = s[1];
-  NEED(*p, "Remplis le décimal OU le binaire (laisse l'autre vide).");
-  int len = 0;
-  ll x = 0;
-  for (; *p; p++) {
-    if (*p == ' ') continue;
-    NEED(*p == '0' || *p == '1', "Binaire : uniquement des 0 et des 1.");
-    x = x * 2 + (*p - '0');
-    len++;
-  }
-  NEED(len <= w, "Trop de bits pour n : augmente n.");
-  int neg = (x >> (w - 1)) & 1;
-  outf(o, "= ");
-  bits(o, (unsigned long long)x, w);
-  outf(o, " (%d bits)\n", w);
-  outf(o, "Bit de poids fort = %d : %s.\n", neg, neg ? "négatif" : "positif");
-  if (neg) {
-    outf(o, "Valeur = -2^%d + reste\n  = %lld + %lld\n", w - 1, lo, x & (hi));
-    outf(o, "= Vérification\nInverser les bits et ajouter 1 donne |n| = %lld.\n", -(x - (1LL << w)));
-  }
-  outf(o, "= Résultat\nDécimal : %lld\n", neg ? x - (1LL << w) : x);
-  COPIE_BEGIN
-  outf(W, "%s = %lld en base 10 (sans signe).\n", bitstr(x, w), x);
-  if (neg) outf(W, "Le bit de poids fort vaut 1 : le nombre est négatif, il vaut %lld - 2^%d = %lld.\n", x, w, x - (1LL << w));
-  else outf(W, "Le bit de poids fort vaut 0 : le nombre est positif, il vaut %lld.\n", x);
-  COPIE_END
-  answers(o, "! %s sur %d bits = %lld en décimal\n", s[1], w, neg ? x - (1LL << w) : x);
-}
 
-static void run_todec(const double *v, const char *const *s, Out *o) {
-  NEED(is_int(v[1]) && v[1] >= 2 && v[1] <= 16, "La base doit être un entier de 2 à 16.");
-  int base = (int)v[1];
-  const char *p = s[0];
-  NEED(*p, "Entre un nombre (chiffres 0-9, lettres A-F).");
-  ll acc = 0;
-  int len = (int)strlen(p);
-  NEED(len <= 40, "Nombre trop long.");
-  for (int i = 0; i < len; i++) {
-    char c = p[i];
-    int d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 99;
-    NEED(d < base, "Chiffre invalide pour cette base.");
-    acc = acc * base + d;
-    NEED(acc < (1LL << 52), "Nombre trop grand.");
-  }
-  outf(o, "= (%s) en base %d\n", p, base);
-  outf(o, "= ");
-  for (int i = 0; i < len && len <= 10; i++) {
-    char c = p[i];
-    int d = c <= '9' ? c - '0' : (c | 32) - 'a' + 10;
-    outf(o, "%s%d×%d^%d", i ? " + " : "", d, base, len - 1 - i);
-    if (i % 3 == 2 && i != len - 1) outf(o, "\n ");
-  }
-  if (len <= 10) outf(o, "\n");
-  outf(o, "Décimal : %lld\nHexa    : %llX\nBinaire : ", acc, acc);
-  int w = 1;
-  while (w < 52 && (acc >> w)) w++;
-  bits(o, (unsigned long long)acc, w);
-  outf(o, "\n");
-  COPIE_BEGIN
-  outf(W, "Chaque chiffre est multiplié par la puissance de %d correspondant à son rang (rang 0 à droite), puis on additionne :\n(%s) en base %d = ", base, p, base);
-  for (int i = 0; i < len && i < 12; i++) {
-    char ch = p[i];
-    int dv = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : 0;
-    outf(W, "%s%d × %d^%d", i ? " + " : "", dv, base, len - 1 - i);
-  }
-  outf(W, len > 12 ? " + ... = %lld.\n" : " = %lld.\n", acc);
-  COPIE_END
-  answers(o, "! (%s) en base %d = %lld en décimal\n", p, base, acc);
-}
 
 /* ---------- SES ---------- */
 
@@ -5712,13 +5418,6 @@ static const char *P1(double x) {
   return b;
 }
 static const char *EQ1(double x) { return fabs(x * 10 - round(x * 10)) < 1e-6 ? "=" : "≈"; }
-/* La réponse u (dec décimales tapées) vaut-elle e ? 2 : exacte ; 1 : arrondie ou tronquée (à l'unité si aucune décimale) ; 0 : non. */
-static int ses_near(double u, int dec, double e) {
-  if (!isfinite(u) || !isfinite(e)) return 0;
-  if (fabs(u - e) <= 1e-9 * fmax(1, fabs(e))) return 2;
-  double q = pow(10, -(dec > 0 ? dec : 0));
-  return fabs(u - e) <= q / 2 * (1 + 1e-9) || (u * e >= 0 && fabs(e) - fabs(u) > 0 && fabs(e) - fabs(u) < q * (1 - 1e-9));
-}
 
 #define TX 6
 typedef struct { int nr, nc, totc, totr; double t[TX][TX], r[TX], c[TX], n; } Tab;
@@ -5839,146 +5538,12 @@ static void run_mobil(const double *v, const char *const *s, Out *o) {
 }
 
 
-/* Taux réel : un taux (intérêt, salaire, PIB en valeur) sans la hausse des prix. */
-static void ck_treel(Out *o, double i, double p, const char *ans) {
-  Ans A;
-  if (ans_one(ans, &A) < 0) { ck_say(o, -1, NULL, "2.5 (pour 2,5 %)"); return; }
-  double u = A.x[0], tx = ((1 + i / 100) / (1 + p / 100) - 1) * 100;
-  int d = A.dec[0] > 0 ? A.dec[0] : 0, r;
-  if ((r = ses_near(u, d, tx))) ck_say(o, r == 2 ? 2 : 3, NULL, NULL);
-  else if (ses_near(u, d, i - p)) ck_say(o, 3, NULL, "C'est la valeur approchée (nominal - inflation), acceptée en SES.");
-  else if (ses_near(u, d, i + p)) ck_say(o, 0, "l'inflation ajoutée au lieu d'être retirée", "taux réel ≈ taux nominal - inflation.");
-  else if (ses_near(u, d, p - i)) ck_say(o, 0, "le sens de la soustraction", "on part du taux nominal et on retire l'inflation.");
-  else if (ses_near(u, d, ((1 + i / 100) * (1 + p / 100) - 1) * 100)) ck_say(o, 0, "multiplié au lieu de divisé", "CM réel = CM nominal / CM des prix.");
-  else if (p != 0 && ses_near(u, d, i / p)) ck_say(o, 0, "des taux divisés l'un par l'autre", "on soustrait les taux (ou on divise les CM).");
-  else ck_say(o, 0, NULL, "taux réel ≈ taux nominal - inflation.");
-}
-static void run_treel(const double *v, const char *const *s, Out *o) {
-  double i = v[0], p = v[1];
-  NEED(isfinite(i) && isfinite(p), "Donne le taux nominal et l'inflation, en % (tx : 4 et 1.5).");
-  NEED(i > -100 && p > -100 && i <= 1e4 && p <= 1e4, "Un taux en % doit être compris entre -100 et 10 000.");
-  double ap = i - p, tx = ((1 + i / 100) / (1 + p / 100) - 1) * 100;
-  outf(o, "= Taux réel\nValeur approchée : taux nominal - inflation = %s - %s = %s %%\n", N(i), NP(p), G(ap));
-  outf(o, "Formule exacte : (1 + %s/100) / (1 + %s/100) - 1 %s %s %%\n", N(i), N(p), EQ1(tx * 10), M(tx));
-  outf(o, "L'écart entre les deux est faible quand les taux sont petits : en SES, la valeur approchée suffit.\n");
-  outf(o, "= Ce que ça veut dire\n");
-  if (ap > 0) outf(o, "Taux d'intérêt réel positif : le prêteur gagne du pouvoir d'achat ; l'emprunteur rembourse plus, en pouvoir d'achat, qu'il n'a emprunté.\n");
-  else if (ap < 0) outf(o, "Taux d'intérêt réel négatif : l'inflation allège la dette de l'emprunteur ; le prêteur perd du pouvoir d'achat. Cela pousse à emprunter et à investir.\n");
-  else outf(o, "Taux réel nul : la hausse des prix efface exactement le taux nominal.\n");
-  outf(o, "Même calcul pour un salaire (pouvoir d'achat) ou le PIB (croissance en volume) : valeur nominale, moins la hausse des prix.\n");
-  outf(o, "* Taux nominal : le taux affiché. Taux réel : ce qu'il reste une fois la hausse des prix (l'inflation) retirée.\n");
-  COPIE_BEGIN
-  outf(W, "Taux réel ≈ taux nominal - inflation = %s - %s = %s %% (exactement : %s / %s - 1 %s %s %%).\n", CP(i), CPP(p), VIRG(G(ap)), VIRG(G(1 + i / 100)), VIRG(G(1 + p / 100)), EQ1(tx * 10), VIRG(M(tx)));
-  outf(W, "\"Avec un taux d'intérêt nominal de %s %% et une inflation de %s %%, le taux d'intérêt réel est d'environ %s %%.\"\n", CP(i), CP(p), VIRG(G(ap)));
-  outf(W, "Pour un PIB : \"le PIB a augmenté de %s %% en valeur et les prix de %s %% : la croissance en volume est d'environ %s %%.\"\n", CP(i), CP(p), VIRG(M(tx)));
-  COPIE_END
-  answers(o, "! Taux réel ≈ %s %% (exact %s %s %%)\n%s\n", G(ap), EQ1(tx * 10), M(tx), ap > 0 ? "Positif : le prêteur gagne du pouvoir d'achat." : ap < 0 ? "Négatif : l'inflation allège les dettes." : "Nul.");
-  if (ck_want(o, s[2])) ck_treel(o, i, p, s[2]);
-}
 
-/* Valeur ajoutée, partage, productivité. */
-static void run_partva(const double *v, const char *const *s, Out *o) {
-  double pr = v[0], ci = v[1], sal = v[2], imp = v[3], emp = v[4], h = v[5];
-  int hci = s[1][0] != 0, hs = s[2][0] != 0, hi = s[3][0] != 0, he = s[4][0] != 0, hh = s[5][0] != 0;
-  NEED(isfinite(pr) && pr > 0, "Production (ou valeur ajoutée) : un nombre positif.");
-  NEED(!hci || (isfinite(ci) && ci >= 0 && ci < pr), "CI : un montant positif, plus petit que la production (ou laisse vide).");
-  NEED(!hs || (isfinite(sal) && sal >= 0), "Salaires : un montant positif (ou laisse vide).");
-  NEED(!hi || (isfinite(imp) && fabs(imp) <= 1e12), "Impôts sur la production : un montant (ou laisse vide).");
-  NEED(!he || (isfinite(emp) && emp > 0), "Emplois : un nombre de travailleurs positif (ou laisse vide).");
-  NEED(!hh || (isfinite(h) && h > 0), "Heures : le total des heures travaillées, positif (ou laisse vide).");
-  NEED(hci || hs || he || hh, "Ajoute au moins les CI, les salaires, les emplois ou les heures.");
-  double va = hci ? pr - ci : pr, ebe = va - (hs ? sal : 0) - (hi ? imp : 0);
-  const char *w = hci || hs || hi ? "valeur ajoutée" : "production";
-  char rep[300];
-  size_t k = 0;
-  rep[0] = 0;
-  if (hci) {
-    outf(o, "= Valeur ajoutée\n! VA = production - consommations intermédiaires\n  = %s - %s = %s\n", M(pr), M(ci), M(va));
-    outf(o, "* Consommations intermédiaires : biens et services achetés à d'autres entreprises et détruits pendant la production (énergie, matières...).\n");
-    k += fmt(rep + k, sizeof rep - k, "! VA = %s\n", M(va));
-  }
-  if (hs) {
-    double ps = 100 * sal / va, pm = 100 * ebe / va;
-    outf(o, "= Partage de la valeur ajoutée\nPart des salaires = salaires / VA × 100 = %s / %s × 100 %s %s %%\n", M(sal), M(va), EQ1(ps), P1(ps));
-    if (hi) outf(o, "Part des impôts sur la production = %s %%\n", P1(100 * imp / va));
-    outf(o, "EBE = VA - salaires%s = %s\nTaux de marge = EBE / VA × 100 %s %s %%\n", hi ? " - impôts sur la production" : "", M(ebe), EQ1(pm), P1(pm));
-    outf(o, "* Salaires : salaires bruts + cotisations sociales des employeurs (la rémunération des salariés).\n* EBE (excédent brut d'exploitation) : ce qui reste à l'entreprise ; il sert à investir, rembourser, verser des dividendes.\n");
-    if (ebe < 0) outf(o, "! EBE négatif : l'entreprise ne couvre pas ses salaires avec sa valeur ajoutée.\n");
-    k += fmt(rep + k, sizeof rep - k, "Salaires %s %% de la VA ; taux de marge %s %%\n", P1(ps), P1(pm));
-  }
-  if (he || hh) outf(o, "= Productivité du travail\n");
-  if (he) { outf(o, "Par travailleur = %s / emplois = %s / %s %s %s\n", w, M(va), M(emp), EQ(va / emp), G(va / emp)); k += fmt(rep + k, sizeof rep - k, "Productivité par tête %s %s\n", EQ(va / emp), G(va / emp)); }
-  if (hh) { outf(o, "Horaire = %s / heures travaillées = %s / %s %s %s\n", w, M(va), M(h), EQ(va / h), G(va / h)); k += fmt(rep + k, sizeof rep - k, "Productivité horaire %s %s\n", EQ(va / h), G(va / h)); }
-  if (he && hh) outf(o, "Durée moyenne du travail = %s / %s %s %s heures par travailleur.\n", M(h), M(emp), EQ(h / emp), G(h / emp));
-  if (he || hh) outf(o, "La productivité horaire compare mieux deux pays : elle ne dépend pas de la durée du travail (temps partiel, congés).\nSon évolution se calcule avec le taux d'évolution.\n");
-  COPIE_BEGIN
-  if (hci) outf(W, "VA = production - CI = %s - %s = %s.\n", CP(pr), CP(ci), CP(va));
-  if (hs) {
-    outf(W, "Part des salaires = %s / %s × 100 %s %s %% ; taux de marge = %s / %s × 100 %s %s %%.\n", CP(sal), CP(va), EQ1(100 * sal / va), P1(100 * sal / va), CP(ebe), CP(va), EQ1(100 * ebe / va), P1(100 * ebe / va));
-    outf(W, "\"En [année], sur 100 euros de valeur ajoutée, %s vont aux salariés (salaires et cotisations)%s%s%s et %s restent à l'entreprise (taux de marge).\"\n", P1(100 * sal / va), hi ? ", " : "", hi ? P1(100 * imp / va) : "", hi ? " à l'État (impôts sur la production)" : "", P1(100 * ebe / va));
-  }
-  if (he) outf(W, "Productivité par tête = %s / %s %s %s : \"en moyenne, chaque travailleur produit %s [euros] de %s.\"\n", CP(va), CP(emp), EQ(va / emp), VIRG(G(va / emp)), VIRG(G(va / emp)), w);
-  if (hh) outf(W, "Productivité horaire = %s / %s %s %s : \"une heure de travail produit en moyenne %s [euros] de %s.\"\n", CP(va), CP(h), EQ(va / h), VIRG(G(va / h)), VIRG(G(va / h)), w);
-  COPIE_END
-  answers(o, "%s", rep);
-}
 
 
 /* Inégalités. Les points de la courbe de Lorenz (en %) : à partir des parts par groupes égaux (s[1]) ou des revenus un
    par un (s[0]) ; X[0] = Y[0] = 0. Renvoie le nombre de points, 0 si rien d'utilisable. *rev : parts données à l'envers. */
 
-/* Marché du travail : taux de chômage, d'activité, d'emploi (ancien « Taux de chômage », même identifiant). */
-static void ck_chomage(Out *o, double ch, double occ, double act, double pop, const char *ans) {
-  Ans A;
-  if (ans_one(ans, &A) < 0) { ck_say(o, -1, NULL, "7.4 (pour 7,4 %)"); return; }
-  double u = A.x[0], t = 100 * ch / act, ta = pop > 0 ? 100 * act / pop : NAN, te = pop > 0 ? 100 * occ / pop : NAN;
-  int d = A.dec[0] > 0 ? A.dec[0] : 0, r;
-  if ((r = ses_near(u, d, t))) ck_say(o, r == 2 ? 2 : 3, NULL, "(c'est le taux de chômage)");
-  else if ((r = ses_near(u, d, ta))) ck_say(o, r == 2 ? 2 : 3, NULL, "(c'est le taux d'activité)");
-  else if ((r = ses_near(u, d, te))) ck_say(o, r == 2 ? 2 : 3, NULL, "(c'est le taux d'emploi)");
-  else if (occ > 0 && ses_near(u, d, 100 * ch / occ)) ck_say(o, 0, "chômeurs divisés par les seuls actifs en emploi", "le taux de chômage divise par toute la population active, chômeurs compris.");
-  else if (pop > 0 && ses_near(u, d, 100 * ch / pop)) ck_say(o, 0, "chômeurs divisés par toute la population", "le taux de chômage divise par les actifs, pas par les 15-64 ans.");
-  else if (ses_near(u, d, 100 - t)) ck_say(o, 0, "100 - taux de chômage pris pour le taux d'emploi", "le taux d'emploi divise par les 15-64 ans, pas par les actifs.");
-  else if (ses_near(u, d, t / 100)) ck_say(o, 0, "oubli du × 100", "un taux en % : (chômeurs / actifs) × 100.");
-  else ck_say(o, 0, NULL, "taux de chômage = chômeurs / population active × 100.");
-}
-static void run_chomage(const double *v, const char *const *s, Out *o) {
-  double ch = v[0], occ = v[1], act = v[2], pop = v[3];
-  NEED(isfinite(ch) && ch >= 0, "Nombre de chômeurs : un nombre ≥ 0.");
-  NEED(!s[1][0] || (isfinite(occ) && occ >= 0), "Actifs en emploi : un nombre ≥ 0 (ou laisse vide).");
-  NEED(!s[2][0] || (isfinite(act) && act > 0), "Population active : un nombre positif (ou laisse vide).");
-  NEED(isfinite(occ) || isfinite(act), "Donne les actifs en emploi OU la population active.");
-  if (!isfinite(act)) {
-    act = occ + ch;
-    outf(o, "= Population active\nActifs en emploi + chômeurs = %s + %s = %s\n", M(occ), M(ch), M(act));
-  } else if (!isfinite(occ)) occ = act - ch;
-  else NEED(fabs(occ + ch - act) <= 1e-6 * act, "Emploi + chômeurs doit égaler la population active : vérifie, ou laisse un des deux vide.");
-  NEED(act > 0 && ch <= act, "La population active doit être positive et contenir les chômeurs.");
-  NEED(!s[3][0] || (isfinite(pop) && pop >= act && pop <= 1e12), "Population de 15 à 64 ans : elle doit contenir tous les actifs (ou laisse vide).");
-  int hp = s[3][0] != 0;
-  double t = ch / act * 100, ta = hp ? 100 * act / pop : NAN, te = hp ? 100 * occ / pop : NAN;
-  outf(o, "= Taux de chômage\n! Taux = chômeurs / population active × 100\n  = %s / %s × 100 %s %s %%\n", M(ch), M(act), EQ1(t), P1(t));
-  if (hp) {
-    outf(o, "= Activité et emploi\n! Taux d'activité = actifs / population de 15 à 64 ans × 100\n  = %s / %s × 100 %s %s %%\n", M(act), M(pop), EQ1(ta), P1(ta));
-    outf(o, "! Taux d'emploi = actifs en emploi / population de 15 à 64 ans × 100\n  = %s / %s × 100 %s %s %%\n", M(occ), M(pop), EQ1(te), P1(te));
-    outf(o, "Inactifs (élèves, retraités, au foyer...) : %s\n", M(pop - act));
-  }
-  outf(o, "= Définitions\n* Chômeur (BIT) : sans emploi, disponible sous 15 jours, en recherche active.\n* Population active : actifs en emploi + chômeurs.\n");
-  outf(o, "* Halo du chômage : sans emploi, veulent travailler, mais ne remplissent pas toutes les conditions du BIT : ils ne sont pas comptés.\n");
-  outf(o, "= Piège\nLe taux se calcule sur les actifs, pas sur toute la population : les inactifs (élèves, retraités...) ne comptent pas.\n");
-  outf(o, "Le taux de chômage et le taux d'emploi n'ont pas le même dénominateur : 7 %% de chômage ne veut pas dire que 93 %% des 15-64 ans travaillent.\n");
-  COPIE_BEGIN
-  outf(W, "Taux de chômage = %s / %s × 100 %s %s %%\n", VIRG(M(ch)), VIRG(M(act)), EQ1(t), P1(t));
-  outf(W, "\"En [année], en France, selon l'INSEE, %s %% des actifs sont au chômage au sens du BIT.\"\n", P1(t));
-  if (hp) {
-    outf(W, "Taux d'activité = %s / %s × 100 %s %s %% ; taux d'emploi = %s / %s × 100 %s %s %%.\n", CP(act), CP(pop), EQ1(ta), P1(ta), CP(occ), CP(pop), EQ1(te), P1(te));
-    outf(W, "\"%s %% des 15-64 ans sont actifs (en emploi ou au chômage) et %s %% occupent un emploi.\"\n", P1(ta), P1(te));
-  }
-  COPIE_END
-  if (hp) answers(o, "! Taux de chômage %s %s %%\nTaux d'activité %s %s %% ; taux d'emploi %s %s %%\n", EQ1(t), P1(t), EQ1(ta), P1(ta), EQ1(te), P1(te));
-  else answers(o, "! Taux de chômage %s %s %%\nPopulation active : %s\n", EQ1(t), P1(t), M(act));
-  if (ck_want(o, s[4])) ck_chomage(o, ch, occ, act, hp ? pop : 0, s[4]);
-}
 
 /* ---------- Première spé : solveurs généraux ---------- */
 
@@ -7072,10 +6637,6 @@ const Solver solvers[] = {
    {"x du vecteur u", "y du vecteur u", "z du vecteur u", "x du vecteur v", "y du vecteur v", "z du vecteur v"}, run_vect},
   {"frac", "Fractions exactes", "Simplifie, ou calcule + - × ÷.", 4, {"nombre 1", "opération", "nombre 2", "ta réponse"}, {"3/4", "+", "5/6", ""},
    {"Ex : 3/4, 0.75 ou -2", "+ - × ÷ (vide = simplifier)", "Ex : 5/6", "Facultatif : ta fraction, ex : 19/12"}, run_frac},
-  {"conv", "Binaire, hexa, décimal", "Bases 2, 10, 16 ; complément à 2.", 4, {"nombre", "base", "n bits", "ta réponse"}, {"42", "10", "", ""},
-   {"Ex : 42, -42, 1011, FF (lettres : alpha)", "Base du nombre : 10, 2 ou 16", "Facultatif : complément à 2 sur n bits", "Facultatif : ex : 101010, 2A, 42"}, run_conv},
-  {"ip", "Adresse IP et masque", "Réseau, diffusion, machines.", 3, {"adresse IP", "masque", "autre IP"}, {"192.168.1.37", "/24", ""},
-   {"Ex : 192.168.1.37", "/24, 24 ou 255.255.255.0", "Facultatif : est-elle sur le même réseau ?"}, run_ip},
   {"evol", "Taux d'évolution, TCAM", "Taux, CM, valeur cherchée, taux successifs.", 5, {"départ", "arrivée", "taux %", "années", "ta réponse"}, {"200", "250", "", "", ""},
    {"Valeur au début (vide : à trouver)", "Valeur à la fin (vide : à trouver)", "Ex : 20 ; ou 20 -10 (successifs)", "Facultatif : nombre d'années", "Facultatif : 25 (en %), 4.56, ou cm=1.25"}, run_evol},
   {"elast", "Élasticité-prix", "Les achats suivent-ils le prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},
@@ -7120,25 +6681,16 @@ const Solver solvers[] = {
    {"Consommation finale des ménages", "Investissement (FBCF)", "Variation des stocks (0 si vide)", "Exportations", "Importations"}, run_pib},
   {"salaire", "Salaire et coût du travail", "Du brut au net, coût employeur.", 3, {"brut", "cot. sal.", "cot. patr."}, {"2000", "440", "900"},
    {"Salaire brut, en euros", "Cotisations salariales, en euros", "Facultatif : cotisations patronales"}, run_salaire},
-  {"chomage", "Marché du travail", "Taux de chômage, d'activité, d'emploi.", 5, {"chômeurs", "en emploi", "actifs", "pop. 15-64", "ta réponse"}, {"2.3", "28", "", "41", ""},
-   {"Nombre de chômeurs (ex : en millions)", "Actifs qui ont un emploi", "Ou : population active totale",
-    "Facultatif : population de 15 à 64 ans", "Facultatif : ton taux, ex : 7.6"}, run_chomage},
   {"mobil", "Table de mobilité", "Destinée, recrutement, mobilité.", 6, {"origine 1", "origine 2", "origine 3", "origine 4", "origine 5", "origine 6"},
    {"275 110 110 187 88 330", "24 264 264 264 108 276", "11 88 517 297 88 99", "13 117 429 377 130 234", "9 72 225 243 135 216", "33 264 363 726 396 1518"},
    {"Père agriculteur : enfants par groupe", "Père artisan, commerçant, chef d'ent.", "Père cadre", "Père de profession intermédiaire",
     "Père employé", "Père ouvrier (ou laisse vide)"}, run_mobil},
-  {"treel", "Taux réel, inflation", "Intérêt, salaire ou PIB sans l'inflation.", 3, {"nominal %", "inflation %", "ta réponse"}, {"4", "1.5", ""},
-   {"Taux nominal (affiché), en %", "Hausse des prix, en %", "Facultatif : ton taux réel, ex : 2.5"}, run_treel},
-  {"partva", "Valeur ajoutée, productivité", "VA, partage, taux de marge, productivité.", 6, {"prod. ou VA", "CI", "salaires", "impôts prod.", "emplois", "heures"},
-   {"500000", "200000", "195000", "15000", "6", "9600"},
-   {"Production ; ou la VA si CI est vide", "Facultatif : consommations intermédiaires", "Facultatif : salaires + cotisations",
-    "Facultatif : impôts sur la production", "Facultatif : nombre de travailleurs", "Facultatif : total des heures travaillées"}, run_partva},
 };
 const int solver_count = sizeof solvers / sizeof solvers[0];
 
 const Solver *solver_find(const char *id) {
   /* anciens calculateurs fusionnés : les fiches, favoris et historiques qui les citent ouvrent le nouveau */
-  static const char *const old[][2] = {{"bases", "conv"}, {"todec", "conv"}, {"comp2", "conv"}, {"etude", "deriv"}, {"suite_auto", "suite"}, {"algo_suite", "suite"}, {"droite_cart", "droite"}};
+  static const char *const old[][2] = {{"etude", "deriv"}, {"suite_auto", "suite"}, {"algo_suite", "suite"}, {"droite_cart", "droite"}};
   for (unsigned k = 0; k < sizeof old / sizeof *old; k++)
     if (!strcmp(id, old[k][0])) id = old[k][1];
   for (int i = 0; i < solver_count; i++)

@@ -2249,7 +2249,7 @@ static const char about_text[] =
   "En bref : cette appli t'aide à réviser le lycée sur ta NumWorks, sans Internet.\n"
   "= L'appli\n"
   "* Créé par Ryan.\n"
-  "Des fiches, des cours et des calculateurs pour réviser le lycée : Maths, NSI et SES.\n"
+  "Des fiches, des cours et des calculateurs pour réviser le lycée : Maths et SES.\n"
   "= Comment c'est écrit\n"
   "- Des phrases courtes, avec des mots simples.\n"
   "- Chaque fiche commence par \"En bref\" : l'idée en une phrase.\n"

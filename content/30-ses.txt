@@ -184,7 +184,7 @@ Deux indices non égaux à 100 : on ne soustrait pas. De 110 à 121 : (121 - 110
 Calculateur : {{evol}} (champ années).
 = Valeurs en euros constants
 « En euros constants, le salaire a augmenté de 3 % » : la hausse des prix est enlevée.
-Calculateurs : {{reel}} ; {{treel}}.
+Calculateur : {{reel}}.
 = Médiane et déciles
 « En 2021, en France, selon l'INSEE, la moitié des personnes a un niveau de vie inférieur à [médiane] euros par an. »
 « Les 10 % les plus modestes ont un niveau de vie inférieur à [D1] euros par an. »
@@ -236,7 +236,7 @@ Population active = actifs occupés + chômeurs.
 = Inégalités et mobilité
 ! Rapport interdécile = D9 / D1
 ! Odds ratio = (a/b) / (c/d)
-Calculateurs : {{evol}} ; {{treel}} ; {{chomage}} ; {{partva}} ; {{mobil}}.
+Calculateurs : {{evol}} ; {{mobil}}.
 #### Coûts, recettes et profit
 En bref : le producteur compare ce que coûte et ce que rapporte une unité de plus ; il produit tant qu'elle rapporte au moins ce qu'elle coûte.
 
@@ -314,7 +314,7 @@ En clair : tout ce qui est disponible (produit ici ou importé) est utilisé (co
 = Budget de l'État
 ! Solde budgétaire = recettes - dépenses
 Solde négatif : déficit, financé par l'emprunt, qui augmente la dette publique.
-Calculateurs : {{pib}} ; {{salaire}} ; {{partva}}.
+Calculateurs : {{pib}} ; {{salaire}}.
 ### Première
 #### Raisonner en sciences sociales
 En bref : comment économistes, sociologues et politistes construisent leurs connaissances.
@@ -506,7 +506,6 @@ En bref : comment les agents économiques se financent.
 - L'État en déficit emprunte en émettant des obligations : la dette publique augmente.
 = Exemple chiffré
 Prêt à 4 %, inflation de 1,5 % : taux réel ≈ 4 - 1,5 = 2,5 %. Une entreprise investit 100, avec 60 d'épargne : taux d'autofinancement = 60 %.
-Calculateur : {{treel}}.
 = Pour la copie
 Ex : une entreprise peut choisir entre crédit bancaire (taux négocié) et marché obligataire (souvent moins cher pour les grandes entreprises).
 #### Monnaie et création monétaire
@@ -649,7 +648,6 @@ En bref : comment les entreprises sont-elles organisées et gouvernées ?
 - Relations de coopération et de conflit dans l'entreprise (négociation, grève).
 = Pour la copie
 Ex : les entreprises de l'économie sociale et solidaire (coopératives, mutuelles) ont une gouvernance démocratique : une personne, une voix.
-Calculateur : {{partva}} (partage de la valeur ajoutée, taux de marge).
 ### Terminale
 #### Croissance économique
 En bref : quelles sont les sources de la croissance et ses limites écologiques ?
@@ -678,7 +676,7 @@ En bref : quelles sont les sources de la croissance et ses limites écologiques 
 - Soutenabilité forte : il doit être préservé, il n'est pas substituable.
 = Pour la copie
 Le PIB ne mesure ni les dégâts environnementaux ni le bien-être : il faut le compléter par d'autres indicateurs.
-Calculateurs : {{partva}} (productivité) ; {{evol}} (TCAM) ; {{treel}} (croissance en volume).
+Calculateur : {{evol}} (TCAM).
 #### Commerce international
 En bref : quels sont les fondements du commerce international et de l'internationalisation de la production ?
 
@@ -723,7 +721,6 @@ En bref : comment lutter contre le chômage ?
 - Relance de la demande (dépenses publiques, baisse des taux) contre le chômage conjoncturel.
 - Baisse du coût du travail (allègements de cotisations sur les bas salaires).
 - Formation, aide à l'appariement (France Travail), flexibilité du marché du travail contre le chômage structurel.
-Calculateur : {{chomage}}.
 = Pour la copie
 Un taux de chômage qui passe de 8 % à 7 % a baissé de 1 point, soit de 12,5 %.
 #### Crises financières
@@ -904,9 +901,6 @@ Limites : acceptabilité sociale (gilets jaunes et taxe carbone), fuites de carb
 ### Calculateurs
 #### !evol Taux d'évolution, TCAM
 #### !reel Volume, pouvoir d'achat
-#### !treel Taux réel, inflation
-#### !chomage Marché du travail
-#### !partva Valeur ajoutée, productivité
 #### !mobil Table de mobilité
 #### !prod Coûts, recette, profit
 #### !elast Élasticité-prix
