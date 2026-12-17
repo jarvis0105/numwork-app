@@ -7,7 +7,6 @@
 ? développer ; réduire ; f(a+h)
 #### !sys2 Système de 2 équations
 #### !frac Fractions exactes
-#### !pgcd PGCD et PPCM
 #### !droite Droite : équation, pente
 ? équation réduite ; coefficient directeur ; droite passant par ; équation cartésienne ; vecteur directeur ; vecteur normal
 #### !stats Moyenne, médiane
@@ -34,7 +33,6 @@
 #### !va Variable aléatoire
 ### Terminale
 #### !binom Loi binomiale
-#### !vect Vecteurs de l'espace
 ## SES
 ### Seconde
 #### !evol Taux d'évolution, TCAM
@@ -50,10 +48,8 @@
 #### !prod Coûts, recette, profit
 #### !surplus Surplus et taxe
 ? surplus du consommateur ; surplus du producteur ; gains à l'échange ; taxe ; subvention ; perte sèche ; incidence fiscale
-#### !monop Monopole ou concurrence
-? monopole ; recette marginale ; pouvoir de marché ; indice de Lerner ; concurrence imparfaite ; faiseur de prix
-#### !oligo Oligopole : prix, quantités
-? oligopole ; duopole ; Cournot ; concurrence monopolistique ; prix et quantités ; fonction de réaction ; nombre d'entreprises
+#### !monop Monopole, oligopole
+? monopole ; oligopole ; duopole ; Cournot ; concurrence monopolistique ; nombre d'entreprises ; recette marginale ; pouvoir de marché ; indice de Lerner ; concurrence imparfaite ; faiseur de prix
 #### !jeu Dilemme du prisonnier
 ? dilemme du prisonnier ; théorie des jeux ; oligopole ; entente ; cartel ; équilibre de Nash ; stratégie dominante
 #### !reel Volume, pouvoir d'achat

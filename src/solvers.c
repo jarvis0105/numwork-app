@@ -1334,108 +1334,8 @@ static void run_binom(const double *v, const char *const *s, Out *o) {
   answers(o, "! P(X = %d) ≈ %s ; P(X ≤ %d) ≈ %s\nP(X ≥ %d) ≈ %s ; E(X) = %s\n", K, G(at), K, G(le_k), K, G(fmax(0, 1 - below)), N(n * p));
 }
 
-static void factor_str(Out *o, ll a) {
-  if (a < 0) a = -a;
-  if (a < 2) { outf(o, "%lld", a); return; }
-  int first = 1;
-  for (ll f = 2; f * f <= a; f++) {
-    int e = 0;
-    while (a % f == 0) { a /= f; e++; }
-    if (e) {
-      outf(o, first ? "%lld" : " × %lld", f);
-      if (e > 1) outf(o, "^%d", e);
-      first = 0;
-    }
-  }
-  if (a > 1) outf(o, first ? "%lld" : " × %lld", a);
-}
 
-static void run_pgcd(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  NEED(is_int(v[0]) && is_int(v[1]), "a et b doivent être des entiers.");
-  ll a = (ll)v[0], b = (ll)v[1];
-  NEED(a != 0 || b != 0, "a et b ne peuvent pas être tous deux nuls.");
-  ll x = a < 0 ? -a : a, y = b < 0 ? -b : b;
-  int sw = x < y; /* on divise toujours le plus grand par le plus petit */
-  ll r0 = sw ? y : x, r1 = sw ? x : y, s0 = 1, s1 = 0, t0 = 0, t1 = 1; /* Bézout étendu */
-  int steps = 0;
-  ll d;
-  COPIE_BEGIN
-  outf(W, "Algorithme d'Euclide :\n");
-  while (r1 != 0) {
-    ll q = r0 / r1, r2 = r0 - q * r1;
-    if (steps < 12) outf(W, "%lld = %lld × %lld + %lld\n", r0, r1, q, r2);
-    steps++;
-    ll s2 = s0 - q * s1, t2 = t0 - q * t1;
-    r0 = r1; r1 = r2; s0 = s1; s1 = s2; t0 = t1; t1 = t2;
-  }
-  if (steps >= 12) outf(W, "... (%d divisions)\n", steps);
-  if (!steps) outf(W, "%lld = %lld × 0 + 0\n", r1, r0);
-  d = r0;
-  if (sw) { ll t = s0; s0 = t0; t0 = t; }
-  if (a < 0) s0 = -s0;
-  if (b < 0) t0 = -t0;
-  outf(W, "Le dernier reste non nul est %lld, donc PGCD(%lld ; %lld) = %lld.\n", d, a, b, d);
-  if (a && b) outf(W, "PPCM = %lld × %lld / %lld = %lld.\n", x, y, d, (x / d) * y);
-  if (d == 1) outf(W, "PGCD = 1, donc %lld et %lld sont premiers entre eux.\n", a, b);
-  COPIE_END
-  outf(o, "= Égalité de Bézout (maths expertes)\n%s × %s + %s × %s = %lld\n", NP((double)a), NP((double)s0), NP((double)b), NP((double)t0), d);
-  outf(o, "= Décompositions en facteurs premiers\n%lld = ", x);
-  factor_str(o, x);
-  outf(o, "\n%lld = ", y);
-  factor_str(o, y);
-  outf(o, "\n");
-  if (a && b) answers(o, "! PGCD(%lld ; %lld) = %lld ; PPCM = %lld\n%s\n", a, b, d, (x / d) * y,
-                      d == 1 ? "Premiers entre eux." : "Pas premiers entre eux.");
-  else answers(o, "! PGCD(%lld ; %lld) = %lld\n", a, b, d);
-}
 
-static void run_vect(const double *v, const char *const *s, Out *o) {
-  (void)s;
-  for (int i = 0; i < 6; i++) NEED(isfinite(v[i]), "Entre les 6 coordonnées.");
-  double ux = v[0], uy = v[1], uz = v[2], vx = v[3], vy = v[4], vz = v[5];
-  double dot = ux * vx + uy * vy + uz * vz;
-  double nu = sqrt(ux * ux + uy * uy + uz * uz), nv = sqrt(vx * vx + vy * vy + vz * vz);
-  double cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
-  outf(o, "= u(%s ; %s ; %s)  v(%s ; %s ; %s)\n", N(ux), N(uy), N(uz), N(vx), N(vy), N(vz));
-  outf(o, "u·v = xx' + yy' + zz' = %s\n", N(dot));
-  double n2u = ux * ux + uy * uy + uz * uz, n2v = vx * vx + vy * vy + vz * vz;
-  outf(o, "‖u‖ = √(x² + y² + z²) = √%s", N(n2u));
-  {
-    char t1[40];
-    fmt(t1, sizeof t1, "√%s", N(n2u));
-    if (strcmp(t1, root_str(n2u))) outf(o, " = %s", root_str(n2u));
-    if (!is_int(sqrt(n2u))) outf(o, " ≈ %s", G(sqrt(n2u)));
-    fmt(t1, sizeof t1, "√%s", N(n2v));
-    outf(o, "\n‖v‖ = √%s", N(n2v));
-    if (strcmp(t1, root_str(n2v))) outf(o, " = %s", root_str(n2v));
-    if (!is_int(sqrt(n2v))) outf(o, " ≈ %s", G(sqrt(n2v)));
-    outf(o, "\n");
-  }
-  double ang = NAN;
-  if (nu > 0 && nv > 0) {
-    double cs = fmax(-1, fmin(1, dot / (nu * nv)));
-    ang = acos(cs) * 180 / PI;
-    outf(o, "cos(u,v) = u·v/(‖u‖ × ‖v‖) %s %s\n", EQ(cs), G(cs));
-    outf(o, "angle %s %s°\n", EQ(ang), G(ang));
-  }
-  outf(o, "= Position\n%s\n", fabs(dot) < 1e-12 ? "u·v = 0 : u et v sont orthogonaux." : "u·v ≠ 0 : non orthogonaux.");
-  outf(o, "%s\n", fabs(cx) + fabs(cy) + fabs(cz) < 1e-12 ? "u et v sont colinéaires." : "u et v ne sont pas colinéaires.");
-  outf(o, "Produit vectoriel (hors programme) :\nu×v(%s ; %s ; %s)\n", N(cx), N(cy), N(cz));
-  char an[32] = "";
-  if (isfinite(ang)) fmt(an, sizeof an, " ; angle %s %s°", EQ(ang), G(ang));
-  COPIE_BEGIN
-  outf(W, "Dans un repère orthonormé, u·v = xx' + yy' + zz' = %s × %s + %s × %s", CPP(ux), CPP(vx), CPP(uy), CPP(vy));
-  outf(W, " + %s × %s = %s.\n", CPP(uz), CPP(vz), CP(dot));
-  outf(W, fabs(dot) < 1e-12 ? "u·v = 0, donc les vecteurs u et v sont orthogonaux.\n" : "u·v ≠ 0, donc les vecteurs u et v ne sont pas orthogonaux.\n");
-  if (fabs(cx) + fabs(cy) + fabs(cz) < 1e-12) outf(W, "Les coordonnées de u et v sont proportionnelles : u et v sont colinéaires.\n");
-  else outf(W, "Les coordonnées de u et v ne sont pas proportionnelles : u et v ne sont pas colinéaires.\n");
-  outf(W, "‖u‖ = √(x² + y² + z²) = %s et ‖v‖ = %s.\n", VS(root_str(n2u)), VS(root_str(n2v)));
-  COPIE_END
-  answers(o, "! u·v = %s : %s\n‖u‖ = %s ; ‖v‖ = %s%s\n", N(dot),
-          fabs(dot) < 1e-12 ? "u et v sont orthogonaux" : fabs(cx) + fabs(cy) + fabs(cz) < 1e-12 ? "u et v sont colinéaires" : "ni orthogonaux, ni colinéaires",
-          root_str(n2u), root_str(n2v), an);
-}
 
 /* ---------- Fractions exactes ---------- */
 
@@ -5537,7 +5437,14 @@ static void run_surplus(const double *v, const char *const *s, Out *o) {
 }
 
 /* Monopole : demande P = a - b×Q, coût marginal constant ; comparé à la concurrence (P = Cm). */
+static void run_oligo(const double *v, const char *const *s, Out *o);
 static void run_monop(const double *v, const char *const *s, Out *o) {
+  if (s[4][0] && v[4] != 1) { /* plusieurs entreprises : oligopole */
+    double w[4] = {v[0], v[1], v[2], v[4]};
+    const char *t[4] = {s[0], s[1], s[2], s[4]};
+    run_oligo(w, t, o);
+    return;
+  }
   double a = v[0], b = v[1], cm = v[2], cf = s[3][0] ? v[3] : 0;
   NEED(isfinite(a) && isfinite(b) && isfinite(cm), "Remplis a et b (demande P = a - b×Q) et le coût marginal.");
   NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(cm) < 1e9, "Des valeurs plus petites, s'il te plaît (moins d'un milliard).");
@@ -5565,7 +5472,7 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   outf(o, "En clair : %s %% du prix est une marge au-dessus du coût marginal. Il vaut 0 en concurrence (P = Cm) et se rapproche de 1 quand le pouvoir de marché est fort.\n", M(ler * 100));
   outf(o, "= Pourquoi Rm < P\nÀ Q = %s, vendre une unité de plus rapporte son prix, %s, mais oblige à baisser de %s le prix des %s autres unités.\n", M(qm), M(a - b * (qm + 1)), N(b), M(qm));
   outf(o, "Gain net : %s - %s = %s, inférieur au Cm (%s) : produire plus ne rapporte pas assez. Le monopole s'arrête donc avant la quantité de concurrence.\n", M(a - b * (qm + 1)), M(b * qm), M(a - b * (qm + 1) - b * qm), M(cm));
-  outf(o, "= Le lien avec les ententes\nSi les entreprises d'un oligopole s'entendent, elles agissent comme ce monopole : prix %s au lieu de %s. C'est pour cela que les ententes sont interdites et sanctionnées (Autorité de la concurrence).\n", M(pm), M(pc));
+  outf(o, "= Le lien avec les ententes\nSi les entreprises d'un oligopole s'entendent, elles agissent comme ce monopole : prix %s au lieu de %s. C'est pour cela que les ententes sont interdites et sanctionnées (Autorité de la concurrence).\nPour un oligopole sans entente, remplis le champ n (ex : 2 entreprises).\n", M(pm), M(pc));
   COPIE_BEGIN
   outf(W, "Le monopole maximise son profit en égalisant recette marginale et coût marginal : il produit %s unités et les vend au prix de %s.\n", VIRG(M(qm)), VIRG(M(pm)));
   outf(W, "En concurrence, le prix serait égal au coût marginal (%s) et la quantité échangée de %s.\n", VIRG(M(pc)), VIRG(M(qc)));
@@ -5674,18 +5581,20 @@ static void run_jeu(const double *v, const char *const *s, Out *o) {
     outf(o, "Mais chacun a intérêt à changer seul de stratégie : sans engagement crédible, ils finissent en %s.\n", cell[ke]);
     outf(o, "En clair (oligopole) : une entente sur des prix hauts rapporte à tous, mais chaque entreprise gagne à tricher en baissant ses prix ; l'entente est donc instable, et en plus interdite par le droit de la concurrence.\n");
   } else if (nn == 1) outf(o, "Ici, l'équilibre est aussi la meilleure issue possible pour les deux : pas de dilemme.\n");
+  char ce[40] = "", cb[40] = ""; /* « A et B jouent 2 » plutôt que « A:2 B:2 » */
+  if (dil && kb >= 0) {
+    if (ke / 2 == ke % 2) fmt(ce, sizeof ce, "A et B jouent %d", ke / 2 + 1); else fmt(ce, sizeof ce, "A joue %d, B joue %d", ke / 2 + 1, ke % 2 + 1);
+    if (kb / 2 == kb % 2) fmt(cb, sizeof cb, "si A et B jouaient %d", kb / 2 + 1); else fmt(cb, sizeof cb, "si A jouait %d et B %d", kb / 2 + 1, kb % 2 + 1);
+  }
   COPIE_BEGIN
   if (dil && kb >= 0) {
     outf(W, "Quelle que soit la stratégie de l'autre, chaque joueur a intérêt à %s : c'est sa stratégie dominante.\n", da >= 0 && db >= 0 ? (da ? "jouer 2" : "jouer 1") : "changer de stratégie");
-    outf(W, "L'équilibre (%s) leur rapporte %s et %s, alors qu'en %s ils gagneraient %s et %s : la poursuite par chacun de son intérêt individuel conduit à une situation moins favorable pour tous. C'est un dilemme du prisonnier, qui explique l'instabilité des ententes entre entreprises.\n",
-         cell[ke], VIRG(N(g[ke][0])), VIRG(N(g[ke][1])), cell[kb], VIRG(N(g[kb][0])), VIRG(N(g[kb][1])));
+    outf(W, "À l'équilibre (%s), ils gagnent %s et %s, alors que %s, ils gagneraient %s et %s.\nLa poursuite par chacun de son intérêt individuel conduit donc à une situation moins favorable pour tous : c'est un dilemme du prisonnier, qui explique l'instabilité des ententes entre entreprises.\n",
+         ce, VIRG(N(g[ke][0])), VIRG(N(g[ke][1])), cb, VIRG(N(g[kb][0])), VIRG(N(g[kb][1])));
   } else if (nn) outf(W, "L'équilibre de Nash est %s : aucun joueur n'a intérêt à changer seul de stratégie.\n", eq);
   else outf(W, "Aucune case n'est stable : un joueur a toujours intérêt à changer de stratégie.\n");
   COPIE_END
   if (dil && kb >= 0) {
-    char ce[40], cb[40]; /* « A et B jouent 2 » plutôt que « A:2 B:2 » */
-    if (ke / 2 == ke % 2) fmt(ce, sizeof ce, "A et B jouent %d", ke / 2 + 1); else fmt(ce, sizeof ce, "A joue %d, B joue %d", ke / 2 + 1, ke % 2 + 1);
-    if (kb / 2 == kb % 2) fmt(cb, sizeof cb, "si A et B jouaient %d", kb / 2 + 1); else fmt(cb, sizeof cb, "si A jouait %d et B %d", kb / 2 + 1, kb % 2 + 1);
     answers(o, "! Équilibre : %s (gains %s et %s)\nDilemme : %s, les deux gagneraient plus (%s et %s)\n", ce, N(g[ke][0]), N(g[ke][1]), cb, N(g[kb][0]), N(g[kb][1]));
   }
   else if (nn) answers(o, "! Équilibre : %s\n%s\n", eq, nn == 1 ? "Pas de dilemme : c'est la meilleure issue commune." : "Plusieurs équilibres : il faut se coordonner.");
@@ -6433,14 +6342,6 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
 }
 
 /* Arbre de probabilités : P(A), P_A(B), P_Ā(B) -> probabilités totales, Bayes, indépendance. */
-static const char *cpw(const char *f, ...) { /* un petit texte formaté (tampon tournant) */
-  char *b = tmpbuf();
-  va_list ap;
-  va_start(ap, f);
-  vfmt(b, 64, f, ap);
-  va_end(ap);
-  return b;
-}
 static const char *frac_or(double x) { /* « 7/13 » si x est une fraction simple, sinon vide */
   char *b = tmpbuf();
   ll p, q;
@@ -6469,14 +6370,19 @@ static void run_probacond(const double *v, const char *const *s, Out *o) {
   }
   outf(o, fabs(pba - pb) < 1e-12 ? "A et B sont indépendants.\n" : "A et B ne sont pas indépendants.\n");
   outf(o, "= Pour la copie\n");
-  if (ded) outf(o, "D'après la formule des probabilités totales, P(B) = P(A) × P_A(B) + P(Ā) × P_Ā(B), soit %s = %s ; on en déduit %s = %s.\n",
-                CP(pbk), ded == 1 ? VS(cpw("%s × P_A(B) + %s × %s", CP(pa), CP(1 - pa), CP(pbna))) : VS(cpw("%s × %s + %s × P_Ā(B)", CP(pa), CP(pba), CP(1 - pa))),
-                ded == 1 ? "P_A(B)" : "P_Ā(B)", CP(ded == 1 ? pba : pbna));
   outf(o, "A et Ā forment une partition de l'univers, donc d'après la formule des probabilités totales :\n");
   outf(o, "P(B) = P(A ∩ B) + P(Ā ∩ B) = P(A) × P_A(B) + P(Ā) × P_Ā(B)\n");
-  outf(o, "P(B) = %s × %s + %s × %s = %s.\n", CP(pa), CP(pba), CP(1 - pa), CP(pbna), CP(pb));
-  if (pb > 0) { const char *fr = frac_or(pab / pb); if (fr[0]) outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s = %s.\n", CP(pab), CP(pb), fr); else outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s ≈ %s.\n", CP(pab), CP(pb), VIRG(G(pab / pb))); }
-  outf(o, fabs(pba - pb) < 1e-12 ? "P_A(B) = P(B), donc les événements A et B sont indépendants.\n" : "P_A(B) ≠ P(B), donc les événements A et B ne sont pas indépendants.\n");
+  if (ded == 2) { /* inconnue P_Ā(B) : on isole, comme dans une équation */
+    outf(o, "%s = %s × %s + %s × P_Ā(B), ", CP(pbk), CP(pa), CP(pba), CP(1 - pa));
+    outf(o, "donc %s × P_Ā(B) = %s - %s = %s\n", CP(1 - pa), CP(pbk), CP(pab), CP(pbk - pab));
+    outf(o, "et P_Ā(B) = %s / %s = %s.\n", CP(pbk - pab), CP(1 - pa), CP(pbna));
+  } else if (ded == 1) {
+    outf(o, "%s = %s × P_A(B) + %s × %s, ", CP(pbk), CP(pa), CP(1 - pa), CP(pbna));
+    outf(o, "donc %s × P_A(B) = %s - %s = %s\n", CP(pa), CP(pbk), CP(pnab), CP(pbk - pnab));
+    outf(o, "et P_A(B) = %s / %s = %s.\n", CP(pbk - pnab), CP(pa), CP(pba));
+  } else outf(o, "P(B) = %s × %s + %s × %s = %s.\n", CP(pa), CP(pba), CP(1 - pa), CP(pbna), CP(pb));
+  if (pb > 0) { const char *fr = frac_or(pab / pb); if (fr[0]) outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s = %s%s%s.\n", CP(pab), CP(pb), fr, is_int(pab / pb * 10000) ? " = " : "", is_int(pab / pb * 10000) ? CP(pab / pb) : ""); else outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s ≈ %s.\n", CP(pab), CP(pb), VIRG(G(pab / pb))); }
+  outf(o, fabs(pba - pb) < 1e-12 ? "P_A(B) = P(B) = %s, donc les événements A et B sont indépendants.\n" : "P_A(B) = %s et P(B) = %s : P_A(B) ≠ P(B), donc les événements A et B ne sont pas indépendants.\n", CP(pba), CP(pb));
   outf(o, "= L'arbre\nP(A) = %s ; P(Ā) = 1 - P(A) = %s\nP_A(B) = %s ; P_A(B̄) = %s\nP_Ā(B) = %s ; P_Ā(B̄) = %s\n", N(pa), N(1 - pa), N(pba), N(1 - pba), N(pbna), N(1 - pbna));
   outf(o, "= Chemins (on multiplie le long des branches)\nP(A ∩ B) = %s × %s = %s\nP(Ā ∩ B) = %s × %s = %s\n", N(pa), N(pba), N(pab), N(1 - pa), N(pbna), N(pnab));
   outf(o, "= Probabilités totales\n! P(B) = P(A ∩ B) + P(Ā ∩ B) = %s\n", N(pb));
@@ -6944,10 +6850,6 @@ const Solver solvers[] = {
     "Facultatif : y = 2x + 3, ou la pente"}, vr_droite},
   {"binom", "Loi binomiale", "X compte les succès sur n essais.", 4, {"n", "p", "k", "ta réponse"}, {"10", "1/6", "2", ""},
    {"Nombre d'essais", "Chance d'un succès (ex : 1/6)", "Nombre de succès voulu", "Facultatif : ta probabilité, ex : 0.29"}, vr_binom},
-  {"pgcd", "PGCD et PPCM", "Avec les étapes d'Euclide.", 2, {"a", "b"}, {"252", "198"},
-   {"Premier nombre entier", "Deuxième nombre entier"}, run_pgcd},
-  {"vect", "Vecteurs de l'espace", "Produit scalaire, normes, angle.", 6, {"ux", "uy", "uz", "vx", "vy", "vz"}, {"1", "2", "2", "2", "-1", "0"},
-   {"x du vecteur u", "y du vecteur u", "z du vecteur u", "x du vecteur v", "y du vecteur v", "z du vecteur v"}, run_vect},
   {"frac", "Fractions exactes", "Simplifie, ou calcule + - × ÷.", 4, {"nombre 1", "opération", "nombre 2", "ta réponse"}, {"3/4", "+", "5/6", ""},
    {"Ex : 3/4, 0.75 ou -2", "+ - × ÷ (vide = simplifier)", "Ex : 5/6", "Facultatif : ta fraction, ex : 19/12"}, run_frac},
   {"evol", "Taux d'évolution, TCAM", "Taux, CM, valeur cherchée, taux successifs.", 5, {"départ", "arrivée", "taux %", "années", "ta réponse"}, {"200", "250", "", "", ""},
@@ -6966,10 +6868,8 @@ const Solver solvers[] = {
    {"Prix, du plus bas au plus haut", "Quantités demandées, une par prix", "Quantités offertes, une par prix"}, run_offdem},
   {"surplus", "Surplus et taxe", "Surplus, taxe ou subvention, perte sèche.", 5, {"a", "b", "c", "d", "taxe"}, {"100", "2", "10", "1", "6"},
    {"Demande Qd = a - b×P : a", "Demande Qd = a - b×P : b", "Offre Qo = c + d×P : c", "Offre Qo = c + d×P : d", "Par unité ; négatif : subvention ; ou vide"}, run_surplus},
-  {"monop", "Monopole ou concurrence", "Rm = Cm, prix, perte sèche, Lerner.", 4, {"a", "b", "Cm", "CF"}, {"100", "1", "20", ""},
-   {"Demande P = a - b×Q : a", "Demande P = a - b×Q : b", "Coût marginal (constant)", "Facultatif : coûts fixes"}, run_monop},
-  {"oligo", "Oligopole : prix, quantités", "n entreprises : quantité de chacune, prix.", 4, {"a", "b", "Cm", "n"}, {"100", "1", "20", "2"},
-   {"Demande P = a - b×Q : a", "Demande P = a - b×Q : b", "Coût marginal (constant)", "Nombre d'entreprises (1 = monopole)"}, run_oligo},
+  {"monop", "Monopole, oligopole", "Prix, quantités, perte sèche, entente.", 5, {"a", "b", "Cm", "CF", "n"}, {"100", "1", "20", "", ""},
+   {"Demande P = a - b×Q : a", "Demande P = a - b×Q : b", "Coût marginal (constant)", "Facultatif : coûts fixes", "Entreprises (vide = 1 : monopole)"}, run_monop},
   {"jeu", "Dilemme du prisonnier", "Oligopole : équilibre, entente instable.", 4, {"A1 B1", "A1 B2", "A2 B1", "A2 B2"}, {"5 5", "0 8", "8 0", "2 2"},
    {"A joue 1, B joue 1 : gains de A puis B", "A joue 1, B joue 2 : gains de A puis B", "A joue 2, B joue 1 : gains de A puis B", "A joue 2, B joue 2 : gains de A puis B"}, run_jeu},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, σ.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},

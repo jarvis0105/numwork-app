@@ -281,7 +281,6 @@ d : x = 1 + t ; y = 2t ; z = 3 - t. P : x + y + z - 6 = 0.
 u(1 ; 2 ; -1), n(1 ; 1 ; 1) : u·n = 2 ≠ 0, donc d et P sont sécants.
 (1 + t) + 2t + (3 - t) - 6 = 0 ⇔ 2t - 2 = 0 ⇔ t = 1.
 ! Intersection : (2 ; 2 ; 2). Vérification : 2 + 2 + 2 - 6 = 0.
-Calculateur : {{vect}}.
 #### Loi binomiale
 En bref : compter les succès quand on répète la même expérience plusieurs fois.
 
@@ -353,7 +352,6 @@ Compléter un algorithme : seuil (while), somme (for), simulation (random), list
 ##### !stats Moyenne, médiane, quartiles
 ##### !evol Pourcentages, évolutions
 ##### !frac Fractions exactes
-##### !pgcd PGCD, PPCM, Bézout
 #### Première spé
 ##### Algèbre et suites
 ###### !trinome Second degré ax²+bx+c
@@ -375,4 +373,3 @@ Compléter un algorithme : seuil (while), somme (for), simulation (random), list
 ##### !suite Suites : termes, seuil
 ##### !deriv Dérivée et variations
 ##### !binom Loi binomiale
-##### !vect Vecteurs de l'espace

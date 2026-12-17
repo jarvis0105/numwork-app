@@ -203,7 +203,6 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Ici f doit être un polynôme", NULL}; HAS("tauxvar", "ln(x)", "1", "", 0, 0, 0); }
   { const char *want[] = {"! u(5) = 3228,53\nStrictement croissante.\nu(n) = 5000 - 3000×0,9^n\nLimite", "une baisse de 10 %", "compense exactement l'ajout de 500", "u(n) = v(n) + 5000 = 5000 - 3000 × 0,9^n", NULL}; HAS("suite", "2000", "0.9", "500", "5", "", ""); }
   { const char *want[] = {"= Les réponses\n! (AB) : y = 2x", "Vérification avec B", NULL}; HAS("droite", "1", "2", "3", "6", 0, 0); }
-  { const char *want[] = {"= Les réponses\n! PGCD(252 ; 198) = 18 ; PPCM = 2772", NULL}; HAS("pgcd", "252", "198", 0, 0, 0, 0); }
   { const char *want[] = {"= Les réponses\n! Prix d'équilibre P* = 30", "Vérification : Qd = 40 et Qo = 10 + 1 × 30 = 40", NULL}; HAS("equil", "100", "2", "10", "1", 0, 0); }
   { const char *want[] = {"= Les réponses\n! e = -1,5 : demande élastique", "la quantité demandée baisse d'environ 1,5 %", NULL}; HAS("elast", "10", "-15", 0, 0, 0, 0); }
   { const char *want[] = {"= Les réponses\n! x = 4", "En x = 4 : gauche = 9 et droite = 9", NULL}; HAS("equa", "2x+1", "9", 0, 0, 0, 0); }
@@ -254,8 +253,6 @@ int main(int argc, char **argv) {
   { const char *want[] = {"infinité", NULL}; HAS("sys2", "1", "1", "2", "2", "2", "4"); }
   { const char *want[] = {"y = 2x\n", "2x - y = 0", "Milieu I(2 ; 4)", "(6 - 2)/(3 - 1) = 2", "AB = √((3 - 1)² + (6 - 2)²) = √20 = 2√5", NULL}; HAS("droite", "1", "2", "3", "6", 0, 0); }
   { const char *want[] = {"! P(X = 2) ≈ 0,2907 ; P(X ≤ 2) ≈ 0,7752", "C(10 ; 2) = 45", "45 × (1/6)^2 × (5/6)^8", "E(X) = np = 5/3", NULL}; HAS("binom", "10", "1/6", "2", 0, 0, 0); }
-  { const char *want[] = {"PGCD(252 ; 198) = 18", "PPCM = 252 × 198 / 18 = 2772", "36 = 18 × 2 + 0", "252 = 2^2 × 3^2 × 7", "198 = 2 × 3^2 × 11", NULL}; HAS("pgcd", "252", "198", 0, 0, 0, 0); }
-  { const char *want[] = {"orthogonaux.", "‖u‖ = 3", NULL}; HAS("vect", "1", "2", "2", "2", "-1", "0"); }
   /* NSI : bases et complément à 2, un seul calculateur (les anciens identifiants y mènent) */
   { const char *want[] = {"= 25 %", "CM = VA/VD = 1,25", "≈ 4,56 % par an", "! +25 % (CM = 1,25)", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
   { const char *want[] = {"3/4 + 5/6 = 9/12 + 10/12 = 19/12", "Forme mixte : 1 + 7/12", NULL}; HAS("frac", "3/4", "+", "5/6", 0, 0, 0); }
@@ -390,9 +387,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Avec cette taxe, plus rien ne s'échange", NULL}; HAS("surplus", "100", "2", "10", "1", "200", 0); }
   { const char *want[] = {"! Monopole : Q = 40 ; P = 60 ; profit = 1600", "Concurrence : Q = 80 ; P = 20", "Perte sèche = 800", "! Indice de Lerner = (P - Cm) / P = (60 - 20) / 60 = 0,67", "Gain net : 59 - 40 = 19", NULL}; HAS("monop", "100", "1", "20", "", 0, 0); }
   { const char *want[] = {"! a doit dépasser le coût marginal", NULL}; HAS("monop", "10", "1", "20", "", 0, 0); }
-  { const char *want[] = {"! Chacune : q = 26,67 ; prix = 46,67", "Total Q = 53,33 ; profit de chacune = 711,11", "Monopole : P = 60 ; concurrence : P = 20", "! Tricher rapporte : si une seule produit 30, le prix tombe à 50 et son profit monte à 900", NULL}; HAS("oligo", "100", "1", "20", "2", 0, 0); }
-  { const char *want[] = {"! Chacune : q = 40 ; prix = 60", NULL}; HAS("oligo", "100", "1", "20", "1", 0, 0); }
-  { const char *want[] = {"! Nombre d'entreprises", NULL}; HAS("oligo", "100", "1", "20", "2,5", 0, 0); }
+  { const char *want[] = {"! Chacune : q = 26,67 ; prix = 46,67", "Total Q = 53,33 ; profit de chacune = 711,11", "Monopole : P = 60 ; concurrence : P = 20", "! Tricher rapporte : si une seule produit 30, le prix tombe à 50 et son profit monte à 900", NULL}; HAS("monop", "100", "1", "20", "", "2", 0); }
+  { const char *want[] = {"! Monopole : Q = 40 ; P = 60", NULL}; HAS("monop", "100", "1", "20", "", "1", 0); }
+  { const char *want[] = {"! Nombre d'entreprises", NULL}; HAS("monop", "100", "1", "20", "", "2,5", 0); }
   { const char *want[] = {"! Équilibre : A et B jouent 2 (gains 2 et 2)", "Dilemme : si A et B jouaient 1, les deux gagneraient plus (5 et 5)", "A : jouer 2 ; B : jouer 2", NULL}; HAS("jeu", "5 5", "0 8", "8 0", "2 2", 0, 0); }
   { const char *want[] = {"Plusieurs équilibres", NULL}; HAS("jeu", "3 3", "0 0", "0 0", "1 1", 0, 0); }
   { const char *want[] = {"! Pas d'équilibre en stratégies simples", NULL}; HAS("jeu", "1 0", "0 1", "0 1", "1 0", 0, 0); }

@@ -249,7 +249,6 @@ En clair : un nombre premier a exactement deux diviseurs, 1 et lui-même. 1 n'en
 - Tester les diviseurs premiers jusqu'à √n.
 = Fractions irréductibles
 Diviser numérateur et dénominateur par leur PGCD.
-Calculateur : {{pgcd}}.
 #### Algorithmique (Python)
 En bref : les bases de Python pour les exercices du bac : if, for, while, fonctions.
 
