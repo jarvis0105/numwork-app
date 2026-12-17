@@ -864,11 +864,12 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
       char s1 = a > 0 ? '-' : '+', s2 = a > 0 ? '+' : '-'; /* (avec a < 0, c'est (-b + √Δ)/(2a) la plus petite) */
       outf(o, "Δ > 0, donc l'équation f(x) = 0 admet deux solutions :\nx1 = (-b %c √Δ)/(2a) = (%s %c %s)/%s = %s et x2 = (-b %c √Δ)/(2a) = (%s %c %s)/%s = %s.\n",
            s1, sb, s1, rd, dn, x1s, s2, sb, s2, rd, dn, x2s);
-      outf(o, "Donc S = { %s ; %s } et f(x) = %s(x - x1)(x - x2).\n", x1s, x2s, a == 1 ? "" : a == -1 ? "-" : CP(a));
+      outf(o, "Donc S = { %s ; %s } et f(x) = a(x - x1)(x - x2) = %s(x %s %s)(x %s %s).\n", x1s, x2s, a == 1 ? "" : a == -1 ? "-" : CP(a),
+           x1s[0] == '-' ? "+" : "-", x1s + (x1s[0] == '-'), x2s[0] == '-' ? "+" : "-", x2s + (x2s[0] == '-'));
       outf(o, "Comme a %s 0, f(x) est du signe de a à l'extérieur des racines : f(x) > 0 sur %s et f(x) < 0 sur %s.\n",
            a > 0 ? ">" : "<", a > 0 ? VIRG(out_iv) : VIRG(in_iv), a > 0 ? VIRG(in_iv) : VIRG(out_iv));
     } else if (D == 0) {
-      outf(o, "Δ = 0, donc l'équation f(x) = 0 admet une unique solution : x0 = -b / (2a) = %s.\nDonc S = { %s } et f(x) = %s(x - x0)².\n", CP(alpha), CP(alpha), a == 1 ? "" : a == -1 ? "-" : CP(a));
+      outf(o, "Δ = 0, donc l'équation f(x) = 0 admet une unique solution : x0 = -b / (2a) = %s.\nDonc S = { %s } et f(x) = a(x - x0)² = %s%s².\n", CP(alpha), CP(alpha), a == 1 ? "" : a == -1 ? "-" : CP(a), VS(xminus(alpha)));
       outf(o, "f(x) est du signe de a pour tout x, et s'annule seulement en %s.\n", CP(alpha));
     } else {
       outf(o, "Δ < 0, donc l'équation f(x) = 0 n'a pas de solution réelle : S est vide.\nf(x) garde le signe de a, donc f(x) %s 0 pour tout réel x.\n", a > 0 ? ">" : "<");
@@ -3002,9 +3003,24 @@ static void run_equa_(const double *v, const char *const *s, Out *o) {
       COPIE_BEGIN
       double x0 = -c[0] / c[1];
       prv(W, L); outf(W, " = "); prv(W, R);
-      outf(W, "\n⇔ %s = 0\n", VS(pstr(c)));
-      if (c[0] != 0) outf(W, "⇔ %s = %s\n", VS(lin3(c[1], 0, 0, "x", "", "")), CP(-c[0])); /* (sinon : même ligne que la précédente) */
-      outf(W, "⇔ x = %s / %s\n⇔ x = %s\n", CP(-c[0]), CPP(c[1]), CP(x0));
+      double lc[PD], rc[PD];
+      int dl = poly(L, lc), dr = poly(R, rc);
+      if (dl >= 0 && dl <= 1 && dr >= 0 && dr <= 1) { /* comme au tableau : les x à gauche, les nombres à droite */
+        if (dl < 1) lc[1] = 0;
+        if (dr < 1) rc[1] = 0;
+        char g[60], d_[60];
+        if (rc[1] != 0 && lc[1] != 0) fmt(g, sizeof g, "%s %s", VS(lin3(lc[1], 0, 0, "x", "", "")), VS(PMV(-rc[1])));
+        else fmt(g, sizeof g, "%s", VS(lin3(lc[1] != 0 ? lc[1] : -rc[1], 0, 0, "x", "", "")));
+        if (lc[0] != 0) fmt(d_, sizeof d_, "%s %s", CP(rc[0]), VS(PMV(-lc[0]))); else fmt(d_, sizeof d_, "%s", CP(rc[0]));
+        if (rc[1] != 0 || lc[0] != 0) outf(W, "\n⇔ %s = %s (les x à gauche, les nombres à droite)", g, d_);
+        if (rc[1] != 0 || lc[0] != 0) outf(W, "\n⇔ %s = %s\n", VS(lin3(c[1], 0, 0, "x", "", "")), CP(-c[0]));
+        else outf(W, "\n");
+      } else {
+        outf(W, "\n⇔ %s = 0\n", VS(pstr(c)));
+        if (c[0] != 0) outf(W, "⇔ %s = %s\n", VS(lin3(c[1], 0, 0, "x", "", "")), CP(-c[0])); /* (sinon : même ligne que la précédente) */
+      }
+      if (c[1] != 1) outf(W, "⇔ x = %s / %s (on divise par %s, non nul)\n", CP(-c[0]), CPP(c[1]), CPP(c[1]));
+      if (c[1] != 1 || !is_int(x0)) outf(W, "⇔ x = %s\n", CP(x0));
       outf(W, "L'équation admet une unique solution : S = { %s }.\n", CP(x0));
       COPIE_END
       answers(o, "! x = %s\nS = { %s }\n", N(-c[0] / c[1]), N(-c[0] / c[1]));
