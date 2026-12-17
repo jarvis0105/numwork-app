@@ -5372,9 +5372,12 @@ static void run_part(const double *v, const char *const *s, Out *o) {
   }
   COPIE_BEGIN
   double t0 = x[0] / tot * 100;
-  outf(W, "« En [date], [la partie 1] représente %s %% de [l'ensemble] (%s sur %s). »\n", VIRG(P1(t0)), VIRG(N(x[0])), VIRG(N(tot)));
-  outf(W, "Autre façon de le dire : sur 100 [éléments de l'ensemble], environ %s sont [de la partie 1].\n", VIRG(P1(t0)));
-  outf(W, "Toujours citer la source, la date, le lieu et l'unité.\n");
+  int ex0 = EQ1(t0)[0] == '=';
+  outf(W, "Part = partie / ensemble × 100 = %s / %s × 100 %s %s %%.\n", CP(x[0]), CP(tot), EQ1(t0), VIRG(P1(t0)));
+  outf(W, "« Selon [source], en [date], [la partie 1] représente %s%s %% de [l'ensemble] [lieu]. »\n", ex0 ? "" : "environ ", VIRG(P1(t0)));
+  outf(W, "Autrement dit, sur 100 [éléments de l'ensemble], %s%s sont [de la partie 1].\n", ex0 ? "" : "environ ", VIRG(P1(t0)));
+  if (n > 1 && !given) outf(W, "Les %d parts additionnées font 100 %% (aux arrondis près) : c'est une répartition de l'ensemble.\n", n);
+  if (s[2][0]) outf(W, "Partie = part / 100 × ensemble = %s / 100 × %s %s %s.\n", CP(pt), CP(tot), EQ(pt / 100 * tot), VIRG(G(pt / 100 * tot)));
   COPIE_END
   answers(o, "%s", ans);
 }
