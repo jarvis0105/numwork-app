@@ -5148,6 +5148,8 @@ static void run_reel(const double *v, const char *const *s, Out *o) {
           cm > 1 ? "le pouvoir d'achat (ou le volume) est plus faible que la valeur affichée." : cm < 1 ? "les prix ont baissé : la valeur réelle est plus grande." : "les prix n'ont pas changé.");
 }
 
+static const char *P1(double x);
+static const char *EQ1(double x);
 static void run_pib(const double *v, const char *const *s, Out *o) {
   (void)s;
   double c = v[0], fbcf = v[1], ds = isfinite(v[2]) ? v[2] : 0, x = v[3], m = v[4];
@@ -5164,11 +5166,18 @@ static void run_pib(const double *v, const char *const *s, Out *o) {
     outf(o, "- Taux d'ouverture : (X + M)/2 / PIB = %s %%\n", M(round((x + m) / 2 / pib * 1000) / 10));
   }
   COPIE_BEGIN
-  outf(W, "Par l'approche de la demande, PIB = C + FBCF + variation des stocks + (X - M),\n");
-  outf(W, "soit PIB = %s + %s + %s + (%s - %s)", CP(c), CP(fbcf), CP(ds), CP(x), CP(m));
+  outf(W, "Le PIB mesure la richesse produite en un an par les unités résidentes. Par la demande (emplois) :\n");
+  outf(W, "PIB = C + FBCF + variation des stocks + (X - M) = %s + %s + %s + (%s - %s)", CP(c), CP(fbcf), CP(ds), CP(x), CP(m));
   outf(W, " = %s.\n", VIRG(M(pib)));
-  outf(W, "Le solde commercial X - M = %s est %s : le pays %s.\n", VIRG(M(x - m)), x > m ? "positif" : x < m ? "négatif" : "nul",
+  outf(W, "« Selon [source], en [date], le PIB de [pays] s'élève à %s [milliards d'euros]. »\n", VIRG(M(pib)));
+  if (pib > 0) {
+    double pc = c / pib * 100;
+    outf(W, "Part de la consommation = C / PIB × 100 = %s / %s × 100 %s %s %% : ", CP(c), VIRG(M(pib)), EQ1(pc), VIRG(P1(pc)));
+    outf(W, "la consommation représente %s%s %% du PIB.\n", EQ1(pc)[0] == '=' ? "" : "environ ", VIRG(P1(pc)));
+  }
+  outf(W, "Le solde commercial X - M = %s - %s = %s est %s : le pays %s.\n", CP(x), CP(m), VIRG(M(x - m)), x > m ? "positif" : x < m ? "négatif" : "nul",
        x > m ? "exporte plus qu'il n'importe (excédent)" : x < m ? "importe plus qu'il n'exporte (déficit)" : "est à l'équilibre");
+  outf(W, "On retire M car les importations sont produites à l'étranger : elles ne font pas partie du PIB.\n");
   COPIE_END
   answers(o, "! PIB = %s\nSolde commercial X - M = %s : %s\n", M(pib), M(x - m), x > m ? "excédent" : x < m ? "déficit" : "équilibre");
 }
@@ -5328,8 +5337,6 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
 }
 
 /* ---------- SES Seconde : parts et répartition, offre et demande en tableau ---------- */
-static const char *P1(double x);
-static const char *EQ1(double x);
 /* Part en % : partie / total × 100 ; plusieurs parties : la répartition ; une part donnée : la partie qu'elle représente. */
 static void run_part(const double *v, const char *const *s, Out *o) {
   double x[16];
