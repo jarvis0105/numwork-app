@@ -419,7 +419,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Δ = 16 - 8√3", "4X^2 - (2√3 + 2)X + √3 = 0", NULL}; HAS("trigeq", "4sin(x)^2-2(1+√(3))sin(x)+√(3)", "1", "0", "1", 0, 0); }
   { const char *want[] = {"! S = {π/6 ; 2π/3 ; 4π/3 ; 11π/6}", NULL}; HAS("trigeq", "-4cos(x)^2+(2√(3)-2)cos(x)+√(3)", "1", "0", "[0;2π]", 0, 0); }
   { const char *want[] = {"! x = 3π/4 + 2kπ ou x = -3π/4 + 2kπ, k entier", "Dans [-π ; π] : S = {-3π/4 ; 3π/4}", "k = 0 donne 3π/4", NULL}; HAS("trigeq", "cos(x)", "1", "-√2/2", "1", 0, 0); }
-  { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite", "5 8 11 14", "", "", "", 0, 0); }
+  { const char *want[] = {"arithmétique de raison r = 3.", "u(n+1) - u(n) = r > 0", "strictement croissante", NULL}; HAS("suite", "5 8 11 14", "", "", "", 0, 0); }
   { const char *want[] = {"= 0,5 × u(n)", "strictement croissante", NULL}; HAS("suite", "4 6 9 13.5", "", "", "", 0, 0); }
   /* SES : coûts, recette, profit (tableau) */
   { const char *want[] = {"! Profit maximal = 50 pour q = 4 ou 5", "Seuil de rentabilité : CM min = 37,5 (q = 4)", "q = 3 : CT = 115 (CF 40, CV 75) ; CM = 38,33 ; CVM = 25 ; Cm = 25 ; RT = 150 ; profit = 35 ; profit marginal = 25",
