@@ -3919,6 +3919,9 @@ static void run_trigeq_(const double *v, const char *const *s, Out *o) {
     for (int j = 0; j < nf; j++)
       outf(o, "%s = %s ⇔ x = %s\n", arg, plus_k(fam[j] * T.a + T.b, f == 3 ? "kπ" : "2kπ"), plus_k(fam[j], kper(P)));
   }
+  double fam0[8]; /* (avant regroupement : pour « Pour la copie ») */
+  int nf0 = nf;
+  memcpy(fam0, fam, sizeof fam);
   /* période plus courte quand les familles se répètent (sin²x = 1/2 : x = π/4 + kπ/2) */
   double Pr = P;
   for (int m = 0; m < 3 && nf >= 2 && nf % 2 == 0; m++) {
@@ -4104,23 +4107,54 @@ static void run_trigeq_(const double *v, const char *const *s, Out *o) {
   else if (!any) /* inéquation sans point frontière : vraie partout, ou nulle part */
     outf(W, "Pour tout réel x, -1 ≤ %s ≤ 1 : l'égalité n'est jamais atteinte, et l'inégalité est %s sur %s.\n", gu,
          np ? "toujours vraie" : "toujours fausse", I_s);
-  else if (plain && exact && nc == 1) {
-    double al = f == 1 ? acos(fmax(-1, fmin(1, K))) : f == 2 ? asin(fmax(-1, fmin(1, K))) : atan(K);
-    outf(W, "On sait que %s(%s) = %s.\n", fn, pi_frac(al), VS(ks));
-  } else if (plain && nc == 1) {
-    double al = f == 1 ? acos(fmax(-1, fmin(1, K))) : f == 2 ? asin(fmax(-1, fmin(1, K))) : atan(K);
-    outf(W, "On note α = arc%s(%s) ≈ %s, de sorte que %s(α) = %s.\n", fn, VS(ks), VIRG(G(al)), fn, VS(ks));
+  char gx[48]; /* cos(2x - π/3), sans le carré */
+  fmt(gx, sizeof gx, "%s(%s)", fn, simple ? "x" : arg);
+  const char *vn = simple ? "x" : "u";
+  if (any && !simple) outf(W, "On pose u = %s.\n", arg);
+  for (int i = 0; i < nc && any; i++) {
+    double c = cs[i], al;
+    if (f != 3 && fabs(c) > 1 + 1e-12) { outf(W, "%s = %s est impossible : %s est entre -1 et 1.\n", gu, VS(kstr(c)), fn); continue; }
+    al = f == 1 ? acos(fmax(-1, fmin(1, c))) : f == 2 ? asin(fmax(-1, fmin(1, c))) : atan(c);
+    int exa = is_pi_frac(al);
+    if (!exa) outf(W, "On note α = arc%s(%s) ≈ %s.\n", fn, VS(kstr(c)), VIRG(G(al)));
+    if (rel == 1) { /* la famille de solutions, en u (ou en x) */
+      double u2 = f == 1 ? -al : PI - al;
+      int two = f != 3 && fabs(remainder(u2 - al, 2 * PI)) > 1e-9;
+      const char *kk = f == 3 ? "kπ" : "2kπ";
+      if (exa) outf(W, "%s = %s ⇔ %s = %s(%s) ⇔ %s = %s", gu, VS(kstr(c)), gu, fn, pi_frac(al), vn, plus_k(al, kk));
+      else outf(W, "%s = %s ⇔ %s = α + %s", gu, VS(kstr(c)), vn, kk);
+      if (two && exa) outf(W, " ou %s = %s", vn, plus_k(u2, "2kπ"));
+      else if (two) outf(W, " ou %s = %s", vn, f == 1 ? "-α + 2kπ" : "π - α + 2kπ");
+      outf(W, ", k entier.\n");
+    } else { /* les bornes : où f(x) = c dans l'intervalle */
+      char lst[160];
+      size_t ll_ = 0;
+      lst[0] = 0;
+      for (int q = 0; q < nr && ll_ < sizeof lst - 30; q++) {
+        double u = T.a * r[q] + T.b, y = f == 1 ? cos(u) : f == 2 ? sin(u) : tan(u);
+        if (fabs(y - c) < 1e-6) ll_ += fmt(lst + ll_, sizeof lst - ll_, "%s%s", ll_ ? " ou x = " : "", VS(trig_pi(r[q])));
+      }
+      if (ll_) outf(W, "Sur %s, %s = %s pour x = %s.\n", I_s, gx, VS(kstr(c)), lst);
+      else outf(W, "Sur %s, %s = %s n'a pas de solution.\n", I_s, gx, VS(kstr(c)));
+    }
   }
-  if (any && rel == 1 && plain) {
-    if (f == 1) outf(W, "cos(x) = cos(α) ⇔ x = α + 2kπ ou x = -α + 2kπ, avec k entier.\n");
-    if (f == 2) outf(W, "sin(x) = sin(α) ⇔ x = α + 2kπ ou x = π - α + 2kπ, avec k entier.\n");
-    if (f == 3) outf(W, "tan(x) = tan(α) ⇔ x = α + kπ, avec k entier.\n");
-  } else if (any && !simple) {
-    if (T.a == 1 || T.a == -1) outf(W, "On pose u = %s, on résout en u, puis on revient à x.\n", arg);
-    else outf(W, "On pose u = %s, on résout en u, puis on revient à x en divisant par %s.\n", arg, VS(N(T.a)));
+  if (any && rel == 1 && !simple) /* retour à x */
+    for (int j = 0; j < nf0; j++) outf(W, "%s %s %s ⇔ x %s %s.\n", arg, exact ? "=" : "≈", plus_k(fam0[j] * T.a + T.b, f == 3 ? "kπ" : "2kπ"), exact ? "=" : "≈", plus_k(fam0[j], kper(P)));
+  if (any && rel != 1 && f == 3) {
+    char lst[120];
+    size_t ll_ = 0;
+    for (int t = -64; t <= 64 && ll_ < sizeof lst - 30; t++) {
+      double z = (PI / 2 + t * PI - T.b) / T.a;
+      if (z >= lo - 1e-9 && z <= hi + 1e-9) ll_ += fmt(lst + ll_, sizeof lst - ll_, "%s%s", ll_ ? " et " : "", VS(trig_pi(z)));
+    }
+    if (ll_) outf(W, "%s n'est pas définie en %s : ces valeurs sont exclues.\n", gx, lst);
   }
   if (any && rel != 1) outf(W, "D'après le cercle trigonométrique (et le graphique), sur %s :\n", I_s);
-  outf(W, "%s.\n", VS(sol));
+  else if (any && iv != 1 && nr) outf(W, "On garde les solutions qui sont dans %s :\n", I_s);
+  if (!any) {
+  } else if (rel == 1 && iv == 1 && Pr < P - 1e-9) outf(W, "Ces solutions se regroupent : %s.\n", VS(sol));
+  else if (rel == 1 && iv == 1 && !(simple && nc == 1 && exact)) outf(W, "Donc %s.\n", VS(sol));
+  else if (!(rel == 1 && iv == 1)) outf(W, "%s.\n", VS(sol));
   if (sol2[0]) outf(W, "%s.\n", VS(sol2));
   COPIE_END
   if (sol2[0]) answers(o, "! %s\n! %s\n", sol, sol2);
