@@ -1261,7 +1261,7 @@ static eadk_event_t reader(const char *title, const char *body) {
 /* Une erreur de saisie expliquée dans une carte, par-dessus le calculateur ; une touche pour revenir. */
 static void guide_say(int pose, int x, int y, const char *title, const char *msg);
 static void guide_popup(const char *msg) {
-  int x = 12, y = 52, w = 296, h = 150;
+  int x = 12, y = 62, w = 296, h = 138;
   fill(x - 4, y - 4, w + 8, h + 4, BG);
   rbox_ring(x, y, w, h, R_CARD, CARD, BG, 3, LINE, 1);
   fill(x + 12, y + 14, 2, 34, RED); /* (un trait rouge : quelque chose à corriger) */

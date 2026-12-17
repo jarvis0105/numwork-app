@@ -1,10 +1,9 @@
-# NumR : identité visuelle
+# Identité visuelle
 
-> **NumR. Quietly intelligent.**
 > Une interface sobre et précise, dans l'esprit des Réglages d'iOS : des groupes blancs sur un fond gris clair,
 > des filets fins, un seul accent discret.
 
-NumR est un logiciel éducatif pensé pour l'écran NumWorks (320 × 240) lu de près, pas un site web en miniature.
+L'appli est un logiciel éducatif pensé pour l'écran NumWorks (320 × 240) lu de près, pas un site web en miniature.
 Ces règles valent pour toutes les versions, sur **tous** les écrans : rubriques, fiches, formulaires, résultats,
 recherche, paramètres. Une modification qui les contredit doit être refusée ou discutée.
 
@@ -24,22 +23,24 @@ Deux palettes constantes en flash (`styles[]`, `src/main.c`), gardées dans `rya
 
 | Rôle | Clair | Sombre |
 |---|---|---|
-| Fond (`BG`) | `#F0F0F8` | `#000000` |
-| Groupe (`CARD`) | `#FFFFFF` | `#202020` |
-| Creux, élément enfoncé (`ICE`) | `#E8E8F0` | `#303030` |
-| Filet (`LINE`) | `#D8D8E0` | `#383838` |
+| Fond (`BG`) | `#F0F4F0` (affiché F7F7F7) | `#000000` |
+| Groupe (`CARD`) | `#FFFFFF` | `#202420` |
+| Creux, élément enfoncé (`ICE`) | `#E8ECE8` | `#303430` |
+| Filet (`LINE`) | `#D8DCD8` | `#383C38` |
 | Accent (`BLUE`, `BTN`) | `#2860D8` | `#3070E0` |
 | Texte sur l'accent (`ON`) | `#FFFFFF` | `#FFFFFF` |
-| Texte (`TEXT`) | `#181818` | `#F0F0F0` |
-| Texte secondaire (`MUTED`) | `#686C78` | `#A0A0A8` |
-| Traits discrets, chevrons (`FAINT`) | `#A8ACB8` | `#686870` |
+| Texte (`TEXT`) | `#181C18` | `#F0F4F0` |
+| Texte secondaire (`MUTED`) | `#585C58` | `#B0B4B0` |
+| Traits discrets, chevrons (`FAINT`) | `#A8ACA8` | `#686C68` |
 | Accent des textes (`INK`) | `#2050C0` | `#78A0F8` |
 | Fond de l'élément choisi (`SEL`) | `#E8F0F8` | `#182848` |
 | Erreur (`RED`) | `#C82020` | `#F88880` |
 | 2e courbe (`GR2`) | `#D06018` | `#F0A040` |
 
-Valeurs sur la grille RGB565 de l'écran (R et B par 8, G par 4). Contrastes : texte ≥ 12:1, texte secondaire et
-`INK` ≥ 4,5:1 sur le groupe et sur `SEL`. `FAINT` ne porte jamais de texte. `CYAN` (l'accent mêlé au groupe) sert aux
+Valeurs sur la grille RGB565 de l'écran (R et B par 8, G par 4). **Gris neutres** : un gris s'écrit avec G = R + 4
+en hexadécimal (`#F0F4F0` s'affiche F7F7F7) ; avec G = R, l'écran le montre légèrement violet. Contrastes : texte
+≥ 12:1, texte secondaire ≈ 6,9:1 (Clair) et `INK` ≥ 6:1 sur le groupe et sur `SEL`. À contrôler aussi sur la calculatrice,
+pas seulement sur une capture agrandie. `FAINT` ne porte jamais de texte. `CYAN` (l'accent mêlé au groupe) sert aux
 traits pédagogiques, **jamais au texte**. Le rouge est réservé aux erreurs et à « Réinitialiser », l'or à l'étoile des favoris.
 
 ## 3. États
@@ -74,7 +75,8 @@ texte à 34 px. Espacements en multiples de 4 (sauf le filet, 1 px). Rien d'autr
 |---|---|
 | Titre d'écran | Geist SemiBold 15 (`F_TITLE`) |
 | Titre de partie (résultats, fiches), bulle d'aide | Geist SemiBold 13 (`F_CARD`) |
-| Ligne de liste, libellé de champ, valeur d'un réglage | Geist Regular 13 (`F_ROW`) |
+| Ligne de liste, libellé de champ, valeur d'un réglage, aide | Geist Regular 13 (`F_ROW`) |
+| Texte des fiches, des résultats et des bulles | IBM Plex Sans Regular 13 (`F_BODY`, `prose()`) |
 | Sous-titre, légende, aide, action de la barre du bas | Geist Regular 11 (`F_SMALL`) |
 | Fil d'Ariane, touches, position « 3/14 », heure | Geist Medium 11 (`F_UI`) |
 | Grand résultat (chiffres) | Geist SemiBold 22 (`F_HERO`) |
@@ -82,28 +84,33 @@ texte à 34 px. Espacements en multiples de 4 (sauf le filet, 1 px). Rien d'autr
 - Toutes les tailles se posent sur la même ligne de base (`geist_text` : y + 14). Un texte qui contient un caractère
   absent de Geist passe entièrement en police NumWorks.
 - Pas de majuscules d'affichage, pas de gras hors des titres.
-- **Contenu et maths** : la police native NumWorks (fiches, résultats, valeurs saisies).
+- **Texte courant** (fiches, résultats, bulles) : proportionnel, en IBM Plex Sans 13, découpé au pixel (`wrap_adv`).
+  Exposants et indices dessinés en petit ; les signes absents de Plex (grec, ∈, ⇔...) viennent d'Inter puis de DejaVu
+  Sans, à la génération : jamais tout un texte qui bascule en monospace.
+- **Monospace (police NumWorks)** : seulement ce qui doit s'aligner ou se taper : code Python en retrait (`is_code`),
+  valeurs saisies, cases du tableau, graduations des graphiques.
 - **Icônes** : Lucide, 16 px, trait 2 d'origine, une seule couleur (`INK`, l'accent quand la ligne est choisie,
   `MUTED` pour la loupe et la roue). Jamais de pastille ni de fond derrière une icône.
 - Régénérer : `node tools/icons.js <node_modules> <dossier>` puis `python3 tools/assets.py <dossier> <Geist-SemiBold.ttf>`
-  (Geist-Medium et Geist-Regular pris dans le même dossier).
+  (Geist-Medium et Geist-Regular pris dans le même dossier ; `@fontsource/ibm-plex-sans@5.3.1` installé à côté de `geist`).
 
 ## 6. Composants
 
 - **En-tête** (`header`) : sur le fond, le fil d'Ariane en `F_UI` gris (rubriques séparées par un petit chevron, trop
   long : il perd ses premiers éléments), puis le titre. À droite du titre : la position (« 3/14 ») en gris, l'étoile
   si la fiche est un favori. Pas de rubrique : le fil d'Ariane dit « Accueil » (ou « Paramètres » dans ses sous-écrans).
-- **Accueil** : « NumR » en titre, l'heure et la roue des réglages à droite ; le champ « Rechercher une notion » ; un
+- **Accueil** : « Accueil » en titre (pas de nom d'appli à l'écran), l'heure et la roue des réglages à droite ; le champ « Rechercher une notion » ; un
   groupe de quatre lignes sans sous-titre : Matières, Solveur, Favoris, Jeux. Taper une lettre ouvre la recherche.
 - **Listes** (`row_at`, `list_card`) : icône, titre en `F_ROW`, sous-titre en `F_SMALL` gris, chevron `FAINT` pour une
   rubrique, étoile pour un favori. Un titre trop long passe sur deux lignes.
 - **Barre du bas** : les touches en petites touches blanches cerclées d'un filet (rayon 3), l'action à côté en gris ;
   l'action principale (« EXE Calculer ») dans un bouton plein de l'accent à droite.
 - **Calculateurs** : la description en `F_SMALL` sous l'en-tête, puis les champs en un groupe (libellé « a = » à gauche,
-  valeurs alignées en colonne), l'aide avec l'ampoule en bas. Ordre des résultats : « Les réponses », « Pour la copie »,
+  valeurs alignées en colonne ; un champ « ta réponse » vide affiche « (facultatif) »), l'aide en bas derrière
+  l'étiquette « Tips ». Ordre des résultats : « Les réponses », « Pour la copie »,
   puis le détail (`copie_reorder()`).
 - **Résultats et fiches** : une carte blanche par partie, titre en `F_CARD` et filet dessous ; « Les réponses » se
-  distingue par son titre en `INK` et l'ampoule. Formule à retenir : fond `ICE` et trait de l'accent de 2 px ;
+  distingue par son titre en `INK` (pas d'icône). Formule à retenir : fond `ICE` et trait de l'accent de 2 px ;
   définition : trait `CYAN`. « En bref » en tête de fiche dans un encadré `ICE`. Un seul résultat court passe en grand
   (`F_HERO`).
 - **Paramètres** : deux groupes (Thème ; Horloge, Mémoire, À propos, Réinitialiser en rouge), la valeur à droite en gris,

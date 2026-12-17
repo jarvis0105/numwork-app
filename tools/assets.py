@@ -70,6 +70,8 @@ FALLBACK = {'SemiBold': ['/usr/share/fonts/opentype/inter/Inter-SemiBold.otf'], 
 DEJAVU = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 # (nom, fichier, taille px, hauteur de la boîte, ligne de base). Toutes les boîtes se posent sur la même ligne de base
 # que les en-têtes (14 px sous le haut d'une boîte de 18) : l'appli décale y de 14 - base.
+# Texte des fiches et des résultats : IBM Plex Sans Regular 13 (SIL OFL), @fontsource/ibm-plex-sans@5.3.1 installé à côté de geist
+PLEX = os.path.join(os.path.dirname(ttf), '..', '..', '..', '..', '@fontsource', 'ibm-plex-sans', 'files', 'ibm-plex-sans-')
 HERO = set('0123456789.,-−+%€/°:_ ')  # grand résultat et horloge : chiffres et quelques signes seulement
 FONTS = [('title', ttf, 15, 18, 14, None),
          ('card', ttf, 13, 16, 12, None),
@@ -77,12 +79,13 @@ FONTS = [('title', ttf, 15, 18, 14, None),
          ('hero', ttf, 22, 26, 21, HERO),
          ('row', os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 13, 16, 12, set(chars)),  # lignes de liste, texte courant
          ('small', os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 11, 14, 11, set(chars)),  # sous-titres, légendes
-         ('body', os.environ.get('BODY_FONT') or os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 13, 16, 12, set(chars))]  # texte des fiches et des résultats
+         ('body', PLEX + 'latin-400-normal.woff', 13, 16, 12, set(chars))]  # texte des fiches et des résultats : IBM Plex Sans
 fonts_out, gblob, all_cps = [], bytearray(), set()
 for name, path, size, H, BASE, only in FONTS:
     m = re.search(r'Geist-(\w+)\.ttf', path)
     weight = m.group(1) if m else 'Regular'
-    fonts = [ImageFont.truetype(f, size) for f in [path] + FALLBACK.get(weight, []) + [DEJAVU] if os.path.exists(f)]
+    extra = [PLEX + 'latin-ext-400-normal.woff', PLEX + 'greek-400-normal.woff'] if path.startswith(PLEX) else []
+    fonts = [ImageFont.truetype(f, size) for f in [path] + extra + FALLBACK.get(weight, []) + [DEJAVU] if os.path.exists(f)]
     def mask(font, ch):
         im = Image.new('L', (40, H), 0)
         ImageDraw.Draw(im).text((4, BASE), ch, font=font, fill=255, anchor='ls')

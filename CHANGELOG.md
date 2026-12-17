@@ -2,6 +2,17 @@
 
 Journal des changements de NumR (RyanNote). Pour installer ou compiler, voir le [README](README.md).
 
+## Version 13 : design « Groupée »
+
+- **Nouvelle interface sobre** (esprit Réglages d'iOS) : groupes blancs aux coins de 6 px sur un fond gris neutre, filets
+  fins, un seul accent bleu, fil d'Ariane au-dessus du titre (Solveur › Mathématiques › Première), sélection par un fond
+  léger et un trait de l'accent. Icônes Lucide 16 px sans pastille. Voir DESIGN.md.
+- **Thèmes Clair et Sombre** à la place des cinq styles (les anciens styles sombres deviennent Sombre).
+- **Texte en police proportionnelle** : fiches et résultats en IBM Plex Sans 13, listes et libellés en Geist Regular ;
+  le monospace ne reste que pour le code Python, les valeurs saisies et les graphiques.
+- Accueil sans tuiles : la recherche, puis Matières, Solveur, Favoris, Jeux. « Tips » devant l'aide des champs,
+  « (facultatif) » dans « Ta réponse ».
+
 ## Version 12 : pages sans quadrillage, design Glacier / Night
 
 - **Le cahier quadrillé disparaît.** Fiches, calculateurs et réglages passent en Glacier (une seule surface, fond = cartes,
