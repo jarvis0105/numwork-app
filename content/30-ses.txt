@@ -424,7 +424,7 @@ Calculateur : {{jeu}}.
 = II. Politique de la concurrence
 * Politique de la concurrence : actions publiques pour empêcher les abus de pouvoir de marché.
 * Abus de position dominante : une entreprise dominante utilise sa puissance pour évincer ses concurrents.
-* Autorité administrative indépendante française, chargée de faire respecter la concurrence ; la Commission européenne joue ce rôle pour l'Union européenne.
+* Autorité de la concurrence : autorité administrative indépendante française, chargée de faire respecter la concurrence ; la Commission européenne joue ce rôle pour l'Union européenne.
 - Sanctionne les ententes et les abus de position dominante.
 - Contrôle les fusions et rachats importants : elle peut les autoriser, les refuser ou imposer des conditions (revendre des magasins).
 - Donne des avis au gouvernement sur le fonctionnement des marchés.

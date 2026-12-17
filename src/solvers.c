@@ -5111,6 +5111,26 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
     outf(o, "En clair : la valeur ajoutée, c'est la richesse créée par l'entreprise elle-même.\n");
   }
 
+  if (q[best] > 0) { /* le profit relu avec la marge unitaire, puis ce qui changerait avec le prix */
+    double cmb = ct[best] / q[best];
+    outf(o, "= Relire le profit : la marge unitaire\nCoût moyen pour q = %s : CM = %s / %s = %s.\n", N(q[best]), M(ct[best]), N(q[best]), M(cmb));
+    outf(o, "! Marge unitaire = P - CM = %s - %s = %s\n", M(p), M(cmb), M(p - cmb));
+    outf(o, "Profit = marge unitaire × q = %s × %s = %s : on retrouve le même résultat.\n", M(p - cmb), N(q[best]), M((p - cmb) * q[best]));
+    outf(o, "En clair : chaque unité vendue rapporte en moyenne %s de %s qu'elle ne coûte.\n", M(fabs(p - cmb)), p >= cmb ? "plus" : "moins");
+  }
+  {
+    int lo = -1;
+    double cml = 0;
+    for (int i = 1; i < n; i++) { double c = (ct[i] - ct[i - 1]) / (q[i] - q[i - 1]); if (lo < 0 || c < cml) lo = i, cml = c; }
+    outf(o, "= L'allure des coûts\nLe coût marginal est le plus bas de %s à %s (Cm = %s), puis il monte : chaque unité de plus coûte davantage (rendements décroissants).\n", N(q[lo - 1]), N(q[lo]), M(cml));
+    outf(o, "Tant que Cm < CM, le coût moyen baisse ; dès que Cm > CM, il monte. Le coût moyen est donc minimal à peu près là où le coût marginal le rejoint.\n");
+    int nx = -1;
+    for (int i = best + 1; i < n; i++) if ((ct[i] - ct[i - 1]) / (q[i] - q[i - 1]) > p + 1e-9) { nx = i; break; }
+    outf(o, "= Si le prix change\nL'entreprise produit chaque unité dont le coût marginal ne dépasse pas le prix : si le prix monte, elle produit plus.\n");
+    if (nx > 0) outf(o, "Pour passer de %s à %s unités, il faudrait un prix d'au moins %s (le Cm de ce passage).\n", N(q[nx - 1]), N(q[nx]), M((ct[nx] - ct[nx - 1]) / (q[nx] - q[nx - 1])));
+    outf(o, "* Courbe d'offre de l'entreprise : la courbe de coût marginal, au-dessus du seuil de fermeture.\n");
+  }
+
   COPIE_BEGIN
   if (best > 0) {
     double cmb = (ct[best] - ct[best - 1]) / (q[best] - q[best - 1]);
@@ -5123,8 +5143,9 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
   outf(W, "Règle à retenir : le producteur augmente sa production tant que la recette marginale est supérieure ou égale au coût marginal.\n");
   COPIE_END
 
-  char extra[240] = "";
+  char extra[320] = "";
   size_t m = 0;
+  if (q[best] > 0) m += fmt(extra + m, sizeof extra - m, "Marge unitaire : P - CM = %s - %s = %s\n", M(p), M(ct[best] / q[best]), M(p - ct[best] / q[best]));
   if (cmin >= 0) m += fmt(extra + m, sizeof extra - m, "Seuil de rentabilité : CM min = %s (q = %s)\n", M(cmm), N(q[cmin]));
   if (vmin >= 0) m += fmt(extra + m, sizeof extra - m, "Seuil de fermeture : CVM min = %s (q = %s)\n", M(cvm), N(q[vmin]));
   if (cmin >= 0)
@@ -5322,13 +5343,21 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   outf(o, "= La comparaison\nPrix : %s (monopole) contre %s ; quantité : %s contre %s\n", M(pm), M(pc), M(qm), M(qc));
   outf(o, "Surplus du consommateur : %s contre %s\n", M(sc_m), M(sc_c));
   outf(o, "! Perte sèche = (%s - %s) × (%s - %s) / 2 = %s\n", M(pm), M(cm), M(qc), M(qm), M(dw));
-  outf(o, "Indice de Lerner (pouvoir de marché) = (P - Cm) / P = %s\n", M((pm - cm) / pm));
+  outf(o, "Surplus du producteur (hors coûts fixes) : (P - Cm) × Q = %s contre 0\n", M((pm - cm) * qm));
+  outf(o, "Surplus total : %s contre %s. Une partie du surplus des consommateurs passe au monopole, le reste est perdu (perte sèche).\n", M(sc_m + (pm - cm) * qm), M(sc_c));
+  double ler = (pm - cm) / pm;
+  outf(o, "= Le pouvoir de marché\n! Indice de Lerner = (P - Cm) / P = (%s - %s) / %s = %s\n", M(pm), M(cm), M(pm), M(ler));
+  outf(o, "En clair : %s %% du prix est une marge au-dessus du coût marginal. Il vaut 0 en concurrence (P = Cm) et se rapproche de 1 quand le pouvoir de marché est fort.\n", M(ler * 100));
+  outf(o, "= Pourquoi Rm < P\nÀ Q = %s, vendre une unité de plus rapporte son prix, %s, mais oblige à baisser de %s le prix des %s autres unités.\n", M(qm), M(a - b * (qm + 1)), N(b), M(qm));
+  outf(o, "Gain net : %s - %s = %s, inférieur au Cm (%s) : produire plus ne rapporte pas assez. Le monopole s'arrête donc avant la quantité de concurrence.\n", M(a - b * (qm + 1)), M(b * qm), M(a - b * (qm + 1) - b * qm), M(cm));
+  outf(o, "= Le lien avec les ententes\nSi les entreprises d'un oligopole s'entendent, elles agissent comme ce monopole : prix %s au lieu de %s. C'est pour cela que les ententes sont interdites et sanctionnées (Autorité de la concurrence).\n", M(pm), M(pc));
   COPIE_BEGIN
   outf(W, "Le monopole maximise son profit en égalisant recette marginale et coût marginal : il produit %s unités et les vend au prix de %s.\n", VIRG(M(qm)), VIRG(M(pm)));
   outf(W, "En concurrence, le prix serait égal au coût marginal (%s) et la quantité échangée de %s.\n", VIRG(M(pc)), VIRG(M(qc)));
   outf(W, "Le pouvoir de marché du monopole se traduit donc par un prix plus élevé, une quantité plus faible et une perte sèche de %s pour la collectivité.\n", VIRG(M(dw)));
+  outf(W, "L'indice de Lerner, (P - Cm) / P = %s, mesure ce pouvoir de marché : il serait nul en concurrence.\n", VIRG(M(ler)));
   COPIE_END
-  answers(o, "! Monopole : Q = %s ; P = %s ; profit = %s\nConcurrence : Q = %s ; P = %s\nPerte sèche = %s\n", M(qm), M(pm), M(pr), M(qc), M(pc), M(dw));
+  answers(o, "! Monopole : Q = %s ; P = %s ; profit = %s\nConcurrence : Q = %s ; P = %s\nPerte sèche = %s ; Lerner = %s\n", M(qm), M(pm), M(pr), M(qc), M(pc), M(dw), M(ler));
 }
 
 /* Dilemme du prisonnier : deux joueurs, deux stratégies (1 : coopérer, ex : prix haut ; 2 : trahir, ex : prix bas). */

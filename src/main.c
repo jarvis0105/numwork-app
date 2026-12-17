@@ -1239,9 +1239,17 @@ static eadk_event_t reader(const char *title, const char *body) {
       held_event = EVENT_NONE;
       int old = top;
       if (e == eadk_event_down || e == eadk_event_up) { /* les répétitions déjà en attente : on les prend toutes avant de redessiner */
+        /* touche maintenue : le pas grandit (2 lignes, puis 4, puis 8) ; un appui isolé descend de 2 lignes */
+        static uint64_t last_t;
+        static eadk_event_t last_e;
+        static int streak;
+        uint64_t now = eadk_timing_millis();
+        streak = e == last_e && now - last_t < 250 ? streak + 1 : 0;
+        last_e = e, last_t = now;
+        int step = streak < 4 ? 2 : streak < 12 ? 4 : 8;
         eadk_event_t e2 = e;
         int k = 0;
-        while (e2 == e && k < 8) { top += e == eadk_event_down ? 1 : -1; k++; e2 = wait_event(0); }
+        while (e2 == e && k < 8) { top += e == eadk_event_down ? step : -step; k++; e2 = wait_event(0); }
         if (e2 != EVENT_NONE) held_event = e2; /* (la touche suivante, lue d'avance : traitée ensuite) */
       }
       else if (e == eadk_event_right || e == eadk_event_shift_down) top += shown > 1 ? shown - 1 : 1;
