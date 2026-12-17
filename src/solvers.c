@@ -5417,14 +5417,19 @@ static void run_offdem(const double *v, const char *const *s, Out *o) {
     outf(o, "= L'équilibre\n! P* = %s ; Q* = %s\n", N(p[eq]), N(d[eq]));
     outf(o, "Dépense des acheteurs = recette des vendeurs = P* × Q* = %s\n", N(p[eq] * d[eq]));
     COPIE_BEGIN
-    outf(W, "« Au prix de %s, la quantité demandée (%s) est égale à la quantité offerte (%s) : c'est le prix d'équilibre. »\n",
-         VIRG(N(p[eq])), VIRG(N(d[eq])), VIRG(N(q[eq])));
+    outf(W, "Le prix d'équilibre est le prix pour lequel la quantité demandée est égale à la quantité offerte.\n");
+    outf(W, "À P = %s : Qd = %s et Qo = %s, donc Qd - Qo = 0.\n", CP(p[eq]), CP(d[eq]), CP(q[eq]));
+    outf(W, "« Selon [source], en [date], au prix de %s [unité], la quantité demandée et la quantité offerte sont égales à %s [unité] : "
+            "c'est le prix d'équilibre. »\n", CP(p[eq]), CP(d[eq]));
     int k = eq > 0 ? eq - 1 : eq + 1 < n ? eq + 1 : -1;
     if (k >= 0 && fabs(d[k] - q[k]) > 1e-9) {
       int pen = d[k] > q[k];
-      outf(W, "« Au prix de %s, la demande (%s) %s l'offre (%s) : il y a %s de %s, le prix va %s. »\n", VIRG(N(p[k])), VIRG(N(d[k])),
-           pen ? "dépasse" : "est inférieure à", VIRG(N(q[k])), pen ? "une pénurie" : "un excédent", VIRG(N(fabs(d[k] - q[k]))), pen ? "monter" : "baisser");
+      outf(W, "À P = %s : Qd - Qo = %s - %s = %s", CP(p[k]), CP(d[k]), CP(q[k]), CP(d[k] - q[k]));
+      outf(W, " : %s de %s [unité] ; %s, donc le prix %s.\n", pen ? "pénurie" : "excédent", CP(fabs(d[k] - q[k])),
+           pen ? "des acheteurs ne sont pas servis" : "des vendeurs ne trouvent pas preneur", pen ? "monte" : "baisse");
     }
+    outf(W, "Interprétation : la confrontation de l'offre et de la demande fixe le prix ; à P* = %s, le marché est équilibré "
+            "(ni pénurie, ni excédent).\n", CP(p[eq]));
     COPIE_END
     answers(o, "! Prix d'équilibre P* = %s ; quantité Q* = %s\nEn dessous : pénurie ; au-dessus : excédent.\n", N(p[eq]), N(d[eq]));
   } else if (lo >= 0) {
@@ -5433,13 +5438,23 @@ static void run_offdem(const double *v, const char *const *s, Out *o) {
     outf(o, "= L'équilibre\nAucun prix du tableau ne donne demande = offre : l'équilibre est entre %s et %s.\n", N(p[lo]), N(p[lo + 1]));
     outf(o, "En reliant les points par des droites : P* ≈ %s ; Q* ≈ %s\n", M(P), M(Q));
     COPIE_BEGIN
-    outf(W, "« Au prix de %s, il y a %s ; au prix de %s, il y a %s : le prix d'équilibre se situe entre %s et %s. »\n",
-         VIRG(N(p[lo])), e0 > 0 ? "une pénurie" : "un excédent", VIRG(N(p[lo + 1])), e1 > 0 ? "une pénurie" : "un excédent", VIRG(N(p[lo])), VIRG(N(p[lo + 1])));
+    outf(W, "Le prix d'équilibre est le prix pour lequel la quantité demandée est égale à la quantité offerte.\n");
+    outf(W, "À P = %s : Qd - Qo = %s (%s) ; ", CP(p[lo]), CP(e0), e0 > 0 ? "pénurie" : "excédent");
+    outf(W, "à P = %s : Qd - Qo = %s (%s).\n", CP(p[lo + 1]), CP(e1), e1 > 0 ? "pénurie" : "excédent");
+    outf(W, "« Selon [source], en [date], le prix d'équilibre se situe entre %s et %s [unité] : l'écart entre demande et offre "
+            "change de signe entre ces deux prix. »\n", CP(p[lo]), CP(p[lo + 1]));
+    outf(W, "En supposant les variations régulières entre les deux prix : P* ≈ %s et Q* ≈ %s (valeurs approchées).\n", VIRG(M(P)), VIRG(M(Q)));
     COPIE_END
     answers(o, "! Prix d'équilibre entre %s et %s\nEnviron P* ≈ %s ; Q* ≈ %s\n", N(p[lo]), N(p[lo + 1]), M(P), M(Q));
   } else {
     int pen = d[0] > q[0];
     outf(o, "= L'équilibre\nPas de croisement dans le tableau : %s à tous les prix.\n", pen ? "pénurie" : "excédent");
+    COPIE_BEGIN
+    outf(W, "Le prix d'équilibre est le prix pour lequel la quantité demandée est égale à la quantité offerte.\n");
+    outf(W, "« Selon [source], en [date], à tous les prix observés, la demande est %s à l'offre : il y a %s, "
+            "le prix d'équilibre est %s %s [unité]. »\n", pen ? "supérieure" : "inférieure", pen ? "pénurie" : "excédent",
+         pen ? "supérieur à" : "inférieur à", pen ? CP(p[n - 1]) : CP(p[0]));
+    COPIE_END
     answers(o, "! Pas d'équilibre dans le tableau\n%s à tous les prix : il faudrait des prix %s.\n", pen ? "Pénurie" : "Excédent", pen ? "plus hauts" : "plus bas");
   }
 }
