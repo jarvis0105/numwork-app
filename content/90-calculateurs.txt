@@ -1,64 +1,64 @@
 # Solveur
 ## !historique Derniers calculs
-## Équations, calcul
-### !equa Équation pas à pas
-### !dev Développer, réduire
+## Mathématiques
+### Seconde
+#### !equa Équation pas à pas
+#### !dev Développer, réduire
 ? développer ; réduire ; f(a+h)
-### !sys2 Système de 2 équations
-### !frac Fractions exactes
-### !pgcd PGCD et PPCM
-## Second degré
-### !trinome Second degré ax²+bx+c
-? second degré ; discriminant ; trinôme ; racines ; forme canonique ; parabole
-### !relative Position de deux courbes
-## Suites
-### !suite Suites : termes, seuil
-? suite géométrique ; suite arithmétique ; raison ; seuil ; algorithme de seuil ; terme général ; limite d'une suite
-## Dérivation, variations
-### !tauxvar Nombre dérivé (définition)
-? taux de variation ; f(a+h) ; nombre dérivé ; limite quand h tend vers 0 ; sécante
-### !deriv Dérivée et variations
-? dérivée ; variations ; tableau de variations ; maximum ; minimum ; extremum ; étude de fonction
-### !tangente Tangente en un point
-? tangente ; équation de la tangente
-## Trigonométrie
-### !trigeq Équation, inéquation trigo
-### !angles Angles associés
-### !trigconv Radians, mesure principale
-? mesure principale ; point image ; placer sur le cercle ; cercle trigonométrique ; enroulement ; symétrique
-## Géométrie
-### !scal Produit scalaire
-### !alkashi Al-Kashi
-### !droite Droite : équation, pente
+#### !sys2 Système de 2 équations
+#### !frac Fractions exactes
+#### !pgcd PGCD et PPCM
+#### !droite Droite : équation, pente
 ? équation réduite ; coefficient directeur ; droite passant par ; équation cartésienne ; vecteur directeur ; vecteur normal
-### !cercle Équation de cercle
-### !vect Vecteurs de l'espace
-## Probabilités, statistiques
-### !probacond Arbre de probabilités
-### !va Variable aléatoire
-### !binom Loi binomiale
-### !stats Moyenne, médiane
-## Pourcentages, SES
-### !evol Taux d'évolution, TCAM
+#### !stats Moyenne, médiane
+### Première
+#### !trinome Second degré ax²+bx+c
+? second degré ; discriminant ; trinôme ; racines ; forme canonique ; parabole
+#### !relative Position de deux courbes
+#### !suite Suites : termes, seuil
+? suite géométrique ; suite arithmétique ; raison ; seuil ; algorithme de seuil ; terme général ; limite d'une suite
+#### !tauxvar Nombre dérivé (définition)
+? taux de variation ; f(a+h) ; nombre dérivé ; limite quand h tend vers 0 ; sécante
+#### !deriv Dérivée et variations
+? dérivée ; variations ; tableau de variations ; maximum ; minimum ; extremum ; étude de fonction
+#### !tangente Tangente en un point
+? tangente ; équation de la tangente
+#### !trigeq Équation, inéquation trigo
+#### !angles Angles associés
+#### !trigconv Radians, mesure principale
+? mesure principale ; point image ; placer sur le cercle ; cercle trigonométrique ; enroulement ; symétrique
+#### !scal Produit scalaire
+#### !alkashi Al-Kashi
+#### !cercle Équation de cercle
+#### !probacond Arbre de probabilités
+#### !va Variable aléatoire
+### Terminale
+#### !binom Loi binomiale
+#### !vect Vecteurs de l'espace
+## SES
+### Seconde
+#### !evol Taux d'évolution, TCAM
 ? pourcentage ; coefficient multiplicateur ; hausse ; baisse ; TCAM ; taux de croissance annuel moyen ; taux moyen
-### !part Part et répartition
+#### !part Part et répartition
 ? part ; proportion ; pourcentage de répartition ; répartition ; part en pourcentage ; phrase de lecture
-### !reel Volume, pouvoir d'achat
-### !mobil Table de mobilité
-? table de mobilité ; table de destinée ; table de recrutement ; mobilité observée ; mobilité structurelle ; fluidité sociale ; odds ratio
-### !prod Coûts, recette, profit
-### !offdem Offre et demande (tableau)
+#### !offdem Offre et demande (tableau)
 ? offre ; demande ; pénurie ; excédent ; prix d'équilibre ; tableau d'offre et de demande
-### !surplus Surplus et taxe
+#### !pib PIB par la demande
+### Première
+#### !equil Équilibre de marché
+#### !elast Élasticité-prix
+#### !prod Coûts, recette, profit
+#### !surplus Surplus et taxe
 ? surplus du consommateur ; surplus du producteur ; gains à l'échange ; taxe ; subvention ; perte sèche ; incidence fiscale
-### !monop Monopole ou concurrence
+#### !monop Monopole ou concurrence
 ? monopole ; recette marginale ; pouvoir de marché ; indice de Lerner ; concurrence imparfaite ; faiseur de prix
-### !jeu Dilemme du prisonnier
+#### !jeu Dilemme du prisonnier
 ? dilemme du prisonnier ; théorie des jeux ; oligopole ; entente ; cartel ; équilibre de Nash ; stratégie dominante
-### !elast Élasticité-prix
-### !equil Équilibre de marché
-### !pib PIB par la demande
-### !salaire Salaire et coût du travail
+#### !reel Volume, pouvoir d'achat
+#### !salaire Salaire et coût du travail
+### Terminale
+#### !mobil Table de mobilité
+? table de mobilité ; table de destinée ; table de recrutement ; mobilité observée ; mobilité structurelle ; fluidité sociale ; odds ratio
 ## Mode d'emploi
 ### Bien choisir le solveur : équations, inéquations et signes
 - `!equa` : résout gauche = droite. Entre les deux membres séparément ; le solveur ramène tout à gauche. Les polynômes de degré 1 ou 2 sont résolus exactement.
@@ -72,7 +72,6 @@
 - Chiffres, point, signe moins.
 - Fraction possible : 1/6 (touche ÷).
 - Puissance de 10 : touche ×10^x (ex : 2e-3).
-- Lettres A à F : touche alpha puis la lettre (bases).
 - Touche effacer : un caractère ; shift + effacer : tout le champ.
 = Calcul formel
 - x : touche x,n,t. Puissance : touche ^ (ou x²).
