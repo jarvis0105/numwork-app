@@ -356,58 +356,66 @@ Le marché concurrentiel maximise le surplus total : c'est un argument pour la c
 #### Marchés imparfaits
 En bref : avec peu de vendeurs, les prix montent et les quantités baissent ; l'État protège la concurrence.
 
+= Plan du chapitre
+I. Le pouvoir de marché des monopoles et des oligopoles
+- A. Les structures de marché
+- B. Les sources du pouvoir de marché
+- C. La détermination du prix en monopole
+- D. Les ententes en oligopole
+II. La politique de la concurrence
 = Définitions à savoir
 * Pouvoir de marché : capacité d'une entreprise à fixer un prix supérieur au prix de concurrence.
-* Faiseur de prix : en monopole, l'entreprise fixe le prix, au lieu de le subir (preneur de prix).
+= I.A Structures de marché
 * Monopole : un seul vendeur face à de nombreux acheteurs.
 * Oligopole : quelques vendeurs, chacun tient compte des décisions des autres (interdépendance).
 * Concurrence monopolistique : beaucoup de vendeurs, mais des produits différenciés (marque, qualité, design) : chacun a un petit pouvoir de marché.
-* Entente (cartel) : accord entre entreprises pour fixer les prix ou se partager le marché ; elle est illégale.
-* Abus de position dominante : une entreprise dominante utilise sa puissance pour évincer ses concurrents.
-* Politique de la concurrence : actions publiques pour empêcher les abus de pouvoir de marché.
-= D'où vient le pouvoir de marché ?
+= I.B Sources du pouvoir
 ! Peu d'offreurs, protégés par des barrières à l'entrée : tout ce qui empêche une nouvelle entreprise de venir concurrencer celles en place.
-= Barrières légales (créées par la loi)
+= I.B.1 Barrières légales
 - Brevet : droit exclusif d'exploiter une invention pendant 20 ans (médicaments).
 - Droit d'auteur et marque déposée : personne ne peut copier une œuvre ou utiliser le nom d'une marque.
 - Monopole légal accordé par l'État : la Française des Jeux garde l'exclusivité des loteries.
 - Licences et autorisations : un nombre limité (fréquences de téléphonie mobile, taxis).
-= Barrières économiques (liées au marché)
+= I.B.2 Barrières éco. et stratégiques
 - Coûts fixes élevés : usine, réseau, recherche ; un nouvel entrant doit investir beaucoup avant de vendre.
 - Économies d'échelle : l'entreprise en place produit beaucoup, donc moins cher par unité ; le nouvel entrant ne peut pas suivre ses prix.
 - Contrôle d'une ressource rare : matière première, emplacement, réseau de distribution.
 - Effets de réseau : plus un service a d'utilisateurs, plus il attire (réseaux sociaux, moteurs de recherche).
-= Barrières stratégiques (choisies par les entreprises)
+Barrières stratégiques (choisies par les entreprises) :
 - Différenciation et marque : le consommateur reste fidèle (Yoplait, Danone) ; il faut beaucoup de publicité pour se faire connaître.
 - Innovation continue et dépôt de nombreux brevets.
 - Prix bas temporaires pour décourager un nouvel entrant (prix prédateurs : illégal pour une entreprise dominante).
 - Coûts de changement : abonnements, fidélité, données difficiles à transférer.
-= Monopole : un exemple chiffré
+= I.B.3 Les ententes
+* Entente (cartel) : accord entre entreprises pour fixer les prix ou se partager le marché ; elle est illégale.
+- En s'entendant, les entreprises d'un oligopole se comportent comme un seul monopole : prix plus haut, quantité plus faible.
+= I.C.1 Faiseur de prix
+* Faiseur de prix : en monopole, l'entreprise fixe le prix, au lieu de le subir (preneur de prix).
+- En concurrence, l'entreprise est preneuse de prix ; le monopole choisit son prix, mais la demande baisse quand il l'augmente.
+= I.C.2 Fixation du prix
 Coût de production : 20 € par unité. À chaque prix, les acheteurs prennent :
 - prix 80 € → 20 unités ; profit (80 - 20) × 20 = 1 200 €
 - prix 60 € → 40 unités ; profit (60 - 20) × 40 = 1 600 €
 - prix 40 € → 60 unités ; profit (40 - 20) × 60 = 1 200 €
 - prix 20 € → 80 unités ; profit 0 € (prix de concurrence)
 ! Le monopole choisit 60 € : le profit est maximal. Par rapport à la concurrence (20 €, 80 unités), le prix est plus élevé et la quantité plus faible.
+Calculateur : {{monop}}.
+= I.C.3 Inefficacité du monopole
 - Des consommateurs qui auraient acheté à 20 € renoncent : c'est une perte de surplus pour la société (perte sèche).
 - Une partie du surplus des consommateurs passe au producteur.
-= Oligopole : le dilemme du prisonnier
+= I.D Ententes en oligopole
 Deux entreprises A et B choisissent un prix haut (entente) ou bas. Profits (A ; B) en millions d'euros :
 - les deux prix hauts : (10 ; 10)
 - A bas, B haut : (15 ; 2)
 - A haut, B bas : (2 ; 15)
 - les deux prix bas : (5 ; 5)
 ! Quoi que fasse l'autre, chacun gagne plus en baissant son prix (15 > 10 et 5 > 2) : les deux baissent et gagnent 5 au lieu de 10.
+Calculateur : {{jeu}}.
 - L'entente rapporterait plus aux deux, mais elle est instable : chacun a intérêt à tricher.
 - Pour tenir, une entente doit être surveillée et répétée dans le temps : c'est pourquoi les cartels s'organisent en secret.
-= Monopole naturel
-* Monopole naturel : marché où une seule entreprise produit moins cher que plusieurs, à cause de coûts fixes énormes (réseaux).
-- Ex : réseau ferré, lignes électriques, canalisations d'eau : construire un second réseau serait un gaspillage.
-- Plus la production augmente, plus le coût moyen baisse : une seule entreprise sert tout le marché au plus bas coût.
-! Risque : sans concurrent, elle peut fixer un prix trop élevé.
-- Réponses de l'État : entreprise publique (SNCF Réseau, RTE pour l'électricité), ou régulation des prix et de l'accès au réseau par une autorité (la CRE pour l'énergie, l'ARCEP pour les télécoms).
-- Ouverture à la concurrence : le réseau reste unique, mais plusieurs entreprises l'utilisent (plusieurs fournisseurs d'électricité sur le même réseau, plusieurs compagnies de train sur les mêmes rails).
-= L'Autorité de la concurrence
+= II. Politique de la concurrence
+* Politique de la concurrence : actions publiques pour empêcher les abus de pouvoir de marché.
+* Abus de position dominante : une entreprise dominante utilise sa puissance pour évincer ses concurrents.
 * Autorité administrative indépendante française, chargée de faire respecter la concurrence ; la Commission européenne joue ce rôle pour l'Union européenne.
 - Sanctionne les ententes et les abus de position dominante.
 - Contrôle les fusions et rachats importants : elle peut les autoriser, les refuser ou imposer des conditions (revendre des magasins).
@@ -415,16 +423,23 @@ Deux entreprises A et B choisissent un prix haut (entente) ou bas. Profits (A ; 
 - Amende : jusqu'à 10 % du chiffre d'affaires mondial de l'entreprise.
 - Clémence : la première entreprise qui dénonce un cartel peut être dispensée d'amende ; les cartels deviennent plus risqués.
 - Dans l'Union européenne, la Commission encadre aussi les aides publiques aux entreprises (aides d'État).
+= II. Monopole naturel
+* Monopole naturel : marché où une seule entreprise produit moins cher que plusieurs, à cause de coûts fixes énormes (réseaux).
+- Ex : réseau ferré, lignes électriques, canalisations d'eau : construire un second réseau serait un gaspillage.
+- Plus la production augmente, plus le coût moyen baisse : une seule entreprise sert tout le marché au plus bas coût.
+! Risque : sans concurrent, elle peut fixer un prix trop élevé.
+- Réponses de l'État : entreprise publique (SNCF Réseau, RTE pour l'électricité), ou régulation des prix et de l'accès au réseau par une autorité (la CRE pour l'énergie, l'ARCEP pour les télécoms).
+- Ouverture à la concurrence : le réseau reste unique, mais plusieurs entreprises l'utilisent (plusieurs fournisseurs d'électricité sur le même réseau, plusieurs compagnies de train sur les mêmes rails).
+= II. Exemples réels
+- 2015 : cartel des yaourts. Des fabricants de produits laitiers frais vendus sous marque de distributeur s'entendaient sur les prix (2006-2012) : 192,7 millions d'euros d'amendes. Yoplait, premier à dénoncer l'entente, est dispensé d'amende (clémence).
+- 2005 : Orange, SFR et Bouygues Telecom condamnés à 534 millions d'euros pour entente sur le marché du mobile.
+- 2017 : la Commission européenne inflige 2,42 milliards d'euros à Google pour abus de position dominante (comparateur de prix).
+- 2019 : la Commission européenne interdit la fusion Siemens-Alstom.
 = Moyens de concurrencer
 - Concurrence par les prix : vendre moins cher (low cost, marques de distributeur).
 - Concurrence hors prix : qualité, innovation, design, service après-vente, image de marque.
 - Différenciation : viser une clientèle précise (bio, local, haut de gamme).
 - Ex : en 2012, l'arrivée de Free dans la téléphonie mobile, avec des forfaits bien moins chers, a fait baisser les prix de tous les opérateurs.
-= Exemples réels
-- 2015 : cartel des yaourts. Des fabricants de produits laitiers frais vendus sous marque de distributeur s'entendaient sur les prix (2006-2012) : 192,7 millions d'euros d'amendes. Yoplait, premier à dénoncer l'entente, est dispensé d'amende (clémence).
-- 2005 : Orange, SFR et Bouygues Telecom condamnés à 534 millions d'euros pour entente sur le marché du mobile.
-- 2017 : la Commission européenne inflige 2,42 milliards d'euros à Google pour abus de position dominante (comparateur de prix).
-- 2019 : la Commission européenne interdit la fusion Siemens-Alstom.
 = Limites et débats
 - Un brevet crée un monopole temporaire, mais il récompense l'innovation.
 - Une grande taille permet parfois des économies d'échelle qui baissent les prix.
