@@ -606,6 +606,14 @@ static int prose(const GeistFont *f, const char *s, int len, int x, int y, int m
       x += 1;
       p += k + 1;
       seg = p;
+    } else if (p + 2 < end && ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')) && (unsigned char)p[1] == 0xCC &&
+               ((unsigned char)p[2] == 0x85 || (unsigned char)p[2] == 0x84)) { /* Ā (contraire de A) : la lettre, puis la barre */
+      FLUSH();
+      int w = geist_text(f, p, 1, x, y, 99, fg, bg);
+      fill(x + 1, top + 1, w - 2 > 2 ? w - 2 : 2, 1, fg);
+      x += w;
+      p += 3;
+      seg = p;
     } else if (*p >= 2 && *p <= 4) {
       FLUSH();
       x += geist_text(f, sets[*p - 2], -1, x, y, 99, fg, bg);
@@ -635,7 +643,9 @@ static int prose_adv(const char *q, const char *end) {
   if (*q == '^') return 1;
   if (*q >= 2 && *q <= 4) return 9;
   const char *t = q;
-  int g = title_glyph(F_BODY, utf8_next(&t, end));
+  uint32_t cp = utf8_next(&t, end);
+  if (cp == 0x304 || cp == 0x305) return 0; /* (la barre de Ā : posée sur la lettre) */
+  int g = title_glyph(F_BODY, cp);
   return g < 0 ? SMALL_W : F_BODY->glyphs[g].adv;
 }
 /* Code Python aligné (lignes en retrait, def, for, while) : il garde la police NumWorks, à largeur fixe. */

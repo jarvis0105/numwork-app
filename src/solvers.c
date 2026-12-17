@@ -309,9 +309,10 @@ void copie_reorder(Out *o) {
   /* Virgule décimale dans tout le texte (7.59 -> 7,59), sauf dans le code Python (« Exemple de code : » jusqu'à la
      rubrique suivante), où le point est obligatoire. Les adresses IP (plusieurs points) restent telles quelles. */
   char *b = o->buf, *end = b + strlen(b);
-  if (!strncmp(b, "= Les réponses\n", 15)) { /* dans les réponses, 4 décimales au plus : 674.3392201 -> 674,3392 (et = devient ≈) */
-    char *ae = strstr(b + 1, "\n= ");
-    if (!ae) ae = end;
+  if (!strncmp(b, "= Les réponses\n", 15)) { /* réponses et copie : 4 décimales au plus, 674.3392201 -> 674,3392 (et = devient ≈) */
+#define ANS_END() do { ae = strstr(b + 1, "\n= "); if (ae && !strncmp(ae, "\n= Pour la copie\n", 17)) ae = strstr(ae + 1, "\n= "); if (!ae) ae = end; } while (0)
+    char *ae;
+    ANS_END();
     for (char *x = b + 15; x < ae; x++) {
       if ((*x != '.' && *x != ',') || !isdigit((unsigned char)x[-1]) || !isdigit((unsigned char)x[1])) continue;
       char *l = x - 1, *r = x + 1;
@@ -344,9 +345,24 @@ void copie_reorder(Out *o) {
       l = from, n = m;
       o->len = strlen(b);
       end = b + o->len;
-      ae = strstr(b + 1, "\n= ");
-      if (!ae) ae = end;
+      ANS_END();
       x = l + n - 1;
+    }
+    /* les résultats (lignes « ! ») d'abord, puis les explications : la réponse principale est toujours en tête */
+    char *s0 = strchr(b, '\n') + 1, *se = strstr(b + 1, "\n= ");
+    se = se ? se + 1 : end;
+    size_t sl = (size_t)(se - s0);
+    char tmp[800];
+    if (sl < sizeof tmp && se[-1] == '\n') {
+      size_t m = 0;
+      for (int pass = 0; pass < 2; pass++)
+        for (char *ln = s0; ln < se;) {
+          char *nl = memchr(ln, '\n', (size_t)(se - ln));
+          size_t ll_ = (size_t)(nl - ln) + 1;
+          if ((ln[0] == '!') == (pass == 0)) memcpy(tmp + m, ln, ll_), m += ll_;
+          ln = nl + 1;
+        }
+      memcpy(s0, tmp, sl);
     }
   }
   int code = 0;
@@ -5968,8 +5984,8 @@ static void run_tauxvar1(const double *v, const char *const *s, Out *o, char *pL
   fmt(D, sizeof D, "%s", hstr(dlt));
   fmt(B, sizeof B, "%s", hstr(b));
   COPIE_BEGIN
-  if (SA[0] && SH[0] && strcmp(SH, B)) outf(W, "Soit h un réel non nul. f(%s) = %s = %s et\nf(%s) = %s = %s.\n", VIRG(A), VS(SA), CP(fa), VIRG(ah), VS(SH), VS(B));
-  else outf(W, "Soit h un réel non nul. f(%s) = %s et\nf(%s) = %s.\n", VIRG(A), CP(fa), VIRG(ah), VS(B));
+  if (SA[0] && SH[0] && strcmp(SH, B)) outf(W, "Soit h un réel non nul.\nf(%s) = %s = %s\nf(%s) = %s = %s\n", VIRG(A), VS(SA), CP(fa), VIRG(ah), VS(SH), VS(B));
+  else outf(W, "Soit h un réel non nul.\nf(%s) = %s\nf(%s) = %s\n", VIRG(A), CP(fa), VIRG(ah), VS(B));
   outf(W, "Donc f(%s) - f(%s) = %s, et\n[f(%s) - f(%s)]/h = %s.\n", VIRG(ah), VIRG(A), VS(D), VIRG(ah), VIRG(A), VS(T));
   outf(W, "Quand h tend vers 0, %s tend vers %s.\n", VS(T), CP(m));
   outf(W, "Donc f est dérivable en %s et f'(%s) = %s.\n", VIRG(A), VIRG(A), CP(m));
