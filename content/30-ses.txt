@@ -78,7 +78,7 @@ Formules et exemples : fiches « Phrases de lecture » et « Les formules de cal
 - Indice 130 : + 30 % depuis l'année de base, pas + 130 %.
 - Un taux de croissance qui baisse mais reste positif : la production augmente encore, mais moins vite.
 - Ne pas expliquer les causes quand on te demande seulement de lire ou de comparer.
-Calculateurs : {{evol}} ; {{points}} ; {{indice}} ; {{croise}}.
+Calculateur : {{evol}}.
 ##### Partie 3 : raisonnement sur un dossier
 En bref : 10 points. Une argumentation organisée, qui utilise TOUS les documents et ton cours, comme une petite dissertation sans plan apparent.
 
@@ -169,7 +169,6 @@ Cherche d'abord où est le 100 % : c'est le groupe qui suit « sur 100 ».
 - En ligne : « Sur 100 ouvriers, 30 sont des femmes. »
 - En colonne : « Sur 100 femmes actives, 8 sont ouvrières. »
 ! Les deux chiffres décrivent la même case mais ne disent pas la même chose : inverser les deux est l'erreur la plus fréquente.
-Calculateur : {{croise}}.
 = Taux de variation et coefficient
 « Entre 2010 et 2020, le PIB a augmenté de 12 %. »
 « Entre 2000 et 2020, le prix a été multiplié par 1,5. »
@@ -178,10 +177,8 @@ Calculateur : {{evol}}.
 = Indice
 « Base 100 en 2015, l'indice des prix vaut 112 en 2022 : les prix ont augmenté de 12 % entre 2015 et 2022. »
 Deux indices non égaux à 100 : on ne soustrait pas. De 110 à 121 : (121 - 110)/110 × 100 = 10 %. L'écart de 11 est en points d'indice.
-Calculateur : {{indice}}.
 = Points de pourcentage
 « Le taux de chômage est passé de 8 % à 10 % : +2 points, soit une hausse de 25 %. »
-Calculateur : {{points}}.
 = Taux de croissance annuel moyen (TCAM)
 « Entre 2010 et 2020, le PIB a augmenté en moyenne de 1,1 % par an. »
 Calculateur : {{evol}} (champ années).
@@ -239,7 +236,7 @@ Population active = actifs occupés + chômeurs.
 = Inégalités et mobilité
 ! Rapport interdécile = D9 / D1
 ! Odds ratio = (a/b) / (c/d)
-Calculateurs : {{evol}} ; {{indice}} ; {{treel}} ; {{chomage}} ; {{budget}} ; {{partva}} ; {{inegal}} ; {{mobil}}.
+Calculateurs : {{evol}} ; {{treel}} ; {{chomage}} ; {{partva}} ; {{mobil}}.
 #### Coûts, recettes et profit
 En bref : le producteur compare ce que coûte et ce que rapporte une unité de plus ; il produit tant qu'elle rapporte au moins ce qu'elle coûte.
 
@@ -286,7 +283,7 @@ Si le prix monte, le producteur peut produire des unités dont le coût marginal
 - Distinguer coût moyen (une unité en moyenne) et coût marginal (la dernière unité).
 - Profit ≠ chiffre d'affaires : le profit enlève les coûts.
 - Valeur ajoutée ≠ profit : la valeur ajoutée sert aussi à payer les salaires, les impôts et les intérêts.
-Calculateurs : {{prod}}.
+Calculateur : {{prod}}.
 #### Comptabilité nationale
 En bref : les égalités qui servent en croissance, en commerce international et en politique économique.
 
@@ -509,7 +506,7 @@ En bref : comment les agents économiques se financent.
 - L'État en déficit emprunte en émettant des obligations : la dette publique augmente.
 = Exemple chiffré
 Prêt à 4 %, inflation de 1,5 % : taux réel ≈ 4 - 1,5 = 2,5 %. Une entreprise investit 100, avec 60 d'épargne : taux d'autofinancement = 60 %.
-Calculateurs : {{treel}} ; {{budget}}.
+Calculateur : {{treel}}.
 = Pour la copie
 Ex : une entreprise peut choisir entre crédit bancaire (taux négocié) et marché obligataire (souvent moins cher pour les grandes entreprises).
 #### Monnaie et création monétaire
@@ -726,7 +723,7 @@ En bref : comment lutter contre le chômage ?
 - Relance de la demande (dépenses publiques, baisse des taux) contre le chômage conjoncturel.
 - Baisse du coût du travail (allègements de cotisations sur les bas salaires).
 - Formation, aide à l'appariement (France Travail), flexibilité du marché du travail contre le chômage structurel.
-Calculateurs : {{chomage}} ; {{points}}.
+Calculateur : {{chomage}}.
 = Pour la copie
 Un taux de chômage qui passe de 8 % à 7 % a baissé de 1 point, soit de 12,5 %.
 #### Crises financières
@@ -885,7 +882,6 @@ En bref : quelles inégalités sont compatibles avec les conceptions de la justi
 = Pour la copie
 Lire D9/D1 = 3,4 : « Le niveau de vie plancher des 10 % les plus aisés est 3,4 fois plus élevé que le niveau de vie plafond des 10 % les plus modestes. »
 Inégalités de patrimoine plus fortes que de revenus : le patrimoine s'accumule et se transmet.
-Calculateur : {{inegal}} (D9/D1, Lorenz, Gini).
 #### Environnement
 En bref : quelle action publique pour l'environnement ?
 
@@ -907,15 +903,10 @@ En bref : quelle action publique pour l'environnement ?
 Limites : acceptabilité sociale (gilets jaunes et taxe carbone), fuites de carbone, effet rebond, lobbying.
 ### Calculateurs
 #### !evol Taux d'évolution, TCAM
-#### !points Points ou pourcentage ?
-#### !indice Indices base 100
-#### !croise Tableau croisé
 #### !reel Volume, pouvoir d'achat
 #### !treel Taux réel, inflation
 #### !chomage Marché du travail
 #### !partva Valeur ajoutée, productivité
-#### !budget Consommation, épargne
-#### !inegal Inégalités : D9/D1, Lorenz
 #### !mobil Table de mobilité
 #### !prod Coûts, recette, profit
 #### !elast Élasticité-prix

@@ -459,8 +459,6 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Suite décroissante (q < 1 et u(0) > 0)", NULL}; HAS("suite", "80 40 20 10", "", "", "", 0, 0); }
   { const char *want[] = {"Ni croissante ni décroissante", NULL}; HAS("suite", "1 -2 4 -8", "", "", "", 0, 0); }
   /* SES : phrases de lecture (EC2) */
-  { const char *want[] = {"! Écart = +2 points", "= +25 %", "augmenté de 2 points de pourcentage, soit une hausse de 25 %", NULL}; HAS("points", "8", "10", 0, 0, 0, 0); }
-  { const char *want[] = {"! Écart = -1 point\n", "= -12,5 %", NULL}; HAS("points", "8", "7", 0, 0, 0, 0); }
   { const char *want[] = {"elle a été multipliée par 1,25", "l'indice vaut 125", NULL}; HAS("evol", "200", "250", "", "1", 0, 0); }
   { const char *want[] = {"t = (250 - 200)/200 × 100 = 25 %", "1,25^(1/5) - 1 ≈ 0,04564", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
   { const char *want[] = {"t = (60 - 80)/80 × 100 = -25 %", NULL}; HAS("evol", "80", "60", "", "", 0, 0); } /* périodes vide : 1 */
@@ -472,25 +470,6 @@ int main(int argc, char **argv) {
   { const char *want[] = {"28 + 2 = 30", "Taux de chômage = 2 / 30 × 100 ≈ 6,7 %", NULL}; HAS("chomage", "2", "28", "", 0, 0, 0); }
   { const char *want[] = {"Taux de chômage = 3 / 30 × 100 = 10 %", NULL}; HAS("chomage", "3", "", "30", 0, 0, 0); }
   /* SES : tableau croisé (lectures, totaux reconnus, réponse de l'élève lue comme répartition ou composition) */
-  { const char *want[] = {"! Case (2 ; 3) = 150", "En ligne 50 % ; en colonne 65,2 % ; du total 21,4 %", "sur 100 [ligne 2], 50 sont [colonne 3]", "\"Sur 100 [colonne 3], 65,2 sont [ligne 2].\"", "ils y sont surreprésentés", NULL};
-    HAS("croise", "120 200 80", "30 120 150", "", "", "", "2 3"); }
-  { const char *want[] = {"une ligne et une colonne Total", "! Total = 700 (2 lignes, 3 colonnes)", NULL}; HAS("croise", "120 200 80 400", "30 120 150 300", "150 320 230 700", "", "", ""); }
-  { const char *want[] = {"même nombre de cases", NULL}; HAS("croise", "120 200", "30 120 150", "", "", "", ""); }
-  { const char *want[] = {"au moins 2 lignes", NULL}; HAS("croise", "120 200", "", "", "", "", ""); }
-  { const char *want[] = {"vide au milieu", NULL}; HAS("croise", "120 200", "", "30 1", "", "", ""); }
-  { const char *want[] = {"n'existe pas", NULL}; HAS("croise", "120 200 80", "30 120 150", "", "", "", "3 1"); }
-  { const char *want[] = {"autre chose que des nombres", NULL}; HAS("croise", "120 abc", "30 120", "", "", "", ""); }
-  { const char *want[] = {"au plus 10^12", NULL}; HAS("croise", "1e30 2", "30 120", "", "", "", ""); }
-  { const char *want[] = {"que des 0", NULL}; HAS("croise", "0 0", "30 120", "", "", "", ""); }
-  { const char *want[] = {"Case : la ligne puis la colonne", NULL}; HAS("croise", "1 2", "3 4", "", "", "", "deux"); }
-  VERD("est le % en colonne", "croise", "120 200 80", "30 120 150", "", "", "", "2 3=65.2");
-  VERD("ne lis pas une composition comme une répartition", "croise", "120 200 80", "30 120 150", "", "", "", "2 3=65");
-  VERD("est le % en ligne", "croise", "120 200 80", "30 120 150", "", "", "", "2 3 = 50");
-  VERD("part du total", "croise", "120 200 80", "30 120 150", "", "", "", "2 3 21.4 %");
-  VERD("oubli du × 100", "croise", "120 200 80", "30 120 150", "", "", "", "2 3=0.5");
-  VERD("division à l'envers", "croise", "120 200 80", "30 120 150", "", "", "", "2 3=200");
-  VERD("Les trois lectures", "croise", "120 200 80", "30 120 150", "", "", "", "2 3=33");
-  VERD("", "croise", "120 200 80", "30 120 150", "", "", "", "2 3");
   /* SES : table de mobilité (exemple 6 × 6 par défaut), tableau non carré, 2 × 2 sans noms */
   { const char *want[] = {"! Mobilité observée ≈ 65,3 % ; immobilité 34,7 %", "au moins 18,5 %", "Odds ratio Cadr / Ouvr ≈ 21,8",
                           "\"Sur 100 enfants d'ouvriers, 46 sont devenus ouvriers et 11 cadres.\"", "\"Sur 100 cadres, 27,1 sont des enfants de cadres.\"",
@@ -499,15 +478,6 @@ int main(int argc, char **argv) {
   { const char *want[] = {"est carrée", NULL}; HAS("mobil", "1 2 3", "4 5 6", "", "", "", ""); }
   { const char *want[] = {"Sur 100 enfants du groupe 2, 80 sont devenus membres du groupe 2", "! Mobilité observée = 30 %", "odds ratio) = (60 / 40) / (20 / 80) = 6", NULL}; HAS("mobil", "60 40", "20 80", "", "", "", ""); }
   /* SES : indices base 100 (changement de base, deux dates hors base, comparaison de deux séries) */
-  { const char *want[] = {"! Indice 2022 = 120 (base 100 en 2015)", "De 2015 à 2022 : +20 % ; TCAM ≈ 2,6 %", "(et non 7,5 : c'est un écart en points d'indice)", "a augmenté de 20 % entre 2015 et 2022", NULL};
-    HAS("indice", "200 210 225 240", "2015 2018 2020 2022", "", "", 0, 0); }
-  { const char *want[] = {"! Indice 2022 ≈ 106,7 (base 100 en 2020)", "2015 : 100 -> 88,9", NULL}; HAS("indice", "100 105 112.5 120", "2015 2018 2020 2022", "2020", "", 0, 0); }
-  { const char *want[] = {"est inférieur à celui de la série 2 (108)", "la série 1 a moins augmenté", NULL}; HAS("indice", "200 210 225 210", "2015 2018 2020 2022", "", "50 51 53 54", 0, 0); }
-  { const char *want[] = {"! Indice [date 3] ≈ 107,1 (base 100 en [date 2])", NULL}; HAS("indice", "200 210 225", "", "2", "", 0, 0); }
-  { const char *want[] = {"doit être dans la liste", NULL}; HAS("indice", "200 210", "2015 2018", "2019", "", 0, 0); }
-  { const char *want[] = {"autant d'années", NULL}; HAS("indice", "200 210 220", "2015 2018", "", "", 0, 0); }
-  { const char *want[] = {"des nombres positifs", NULL}; HAS("indice", "200 0 220", "", "", "", 0, 0); }
-  { const char *want[] = {"le rang de la valeur de base", NULL}; HAS("indice", "200 210", "", "9", "", 0, 0); }
   /* SES : taux réel (approché et exact) et erreurs typiques */
   { const char *want[] = {"! Taux réel ≈ 2,5 % (exact ≈ 2,46 %)", "la croissance en volume est d'environ 2,46 %", NULL}; HAS("treel", "4", "1.5", "", 0, 0, 0); }
   { const char *want[] = {"Taux d'intérêt réel négatif", NULL}; HAS("treel", "1", "3", "", 0, 0, 0); }
@@ -526,19 +496,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Ajoute au moins", NULL}; HAS("partva", "1000", "", "", "", "", ""); }
   { const char *want[] = {"EBE négatif", NULL}; HAS("partva", "1000", "400", "700", "", "", ""); }
   /* SES : consommation, épargne */
-  { const char *want[] = {"! Taux d'épargne = 15 % (épargne 300)", "Coefficient budgétaire = 20 %", "sur 100 euros, ils en ont consommé 85", NULL}; HAS("budget", "2000", "1700", "340", "", "", 0); }
-  { const char *want[] = {"Propension marginale = 0,6", "sur 100 euros de revenu en plus, 60 sont consommés", NULL}; HAS("budget", "2000", "1700", "", "2500", "2000", 0); }
-  { const char *want[] = {"Épargne négative", NULL}; HAS("budget", "2000", "2200", "", "", "", 0); }
-  { const char *want[] = {"vont ensemble", NULL}; HAS("budget", "2000", "1700", "", "2500", "", 0); }
-  { const char *want[] = {"entre 0 et la consommation", NULL}; HAS("budget", "2000", "1700", "1800", "", "", 0); }
   /* SES : inégalités (parts par quintile, revenus un par un, D9/D1) */
-  { const char *want[] = {"Gini ≈ 0,288", "S80/S20 = 39 / 8 ≈ 4,9", "Les 40 % les plus pauvres : 21 % du revenu total", "= Le graphique\n@@G", NULL}; HAS("inegal", "", "8 13 17 23 39", "", "", 0, 0); }
-  { const char *want[] = {"Parts rangées", NULL}; HAS("inegal", "", "39 23 17 13 8", "", "", 0, 0); }
-  { const char *want[] = {"! Médiane = 2350 ; moyenne = 2990", "D9 / D1 = 3,5", "Moyenne > médiane", NULL}; HAS("inegal", "1200 1500 1800 2000 2200 2500 3000 3500 4200 8000", "", "", "", 0, 0); }
-  { const char *want[] = {"! D9 / D1 ≈ 3,4", "fois plus élevé que le revenu maximal des 10 % les plus modestes", NULL}; HAS("inegal", "", "", "1100", "3700", 0, 0); }
-  { const char *want[] = {"100 % en tout", NULL}; HAS("inegal", "", "8 13 17 23 29", "", "", 0, 0); }
-  { const char *want[] = {"D9 ≥ D1", NULL}; HAS("inegal", "", "", "3700", "1100", 0, 0); }
-  { const char *want[] = {"au moins 4 valeurs", NULL}; HAS("inegal", "1 2 3", "", "", "", 0, 0); }
   /* SES : marché du travail (ancien « Taux de chômage ») : activité, emploi, réponse de l'élève */
   { const char *want[] = {"! Taux de chômage ≈ 7,6 %", "Taux d'activité ≈ 73,9 % ; taux d'emploi ≈ 68,3 %", "73,9 % des 15-64 ans sont actifs", NULL}; HAS("chomage", "2.3", "28", "", "41", "", 0); }
   { const char *want[] = {"doit égaler la population active", NULL}; HAS("chomage", "2", "28", "31", "", "", 0); }
@@ -800,12 +758,6 @@ int main(int argc, char **argv) {
   VERD("", "evol", "200", "250", "", "5", "", 0);
   VERD("Je ne peux pas vérifier", "evol", "200", "250", "", "5", "25 30", 0);
   /* points ou % : 8 % -> 10 % */
-  VERD("! Juste.", "points", "8", "10", "2 pts", 0, 0, 0);
-  VERD("Écris l'unité", "points", "8", "10", "2", 0, 0, 0);
-  VERD("! Juste.", "points", "8", "10", "25 pourcent", 0, 0, 0);
-  VERD("des points confondus avec des %", "points", "8", "10", "2 pourcent", 0, 0, 0);
-  VERD("un % confondu avec des points", "points", "8", "10", "25 pts", 0, 0, 0);
-  VERD("Faux", "points", "8", "10", "3", 0, 0, 0);
   /* radians, mesure principale : 37π/6 -> π/6 */
   VERD("! Juste.", "trigconv", "37π/6", "1", "π/6", 0, 0, 0);
   VERD("! Juste (valeur approchée)", "trigconv", "37π/6", "1", "0.5236", 0, 0, 0);

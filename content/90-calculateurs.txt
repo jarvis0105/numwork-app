@@ -43,24 +43,15 @@
 ? pourcentage ; coefficient multiplicateur ; hausse ; baisse ; TCAM ; taux de croissance annuel moyen ; taux moyen
 ### !part Part et répartition
 ? part ; proportion ; pourcentage de répartition ; répartition ; part en pourcentage ; phrase de lecture
-### !points Points ou pourcentage ?
-### !indice Indices base 100
-? indice ; base 100 ; changement de base ; points d'indice
 ### !reel Volume, pouvoir d'achat
 ### !treel Taux réel, inflation
 ? taux d'intérêt réel ; taux réel ; taux nominal ; croissance en volume
-### !croise Tableau croisé
-? tableau croisé ; tableau à double entrée ; pourcentage de répartition ; pourcentage de composition ; phrase de lecture ; surreprésentation
 ### !mobil Table de mobilité
 ? table de mobilité ; table de destinée ; table de recrutement ; mobilité observée ; mobilité structurelle ; fluidité sociale ; odds ratio
 ### !chomage Marché du travail
 ? taux de chômage ; taux d'activité ; taux d'emploi ; population active
 ### !partva Valeur ajoutée, productivité
 ? valeur ajoutée ; partage de la valeur ajoutée ; taux de marge ; EBE ; productivité ; productivité horaire
-### !budget Consommation, épargne
-? taux d'épargne ; coefficient budgétaire ; propension à consommer ; revenu disponible
-### !inegal Inégalités : D9/D1, Lorenz
-? rapport interdécile ; courbe de Lorenz ; indice de Gini ; coefficient de Gini ; décile ; S80/S20
 ### !prod Coûts, recette, profit
 ### !offdem Offre et demande (tableau)
 ? offre ; demande ; pénurie ; excédent ; prix d'équilibre ; tableau d'offre et de demande
