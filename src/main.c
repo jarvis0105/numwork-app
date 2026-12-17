@@ -548,6 +548,21 @@ static void title_glyph_draw(const GeistFont *f, int g, int x, int y, const eadk
   }
   eadk_display_push_rect((eadk_rect_t){x, y + 14 - f->base, w, f->h}, px);
 }
+/* Un caractère de f posé sur la ligne de base bl, encre seule (le fond n'est pas repeint : rien n'est effacé autour).
+   Sert aux exposants et indices, en Regular 11. Renvoie l'avance, ou -1 si le caractère manque. */
+static int ink_char(const GeistFont *f, char c, int x, int bl, rgb fg, rgb bg) {
+  int g = title_glyph(f, (unsigned char)c);
+  if (g < 0) return -1;
+  const TitleGlyph *gl = &f->glyphs[g];
+  eadk_color_t ramp[16];
+  ramp16(ramp, fg, bg);
+  NibRd rd = {title_bits + gl->off, 0, 0};
+  for (int i = 0; i < gl->adv * f->h; i++) {
+    int a = nib_get(&rd);
+    if (a) eadk_display_push_rect((eadk_rect_t){x + i % gl->adv, bl - f->base + i / gl->adv, 1, 1}, &ramp[a]);
+  }
+  return gl->adv;
+}
 /* Texte Geist de len octets (-1 = jusqu'au bout) en x, y ; coupé avec ".." au-delà de maxw pixels. Renvoie la largeur.
    Un caractère absent de la police (rare : les polices reprennent ceux des fiches) : ce caractère seul passe dans la
    petite police NumWorks, le reste du texte garde Geist. */
@@ -593,10 +608,13 @@ static int prose(const GeistFont *f, const char *s, int len, int x, int y, int m
     if (*p == '^' && (k = sup_len(p + 1, end)) > 0 && !(k == 1 && (p[1] == '2' || p[1] == '3'))) {
       FLUSH();
       int y0 = y + (f == F_SMALL ? 5 : 3);
-      fill(x, top, k * 4 + 1, f->h, bg);
+      int big = f != F_SMALL; /* exposant en Regular 11, posé 5 px au-dessus de la ligne de base (petite police : 3×5) */
+      fill(x, top, k * (big ? 7 : 4) + 1, f->h, bg);
       for (int i = 1; i <= k; i++) {
         if (p[i] == '(' || p[i] == ')') continue; /* groupe : sans les parenthèses */
         if (p[i] == ' ') { x += 2; continue; }
+        int w = big ? ink_char(F_SMALL, p[i], x, y + 14 - 5, fg, bg) : -1;
+        if (w > 0) { x += w - 1; continue; }
         const char *g = strchr(mini_chars, p[i]);
         for (int r = 0; r < 5; r++)
           for (int b = 0; b < 3; b++)
@@ -625,11 +643,17 @@ static int prose(const GeistFont *f, const char *s, int len, int x, int y, int m
       const char *g = strchr(mini_chars, p[1]);
       int y0 = y + 11;
       fill(x, top, 5, f->h, bg);
-      for (int r = 0; r < 5; r++)
-        for (int b = 0; b < 3; b++)
-          if (mini_font[g - mini_chars][r] >> (2 - b) & 1) fill(x + 1 + b, y0 + r, 1, 1, fg);
-      if (bar) fill(x + 1, y0 - 2, 3, 1, fg);
-      x += 5;
+      int w = f != F_SMALL ? ink_char(F_SMALL, p[1], x + 1, y + 14 + 3, fg, bg) : -1; /* indice en Regular 11, 3 px sous la ligne de base */
+      if (w > 0) {
+        if (bar) fill(x + 2, y + 6, w - 2, 1, fg);
+        x += w + 1;
+      } else {
+        for (int r = 0; r < 5; r++)
+          for (int b = 0; b < 3; b++)
+            if (mini_font[g - mini_chars][r] >> (2 - b) & 1) fill(x + 1 + b, y0 + r, 1, 1, fg);
+        if (bar) fill(x + 1, y0 - 2, 3, 1, fg);
+        x += 5;
+      }
       p += bar ? 4 : 2;
       seg = p;
     } else p += clen(p);
