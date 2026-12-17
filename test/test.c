@@ -262,7 +262,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"= 5 en décimal", NULL}; HAS("conv", "0101", "2", "8", 0, 0, 0); }
   { const char *want[] = {"dépassement", NULL}; HAS("conv", "200", "10", "8", 0, 0, 0); }
   { const char *want[] = {"Base : 10, 2 ou 16", NULL}; HAS("conv", "12", "40", "", 0, 0, 0); }
-  { const char *want[] = {"= 25 %", "CM = VA/VD = 1,25", "≈ 4,56 % par an", "! +25 % (CM = 1,25)", NULL}; HAS("evol", "200", "250", "5", 0, 0, 0); }
+  { const char *want[] = {"= 25 %", "CM = VA/VD = 1,25", "≈ 4,56 % par an", "! +25 % (CM = 1,25)", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
   { const char *want[] = {"3/4 + 5/6 = 9/12 + 10/12 = 19/12", "Forme mixte : 1 + 7/12", NULL}; HAS("frac", "3/4", "+", "5/6", 0, 0, 0); }
   { const char *want[] = {"! 3/4 - (-1) = 7/4", NULL}; HAS("frac", "3/4", "-", "-1", 0, 0, 0); } /* bug : « 3/4 - -1 » */
   { const char *want[] = {"PGCD, 2 : 6/4 = 3/2", NULL}; HAS("frac", "6/4", "", "", 0, 0, 0); } /* bug : 6/4 annoncée irréductible */
@@ -455,9 +455,9 @@ int main(int argc, char **argv) {
   /* SES : phrases de lecture (EC2) */
   { const char *want[] = {"! Écart = +2 points", "= +25 %", "augmenté de 2 points de pourcentage, soit une hausse de 25 %", NULL}; HAS("points", "8", "10", 0, 0, 0, 0); }
   { const char *want[] = {"! Écart = -1 point\n", "= -12,5 %", NULL}; HAS("points", "8", "7", 0, 0, 0, 0); }
-  { const char *want[] = {"elle a été multipliée par 1,25", "l'indice vaut 125", NULL}; HAS("evol", "200", "250", "1", 0, 0, 0); }
-  { const char *want[] = {"t = (250 - 200)/200 × 100 = 25 %", "1,25^(1/5) - 1 ≈ 0,04564", NULL}; HAS("evol", "200", "250", "5", 0, 0, 0); }
-  { const char *want[] = {"t = (60 - 80)/80 × 100 = -25 %", NULL}; HAS("evol", "80", "60", "", 0, 0, 0); } /* périodes vide : 1 */
+  { const char *want[] = {"elle a été multipliée par 1,25", "l'indice vaut 125", NULL}; HAS("evol", "200", "250", "", "1", 0, 0); }
+  { const char *want[] = {"t = (250 - 200)/200 × 100 = 25 %", "1,25^(1/5) - 1 ≈ 0,04564", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
+  { const char *want[] = {"t = (60 - 80)/80 × 100 = -25 %", NULL}; HAS("evol", "80", "60", "", "", 0, 0); } /* périodes vide : 1 */
   { const char *want[] = {"Q* = 0 - 2 × (-10/3)", "pas d'équilibre réaliste", NULL}; HAS("equil", "0", "2", "10", "1", "", 0); } /* bug : « 2 × -10/3 » */
   { const char *want[] = {"Valeur réelle = 2000 / 110 × 100 ≈ 1818,18", NULL}; HAS("reel", "2000", "", "110", 0, 0, 0); }
   { const char *want[] = {"des actifs sont au chômage au sens du BIT", NULL}; HAS("chomage", "3", "", "30", 0, 0, 0); }
@@ -544,7 +544,7 @@ int main(int argc, char **argv) {
   VERD("100 - taux de chômage", "chomage", "2.3", "28", "", "41", "92.4", 0);
   VERD("oubli du × 100", "chomage", "2.3", "28", "", "41", "0.076", 0);
   assert(solver_find("chomage")->nfields == 5);
-  { const char *want[] = {"Ce n'est pas 25 / 5 = 5 %", "= Sur 5 ans : le TCAM", NULL}; HAS("evol", "200", "250", "5", 0, 0, 0); }
+  { const char *want[] = {"Ce n'est pas 25 / 5 = 5 %", "= Sur 5 ans : le TCAM", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
   /* Première : solveurs généraux */
   { const char *want[] = {"On multiplie toujours par 0,9", "le premier rang recherché est n = 5", NULL}; HAS("suite", "1000 900 810", "", "", "", "600", "<"); }
   { const char *want[] = {"le premier rang recherché est n = 3", NULL}; HAS("suite", "2 4 6", "", "", "", "8", ">="); }
@@ -769,20 +769,30 @@ int main(int argc, char **argv) {
   VERD("! Juste.", "conv", "FF", "16", "", "255", 0, 0);
   VERD("Faux", "conv", "FF", "16", "", "10^30", 0, 0);
   /* taux d'évolution : 200 -> 250 en 5 ans */
-  VERD("! Juste.", "evol", "200", "250", "5", "25", 0, 0);
-  VERD("! Juste.", "evol", "200", "250", "5", "+25", 0, 0);
-  VERD("! Juste.", "evol", "200", "250", "5", "0.25", 0, 0);
-  VERD("! Juste (valeur arrondie)", "evol", "200", "250", "5", "4.56", 0, 0);
-  VERD("! Juste.", "evol", "200", "250", "5", "cm=1.25", 0, 0);
-  VERD("taux additionnés au lieu de multipliés", "evol", "200", "250", "5", "5", 0, 0);
-  VERD("la mauvaise base", "evol", "200", "250", "5", "20", 0, 0);
-  VERD("l'indice au lieu du taux", "evol", "200", "250", "5", "125", 0, 0);
-  VERD("le CM au lieu du taux", "evol", "200", "250", "5", "1.25", 0, 0);
-  VERD("le sens de la variation", "evol", "200", "250", "5", "-25", 0, 0);
-  VERD("la variation absolue", "evol", "200", "250", "5", "50", 0, 0);
-  VERD("Faux.\nPiste", "evol", "200", "250", "5", "30", 0, 0);
-  VERD("", "evol", "200", "250", "5", "", 0, 0);
-  VERD("Je ne peux pas vérifier", "evol", "200", "250", "5", "25 30", 0, 0);
+  VERD("! Juste.", "evol", "200", "250", "", "5", "25", 0);
+  VERD("! Juste.", "evol", "200", "250", "", "5", "+25", 0);
+  { const char *want[] = {"! Valeur d'arrivée : 50,4", "CM = 0,7 × 0,9 = 0,63", "-37 %", NULL}; HAS("evol", "80", "", "-30 -10", "", 0, 0); }
+  { const char *want[] = {"! Valeur de départ : 50", "VD = VA / CM = 60 / 1,2 = 50", "ce n'est pas 60 - 20 % de 60 = 48", NULL}; HAS("evol", "", "60", "20", "", 0, 0); }
+  { const char *want[] = {"! Taux global : +8 % (CM = 1,08)", "ce n'est pas +10 %", NULL}; HAS("evol", "", "", "20 -10", "", 0, 0); }
+  { const char *want[] = {"CM = 1,03^10", "≈ 268,78", NULL}; HAS("evol", "200", "", "3", "10", 0, 0); }
+  { const char *want[] = {"laisse vide la valeur à trouver", NULL}; HAS("evol", "200", "250", "20", "", 0, 0); }
+  { const char *want[] = {"ne peut pas dépasser 100 %", NULL}; HAS("evol", "200", "", "-150", "", 0, 0); }
+  { const char *want[] = {"Taux en %", NULL}; HAS("evol", "200", "", "abc", "", 0, 0); }
+  VERD("le pourcentage appliqué à la valeur d'arrivée", "evol", "", "60", "20", "", "48", 0);
+  VERD("taux additionnés au lieu de multipliés", "evol", "", "", "20 -10", "", "10", 0);
+  VERD("! Juste.", "evol", "80", "", "-30 -10", "", "50.4", 0);
+  VERD("! Juste.", "evol", "200", "250", "", "5", "0.25", 0);
+  VERD("! Juste (valeur arrondie)", "evol", "200", "250", "", "5", "4.56", 0);
+  VERD("! Juste.", "evol", "200", "250", "", "5", "cm=1.25", 0);
+  VERD("taux additionnés au lieu de multipliés", "evol", "200", "250", "", "5", "5", 0);
+  VERD("la mauvaise base", "evol", "200", "250", "", "5", "20", 0);
+  VERD("l'indice au lieu du taux", "evol", "200", "250", "", "5", "125", 0);
+  VERD("le CM au lieu du taux", "evol", "200", "250", "", "5", "1.25", 0);
+  VERD("le sens de la variation", "evol", "200", "250", "", "5", "-25", 0);
+  VERD("la variation absolue", "evol", "200", "250", "", "5", "50", 0);
+  VERD("Faux.\nPiste", "evol", "200", "250", "", "5", "30", 0);
+  VERD("", "evol", "200", "250", "", "5", "", 0);
+  VERD("Je ne peux pas vérifier", "evol", "200", "250", "", "5", "25 30", 0);
   /* points ou % : 8 % -> 10 % */
   VERD("! Juste.", "points", "8", "10", "2 pts", 0, 0, 0);
   VERD("Écris l'unité", "points", "8", "10", "2", 0, 0, 0);

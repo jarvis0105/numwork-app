@@ -1775,8 +1775,8 @@ static void run_todec(const double *v, const char *const *s, Out *o) {
 
 /* Taux d'évolution : le taux en % (ou en décimal), le taux moyen, ou le CM (« CM = 1,25 »). */
 static void ck_evol(Out *o, const double *v, const char *const *s) {
-  const char *ans = s[3];
-  double vd = v[0], va = v[1], n = s[2][0] ? v[2] : 1, cm = va / vd, t = cm - 1, T = t * 100, tm = (pow(cm, 1 / n) - 1) * 100;
+  const char *ans = s[4];
+  double vd = v[0], va = v[1], n = s[3][0] ? v[3] : 1, cm = va / vd, t = cm - 1, T = t * 100, tm = (pow(cm, 1 / n) - 1) * 100;
   Ans A;
   if (ans_one(ans, &A) < 0) { ck_say(o, -1, NULL, "25 (pour 25 %) ; -3.5 ; cm=1.25"); return; }
   double u = A.x[0];
@@ -1793,14 +1793,134 @@ static void ck_evol(Out *o, const double *v, const char *const *s) {
   else if (ck_near(u, d, va - vd)) ck_say(o, 0, "la variation absolue au lieu du taux", "le taux divise la variation par la valeur de départ.");
   else ck_say(o, 0, NULL, "t = (VA - VD) / VD × 100.");
 }
+/* Taux tapés dans le champ « taux % » : « 20 », « 20 -10 5 » (évolutions successives). Renvoie leur nombre, -1 si mal écrit. */
+#define EV_MAX 12
+static int ev_rates(const char *p, double *t) {
+  int n = 0;
+  while (*p) {
+    while (*p == ' ' || *p == ';') p++;
+    if (!*p) break;
+    char tok[24];
+    int k = 0;
+    while (*p && *p != ' ' && *p != ';' && k < 23) tok[k++] = *p++;
+    tok[k] = 0;
+    if (k && tok[k - 1] == '%') tok[--k] = 0;
+    double x = parse_number(tok);
+    if (!isfinite(x) || n >= EV_MAX) return -1;
+    t[n++] = x;
+  }
+  return n;
+}
+static const char *ev_pct(double t) { /* « +20 % », « -10 % » */
+  char *b = tmpbuf();
+  fmt(b, 64, "%s%s %%", t >= 0 ? "+" : "", VIRG(M(t)));
+  return b;
+}
+/* Avec des taux : valeur d'arrivée (départ connu), valeur de départ (arrivée connue), ou taux global (rien d'autre). */
+static double ev_res; /* le résultat principal, pour « ta réponse » */
+static int ev_mode;   /* 0 : départ et arrivée ; 1 : on cherche l'arrivée ; 2 : le départ ; 3 : le taux global */
+static void run_evol_rates(const double *t, int nt, const double *v, const char *const *s, Out *o) {
+  double n = s[3][0] ? v[3] : 1;
+  int hd = s[0][0] != 0, ha = s[1][0] != 0;
+  NEED(!hd || (isfinite(v[0]) && fabs(v[0]) < 1e15), "Valeur de départ : un nombre (ou laisse vide pour la trouver).");
+  NEED(!ha || (isfinite(v[1]) && fabs(v[1]) < 1e15), "Valeur d'arrivée : un nombre (ou laisse vide pour la trouver).");
+  NEED(!(hd && ha), "Avec un taux, laisse vide la valeur à trouver (départ ou arrivée).");
+  NEED(is_int(n) && n >= 1 && n <= 200, "Nombre d'années : entier de 1 à 200 (vide : 1).");
+  NEED(nt == 1 || n == 1, "Plusieurs taux : laisse le nombre d'années vide (chaque taux compte pour une période).");
+  for (int i = 0; i < nt; i++) NEED(t[i] > -100 && fabs(t[i]) < 1e6, "Une baisse ne peut pas dépasser 100 % (et un taux reste raisonnable).");
+  double cm = 1;
+  for (int i = 0; i < nt; i++) cm *= 1 + t[i] / 100;
+  if (nt == 1 && n > 1) cm = pow(1 + t[0] / 100, n);
+  double tg = (cm - 1) * 100;
+  /* le CM écrit comme dans un exercice : 1,2 × 0,9 ou 1,03^10 */
+  char cms[200];
+  size_t m = 0;
+  if (nt == 1 && n > 1) m = fmt(cms, sizeof cms, "%s^%s", VIRG(G(1 + t[0] / 100)), N(n));
+  else for (int i = 0; i < nt && m < sizeof cms - 30; i++) m += fmt(cms + m, sizeof cms - m, "%s%s", i ? " × " : "", VIRG(G(1 + t[i] / 100)));
+  outf(o, "= Les coefficients multiplicateurs\n");
+  for (int i = 0; i < nt; i++) outf(o, "%s : CM = 1 %s %s/100 = %s\n", ev_pct(t[i]), t[i] < 0 ? "-" : "+", VIRG(N(fabs(t[i]))), VIRG(G(1 + t[i] / 100)));
+  if (nt > 1 || n > 1) {
+    outf(o, "= Le CM global\nDes évolutions successives : on multiplie les CM.\nCM global = %s %s %s\n", cms, EQ(cm), VIRG(G(cm)));
+    outf(o, "Taux global = (CM - 1) × 100 %s %s\n", EQ(tg), ev_pct(tg));
+    double sum = 0;
+    for (int i = 0; i < nt; i++) sum += nt == 1 ? t[i] * n : t[i];
+    if (fabs(sum - tg) > 1e-9) outf(o, "Piège : ce n'est pas %s (les taux ne s'additionnent pas).\n", ev_pct(sum));
+  }
+  outf(o, "Taux réciproque (pour revenir au départ) = 1/CM - 1 ≈ %s\n", ev_pct((1 / cm - 1) * 100));
+  if (hd) {
+    double vd = v[0], va = vd * cm;
+    ev_mode = 1, ev_res = va;
+    outf(o, "= La valeur d'arrivée\nVA = VD × CM = %s × %s %s %s\n", CP(vd), VIRG(G(cm)), EQ(va), VIRG(M(va)));
+    COPIE_BEGIN
+    if (nt > 1 || n > 1) outf(W, "Le coefficient multiplicateur global vaut CM = %s %s %s.\n", cms, EQ(cm), VIRG(G(cm)));
+    else outf(W, "Une évolution de %s correspond à un coefficient multiplicateur CM = 1 %s %s/100 = %s.\n", ev_pct(t[0]), t[0] < 0 ? "-" : "+", VIRG(N(fabs(t[0]))), VIRG(G(cm)));
+    outf(W, "La valeur d'arrivée vaut VA = VD × CM = %s × %s %s %s.\n", CP(vd), VIRG(G(cm)), EQ(va), VIRG(M(va)));
+    COPIE_END
+    answers(o, "! Valeur d'arrivée %s %s\nCM = %s, soit %s au total\n", EQ(va)[0] == '=' ? ":" : "≈", M(va), G(cm), ev_pct(tg));
+  } else if (ha) {
+    double va = v[1], vd = va / cm;
+    ev_mode = 2, ev_res = vd;
+    outf(o, "= La valeur de départ\nVA = VD × CM, donc VD = VA / CM = %s / %s %s %s\n", CP(va), VIRG(G(cm)), EQ(vd), VIRG(M(vd)));
+    if (nt == 1 && n == 1 && va != 0)
+      outf(o, "Piège : ce n'est pas %s %s %s %% de %s = %s (le pourcentage porte sur la valeur de départ, pas sur celle d'arrivée).\n",
+           CP(va), t[0] >= 0 ? "-" : "+", VIRG(N(fabs(t[0]))), CP(va), VIRG(M(va * (1 - t[0] / 100))));
+    COPIE_BEGIN
+    if (nt > 1 || n > 1) outf(W, "Le coefficient multiplicateur global vaut CM = %s %s %s.\n", cms, EQ(cm), VIRG(G(cm)));
+    else outf(W, "Une évolution de %s correspond à un coefficient multiplicateur CM = %s.\n", ev_pct(t[0]), VIRG(G(cm)));
+    outf(W, "Comme VA = VD × CM, on a VD = VA / CM = %s / %s %s %s.\n", CP(va), VIRG(G(cm)), EQ(vd), VIRG(M(vd)));
+    COPIE_END
+    answers(o, "! Valeur de départ %s %s\nCM = %s ; vérification : %s × %s %s %s\n", EQ(vd)[0] == '=' ? ":" : "≈", M(vd), G(cm), M(vd), G(cm), EQ(vd), N(va));
+  } else {
+    ev_mode = 3, ev_res = tg;
+    COPIE_BEGIN
+    if (nt == 1 && n == 1)
+      outf(W, "Une évolution de %s correspond à un CM = %s ; l'évolution réciproque vaut 1/%s - 1 ≈ %s.\n", ev_pct(t[0]), VIRG(G(cm)), VIRG(G(cm)), ev_pct((1 / cm - 1) * 100));
+    else {
+      outf(W, "Des évolutions successives : les coefficients multiplicateurs se multiplient, CM = %s %s %s.\n", cms, EQ(cm), VIRG(G(cm)));
+      outf(W, "Le taux d'évolution global vaut (%s - 1) × 100 %s %s.\n", VIRG(G(cm)), EQ(tg), ev_pct(tg));
+    }
+    COPIE_END
+    if (nt == 1 && n == 1) answers(o, "! CM = %s ; taux réciproque ≈ %s\n", G(cm), ev_pct((1 / cm - 1) * 100));
+    else answers(o, "! Taux global : %s (CM = %s)\n", ev_pct(tg), G(cm));
+  }
+}
+static void ck_evol_rates(Out *o, const double *t, int nt, const double *v, const char *const *s) {
+  Ans A;
+  if (ans_one(s[4], &A) < 0) { ck_say(o, -1, NULL, ev_mode == 3 ? "8 (pour 8 %) ou -3.5" : "216 ou 52.5"); return; }
+  double u = A.x[0], n = s[3][0] ? v[3] : 1, sum = 0, cm = 1;
+  int d = A.dec[0], r;
+  for (int i = 0; i < nt; i++) sum += nt == 1 ? t[i] * n : t[i], cm *= 1 + t[i] / 100;
+  if ((r = ck_near(u, d, ev_res))) { ck_say(o, r == 2 ? 2 : 3, NULL, NULL); return; }
+  if (ev_mode == 3) {
+    if (ck_near(u, d, sum)) ck_say(o, 0, "taux additionnés au lieu de multipliés", "on multiplie les CM, puis taux = (CM - 1) × 100.");
+    else ck_say(o, 0, NULL, "CM global = produit des CM ; taux = (CM - 1) × 100.");
+  } else if (ev_mode == 1) {
+    if (ck_near(u, d, v[0] * (1 + sum / 100))) ck_say(o, 0, "taux additionnés au lieu de multipliés", "on multiplie les CM, puis VA = VD × CM.");
+    else if (ck_near(u, d, ev_res - v[0])) ck_say(o, 0, "la variation au lieu de la valeur d'arrivée", "VA = VD × CM.");
+    else ck_say(o, 0, NULL, "VA = VD × CM.");
+  } else {
+    if (nt == 1 && n == 1 && ck_near(u, d, v[1] * (1 - t[0] / 100))) ck_say(o, 0, "le pourcentage appliqué à la valeur d'arrivée", "on divise par le CM : VD = VA / CM.");
+    else if (ck_near(u, d, v[1] * cm)) ck_say(o, 0, "multiplié au lieu de diviser", "VD = VA / CM.");
+    else ck_say(o, 0, NULL, "VD = VA / CM.");
+  }
+}
 static void run_evol_(const double *v, const char *const *s, Out *o);
 static void run_evol(const double *v, const char *const *s, Out *o) {
+  double t[EV_MAX];
+  int nt = ev_rates(s[2], t);
+  NEED(nt >= 0, "Taux en % : un nombre (20 pour +20 %, -10 pour -10 %), ou plusieurs séparés par des espaces.");
+  ev_mode = 0;
+  if (nt > 0) {
+    run_evol_rates(t, nt, v, s, o);
+    if (ev_mode && ck_want(o, s[4])) ck_evol_rates(o, t, nt, v, s);
+    return;
+  }
   run_evol_(v, s, o);
-  if (ck_want(o, s[3])) ck_evol(o, v, s);
+  if (ck_want(o, s[4])) ck_evol(o, v, s);
 }
 static void run_evol_(const double *v, const char *const *s, Out *o) {
   (void)s;
-  double vd = v[0], va = v[1], n = s[2][0] ? v[2] : 1;
+  double vd = v[0], va = v[1], n = s[3][0] ? v[3] : 1;
   NEED(isfinite(vd) && isfinite(va) && vd != 0, "Donne la valeur de départ (non nulle) et la valeur d'arrivée.");
   NEED(is_int(n) && n >= 1, "Nombre d'années (ou de périodes) : entier ≥ 1.");
   double cm = va / vd, t = cm - 1;
@@ -7167,8 +7287,8 @@ const Solver solvers[] = {
    {"Ex : 42, -42, 1011, FF (lettres : alpha)", "Base du nombre : 10, 2 ou 16", "Facultatif : complément à 2 sur n bits", "Facultatif : ex : 101010, 2A, 42"}, run_conv},
   {"ip", "Adresse IP et masque", "Réseau, diffusion, machines.", 3, {"adresse IP", "masque", "autre IP"}, {"192.168.1.37", "/24", ""},
    {"Ex : 192.168.1.37", "/24, 24 ou 255.255.255.0", "Facultatif : est-elle sur le même réseau ?"}, run_ip},
-  {"evol", "Taux d'évolution, TCAM", "Hausse ou baisse en %, CM, taux moyen.", 4, {"départ", "arrivée", "années", "ta réponse"}, {"200", "250", "5", ""},
-   {"Valeur au début", "Valeur à la fin", "Facultatif : nombre d'années (TCAM)", "Facultatif : 25 (en %), 4.56, ou cm=1.25"}, run_evol},
+  {"evol", "Taux d'évolution, TCAM", "Taux, CM, valeur cherchée, taux successifs.", 5, {"départ", "arrivée", "taux %", "années", "ta réponse"}, {"200", "250", "", "", ""},
+   {"Valeur au début (vide : à trouver)", "Valeur à la fin (vide : à trouver)", "Ex : 20 ; ou 20 -10 (successifs)", "Facultatif : nombre d'années", "Facultatif : 25 (en %), 4.56, ou cm=1.25"}, run_evol},
   {"elast", "Élasticité-prix", "Les achats suivent-ils le prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},
    {"Variation du prix en % (ex : 10)", "Variation des achats en % (ex : -15)"}, run_elast},
   {"prod", "Coûts, recette, profit", "Coût marginal, recette, profit.", 4, {"q", "CT", "prix", "CI/unité"},
