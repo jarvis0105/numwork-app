@@ -11,7 +11,8 @@ from PIL import Image, ImageFont, ImageDraw
 icons_dir, ttf = sys.argv[1], sys.argv[2]
 root = os.path.join(os.path.dirname(__file__), '..')
 ICONS = ['house', 'search', 'calculator', 'sigma', 'book-open', 'settings', 'gamepad-2', 'code',
-         'trending-up', 'file-text', 'graduation-cap', 'folder', 'lightbulb', 'history', 'star', 'numr']
+         'trending-up', 'file-text', 'graduation-cap', 'folder', 'lightbulb', 'history', 'star',
+         'clock', 'hard-drive', 'info', 'rotate-ccw', 'moon', 'numr']
 sys.path.insert(0, os.path.dirname(__file__))
 import archimede
 def a4(im): return [min(15, (v + 8) // 17) for v in im.split()[-1].tobytes()]
@@ -62,7 +63,9 @@ HERO = set('0123456789.,-−+%€/° ')  # grand résultat : chiffres et quelque
 FONTS = [('title', ttf, 15, 18, 14, None),
          ('card', ttf, 13, 16, 12, None),
          ('ui', os.path.join(os.path.dirname(ttf), 'Geist-Medium.ttf'), 11, 14, 11, None),
-         ('hero', ttf, 22, 26, 21, HERO)]
+         ('hero', ttf, 22, 26, 21, HERO),
+         ('row', os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 13, 16, 12, set(chars)),  # lignes de liste, libellés
+         ('small', os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 11, 14, 11, set(chars))]  # sous-titres, légendes
 fonts_out, gblob, all_cps = [], bytearray(), set()
 for name, path, size, H, BASE, only in FONTS:
     font = ImageFont.truetype(path, size)
@@ -71,11 +74,12 @@ for name, path, size, H, BASE, only in FONTS:
         ImageDraw.Draw(im).text((4, BASE), ch, font=font, fill=255, anchor='ls')
         return im
     missing = mask('').tobytes()
+    notdef = mask('\ue000').tobytes()  # caractère absent de la police : sa boîte vide
     glyphs = []
     for ch in chars:
         if ch not in (only or used): continue
         m = mask(ch)
-        if ch != ' ' and m.tobytes() == missing: continue
+        if ch != ' ' and m.tobytes() in (missing, notdef): continue
         adv = max(1, round(font.getlength(ch)))
         glyphs.append((ord(ch), adv, len(gblob)))
         gblob += rle([min(15, (v + 8) // 17) for v in m.crop((4, 0, 4 + adv, H)).tobytes()])
@@ -90,7 +94,7 @@ def carr(b): return ',\n'.join(','.join(str(x) for x in b[i:i + 32]) for i in ra
 with open(os.path.join(root, 'src', 'assets.c'), 'w') as o:
     o.write('/* Généré par tools/assets.py : ne pas modifier à la main.\n')
     o.write('   Icônes : Lucide (lucide.dev, licence ISC). Archimède : tools/assets/archimede.js.\n')
-    o.write('   Police : Geist SemiBold 15 et 13 px, Medium 11 px (Vercel, SIL Open Font License 1.1), réduite aux caractères utilisés. */\n#include "assets.h"\n\n')
+    o.write('   Police : Geist SemiBold 15 et 13 px, Medium 11 px, Regular 13 et 11 px (Vercel, SIL Open Font License 1.1), réduite aux caractères utilisés. */\n#include "assets.h"\n\n')
     o.write('const unsigned char icon_bits[] = {\n%s};\n' % carr(blob))
     o.write('const IconInfo icon_info[ICON_COUNT] = {%s};\n' % ', '.join('{%d, %d}' % t for t in icons))
     o.write('const unsigned char guide_bits[] = {\n%s};\n' % carr(guide_bytes))
@@ -113,7 +117,7 @@ with open(os.path.join(root, 'src', 'assets.h'), 'w') as o:
     o.write('typedef struct { const TitleGlyph *glyphs; short count; unsigned char h, base; } GeistFont; /* base : ligne de base */\n')
     o.write('#define TITLE_H %d /* hauteur de boîte la plus grande */\n' % max(f[1] for f in fonts_out))
     o.write('extern const unsigned char icon_bits[], title_bits[];\nextern const IconInfo icon_info[ICON_COUNT];\nextern const unsigned char guide_bits[];\nextern const PatchInfo guide_patches[2];\nextern const unsigned int guide_palette[];\n')
-    o.write('extern const GeistFont geist_title, geist_card, geist_ui, geist_hero;\nextern const int title_comp_count;\nextern const unsigned short title_comp[][3];\n#endif\n')
+    o.write('extern const GeistFont geist_title, geist_card, geist_ui, geist_hero, geist_row, geist_small;\nextern const int title_comp_count;\nextern const unsigned short title_comp[][3];\n#endif\n')
 print(f'{len(icons)} icônes : {len(blob)} o ; Archimède (3 expressions) : {len(guide_bytes)} o ; police : {len(glyphs)} glyphes, {len(gblob)} o')
 for name, H, BASE, gl in fonts_out: print(f'  {name} : {len(gl)} glyphes')
 print('absents (police NumWorks) :', ''.join(sorted(c for c in used if c not in {chr(g[0]) for g in glyphs} and c.strip())))
