@@ -505,14 +505,18 @@ static int title_glyph(const GeistFont *f, unsigned cp) {
   for (int i = 0; i < f->count; i++) if (f->glyphs[i].cp == cp) return i;
   return -1;
 }
+/* Virgule décimale (1,25) : son espace à droite la ferait lire « 1, 25 » ; on la resserre entre deux chiffres. */
+#define DEC_COMMA(p, s, end) ((p)[-1] == ',' && (p) - 1 > (s) && (p)[-2] >= '0' && (p)[-2] <= '9' && (p) < (end) && *(p) >= '0' && *(p) <= '9' ? 2 : 0)
 /* Largeur en pixels, ou -1 si un caractère manque dans Geist (on prend alors la police NumWorks). */
 static int geist_width(const GeistFont *f, const char *s, int len) {
   if (len < 0) len = (int)strlen(s);
   const char *end = s + len;
   int w = 0;
+  const char *s0 = s;
   while (s < end) {
     int g = title_glyph(f, title_cp(&s, end));
     w += g < 0 ? SMALL_W : f->glyphs[g].adv; /* (absent : dessiné dans la petite police NumWorks) */
+    w -= DEC_COMMA(s, s0, end);
   }
   return w;
 }
@@ -564,7 +568,7 @@ static int geist_text(const GeistFont *f, const char *s, int len, int x, int y, 
     }
     if (g < 0) text(c0, (int)(p - c0), 1, x, y + 3, 0, fg, bg);
     else title_glyph_draw(f, g, x, y, ramp);
-    x += adv;
+    x += adv - DEC_COMMA(p, s, end);
   }
   return x - x0;
 }

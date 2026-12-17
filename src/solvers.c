@@ -309,6 +309,46 @@ void copie_reorder(Out *o) {
   /* Virgule décimale dans tout le texte (7.59 -> 7,59), sauf dans le code Python (« Exemple de code : » jusqu'à la
      rubrique suivante), où le point est obligatoire. Les adresses IP (plusieurs points) restent telles quelles. */
   char *b = o->buf, *end = b + strlen(b);
+  if (!strncmp(b, "= Les réponses\n", 15)) { /* dans les réponses, 4 décimales au plus : 674.3392201 -> 674,3392 (et = devient ≈) */
+    char *ae = strstr(b + 1, "\n= ");
+    if (!ae) ae = end;
+    for (char *x = b + 15; x < ae; x++) {
+      if ((*x != '.' && *x != ',') || !isdigit((unsigned char)x[-1]) || !isdigit((unsigned char)x[1])) continue;
+      char *l = x - 1, *r = x + 1;
+      while (l > b && isdigit((unsigned char)l[-1])) l--;
+      while (isdigit((unsigned char)*r)) r++;
+      if (r - x - 1 <= 4 || (l > b && (l[-1] == '.' || l[-1] == ',')) || *r == '.' || *r == ',' || r - l > 18 || *r == 'e') { x = r - 1; continue; }
+      char nb[24];
+      memcpy(nb, l, (size_t)(r - l)); nb[r - l] = 0; nb[x - l] = '.';
+      double v = strtod(nb, NULL);
+      ll ip = (ll)v, fr = (ll)llround((v - (double)ip) * 1e4);
+      if (fr >= 10000) ip++, fr -= 10000;
+      char t[32];
+      size_t n = fmt(t, sizeof t, "%lld", ip);
+      if (fr) {
+        int d = 4;
+        while (fr % 10 == 0) fr /= 10, d--;
+        t[n++] = '.';
+        for (int k = d - 1; k >= 0; k--) t[n + k] = (char)('0' + fr % 10), fr /= 10;
+        n += d;
+        t[n] = 0;
+      }
+      char *q = l > b && l[-1] == '-' ? l - 1 : l; /* le signe reste devant */
+      int approx = q - b >= 2 && q[-1] == ' ' && q[-2] == '=';
+      char u[40];
+      size_t m = fmt(u, sizeof u, "%s%s%s", approx ? "≈ " : "", q < l && strcmp(t, "0") ? "-" : "", t);
+      char *from = approx ? q - 2 : q;
+      if (o->len - (size_t)(r - from) + m >= o->cap) { x = r - 1; continue; }
+      memmove(from + m, r, strlen(r) + 1);
+      memcpy(from, u, m);
+      l = from, n = m;
+      o->len = strlen(b);
+      end = b + o->len;
+      ae = strstr(b + 1, "\n= ");
+      if (!ae) ae = end;
+      x = l + n - 1;
+    }
+  }
   int code = 0;
   for (char *x = b; x < end; x++) {
     if (x == b || x[-1] == '\n') {
@@ -4304,7 +4344,12 @@ static void run_trigconv_(const double *v, const char *const *s, Out *o) {
     char e[64];
     fmt(e, sizeof e, "%s %s %lldπ ≈ %s", N(r), kk > 0 ? "-" : "+", 2 * (kk > 0 ? kk : -kk), G(p));
     answers(o, "! %s rad = %s° ; mesure principale %s\n", N(r), G(d), e);
-  } else answers(o, "! %s rad = %s° ; mesure principale %s\nMême point que %s + 2kπ ; cos = %s ; sin = %s\n", PF(r), VIRG(G(d)), PF(p), PF(p), VIRG(kstr(cs)), VIRG(kstr(sn)));
+  } else { /* (copies locales : les tampons tournants de PF et kstr se recouvriraient) */
+    char cr[64], cpp[64], ck[64], sk[64];
+    fmt(cr, sizeof cr, "%s", PF(r)); fmt(cpp, sizeof cpp, "%s", PF(p));
+    fmt(ck, sizeof ck, "%s", kstr(cs)); fmt(sk, sizeof sk, "%s", kstr(sn));
+    answers(o, "! %s rad = %s° ; mesure principale %s\nMême point que %s + 2kπ ; cos = %s ; sin = %s\n", cr, G(d), cpp, cpp, ck, sk);
+  }
 }
 
 
@@ -5151,8 +5196,8 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
   if (cmin >= 0)
     m += fmt(extra + m, sizeof extra - m, "Au prix de %s : %s\n", M(p),
              p > cmm + 1e-9 ? "rentable" : vmin < 0 ? "pas rentable" : p >= cvm - 1e-9 ? "à perte, mais elle continue à court terme" : "elle a intérêt à fermer");
-  if (tie) answers(o, "! Profit maximal = %s pour q = %s ou %s\nRègle : on produit tant que Rm (%s) ≥ Cm\n%s", M(pmax), N(q[best]), N(q[best + 1]), M(p), extra);
-  else answers(o, "! Profit maximal = %s pour q = %s\nRègle : on produit tant que Rm (%s) ≥ Cm\n%s", M(pmax), N(q[best]), M(p), extra);
+  if (tie) answers(o, "! Profit maximal = %s pour q = %s ou %s\n%s", M(pmax), N(q[best]), N(q[best + 1]), extra);
+  else answers(o, "! Profit maximal = %s pour q = %s\n%s", M(pmax), N(q[best]), extra);
 }
 
 /* ---------- SES Seconde : parts et répartition, offre et demande en tableau ---------- */
@@ -5421,7 +5466,12 @@ static void run_jeu(const double *v, const char *const *s, Out *o) {
   } else if (nn) outf(W, "L'équilibre de Nash est %s : aucun joueur n'a intérêt à changer seul de stratégie.\n", eq);
   else outf(W, "Aucune case n'est stable : un joueur a toujours intérêt à changer de stratégie.\n");
   COPIE_END
-  if (dil && kb >= 0) answers(o, "! Équilibre : %s (gains %s et %s)\nDilemme : en %s, les deux gagneraient plus\n", cell[ke], N(g[ke][0]), N(g[ke][1]), cell[kb]);
+  if (dil && kb >= 0) {
+    char ce[40], cb[40]; /* « A et B jouent 2 » plutôt que « A:2 B:2 » */
+    if (ke / 2 == ke % 2) fmt(ce, sizeof ce, "A et B jouent %d", ke / 2 + 1); else fmt(ce, sizeof ce, "A joue %d, B joue %d", ke / 2 + 1, ke % 2 + 1);
+    if (kb / 2 == kb % 2) fmt(cb, sizeof cb, "si A et B jouaient %d", kb / 2 + 1); else fmt(cb, sizeof cb, "si A jouait %d et B %d", kb / 2 + 1, kb % 2 + 1);
+    answers(o, "! Équilibre : %s (gains %s et %s)\nDilemme : %s, les deux gagneraient plus (%s et %s)\n", ce, N(g[ke][0]), N(g[ke][1]), cb, N(g[kb][0]), N(g[kb][1]));
+  }
   else if (nn) answers(o, "! Équilibre : %s\n%s\n", eq, nn == 1 ? "Pas de dilemme : c'est la meilleure issue commune." : "Plusieurs équilibres : il faut se coordonner.");
   else answers(o, "! Pas d'équilibre en stratégies simples\nUn joueur a toujours intérêt à changer.\n");
 #undef GA

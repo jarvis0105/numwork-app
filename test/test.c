@@ -191,7 +191,7 @@ int main(int argc, char **argv) {
   /* Version 10 : chaque calculateur commence par sa carte « Les réponses » */
   { const char *want[] = {"! Premier rang : n = 6, avec u(6) = 5,9375", NULL}; HAS("suite", "2", "0.5", "3", "", "5.9", ">"); }
   { const char *want[] = {"Aucun rang ne convient", "se rapprochent de L = b/(1-a) = 6", NULL}; HAS("suite", "2", "0.5", "3", "", "10", ">"); }
-  { const char *want[] = {"= Les réponses\n! u(4) = 56,4685125\nStrictement croissante", "u(n) = L + (u(0)-L)×a^n = 120 - 78×0,95^n", NULL}; HAS("suite", "42", "0.95", "6", "4", "", ""); }
+  { const char *want[] = {"= Les réponses\n! u(4) ≈ 56,4685\nStrictement croissante", "u(n) = L + (u(0)-L)×a^n = 120 - 78×0,95^n", NULL}; HAS("suite", "42", "0.95", "6", "4", "", ""); }
   /* nombre dérivé par la définition (cours de dérivation, activité et exercice 3) */
   { const char *want[] = {"! f'(1) = 3\nTaux de variation : 2h + 3", "(1 + h)^2 = 2h^2 + 4h + 2", "y = 3x + 1", NULL}; HAS("tauxvar", "2x^2-x+3", "1", "", 0, 0, 0); }
   { const char *want[] = {"f(-2 + h) = h^2 - 7h + 11", "! f'(-2) = -7", "f'(-2)(x + 2)", NULL}; HAS("tauxvar", "x^2-3x+1", "-2", "", 0, 0, 0); }
@@ -386,7 +386,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Avec cette taxe, plus rien ne s'échange", NULL}; HAS("surplus", "100", "2", "10", "1", "200", 0); }
   { const char *want[] = {"! Monopole : Q = 40 ; P = 60 ; profit = 1600", "Concurrence : Q = 80 ; P = 20", "Perte sèche = 800", "! Indice de Lerner = (P - Cm) / P = (60 - 20) / 60 = 0,67", "Gain net : 59 - 40 = 19", NULL}; HAS("monop", "100", "1", "20", "", 0, 0); }
   { const char *want[] = {"! a doit dépasser le coût marginal", NULL}; HAS("monop", "10", "1", "20", "", 0, 0); }
-  { const char *want[] = {"! Équilibre : A:2 B:2 (gains 2 et 2)", "Dilemme : en A:1 B:1, les deux gagneraient plus", "A : jouer 2 ; B : jouer 2", NULL}; HAS("jeu", "5 5", "0 8", "8 0", "2 2", 0, 0); }
+  { const char *want[] = {"! Équilibre : A et B jouent 2 (gains 2 et 2)", "Dilemme : si A et B jouaient 1, les deux gagneraient plus (5 et 5)", "A : jouer 2 ; B : jouer 2", NULL}; HAS("jeu", "5 5", "0 8", "8 0", "2 2", 0, 0); }
   { const char *want[] = {"Plusieurs équilibres", NULL}; HAS("jeu", "3 3", "0 0", "0 0", "1 1", 0, 0); }
   { const char *want[] = {"! Pas d'équilibre en stratégies simples", NULL}; HAS("jeu", "1 0", "0 1", "0 1", "1 0", 0, 0); }
   { const char *want[] = {"Pénurie", "il manque 30 unités", NULL}; HAS("equil", "100", "2", "10", "1", "20", 0); }
