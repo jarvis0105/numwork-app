@@ -73,10 +73,16 @@ static char *tmpbuf(void) {
 #ifdef SCRATCH_ON
   char(*bufs)[64] = (char(*)[64])(void *)(rn_arena + SCR_NUM);
 #else
-  static char bufs[12][64];
+#ifndef TMP_N
+#define TMP_N 12
+#endif
+  static char bufs[TMP_N][64];
+#endif
+#ifndef TMP_N
+#define TMP_N 12
 #endif
   static int k;
-  return bufs[k++ % 12];
+  return bufs[k++ % TMP_N];
 }
 
 static int to_frac(double x, ll *p, ll *q) {
@@ -6118,8 +6124,8 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
   if (pts) {
     double ax = v[0], ay = v[1], bx = v[2], by = v[3], cx = v[4], cy = v[5];
     x = bx - ax, y = by - ay, x2 = cx - ax, y2 = cy - ay;
-    outf(o, "= Les vecteurs\nAB(%s - %s ; %s - %s) = AB(%s ; %s)\nAC(%s - %s ; %s - %s) = AC(%s ; %s)\nOn note u = AB et v = AC.\n",
-         N(bx), NP(ax), N(by), NP(ay), N(x), N(y), N(cx), NP(ax), N(cy), NP(ay), N(x2), N(y2));
+    outf(o, "= Les vecteurs\nAB(%s - %s ; %s - %s) = AB(%s ; %s)\n", N(bx), NP(ax), N(by), NP(ay), N(x), N(y));
+    outf(o, "AC(%s - %s ; %s - %s) = AC(%s ; %s)\nOn note u = AB et v = AC.\n", N(cx), NP(ax), N(cy), NP(ay), N(x2), N(y2));
   }
   double ps = x * x2 + y * y2, n1 = sqrt(x * x + y * y), n2 = sqrt(x2 * x2 + y2 * y2);
   outf(o, "= Produit scalaire\n! u·v = xx' + yy'\n  = %s × %s + %s × %s = %s\n", NP(x), NP(x2), NP(y), NP(y2), N(ps));

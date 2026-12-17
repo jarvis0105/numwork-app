@@ -23,12 +23,20 @@ if [ "${1:-}" = test ]; then
     $HOSTCC -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -Ioutput/src output/src/test.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/content.c output/src/unpack.c -lm -o output/test-asan
     ./output/test-asan > /dev/null 2> output/test-asan.log || { cat output/test-asan.log; echo "ECHEC : erreur mémoire ou calcul indéfini (voir ci-dessus)"; exit 1; }
     echo "Mémoire et calculs : 0 erreur (AddressSanitizer, UBSan)"
+    # tampons tournants (tmpbuf) : avec 64 tampons au lieu de 12, le texte doit rester identique ; sinon un calcul
+    # utilise trop de N(), G(), PF()... dans un même outf et une valeur en écrase une autre
+    $HOSTCC -std=c99 -O1 -w -DTMP_N=64 -Ioutput/src output/src/test.c output/src/solvers.c output/src/fmt.c output/src/wrap.c output/src/content.c output/src/unpack.c -lm -o output/test-tmp64
+    ./output/test$EXE v > output/tmp12.log 2>&1; ./output/test-tmp64 v > output/tmp64.log 2>&1
+    if ! cmp -s output/tmp12.log output/tmp64.log; then diff output/tmp12.log output/tmp64.log | head -20; echo "ECHEC : valeurs écrasées dans les tampons tournants (voir ci-dessus)"; exit 1; fi
+    echo "Tampons tournants : aucune valeur écrasée"
   fi
   for a in trig_audit trig_audit2; do # (contrôle numérique de la trigonométrie, sur des milliers de cas)
     $HOSTCC -std=c99 -O1 -w -Ioutput/src test/$a.c output/src/fmt.c -lm -o output/$a$EXE && { ./output/$a$EXE > output/$a.log || { cat output/$a.log; exit 1; }; tail -1 output/$a.log; }
   done
   exit
 fi
+
+if [ "${1:-}" = captures ]; then bash tools/captures.sh "${2:-}"; exit; fi # écrans comparés aux références (test/captures)
 
 if [ "${1:-}" = apercu ] && [ -z "$EXE" ]; then # Linux : aperçu sans fenêtre, captures PNG (REVIA_KEYS=...)
   python3 tools/simfont.py output/simfont.h
