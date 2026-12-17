@@ -5071,13 +5071,22 @@ static void run_stats(const double *v, const char *const *s, Out *o) {
 #undef RANK0
     outf(o, "= Les réponses\n! Moyenne = %s ; médiane = %s\n", N(round(mean * 1e4) / 1e4), N(md));
     outf(o, "Q1 = %s ; Q3 = %s ; écart-type σ ≈ %s\n", N(k1), N(k3), N(round(sqrt(sq / N_) * 1e4) / 1e4));
-    outf(o, "= Pour la copie\nL'effectif total est N = %s.\n", CP(N_));
-    outf(o, "La moyenne est x̄ = %s / %s %s %s.\n", CP(sum), CP(N_), EQ(mean), VIRG(M(mean)));
+    char ls[200], ms[200]; /* valeurs rangées ; somme des produits (au plus 6 termes) */
+    size_t L1 = 0, L2 = 0;
+    ls[0] = ms[0] = 0;
+    for (int i = 0; i < n && L1 < sizeof ls - 30; i++) L1 += fmt(ls + L1, sizeof ls - L1, "%s%s", i ? " ; " : "", CP(x[i]));
+    for (int i = 0; i < n && n <= 6 && L2 < sizeof ms - 40; i++)
+      L2 += nw ? fmt(ms + L2, sizeof ms - L2, "%s%s × %s", i ? " + " : "", CP(w[i]), CPP(x[i])) : fmt(ms + L2, sizeof ms - L2, "%s%s", i ? " + " : "", CPP(x[i]));
+    outf(o, "= Pour la copie\nOn range les valeurs dans l'ordre croissant : %s.\n", ls);
+    outf(o, "L'effectif total est N = %s.\n", CP(N_));
+    if (L2) outf(o, "x̄ = (%s) / %s = %s / %s %s %s.\n", ms, CP(N_), CP(sum), CP(N_), EQ(mean), VIRG(M(mean)));
+    else outf(o, "x̄ = %s / %s %s %s (%s des valeurs divisée par N).\n", CP(sum), CP(N_), EQ(mean), VIRG(M(mean)), nw ? "somme des produits effectif × valeur" : "somme");
     if (is_int(N_) && (ll)N_ % 2 == 1) outf(o, "N est impair, donc la médiane est la valeur de rang (N + 1) / 2 = %s : Me = %s.\n", CP((N_ + 1) / 2), CP(md));
     else outf(o, "N est pair, donc la médiane est la moyenne des valeurs de rangs %s et %s : Me = %s.\n", CP(N_ / 2), CP(N_ / 2 + 1), CP(md));
-    outf(o, "N / 4 = %s, donc Q1 est la valeur de rang %s : Q1 = %s.\n", CP(N_ / 4), CP(ceil(N_ / 4 - 1e-9)), CP(k1));
-    outf(o, "3N / 4 = %s, donc Q3 est la valeur de rang %s : Q3 = %s.\n", CP(3 * N_ / 4), CP(ceil(3 * N_ / 4 - 1e-9)), CP(k3));
+    outf(o, "N / 4 = %s ; Q1 est la valeur de rang %s (premier entier ≥ N / 4) : Q1 = %s.\n", CP(N_ / 4), CP(ceil(N_ / 4 - 1e-9)), CP(k1));
+    outf(o, "3N / 4 = %s ; Q3 est la valeur de rang %s : Q3 = %s.\n", CP(3 * N_ / 4), CP(ceil(3 * N_ / 4 - 1e-9)), CP(k3));
     outf(o, "L'écart interquartile vaut Q3 - Q1 = %s.\n", CP(k3 - k1));
+    outf(o, "V = (somme des %s(x - x̄)²) / N %s %s, et σ = √V ≈ %s.\n", nw ? "effectif × " : "", EQ(sq / N_), VIRG(G(sq / N_)), VIRG(G(sqrt(sq / N_))));
   }
   outf(o, "= Valeurs rangées\n");
   for (int i = 0; i < n; i++) outf(o, nw ? "%s (×%s)%s" : "%s%s%s", N(x[i]), nw ? N(w[i]) : (i + 1 < n ? " ; " : ""), nw && i + 1 < n ? " ; " : "");
