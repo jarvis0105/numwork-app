@@ -1263,7 +1263,8 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
         outf(W, " %s 0, donc la suite est strictement %s.\n", (u0 - L) * (a - 1) > 0 ? ">" : "<", (u0 - L) * (a - 1) > 0 ? "croissante" : "décroissante");
         outf(W, "Comme 0 < %s < 1, %s^n tend vers 0 : u(n) tend vers %s.\n", CP(a), VIRG(PW(a)), CP(L));
       }
-      outf(W, "Enfin u(%s) = %s.\n", CP(n), CP(u));
+      outf(W, "Enfin u(%s) = %s %s %s × %s^%s", CP(n), CP(L), u0 - L < 0 ? "-" : "+", CP(fabs(u0 - L)), VIRG(PW(a)), CP(n));
+      outf(W, " %s %s.\n", EQ(u), VIRG(G(u)));
     }
     COPIE_END
     { /* la somme u(0) + ... + u(n), quand la suite est arithmétique ou géométrique */
@@ -4511,9 +4512,16 @@ static void run_algo_suite(const double *v, const char *const *s, Out *o) {
     double wprev = u0;
     for (int k = 0; k + 1 < rk; k++) wprev = a * wprev + b;
     outf(W, "La boucle while calcule les termes un par un et s'arrête dès que la condition de seuil est atteinte.\n");
-    if (rk > 0) outf(W, "u(%d) = %s ne convient pas encore, mais u(%d) = %s convient.\n", rk - 1, CP(wprev), rk, CP(w));
+    if (rk > 0) outf(W, "u(%d) %s %s ne convient pas encore, mais u(%d) %s %s convient.\n", rk - 1, EQ(wprev), VIRG(G(wprev)), rk, EQ(w), VIRG(G(w)));
+    else outf(W, "Dès le départ, u(0) = %s vérifie la condition.\n", CP(u0));
     outf(W, "Le programme renvoie donc n = %d : c'est le premier rang qui convient.\n", rk);
-    if (keeps) outf(W, "La suite est %s (a > 0), donc pour tout n ≥ %d, u(n) %s seuil : les rangs suivants conviennent aussi.\n", up ? "croissante" : "décroissante", rk, op);
+    if (keeps) {
+      const char *ops = !strcmp(op, ">=") ? "≥" : !strcmp(op, "<=") ? "≤" : op;
+      if (b == 0) outf(W, "q = %s %s 1 et u(0) %s 0 : la suite est %s", CP(a), a > 1 ? ">" : "<", u0 > 0 ? ">" : "<", up ? "croissante" : "décroissante");
+      else if (a == 1) outf(W, "r = %s %s 0 : la suite est %s", CP(b), b > 0 ? ">" : "<", up ? "croissante" : "décroissante");
+      else outf(W, "u(n+1) - u(n) = %s^n × (u(1) - u(0)) garde le signe de u(1) - u(0) : la suite est %s", VIRG(PW(a)), up ? "croissante" : "décroissante");
+      outf(W, ", donc pour tout n ≥ %d, u(n) %s %s : les rangs suivants conviennent aussi.\n", rk, ops, CP(v[3]));
+    }
     if (year) outf(W, "Le rang %d correspond à l'année %s + %d = %s.\n", rk, N(v[5]), rk, N(v[5] + rk));
     COPIE_END
     char yr[48] = "";
@@ -5879,7 +5887,11 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
     if (p) outf(o, "= Formule\nu(n) = u(%d) + (n - %d) × r = %s + (n - %d) × %s\n", p, p, N(t[0]), p, N(r));
     else outf(o, "= Formule\nu(n) = u(0) + n × r = %s\n", lin3(t[0], r, 0, "", "n", NULL));
     outf(o, "= Sens de variation\n%s\n", r > 0 ? "r > 0 : la suite augmente. Elle tend vers +∞." : r < 0 ? "r < 0 : la suite diminue. Elle tend vers -∞." : "r = 0 : la suite est constante.");
-    outf(o, "= Pour la copie\nPour tout entier n, u(n+1) - u(n) = %s.\n%s\n", N(r), r > 0 ? "Comme r > 0, u(n+1) - u(n) > 0 : la suite est strictement croissante." : r < 0 ? "Comme r < 0, u(n+1) - u(n) < 0 : la suite est strictement décroissante." : "u(n+1) = u(n) : la suite est constante.");
+    outf(o, "= Pour la copie\nLes écarts entre deux termes consécutifs valent tous %s : (u(n)) est arithmétique de raison r = %s.\n", CP(r), CP(r));
+    if (p) outf(o, "Donc u(n) = u(%d) + (n - %d) × r = %s + (n - %d) × %s.\n", p, p, CP(t[0]), p, CPP(r));
+    else outf(o, "Donc u(n) = u(0) + n × r = %s.\n", VS(lin3(t[0], r, 0, "", "n", NULL)));
+    if (is_int(want) && want >= p) outf(o, "u(%s) = %s + %s × %s = %s.\n", N(want), CP(t[0]), N(want - p), CPP(r), CP(t[0] + (want - p) * r));
+    outf(o, "%s\n", r > 0 ? "Pour tout n, u(n+1) - u(n) = r > 0 : la suite est strictement croissante." : r < 0 ? "Pour tout n, u(n+1) - u(n) = r < 0 : la suite est strictement décroissante." : "r = 0 : la suite est constante.");
     if (is_int(want) && want >= p) {
       double un = t[0] + (want - p) * r, nb = want - p + 1;
       outf(o, "= Terme demandé\nu(%s) = %s + %s × %s = %s\n", N(want), N(t[0]), N(want - p), N(r), N(un));
@@ -5899,12 +5911,15 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
     else if (q > 0 && q < 1) outf(o, "0 < q < 1 : les termes se rapprochent de 0 (limite 0).\n");
     else if (q == 1) outf(o, "q = 1 : la suite est constante.\n");
     else outf(o, "q < 0 : le signe change à chaque terme (%s).\n", fabs(q) < 1 ? "les termes se rapprochent de 0" : "pas de limite");
+    outf(o, "= Pour la copie\nLes quotients de deux termes consécutifs valent tous %s : (u(n)) est géométrique de raison q = %s.\n", CP(q), CP(q));
+    if (p) outf(o, "Donc u(n) = u(%d) × q^(n - %d) = %s × %s^(n - %d).\n", p, p, CP(t[0]), VIRG(PW(q)), p);
+    else outf(o, "Donc u(n) = u(0) × q^n = %s × %s^n.\n", CP(t[0]), VIRG(PW(q)));
+    if (is_int(want) && want >= p) outf(o, "u(%s) = %s × %s^%s %s %s.\n", N(want), CP(t[0]), VIRG(PW(q)), N(want - p), EQ(t[0] * pow(q, want - p)), VIRG(G(t[0] * pow(q, want - p))));
     if (q > 0 && q != 1 && t[0] != 0) {
-      outf(o, "= Pour la copie\nPour tout entier n ≥ %d, u(n) = %s × %s^(n - %d), donc :\n", p, N(t[0]), N(q), p);
-      outf(o, "u(n+1) - u(n) = u(n) × %s - u(n) = u(n) × (%s - 1) = %s × u(n).\n", N(q), N(q), N(q - 1));
-      outf(o, "Tous les termes sont du signe de u(%d), donc %s 0, et %s - 1 %s 0.\n", p, t[0] > 0 ? ">" : "<", N(q), q > 1 ? ">" : "<");
+      outf(o, "u(n+1) - u(n) = u(n) × q - u(n) = u(n) × (q - 1) = %s × u(n).\n", CP(q - 1));
+      outf(o, "Tous les termes sont du signe de u(%d), donc %s 0, et q - 1 %s 0.\n", p, t[0] > 0 ? ">" : "<", q > 1 ? ">" : "<");
       outf(o, "Donc u(n+1) - u(n) %s 0 : la suite est strictement %s.\n", (t[0] > 0) == (q > 1) ? ">" : "<", (t[0] > 0) == (q > 1) ? "croissante" : "décroissante");
-    }
+    } else if (q < 0) outf(o, "q < 0 : le signe des termes change à chaque rang, la suite n'est pas monotone.\n");
     if (is_int(want) && want >= p) {
       double un = t[0] * pow(q, want - p), nb = want - p + 1;
       outf(o, "= Terme demandé\nu(%s) = %s × %s^%s = %s\n", N(want), N(t[0]), N(q), N(want - p), N(un));
