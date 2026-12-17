@@ -4308,8 +4308,63 @@ static void ck_trigconv(Out *o, const double *v, const char *const *s) {
     ck_say(o, 0, fabs(u + tour / 2) < 1e-9 ? "la borne -π (exclue)" : "une mesure hors de ]-π ; π]", fabs(u + tour / 2) < 1e-9 ? "]-π ; π] : -π est exclu, π est inclus." : "enlève ou ajoute des tours (2π) jusqu'à être dans ]-π ; π].");
   else ck_say(o, 0, NULL, "enlève des tours complets de 2π : il reste un angle de ]-π ; π].");
 }
+/* Exercice inverse : un point du cercle trigonométrique (coordonnées, ou I, J, I', J') -> les réels qui l'ont pour image. */
+static int trig_point(const char *in, double *x, double *y) {
+  while (*in == ' ') in++;
+  if (!strcmp(in, "I")) { *x = 1, *y = 0; return 1; }
+  if (!strcmp(in, "J")) { *x = 0, *y = 1; return 1; }
+  if (!strcmp(in, "I'")) { *x = -1, *y = 0; return 1; }
+  if (!strcmp(in, "J'")) { *x = 0, *y = -1; return 1; }
+  const char *sc = strchr(in, ';');
+  if (!sc || strstr(in, "π") || strstr(in, "pi")) return 0; /* « π/2 ; -π/2 » : deux angles, pas un point */
+  char a[48], b[48];
+  const char *p0 = in + (*in == '('), *e = sc + 1 + strlen(sc + 1);
+  while (e > sc + 1 && (e[-1] == ')' || e[-1] == ' ')) e--;
+  if (sc - p0 >= 47 || e - sc - 1 >= 47) return 0;
+  memcpy(a, p0, (size_t)(sc - p0)), a[sc - p0] = 0;
+  memcpy(b, sc + 1, (size_t)(e - sc - 1)), b[e - sc - 1] = 0;
+  *x = cval(a), *y = cval(b);
+  return 2;
+}
+static void run_trigpoint(double x, double y, int named, const char *in, Out *o) {
+  NEED(isfinite(x) && isfinite(y), "Coordonnées du point : (cos ; sin), ex : (-√2/2 ; √2/2), ou I, J, I', J'.");
+  NEED(fabs(x * x + y * y - 1) < 1e-6, "Ce point n'est pas sur le cercle trigonométrique : il faut x² + y² = 1.");
+  double p = atan2(y, x);
+  if (p <= -PI + 1e-12) p = PI;
+  char P[32], X[32], Y[32], p1[32], p2[32], n1[32], n2[32];
+  fmt(P, sizeof P, "%s", pi_frac(p)), fmt(X, sizeof X, "%s", kstr(x)), fmt(Y, sizeof Y, "%s", kstr(y));
+  double a1 = p, b1 = p;
+  while (a1 <= 1e-9) a1 += 2 * PI;
+  while (b1 >= -1e-9) b1 -= 2 * PI;
+  fmt(p1, sizeof p1, "%s", pi_frac(a1)), fmt(p2, sizeof p2, "%s", pi_frac(a1 + 2 * PI));
+  fmt(n1, sizeof n1, "%s", pi_frac(b1)), fmt(n2, sizeof n2, "%s", pi_frac(b1 - 2 * PI));
+  outf(o, "= Le point\n");
+  if (named) outf(o, "%s a pour coordonnées (%s ; %s).\n", in, X, Y);
+  else outf(o, "M(%s ; %s) : vérification, x² + y² = 1, le point est bien sur le cercle.\n", X, Y);
+  outf(o, "On cherche un réel θ tel que cos θ = %s et sin θ = %s.\n", X, Y);
+  double t = fabs(p) > PI / 2 ? PI - fabs(p) : fabs(p);
+  char T[32];
+  fmt(T, sizeof T, "%s", pi_frac(t));
+  if (t > 1e-9 && fabs(t - PI / 2) > 1e-9) {
+    outf(o, "Avec les valeurs remarquables : cos(%s) = %s et sin(%s) = %s.\n", T, kstr(fabs(x)), T, kstr(fabs(y)));
+    outf(o, "Les signes (cos %s 0, sin %s 0) placent le point %s %s : θ = %s.\n", x > 0 ? ">" : "<", y > 0 ? ">" : "<", y > 0 ? "en haut" : "en bas", x > 0 ? "à droite" : "à gauche", P);
+  }
+  outf(o, "! Mesure principale : θ = %s\n", P);
+  outf(o, "= Tous les réels associés\nUn tour mesure 2π : M est l'image de tous les réels θ + 2kπ, k ∈ Z.\n! %s + 2kπ, k ∈ Z\n", P);
+  outf(o, "Deux réels positifs : %s et %s (k = %s).\n", p1, p2, p > 1e-9 ? "0 et 1" : "1 et 2");
+  outf(o, "Deux réels négatifs : %s et %s (k = %s).\n", n1, n2, p < -1e-9 ? "0 et -1" : "-1 et -2");
+  COPIE_BEGIN
+  outf(W, "cos(%s) = %s et sin(%s) = %s, donc %s est l'image du réel %s.\n", P, VS(X), P, VS(Y), named ? in : "M", P);
+  outf(W, "Deux réels ont la même image si et seulement si ils diffèrent d'un multiple de 2π : %s est l'image de tous les réels %s + 2kπ, k ∈ Z.\n", named ? in : "M", P);
+  outf(W, "Par exemple %s et %s (positifs), %s et %s (négatifs).\n", p1, p2, n1, n2);
+  COPIE_END
+  answers(o, "! Image des réels %s + 2kπ, k ∈ Z\nPositifs : %s ; %s\nNégatifs : %s ; %s\n", P, p1, p2, n1, n2);
+}
 static void run_trigconv_(const double *v, const char *const *s, Out *o);
 static void run_trigconv(const double *v, const char *const *s, Out *o) {
+  double px, py;
+  int tp = trig_point(s[0], &px, &py);
+  if (tp) { run_trigpoint(px, py, tp == 1, s[0], o); return; }
   run_trigconv_(v, s, o);
   if (ck_want(o, s[2])) ck_trigconv(o, v, s);
 }
@@ -5462,6 +5517,52 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   answers(o, "! Monopole : Q = %s ; P = %s ; profit = %s\nConcurrence : Q = %s ; P = %s\nPerte sèche = %s ; Lerner = %s\n", M(qm), M(pm), M(pr), M(qc), M(pc), M(dw), M(ler));
 }
 
+/* Oligopole (modèle de Cournot) : n entreprises identiques, demande P = a - b×Q, coût marginal constant.
+   Chaque entreprise choisit sa quantité en tenant compte de celle des autres ; n = 1 donne le monopole,
+   n grand se rapproche de la concurrence (et de la concurrence monopolistique quand les entrées se multiplient). */
+static void run_oligo(const double *v, const char *const *s, Out *o) {
+  double a = v[0], b = v[1], cm = v[2], nd = s[3][0] ? v[3] : 2;
+  NEED(isfinite(a) && isfinite(b) && isfinite(cm), "Remplis a et b (demande P = a - b×Q) et le coût marginal.");
+  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(cm) < 1e9, "Des valeurs plus petites, s'il te plaît (moins d'un milliard).");
+  NEED(b > 0, "b doit être positif : plus la quantité est grande, plus le prix baisse.");
+  NEED(cm >= 0, "Le coût marginal ne peut pas être négatif.");
+  NEED(a > cm, "a doit dépasser le coût marginal : sinon personne n'achète à un prix qui couvre le coût.");
+  NEED(isfinite(nd) && nd == floor(nd) && nd >= 1 && nd <= 100, "Nombre d'entreprises : un entier de 1 à 100.");
+  int n = (int)nd;
+  double qi = (a - cm) / ((n + 1) * b), Q = n * qi, P = a - b * Q, pri = (P - cm) * qi;
+  double qm = (a - cm) / (2 * b), pm = a - b * qm, qc = (a - cm) / b;
+  char sn[8];
+  fmt(sn, sizeof sn, "%d", n);
+  outf(o, "= Le raisonnement de chaque entreprise\nChacune choisit sa quantité q en prenant celle des autres (Q autres) comme donnée.\n");
+  outf(o, "Son prix : P = %s - %s × (q + Q autres). Comme le monopole, elle produit tant que Rm ≥ Cm :\n", N(a), N(b));
+  outf(o, "%s - %s × Q autres - %s × q = %s, donc q = (%s - %s - %s × Q autres) / %s\n", N(a), N(b), N(2 * b), N(cm), N(a), N(cm), N(b), N(2 * b));
+  outf(o, "En clair : plus les autres produisent, moins elle produit (fonction de réaction).\n");
+  outf(o, "= L'équilibre à %s entreprises\nLes entreprises sont identiques : toutes produisent la même quantité.\n", sn);
+  outf(o, "q = (a - Cm) / ((n + 1) × b) = (%s - %s) / (%s × %s) = %s\n", N(a), N(cm), N(n + 1.0), N(b), M(qi));
+  outf(o, "! Chacune produit %s ; total Q = %s × %s = %s\n", M(qi), sn, M(qi), M(Q));
+  outf(o, "! Prix = %s - %s × %s = %s\n", N(a), N(b), M(Q), M(P));
+  outf(o, "Profit de chacune (hors coûts fixes) : (%s - %s) × %s = %s\n", M(P), N(cm), M(qi), M(pri));
+  outf(o, "= La comparaison\nMonopole : Q = %s ; P = %s\n", M(qm), M(pm));
+  outf(o, "Oligopole (%s) : Q = %s ; P = %s\n", sn, M(Q), M(P));
+  outf(o, "Concurrence : Q = %s ; P = %s\n", M(qc), N(cm));
+  outf(o, "! Indice de Lerner = (%s - %s) / %s = %s\n", M(P), N(cm), M(P), M((P - cm) / P));
+  outf(o, "En clair : plus il y a d'entreprises, plus le prix baisse vers le Cm et plus la quantité monte. Le pouvoir de marché se partage, donc chacune en a moins.\n");
+  if (n >= 2) {
+    double qe = qm / n, pe = (pm - cm) * qe, qd = (a - cm - b * (n - 1) * qe) / (2 * b), pd = a - b * (qd + (n - 1) * qe), prd = (pd - cm) * qd;
+    outf(o, "= Et si elles s'entendaient ?\nEntente : elles produisent la quantité du monopole et se la partagent : %s chacune, au prix de %s.\n", M(qe), M(pm));
+    outf(o, "Profit de chacune : (%s - %s) × %s = %s, contre %s sans entente.\n", M(pm), N(cm), M(qe), M(pe), M(pri));
+    outf(o, "! Tricher rapporte : si une seule produit %s, le prix tombe à %s et son profit monte à %s\n", M(qd), M(pd), M(prd));
+    outf(o, "Chacune a intérêt à tricher : l'entente est instable (dilemme du prisonnier). Elle est aussi illégale (Autorité de la concurrence).\n");
+  }
+  outf(o, "= Le lien avec la concurrence monopolistique\nQuand les entreprises sont nombreuses (essaie n = 20), le prix est proche du Cm. En concurrence monopolistique, chaque produit est un peu différent : chacun garde un petit pouvoir de marché, mais l'arrivée de nouveaux concurrents ramène les profits vers zéro à long terme.\n");
+  COPIE_BEGIN
+  outf(W, "Avec %s entreprises, chacune produit %s unités : la quantité totale est %s et le prix %s.\n", sn, VIRG(M(qi)), VIRG(M(Q)), VIRG(M(P)));
+  outf(W, "Le prix est compris entre celui du monopole (%s) et celui de la concurrence (%s, égal au coût marginal) : les entreprises de l'oligopole gardent un pouvoir de marché, mais plus faible que celui d'un monopole.\n", VIRG(M(pm)), VIRG(N(cm)));
+  if (n >= 2) outf(W, "Elles gagneraient plus en s'entendant pour vendre au prix de monopole, mais chacune a intérêt à produire davantage : l'entente est instable.\n");
+  COPIE_END
+  answers(o, "! Chacune : q = %s ; prix = %s\nTotal Q = %s ; profit de chacune = %s\nMonopole : P = %s ; concurrence : P = %s\n", M(qi), M(P), M(Q), M(pri), M(pm), N(cm));
+}
+
 /* Dilemme du prisonnier : deux joueurs, deux stratégies (1 : coopérer, ex : prix haut ; 2 : trahir, ex : prix bas). */
 static void run_jeu(const double *v, const char *const *s, Out *o) {
   (void)v;
@@ -5906,7 +6007,8 @@ static int tauxvar_inv_sqrt(Out *o, int f, double a, double hv) {
     outf(o, "Quand h tend vers 0, √h tend vers 0 : %s/√h n'a pas de limite finie (il tend vers %s∞).\n", K, k > 0 ? "+" : "-");
     outf(o, "Donc f n'est pas dérivable en 0 : la courbe a une tangente verticale.\n");
     COPIE_BEGIN
-    outf(W, "Pour h > 0 : [f(h) - f(0)]/h = %s√h/h = %s/√h. Quand h tend vers 0, ce quotient tend vers %s∞ : f n'est pas dérivable en 0.\n", kk, K, k > 0 ? "+" : "-");
+    outf(W, "Soit h un réel strictement positif. Le taux de variation de f entre 0 et h est :\n[f(0 + h) - f(0)]/h = %s√h/h = %s√h/(√h × √h) = %s/√h.\n", kk, kk, K);
+    outf(W, "Quand h tend vers 0 (h > 0), √h tend vers 0 en restant positif, donc %s/√h tend vers %s∞.\nLe taux de variation n'a pas de limite finie : f n'est pas dérivable en 0.\n", K, k > 0 ? "+" : "-");
     COPIE_END
     answers(o, "! f n'est pas dérivable en 0\nLe taux %s/√h tend vers %s∞ : tangente verticale.\n", K, k > 0 ? "+" : "-");
     return 1;
@@ -6748,7 +6850,7 @@ const Solver solvers[] = {
    {"Ex : sin²(x), 2cos²(x)+cos(x)-1", "1 =  2 <  3 ≤  4 >  5 ≥", "Ex : 1/2, √(3)/2, -√(2)/2 (touche √)", "1 = R ; 2 = ]-π;π] ; 3 = [0;2π[ ; ou [π;5π]",
     "Facultatif : π/3+2kπ -π/3+2kπ, π/3<x<=π"}, run_trigeq},
   {"trigconv", "Radians, mesure principale", "Degrés, radians, mesure principale", 3, {"angle", "unité", "ta réponse"}, {"37π/6", "1", ""},
-   {"Ex : 37π/6, ou plusieurs : 0 π/4 -3π/4", "1 = radians ; 2 = degrés", "Facultatif : la mesure principale, ex : π/6"}, run_trigconv},
+   {"Ex : 37π/6, ou un point (-√2/2 ; √2/2)", "1 = radians ; 2 = degrés", "Facultatif : la mesure principale, ex : π/6"}, run_trigconv},
   {"relative", "Position de deux courbes", "Cf au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
    {"La 1re fonction (x : touche x,n,t)", "La 2e fonction"}, run_relative},
   {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 4, {"f(x)", "de", "à", "ta réponse"}, {"x^2*e^x", "", "", ""},
@@ -6791,6 +6893,8 @@ const Solver solvers[] = {
    {"Demande Qd = a - b×P : a", "Demande Qd = a - b×P : b", "Offre Qo = c + d×P : c", "Offre Qo = c + d×P : d", "Par unité ; négatif : subvention ; ou vide"}, run_surplus},
   {"monop", "Monopole ou concurrence", "Rm = Cm, prix, perte sèche, Lerner.", 4, {"a", "b", "Cm", "CF"}, {"100", "1", "20", ""},
    {"Demande P = a - b×Q : a", "Demande P = a - b×Q : b", "Coût marginal (constant)", "Facultatif : coûts fixes"}, run_monop},
+  {"oligo", "Oligopole : prix, quantités", "n entreprises : quantité de chacune, prix.", 4, {"a", "b", "Cm", "n"}, {"100", "1", "20", "2"},
+   {"Demande P = a - b×Q : a", "Demande P = a - b×Q : b", "Coût marginal (constant)", "Nombre d'entreprises (1 = monopole)"}, run_oligo},
   {"jeu", "Dilemme du prisonnier", "Oligopole : équilibre, entente instable.", 4, {"A1 B1", "A1 B2", "A2 B1", "A2 B2"}, {"5 5", "0 8", "8 0", "2 2"},
    {"A joue 1, B joue 1 : gains de A puis B", "A joue 1, B joue 2 : gains de A puis B", "A joue 2, B joue 1 : gains de A puis B", "A joue 2, B joue 2 : gains de A puis B"}, run_jeu},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, σ.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},

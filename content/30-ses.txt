@@ -397,6 +397,7 @@ Barrières stratégiques (choisies par les entreprises) :
 = I.B.3 Les ententes
 * Entente (cartel) : accord entre entreprises pour fixer les prix ou se partager le marché ; elle est illégale.
 - En s'entendant, les entreprises d'un oligopole se comportent comme un seul monopole : prix plus haut, quantité plus faible.
+Calculateur : {{oligo}} (prix et quantité de chaque entreprise, entente et tricherie).
 = I.C.1 Faiseur de prix
 * Faiseur de prix : en monopole, l'entreprise fixe le prix, au lieu de le subir (preneur de prix).
 - En concurrence, l'entreprise est preneuse de prix ; le monopole choisit son prix, mais la demande baisse quand il l'augmente.

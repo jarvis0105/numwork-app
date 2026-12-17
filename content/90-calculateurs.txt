@@ -52,6 +52,8 @@
 ? surplus du consommateur ; surplus du producteur ; gains à l'échange ; taxe ; subvention ; perte sèche ; incidence fiscale
 #### !monop Monopole ou concurrence
 ? monopole ; recette marginale ; pouvoir de marché ; indice de Lerner ; concurrence imparfaite ; faiseur de prix
+#### !oligo Oligopole : prix, quantités
+? oligopole ; duopole ; Cournot ; concurrence monopolistique ; prix et quantités ; fonction de réaction ; nombre d'entreprises
 #### !jeu Dilemme du prisonnier
 ? dilemme du prisonnier ; théorie des jeux ; oligopole ; entente ; cartel ; équilibre de Nash ; stratégie dominante
 #### !reel Volume, pouvoir d'achat

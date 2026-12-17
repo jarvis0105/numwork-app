@@ -118,6 +118,10 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Un carré n'est jamais négatif", NULL}; HAS("trigeq", "sin(x)^2", "1", "-1", "1", 0, 0); }
   { const char *want[] = {"Écris une expression en sin, cos ou tan", NULL}; HAS("trigeq", "sin(x)+cos(x)", "1", "0", "1", 0, 0); }
   { const char *want[] = {"37π/6 = π/6 + 3 × 2π", "Mesure principale : π/6", NULL}; HAS("trigconv", "37π/6", "1", 0, 0, 0, 0); }
+  /* exercice inverse : un point du cercle -> les réels associés */
+  { const char *want[] = {"! Image des réels 3π/4 + 2kπ, k ∈ Z", "Positifs : 3π/4 ; 11π/4", "Négatifs : -5π/4 ; -13π/4", NULL}; HAS("trigconv", "(-√2/2 ; √2/2)", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"! Image des réels π/2 + 2kπ, k ∈ Z", "Négatifs : -3π/2 ; -7π/2", NULL}; HAS("trigconv", "J", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"pas sur le cercle", NULL}; HAS("trigconv", "(1 ; 1)", "1", 0, 0, 0, 0); }
   { const char *want[] = {"! 11π/60 rad = 33°", "Ce n'est pas une valeur remarquable", NULL}; HAS("trigconv", "33", "2", 0, 0, 0, 0); }
   { const char *want[] = {"repéré par 11π/60 :", NULL}; HAS("trigconv", "33", "2", 0, 0, 0, 0); }
   { const char *want[] = {"repéré par π/6 :", NULL}; HAS("trigconv", "390", "2", 0, 0, 0, 0); }
@@ -386,6 +390,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Avec cette taxe, plus rien ne s'échange", NULL}; HAS("surplus", "100", "2", "10", "1", "200", 0); }
   { const char *want[] = {"! Monopole : Q = 40 ; P = 60 ; profit = 1600", "Concurrence : Q = 80 ; P = 20", "Perte sèche = 800", "! Indice de Lerner = (P - Cm) / P = (60 - 20) / 60 = 0,67", "Gain net : 59 - 40 = 19", NULL}; HAS("monop", "100", "1", "20", "", 0, 0); }
   { const char *want[] = {"! a doit dépasser le coût marginal", NULL}; HAS("monop", "10", "1", "20", "", 0, 0); }
+  { const char *want[] = {"! Chacune : q = 26,67 ; prix = 46,67", "Total Q = 53,33 ; profit de chacune = 711,11", "Monopole : P = 60 ; concurrence : P = 20", "! Tricher rapporte : si une seule produit 30, le prix tombe à 50 et son profit monte à 900", NULL}; HAS("oligo", "100", "1", "20", "2", 0, 0); }
+  { const char *want[] = {"! Chacune : q = 40 ; prix = 60", NULL}; HAS("oligo", "100", "1", "20", "1", 0, 0); }
+  { const char *want[] = {"! Nombre d'entreprises", NULL}; HAS("oligo", "100", "1", "20", "2,5", 0, 0); }
   { const char *want[] = {"! Équilibre : A et B jouent 2 (gains 2 et 2)", "Dilemme : si A et B jouaient 1, les deux gagneraient plus (5 et 5)", "A : jouer 2 ; B : jouer 2", NULL}; HAS("jeu", "5 5", "0 8", "8 0", "2 2", 0, 0); }
   { const char *want[] = {"Plusieurs équilibres", NULL}; HAS("jeu", "3 3", "0 0", "0 0", "1 1", 0, 0); }
   { const char *want[] = {"! Pas d'équilibre en stratégies simples", NULL}; HAS("jeu", "1 0", "0 1", "0 1", "1 0", 0, 0); }
