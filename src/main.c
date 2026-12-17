@@ -908,7 +908,7 @@ static int layout(const char *text) { /* découpe le texte et note où commencen
     for (int j = r; j < g_n && lines[j].style != WRAP_HEAD; j++) imp += lines[j].style == WRAP_IMPORTANT;
     int alone = r + 1 >= g_n || lines[r + 1].style != WRAP_IMPORTANT; /* la suite d'une ligne coupée garde son style */
     Hero h;
-    if (lines[r].style == WRAP_IMPORTANT && imp == 1 && alone && hero_parse(lines[r].p, lines[r].len, &h)) lines[r].style = WRAP_HERO;
+    (void)imp, (void)alone, (void)h; /* (une seule présentation : la réponse principale reste en ligne surlignée, jamais en grand) */
     break;
   }
   return g_n;

@@ -363,6 +363,40 @@ void copie_reorder(Out *o) {
           ln = nl + 1;
         }
       memcpy(s0, tmp, sl);
+      /* une seule ligne mise en avant (la première), et 4 lignes au plus : le reste passe dans « Autres résultats », en fin de texte */
+      char *ln = s0, keep[800], more[800];
+      size_t kn = 0, mn = 0;
+      int k = 0;
+      while (ln < se) {
+        char *nl = memchr(ln, '\n', (size_t)(se - ln));
+        size_t l2 = (size_t)(nl - ln) + 1;
+        const char *src = ln;
+        if (k > 0 && ln[0] == '!' && ln[1] == ' ') src += 2, l2 -= 2;
+        if (k < 4) memcpy(keep + kn, src, l2), kn += l2;
+        else memcpy(more + mn, src, l2), mn += l2;
+        k++, ln = nl + 1;
+      }
+      static const char hd[] = "= Autres résultats\n";
+      size_t tail = strlen(se), need = (size_t)(s0 - b) + kn + tail + (mn ? sizeof hd - 1 + mn + 1 : 0);
+      if (need < o->cap) {
+        memmove(s0 + kn, se, tail + 1);
+        memcpy(s0, keep, kn);
+        size_t len = (size_t)(s0 - b) + kn + tail;
+        b[len] = 0;
+        if (mn) { /* juste après « Pour la copie » (et le graphique) : avant le détail replié */
+          if (b[len - 1] != '\n') b[len++] = '\n', b[len] = 0;
+          char *ins = strstr(b, "\n= Pour la copie\n");
+          if (ins) ins = strstr(ins + 1, "\n= ");
+          if (ins && !strncmp(ins, "\n= Le graphique\n", 16)) ins = strstr(ins + 1, "\n= ");
+          ins = ins ? ins + 1 : b + len;
+          size_t add = sizeof hd - 1 + mn;
+          memmove(ins + add, ins, strlen(ins) + 1);
+          memcpy(ins, hd, sizeof hd - 1);
+          memcpy(ins + sizeof hd - 1, more, mn);
+        }
+        o->len = strlen(b);
+        end = b + o->len;
+      }
     }
   }
   int code = 0;
@@ -799,8 +833,7 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
   char in_iv[140], out_iv[160]; /* ]x1 ; x2[ et ]-∞ ; x1[ ∪ ]x2 ; +∞[ */
   fmt(in_iv, sizeof in_iv, "]%s ; %s[", x1s, x2s);
   fmt(out_iv, sizeof out_iv, "]-∞ ; %s[ ∪ ]%s ; +∞[", x1s, x2s);
-  if (D < 0) outf(o, "= Les réponses\nΔ = %s < 0\n", N(D)); /* (la phrase « aucune solution » suit, une seule fois) */
-  else outf(o, "= Les réponses\nΔ = %s : %s\n", N(D), D > 0 ? "deux solutions" : "une solution (double)");
+  outf(o, "= Les réponses\n"); /* (Δ vient après les solutions et le signe : ce qu'on cherche d'abord) */
   if (D > 0) {
     double r1 = (-b - sqrt(D)) / (2*a), r2 = (-b + sqrt(D)) / (2*a);
     if (r1 > r2) { double t = r1; r1 = r2; r2 = t; }
@@ -811,6 +844,8 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     outf(o, "f(x) > 0 sur %s\nf(x) < 0 sur %s\n", a > 0 ? out_iv : in_iv, a > 0 ? in_iv : out_iv);
   } else if (D == 0) outf(o, "! f(x) = 0 pour x = %s\nf(x) %s 0 pour tout x ≠ %s\n", N(alpha), a > 0 ? ">" : "<", N(alpha));
   else outf(o, "! Aucune solution réelle : S est vide.\nf(x) %s 0 pour tout réel x\n", a > 0 ? ">" : "<");
+  if (D < 0) outf(o, "Δ = %s < 0\n", N(D));
+  else outf(o, "Δ = %s : %s\n", N(D), D > 0 ? "deux solutions" : "une solution (double)");
   outf(o, "Sommet S(%s ; %s) : %s de f.\n", N(alpha), N(beta), a > 0 ? "minimum" : "maximum");
   outf(o, "f %s sur ]-∞ ; %s], puis %s sur [%s ; +∞[\n", a > 0 ? "décroissante" : "croissante", N(alpha), a > 0 ? "croissante" : "décroissante", N(alpha));
   {
@@ -1705,10 +1740,10 @@ static void run_evol_(const double *v, const char *const *s, Out *o) {
   outf(o, "= Pour la copie\nTaux d'évolution : t = (%s - %s)/%s × 100 %s %s %%\n", CP(va), CPP(vd), CPP(vd), EQ(t * 100), VIRG(M(t * 100)));
   outf(o, "CM = %s/%s %s %s ; indice = %s\n", CP(va), CPP(vd), EQ(cm), VIRG(G(cm)), VIRG(M(cm * 100)));
   if (isfinite(tm)) outf(o, "TCAM : %s^(1/%s) - 1 ≈ %s, soit ≈ %s %% par an.\n", VIRG(G(cm)), N(n), VIRG(G(tm / 100)), VIRG(M(tm)));
-  outf(o, "\"Entre [date 1] et [date 2], [la grandeur] a %s de %s %% : elle a été multipliée par %s.\"\n", t >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(t) * 100)), VIRG(G(cm)));
-  outf(o, "\"Base 100 en [date 1], l'indice vaut %s en [date 2].\"\n", VIRG(M(cm * 100)));
+  outf(o, "« Entre [date 1] et [date 2], [la grandeur] a %s de %s %% : elle a été multipliée par %s. »\n", t >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(t) * 100)), VIRG(G(cm)));
+  outf(o, "« Base 100 en [date 1], l'indice vaut %s en [date 2]. »\n", VIRG(M(cm * 100)));
   if (cm >= 2) outf(o, "Multipliée par %s = hausse de %s %% (et non de %s %%).\n", G(cm), M(t * 100), M(cm * 100));
-  if (isfinite(tm)) outf(o, "\"Entre [date 1] et [date 2], elle a %s en moyenne de %s %% par an.\"\n", tm >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(tm))));
+  if (isfinite(tm)) outf(o, "« Entre [date 1] et [date 2], elle a %s en moyenne de %s %% par an. »\n", tm >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(tm))));
   outf(o, "= Rappel\nDes taux successifs se multiplient\n(via les CM), ils ne s'additionnent pas.\n");
   if (isfinite(tm)) answers(o, "! %s%s %% (CM = %s)\nTCAM ≈ %s %% par an, sur %s ans\n", t >= 0 ? "+" : "", M(t * 100), G(cm), M(tm), N(n));
   else answers(o, "! %s%s %% (CM = %s)\n", t >= 0 ? "+" : "", M(t * 100), G(cm));
@@ -1730,7 +1765,7 @@ static void run_elast(const double *v, const char *const *s, Out *o) {
     else outf(o, "|e| = 1 : élasticité unitaire.\n");
   } else if (e > 0) outf(o, "e > 0 : cas atypique (bien de luxe,\neffet Veblen ou Giffen).\n");
   else outf(o, "e = 0 : demande parfaitement inélastique.\n");
-  outf(o, "= Pour la copie\n\"Quand le prix %s de %s %%, la quantité demandée %s de %s %% : l'élasticité-prix de la demande vaut %s.\"\n",
+  outf(o, "= Pour la copie\n« Quand le prix %s de %s %%, la quantité demandée %s de %s %% : l'élasticité-prix de la demande vaut %s. »\n",
        dp > 0 ? "augmente" : "baisse", VIRG(N(fabs(dp))), dq < 0 ? "baisse" : "augmente", VIRG(N(fabs(dq))), VIRG(G(e)));
   if (e < 0) outf(o, "Conséquence : une hausse du prix %s la recette du vendeur (|e| %s 1).\n", fabs(e) > 1 ? "fait baisser" : fabs(e) < 1 ? "fait monter" : "ne change pas", fabs(e) > 1 ? ">" : fabs(e) < 1 ? "<" : "=");
 }
@@ -3001,7 +3036,7 @@ static void run_equa_(const double *v, const char *const *s, Out *o) {
   if (found && !approx) outf(W, "À la calculatrice, on conjecture : %s.\nOn vérifie en remplaçant : gauche = droite pour chacune. Reste à justifier qu'il n'y en a pas d'autre (factorisation, variations...).\n", VS(sols));
   else {
     outf(W, found ? "À la calculatrice, on obtient des valeurs approchées des solutions : %s.\n" : "À la calculatrice, on ne trouve aucune solution entre -100 et 100.\n", VS(sols));
-    outf(W, "On écrit dans la copie : \"à l'aide de la calculatrice, on conjecture que...\", sans prétendre à une valeur exacte.\n");
+    outf(W, "On écrit dans la copie : « à l'aide de la calculatrice, on conjecture que... », sans prétendre à une valeur exacte.\n");
   }
   COPIE_END
   if (!found) { outf(o, "Aucune solution trouvée entre -100 et 100.\n"); answers(o, "! Aucune solution trouvée entre -100 et 100.\n"); }
@@ -5031,7 +5066,7 @@ static void run_reel(const double *v, const char *const *s, Out *o) {
   outf(o, "En clair : %s d'aujourd'hui permettent d'acheter autant que %s avant la hausse des prix.\n", M(val), M(r));
   if (cm > 1) outf(o, "La hausse des prix fait perdre %s.\n", M(val - r));
   outf(o, "= Pour la copie\nValeur réelle = %s / %s%s %s %s.\n", VIRG(M(val)), isfinite(ind) ? VIRG(M(ind)) : VIRG(M(cm)), isfinite(ind) ? " × 100" : "", EQ(r), VIRG(M(r)));
-  outf(o, "\"En euros constants, c'est-à-dire une fois la hausse des prix enlevée, %s euros courants valent %s euros de l'année de base.\"\n", VIRG(M(val)), VIRG(M(r)));
+  outf(o, "« En euros constants, c'est-à-dire une fois la hausse des prix enlevée, %s euros courants valent %s euros de l'année de base. »\n", VIRG(M(val)), VIRG(M(r)));
   outf(o, "Évolution en volume : on compare des valeurs en euros constants, pas en euros courants.\n");
   answers(o, "! Valeur réelle %s %s\nPrix : %s%s %% ; %s\n", EQ(r), M(r), cm >= 1 ? "+" : "", M((cm - 1) * 100),
           cm > 1 ? "le pouvoir d'achat (ou le volume) est plus faible que la valeur affichée." : cm < 1 ? "les prix ont baissé : la valeur réelle est plus grande." : "les prix n'ont pas changé.");
@@ -5261,7 +5296,7 @@ static void run_part(const double *v, const char *const *s, Out *o) {
   }
   COPIE_BEGIN
   double t0 = x[0] / tot * 100;
-  outf(W, "\"En [date], [la partie 1] représente %s %% de [l'ensemble] (%s sur %s).\"\n", VIRG(P1(t0)), VIRG(N(x[0])), VIRG(N(tot)));
+  outf(W, "« En [date], [la partie 1] représente %s %% de [l'ensemble] (%s sur %s). »\n", VIRG(P1(t0)), VIRG(N(x[0])), VIRG(N(tot)));
   outf(W, "Autre façon de le dire : sur 100 [éléments de l'ensemble], environ %s sont [de la partie 1].\n", VIRG(P1(t0)));
   outf(W, "Toujours citer la source, la date, le lieu et l'unité.\n");
   COPIE_END
@@ -5303,12 +5338,12 @@ static void run_offdem(const double *v, const char *const *s, Out *o) {
     outf(o, "= L'équilibre\n! P* = %s ; Q* = %s\n", N(p[eq]), N(d[eq]));
     outf(o, "Dépense des acheteurs = recette des vendeurs = P* × Q* = %s\n", N(p[eq] * d[eq]));
     COPIE_BEGIN
-    outf(W, "\"Au prix de %s, la quantité demandée (%s) est égale à la quantité offerte (%s) : c'est le prix d'équilibre.\"\n",
+    outf(W, "« Au prix de %s, la quantité demandée (%s) est égale à la quantité offerte (%s) : c'est le prix d'équilibre. »\n",
          VIRG(N(p[eq])), VIRG(N(d[eq])), VIRG(N(q[eq])));
     int k = eq > 0 ? eq - 1 : eq + 1 < n ? eq + 1 : -1;
     if (k >= 0 && fabs(d[k] - q[k]) > 1e-9) {
       int pen = d[k] > q[k];
-      outf(W, "\"Au prix de %s, la demande (%s) %s l'offre (%s) : il y a %s de %s, le prix va %s.\"\n", VIRG(N(p[k])), VIRG(N(d[k])),
+      outf(W, "« Au prix de %s, la demande (%s) %s l'offre (%s) : il y a %s de %s, le prix va %s. »\n", VIRG(N(p[k])), VIRG(N(d[k])),
            pen ? "dépasse" : "est inférieure à", VIRG(N(q[k])), pen ? "une pénurie" : "un excédent", VIRG(N(fabs(d[k] - q[k]))), pen ? "monter" : "baisser");
     }
     COPIE_END
@@ -5319,7 +5354,7 @@ static void run_offdem(const double *v, const char *const *s, Out *o) {
     outf(o, "= L'équilibre\nAucun prix du tableau ne donne demande = offre : l'équilibre est entre %s et %s.\n", N(p[lo]), N(p[lo + 1]));
     outf(o, "En reliant les points par des droites : P* ≈ %s ; Q* ≈ %s\n", M(P), M(Q));
     COPIE_BEGIN
-    outf(W, "\"Au prix de %s, il y a %s ; au prix de %s, il y a %s : le prix d'équilibre se situe entre %s et %s.\"\n",
+    outf(W, "« Au prix de %s, il y a %s ; au prix de %s, il y a %s : le prix d'équilibre se situe entre %s et %s. »\n",
          VIRG(N(p[lo])), e0 > 0 ? "une pénurie" : "un excédent", VIRG(N(p[lo + 1])), e1 > 0 ? "une pénurie" : "un excédent", VIRG(N(p[lo])), VIRG(N(p[lo + 1])));
     COPIE_END
     answers(o, "! Prix d'équilibre entre %s et %s\nEnviron P* ≈ %s ; Q* ≈ %s\n", N(p[lo]), N(p[lo + 1]), M(P), M(Q));
@@ -5618,13 +5653,13 @@ static void run_mobil(const double *v, const char *const *s, Out *o) {
   outf(o, "= Limites des tables\n- On compare souvent au seul père, et des groupes très larges cachent les mobilités à l'intérieur d'un groupe.\n- Le contenu des groupes change d'une génération à l'autre (un employé d'hier n'a pas le même métier qu'aujourd'hui).\n");
   COPIE_BEGIN
   outf(W, "Mobilité observée = (total - diagonale) / total × 100 = (%s - %s) / %s × 100 %s %s %%.\n", CP(T.n), CP(dg), CP(T.n), EQ1(ob), P1(ob));
-  outf(W, "\"En [année], selon l'INSEE, %s %% des personnes appartiennent à un autre groupe social que leur père.\"\n", P1(ob));
-  outf(W, "Destinée : %s / %s × 100 %s %s %%.\n\"Sur 100 enfants %s, %s sont devenus %s et %s %s.\"\n", CP(T.t[b][b]), CP(T.r[b]), EQ1(100 * T.t[b][b] / T.r[b]), P1(100 * T.t[b][b] / T.r[b]),
+  outf(W, "« En [année], selon l'INSEE, %s %% des personnes appartiennent à un autre groupe social que leur père. »\n", P1(ob));
+  outf(W, "Destinée : %s / %s × 100 %s %s %%.\n« Sur 100 enfants %s, %s sont devenus %s et %s %s. »\n", CP(T.t[b][b]), CP(T.r[b]), EQ1(100 * T.t[b][b] / T.r[b]), P1(100 * T.t[b][b] / T.r[b]),
        grp(six, b, 1), P1(100 * T.t[b][b] / T.r[b]), grp(six, b, 0), P1(100 * T.t[b][a] / T.r[b]), grp(six, a, 0));
-  outf(W, "Recrutement : %s / %s × 100 %s %s %%.\n\"Sur 100 %s, %s sont des enfants %s.\"\n", CP(T.t[a][a]), CP(T.c[a]), EQ1(100 * T.t[a][a] / T.c[a]), P1(100 * T.t[a][a] / T.c[a]), grp(six, a, 0), P1(100 * T.t[a][a] / T.c[a]), grp(six, a, 1));
+  outf(W, "Recrutement : %s / %s × 100 %s %s %%.\n« Sur 100 %s, %s sont des enfants %s. »\n", CP(T.t[a][a]), CP(T.c[a]), EQ1(100 * T.t[a][a] / T.c[a]), P1(100 * T.t[a][a] / T.c[a]), grp(six, a, 0), P1(100 * T.t[a][a] / T.c[a]), grp(six, a, 1));
   if (isfinite(orr)) {
-    if (six) outf(W, "\"Un enfant de cadre a %s fois plus de chances qu'un enfant d'ouvrier d'être cadre plutôt qu'ouvrier.\"\n", P1(orr));
-    else outf(W, "\"Un enfant du groupe 1 a %s fois plus de chances qu'un enfant du groupe %d d'être dans le groupe 1 plutôt que dans le groupe %d.\"\n", P1(orr), n, n);
+    if (six) outf(W, "« Un enfant de cadre a %s fois plus de chances qu'un enfant d'ouvrier d'être cadre plutôt qu'ouvrier. »\n", P1(orr));
+    else outf(W, "« Un enfant du groupe 1 a %s fois plus de chances qu'un enfant du groupe %d d'être dans le groupe 1 plutôt que dans le groupe %d. »\n", P1(orr), n, n);
   }
   outf(W, "Ne confonds pas : la destinée part de l'origine (les lignes), le recrutement part de la position (les colonnes).\n");
   COPIE_END
@@ -5669,7 +5704,7 @@ static int suite_two_terms(const double *v, const char *const *s, Out *o) {
   if (k[0] > k[1]) { int ti = k[0]; k[0] = k[1]; k[1] = ti; double tv = val[0]; val[0] = val[1]; val[1] = tv; }
   int gap = k[1] - k[0], want = is_int(v[2]) ? (int)v[2] : -1;
   double r = (val[1] - val[0]) / gap, u0 = val[0] - k[0] * r;
-  outf(o, "= Les réponses\n! Si la suite est arithmétique : r = (u(%d) - u(%d)) / (%d - %d) = %s\n", k[1], k[0], k[1], k[0], N(r));
+  outf(o, "= Les réponses\nSi la suite est arithmétique : r = (u(%d) - u(%d)) / (%d - %d) = %s\n", k[1], k[0], k[1], k[0], N(r));
   outf(o, "u(n) = u(%d) + (n - %d) × r = %s\n", k[0], k[0], lin3(u0, r, 0, "", "n", NULL));
   if (want >= 0) outf(o, "! u(%d) = %s\n", want, N(u0 + want * r));
   int geo = val[0] != 0 && val[1] / val[0] > 0;
@@ -5710,14 +5745,14 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
     int aff = !arith && !geo && isfinite(aa);
     for (int i = 1; aff && i < n; i++) if (fabs(aa * t[i - 1] + bb - t[i]) > 1e-7 * fmax(1, fabs(t[i]))) aff = 0;
     if (arith && !(geo && r == 0)) {
-      outf(o, "= Les réponses\n! On ajoute toujours %s (suite arithmétique)\nu(n) = %s\n", N(r), p ? lin3(t[0] - p * r, r, 0, "", "n", NULL) : lin3(t[0], r, 0, "", "n", NULL));
-      if (is_int(want) && want >= p) outf(o, "u(%s) = %s\n", N(want), N(t[0] + (want - p) * r));
+      outf(o, "= Les réponses\n%sOn ajoute toujours %s (suite arithmétique)\nu(n) = %s\n", is_int(want) || s[3][0] ? "" : "! ", N(r), p ? lin3(t[0] - p * r, r, 0, "", "n", NULL) : lin3(t[0], r, 0, "", "n", NULL));
+      if (is_int(want) && want >= p) outf(o, "! u(%s) = %s\n", N(want), N(t[0] + (want - p) * r));
       outf(o, "%s\n", r > 0 ? "Suite croissante (r > 0)" : r < 0 ? "Suite décroissante (r < 0)" : "Suite constante (r = 0)");
       if (s[3][0]) { int k = threshold_rank(v[3], s[4], t[0], p, 0, r, 0, 10000); if (k >= 0) outf(o, "! Seuil : premier rang n = %d (u(%d) = %s)\n", k, k, N(t[0] + (k - p) * r)); }
     } else if (geo) {
-      outf(o, "= Les réponses\n! On multiplie toujours par %s (suite géométrique)\n", N(q));
+      outf(o, "= Les réponses\n%sOn multiplie toujours par %s (suite géométrique)\n", is_int(want) || s[3][0] ? "" : "! ", N(q));
       if (p) outf(o, "u(n) = %s × %s^(n - %d)\n", N(t[0]), N(q), p); else outf(o, "u(n) = %s × %s^n\n", N(t[0]), N(q));
-      if (is_int(want) && want >= p) outf(o, "u(%s) = %s\n", N(want), N(t[0] * pow(q, want - p)));
+      if (is_int(want) && want >= p) outf(o, "! u(%s) = %s\n", N(want), N(t[0] * pow(q, want - p)));
       if (q == 1 || t[0] == 0) outf(o, "Suite constante\n");
       else if (q < 0) outf(o, "Ni croissante ni décroissante : le signe change à chaque terme (q < 0)\n");
       else if (q > 0 && q != 1) outf(o, "Suite %s (q %s 1 et u(%d) %s 0)\n", (q > 1) == (t[0] > 0) ? "croissante" : "décroissante", q > 1 ? ">" : "<", p, t[0] > 0 ? ">" : "<");
@@ -5776,7 +5811,7 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
     int ok = 1;
     for (int i = 1; i < n; i++) if (fabs(a * t[i - 1] + b - t[i]) > 1e-7 * fmax(1, fabs(t[i]))) ok = 0;
     if (ok) {
-      outf(o, "Ni \"+ toujours pareil\", ni \"× toujours pareil\".\n! Règle trouvée : u(n+1) = %s × u(n) + %s\n", N(a), N(b));
+      outf(o, "Ni « + toujours pareil », ni « × toujours pareil ».\n! Règle trouvée : u(n+1) = %s × u(n) + %s\n", N(a), N(b));
       outf(o, "En clair : on multiplie par %s, puis on ajoute %s.\n", N(a), N(b));
       if (a != 1) {
         double L = b / (1 - a);
@@ -5792,7 +5827,7 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
       return;
     }
   }
-  outf(o, "! Je ne reconnais pas de règle simple.\nCe n'est ni \"+ r\", ni \"× q\", ni \"× a puis + b\".\nEssaie le calculateur \"Suites : solveur unique\" si tu connais la formule de récurrence.\n");
+  outf(o, "! Je ne reconnais pas de règle simple.\nCe n'est ni « + r », ni « × q », ni « × a puis + b ».\nEssaie le calculateur « Suites : solveur unique » si tu connais la formule de récurrence.\n");
 }
 
 /* Étude d'une fonction : dérivée, signe de f', variations, extremums sur [a ; b]. */

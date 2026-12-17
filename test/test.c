@@ -394,7 +394,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Donne le coefficient", NULL}; HAS("reel", "2200", "", "", 0, 0, 0); }
   /* Sens de variation d'une suite, rédigé */
   /* (supprimé : u(n+1) = a u(n) + c2 n² + c1 n + d, hors programme, retiré du calculateur) */
-  { const char *want[] = {"! Premier rang : n = 27", "Et tous les rangs n ≥ 27 conviennent.", "! Année : 2026 + 27 = 2053", NULL}; HAS("suite", "42", "0.95", "6", "2026", "100", ">"); }
+  { const char *want[] = {"! Premier rang : n = 27", "Et tous les rangs n ≥ 27 conviennent.", "Année : 2026 + 27 = 2053", NULL}; HAS("suite", "42", "0.95", "6", "2026", "100", ">"); }
   { const char *want[] = {"! A(x) = -2cos(x) - sin(x)", "cos(π - x) = -cos(x)", "sin(π + x) = -sin(x)", "cos(-x) = cos(x)", NULL}; HAS("angles", "cos(π-x)+sin(π+x)-cos(-x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A(x) = 2cos(x)", NULL}; HAS("angles", "sin(π/2-x)+cos(-x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"Signes : 0 (-) π/6 (+) 2π/3 (-) 4π/3 (+) 11π/6 (-) 2π", "-4(cos(x) + 1/2)(cos(x) - √3/2)", NULL}; HAS("trigeq", "-4cos(x)^2+(2√(3)-2)cos(x)+√(3)", "4", "0", "[0 ; 2π]", 0, 0); }
@@ -414,7 +414,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"deux bornes", NULL}; HAS("trigeq", "2cos(x)^2+cos(x)-1", "1", "0", "[3;1]", 0, 0); }
   { const char *want[] = {"Δ = 16 - 8√3", "4X^2 - (2√3 + 2)X + √3 = 0", NULL}; HAS("trigeq", "4sin(x)^2-2(1+√(3))sin(x)+√(3)", "1", "0", "1", 0, 0); }
   { const char *want[] = {"! S = {π/6 ; 2π/3 ; 4π/3 ; 11π/6}", NULL}; HAS("trigeq", "-4cos(x)^2+(2√(3)-2)cos(x)+√(3)", "1", "0", "[0;2π]", 0, 0); }
-  { const char *want[] = {"! x = 3π/4 + 2kπ ou x = -3π/4 + 2kπ, k entier", "! Dans [-π ; π] : S = {-3π/4 ; 3π/4}", "k = 0 donne 3π/4", NULL}; HAS("trigeq", "cos(x)", "1", "-√2/2", "1", 0, 0); }
+  { const char *want[] = {"! x = 3π/4 + 2kπ ou x = -3π/4 + 2kπ, k entier", "Dans [-π ; π] : S = {-3π/4 ; 3π/4}", "k = 0 donne 3π/4", NULL}; HAS("trigeq", "cos(x)", "1", "-√2/2", "1", 0, 0); }
   { const char *want[] = {"Pour tout entier n, u(n+1) - u(n) = 3.", "strictement croissante", NULL}; HAS("suite", "5 8 11 14", "", "", "", 0, 0); }
   { const char *want[] = {"= 0,5 × u(n)", "strictement croissante", NULL}; HAS("suite", "4 6 9 13.5", "", "", "", 0, 0); }
   /* SES : coûts, recette, profit (tableau) */
@@ -453,7 +453,7 @@ int main(int argc, char **argv) {
   /* SES : tableau croisé (lectures, totaux reconnus, réponse de l'élève lue comme répartition ou composition) */
   /* SES : table de mobilité (exemple 6 × 6 par défaut), tableau non carré, 2 × 2 sans noms */
   { const char *want[] = {"! Mobilité observée ≈ 65,3 % ; immobilité 34,7 %", "au moins 18,5 %", "Odds ratio Cadr / Ouvr ≈ 21,8",
-                          "\"Sur 100 enfants d'ouvriers, 46 sont devenus ouvriers et 11 cadres.\"", "\"Sur 100 cadres, 27,1 sont des enfants de cadres.\"",
+                          "« Sur 100 enfants d'ouvriers, 46 sont devenus ouvriers et 11 cadres. »", "« Sur 100 cadres, 27,1 sont des enfants de cadres. »",
                           "Un enfant de cadre a 21,8 fois plus de chances", "(8900 - 3086) / 8900 × 100 ≈ 65,3 %", NULL};
     HAS("mobil", "275 110 110 187 88 330", "24 264 264 264 108 276", "11 88 517 297 88 99", "13 117 429 377 130 234", "9 72 225 243 135 216", "33 264 363 726 396 1518"); }
   { const char *want[] = {"est carrée", NULL}; HAS("mobil", "1 2 3", "4 5 6", "", "", "", ""); }
@@ -476,7 +476,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"u(n+1) = 0,5 × u(n) + 3", "Point fixe L = b / (1 - a) = 6", "se rapproche de L = 6", NULL}; HAS("suite", "2 4 5 5.5", "", "", "", "", ">"); }
   { const char *want[] = {"Je ne reconnais pas", NULL}; HAS("suite", "1 2 4 7 11", "", "", "", "", ">"); }
   { const char *want[] = {"au moins 3 termes", NULL}; HAS("suite", "1 2", "", "", "", "", ">"); }
-  { const char *want[] = {"! f'(x) = 3(x + 1)(x - 1)", "! Maximum local en x = -1 : f(-1) = 3", "! Minimum local en x = 1 : f(1) = -1", "f'(x) = 3x^2 - 3.\nDonc f'(x) = 3(x + 1)(x - 1).", NULL}; HAS("etude", "x^3-3x+1", "-3", "3", 0, 0, 0); }
+  { const char *want[] = {"! f'(x) = 3(x + 1)(x - 1)", "Maximum local en x = -1 : f(-1) = 3", "Minimum local en x = 1 : f(1) = -1", "f'(x) = 3x^2 - 3.\nDonc f'(x) = 3(x + 1)(x - 1).", NULL}; HAS("etude", "x^3-3x+1", "-3", "3", 0, 0, 0); }
   /* sans bornes : -∞ et +∞ quand f' garde son signe au-delà de [-10 ; 10] ; sin : pas de ±∞ */
   { const char *want[] = {"f croissante sur ]-∞ ; -1], décroissante sur [-1 ; 1], croissante sur [1 ; +∞[", NULL}; HAS("deriv", "x^3-3x+1", "", "", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur [-10 ; -7,85]", NULL}; HAS("deriv", "sin(x)", "", "", 0, 0, 0); }
@@ -496,7 +496,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"A = x^2 - 2x + 1 - x^2 + 4\n", NULL}; HAS("dev", "(x-1)^2-(x+2)(x-2)", "", 0, 0, 0, 0); }
   /* Position de deux courbes : cas général (e^x, 1/x, degré 3 et plus) ; avant : refusé, ou « le tableau donne la suite » */
   { const char *want[] = {"! Cf au-dessus de Cg sur ]-∞ ; 0[ ∪ ]0 ; +∞[", "Intersections en x = 0\n", NULL}; HAS("relative", "e^x", "x+1", 0, 0, 0, 0); }
-  { const char *want[] = {"! Cf au-dessus de Cg sur ]-1 ; 0[ ∪ ]1 ; +∞[", "! Cf en dessous de Cg sur ]-∞ ; -1[ ∪ ]0 ; 1[", NULL}; HAS("relative", "x^3", "x", 0, 0, 0, 0); }
+  { const char *want[] = {"! Cf au-dessus de Cg sur ]-1 ; 0[ ∪ ]1 ; +∞[", "Cf en dessous de Cg sur ]-∞ ; -1[ ∪ ]0 ; 1[", NULL}; HAS("relative", "x^3", "x", 0, 0, 0, 0); }
   { const char *want[] = {"! Cf au-dessus de Cg sur ]-∞ ; -1[ ∪ ]0 ; 1[", NULL}; HAS("relative", "1/x", "x", 0, 0, 0, 0); }
   /* Équations : réponses = les solutions seules ; solutions exactes reconnues après la dichotomie */
   { const char *want[] = {"= Les réponses\n! x = -3 ou x = 1\n= Pour la copie", NULL}; HAS("equa", "x^2+2x", "3", 0, 0, 0, 0); }

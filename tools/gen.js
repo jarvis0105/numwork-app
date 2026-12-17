@@ -14,11 +14,11 @@ fs.mkdirSync(outDir, { recursive: true });
 // (on décompose en NFD), pas de ² ³ ≠ ∩ ∪ œ ... -> remplacements ci-dessous.
 // Calculateurs fusionnés (src/solvers.c, solver_find) : un ancien identifiant cité dans le contenu mène au nouveau.
 const ALIAS = { etude: 'deriv', suite_auto: 'suite', algo_suite: 'suite', droite_cart: 'droite' };
-const MAP = { '²': '^2', '³': '^3', '⁴': '^4', '€': 'euros', '⊥': 'perpendiculaire à', '≡': '=', '⁻': '^-', '$': '$', 'ⁿ': '^n', '¹': '^1', '½': '1/2', '¼': '1/4', '≠': '!=', 'œ': 'oe', 'Œ': 'OE', '’': "'", '‘': "'", '«': '"', '»': '"',
+const MAP = { '²': '^2', '³': '^3', '⁴': '^4', '€': 'euros', '⊥': 'perpendiculaire à', '≡': '=', '⁻': '^-', '$': '$', 'ⁿ': '^n', '¹': '^1', '½': '1/2', '¼': '1/4', '≠': '!=', 'œ': 'oe', 'Œ': 'OE', '’': "'", '‘': "'",
   '…': '...', '–': '-', '—': '-', '‖': '||', '∧': '^', '∩': '\u0002', '∪': '\u0003', '⊂': '\u0004', // dessinés par l'appli (text_rich)
  
   '∈': 'dans', '↦': '->', '⇔': '<=>', '⇒': '=>', ' ': ' ', ' ': ' ' };
-const OK = new Set([...'ª°±·ºÆÐ×ØÞßæð÷øþΓΔΣΩαβγδεζηθλμπρσᴇ→↗↘∑√∞∫≈≤≥⊦⋯',
+const OK = new Set([...'«»ª°±·ºÆÐ×ØÞßæð÷øþΓΔΣΩαβγδεζηθλμπρσᴇ→↗↘∑√∞∫≈≤≥⊦⋯',
   '̀', '́', '̂', '̃', '̅', '̈', '̊', '̧']);
 function toFont(s, where) {
   s = s.replace(/⁻¹/g, '^-1');
