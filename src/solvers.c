@@ -5009,9 +5009,21 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   outf(o, "Dépense des acheteurs = P* × Q* = %s\n", N(P * Q));
   COPIE_BEGIN
   outf(W, "À l'équilibre, la quantité demandée est égale à la quantité offerte :\n%s = %s\n", VS(lin3(a, -b, 0, "", "P", NULL)), VS(lin3(c, dd, 0, "", "P", NULL)));
-  outf(W, "⇔ %s = %s ⇔ P* = %s.\n", VS(lin3(b + dd, 0, 0, "P", "", NULL)), CP(a - c), CP(P));
-  outf(W, "On remplace dans la demande : Q* = %s - %s × %s = %s.\n", CP(a), CP(b), CPP(P), CP(Q));
-  outf(W, "Le prix d'équilibre est %s et la quantité échangée %s.\n", CP(P), CP(Q));
+  outf(W, "⇔ %s = %s ⇔ P* = %s / %s %s %s.\n", VS(lin3(b + dd, 0, 0, "P", "", NULL)), CP(a - c), CP(a - c), CP(b + dd), EQ(P), VIRG(G(P)));
+  int exP = EQ(P)[0] == '=';
+  outf(W, "On remplace dans la demande : Q* = %s - %s × %s %s %s.\n", CP(a), CP(b), exP ? CPP(P) : "P*", EQ(Q), VIRG(G(Q)));
+  if (P > 0 && Q > 0) {
+    outf(W, "« Selon [source], en [date], au prix d'équilibre P* %s %s [euros], la quantité échangée est Q* %s %s [unités] : "
+            "la quantité offerte est égale à la quantité demandée. »\n", EQ(P), VIRG(G(P)), EQ(Q), VIRG(G(Q)));
+    outf(W, "Interprétation : au-dessous de P*, la demande dépasse l'offre (pénurie) et le prix monte ; "
+            "au-dessus, l'offre dépasse la demande (excédent) et le prix baisse.\n");
+  }
+  if (isfinite(pt) && fabs(pt) < 1e12) {
+    double qd = a - b * pt, qo = c + dd * pt;
+    if (fabs(qd - qo) > 1e-9)
+      outf(W, "À P = %s : Qd = %s et Qo = %s, Qd - Qo = %s : %s.\n", CP(pt), CP(qd), CP(qo), CP(qd - qo),
+           qd > qo ? "pénurie, le prix va monter" : "excédent, le prix va baisser");
+  }
   COPIE_END
   answers(o, P < 0 || Q < 0 ? "! P* = %s ; Q* = %s\nUn prix ou une quantité négatifs : pas d'équilibre réaliste (vérifie les signes).\n"
                             : "! Prix d'équilibre P* = %s ; quantité Q* = %s\nÀ ce prix, offre = demande.\n", N(P), N(Q));
