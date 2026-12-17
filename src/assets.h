@@ -14,7 +14,7 @@ extern const IconInfo icon_info[ICON_COUNT];
 extern const unsigned char guide_bits[];
 extern const PatchInfo guide_patches[2];
 extern const unsigned int guide_palette[];
-extern const GeistFont geist_title, geist_card, geist_ui, geist_hero, geist_row, geist_small;
+extern const GeistFont geist_title, geist_card, geist_ui, geist_hero, geist_row, geist_small, geist_body;
 extern const int title_comp_count;
 extern const unsigned short title_comp[][3];
 #endif

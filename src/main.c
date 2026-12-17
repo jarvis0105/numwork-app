@@ -223,49 +223,33 @@ static void settings_load(void) {
 }
 
 /* Paramètres : Thème (DESIGN.md) : Clair ou Sombre. Un fond, une surface, deux gris de texte, un filet, un accent.
-   Valeurs sur la grille RGB565 (R et B par 8, G par 4). DIR : la direction de design (1 Groupée, 2 Ligne). */
-#ifndef DIR
-#define DIR 1
-#endif
-typedef struct { rgb bg, card, ice, line, acc, on, text, muted, faint, ink, sel, red, gr2, bar; } Style;
+   Valeurs sur la grille RGB565 (R et B par 8, G par 4). Un gris neutre a G = R + 4 en hexadécimal (0xF0F4F0 s'affiche
+   F7F7F7) : avec G = R, l'écran le montre légèrement violet. */
+typedef struct { rgb bg, card, ice, line, acc, on, text, muted, faint, ink, sel, red, gr2; } Style;
 static const char *const fond_names[FOND_N] = {"Clair", "Sombre"};
 static const Style styles[FOND_N] = {
-#if DIR == 1
-  {0xF0F0F8, 0xFFFFFF, 0xE8E8F0, 0xE0E0E8, 0x2860D8, 0xFFFFFF, 0x181818, 0x686C78, 0xA8ACB8, 0x2050C0, 0xE8F0F8, 0xC82020, 0xD06018, 0xF0F0F8}, /* Clair */
-  {0x000000, 0x202020, 0x303030, 0x383838, 0x3070E0, 0xFFFFFF, 0xF0F0F0, 0xA0A0A8, 0x686870, 0x78A0F8, 0x182848, 0xF88880, 0xF0A040, 0x000000}, /* Sombre */
-#else
-  {0xFFFFFF, 0xFFFFFF, 0xF0F0F0, 0xE0E4E8, 0x5060D8, 0xFFFFFF, 0x181818, 0x707078, 0xB0B0B8, 0x4050C0, 0xF0F0F8, 0xC82020, 0xD06018, 0x181818}, /* Clair */
-  {0x181818, 0x181818, 0x282828, 0x303030, 0x6070E8, 0xFFFFFF, 0xF0F0F0, 0xA0A0A8, 0x606068, 0x98A0F8, 0x202030, 0xF88880, 0xF0A040, 0x000000}, /* Sombre */
-#endif
+  {0xF0F4F0, 0xFFFFFF, 0xE8ECE8, 0xD8DCD8, 0x2860D8, 0xFFFFFF, 0x181C18, 0x585C58, 0xA8ACA8, 0x2050C0, 0xE8F0F8, 0xC82020, 0xD06018}, /* Clair */
+  {0x000000, 0x202420, 0x303430, 0x383C38, 0x3070E0, 0xFFFFFF, 0xF0F4F0, 0xB0B4B0, 0x686C68, 0x78A0F8, 0x182848, 0xF88880, 0xF0A040}, /* Sombre */
 };
 #define FOND_I (S.dark < FOND_N ? S.dark : 0)
 static rgb GR2; /* la deuxième courbe (tangente, Cg, f'), les droites */
-static rgb FAINT, SEL, BAR; /* chevrons et traits discrets ; fond de l'élément choisi ; bandeau du haut (direction 2) */
+static rgb FAINT, SEL; /* chevrons et traits discrets ; fond de l'élément choisi */
 static void apply_theme(void) {
   const Style *t = &styles[FOND_I];
   BG = t->bg; CARD = t->card; ICE = t->ice; BLUE = BTN = t->acc; ON = t->on; TEXT = t->text; MUTED = t->muted;
-  INK = t->ink; RED = t->red; GR2 = t->gr2; FAINT = t->faint; SEL = t->sel; BAR = t->bar;
+  INK = t->ink; RED = t->red; GR2 = t->gr2; FAINT = t->faint; SEL = t->sel;
   CYAN = mix(BLUE, CARD, 55); LINE = EDGE = t->line; EDGE_IN = mix(MUTED, ICE, 40);
 }
 
-#if DIR == 1
 #define HEADER_H 40 /* fil d'Ariane, puis le titre */
-#else
-#define HEADER_H 22 /* bandeau : fil d'Ariane et titre sur une ligne */
-#endif
 #define FOOTER_H 20
 #define LARGE_W 10
 #define SMALL_W 7
 #define LINE_H 16
 #define CX 0 /* début de la zone de contenu (plus de barre latérale : tout l'écran) */
 /* Rayons des coins (voir DESIGN.md) : modestes. */
-#if DIR == 1
 #define R_CARD 6 /* groupes, fenêtres, graphiques */
 #define R_CTRL 4 /* champs, boutons, touches */
-#else
-#define R_CARD 3
-#define R_CTRL 2
-#endif
 #define R_PILL R_CTRL
 #define R_MAX 24  /* (au-delà, le coin reste à 24 px) */
 
@@ -472,18 +456,6 @@ static void soft_c(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg
   rbox_ring(x, y, w, h, r, face, bg, corners, BLUE, mode == 2 && face != BLUE ? 2 : 0); /* champ actif : anneau de 2 px de l'accent */
 }
 static void soft(int x, int y, int w, int h, int r, int mode, rgb face, rgb bg) { soft_c(x, y, w, h, r, mode, face, bg, 3); }
-/* Bouton principal : un aplat de l'accent. */
-static void button(int x, int y, int w, int h, rgb bg) {
-  rbox(x, y, w, h, R_CTRL, BTN, bg, 3);
-}
-/* Chevron fin : dir 1 = vers la droite, -1 = vers la gauche ; hauteur 9 px. */
-static void chevron(int x, int y, int dir, rgb c) {
-  for (int t = 0; t < 5; t++) {
-    int dx = dir > 0 ? t : 4 - t;
-    fill(x + dx, y + t, 2, 1, c);
-    fill(x + dx, y + 8 - t, 2, 1, c);
-  }
-}
 
 /* ---------- Icônes Lucide (4 bits d'alpha) : une ligne envoyée à la fois, 48 pixels de tampon au plus ---------- */
 static void ramp16(eadk_color_t *ramp, rgb fg, rgb bg) {
@@ -499,12 +471,6 @@ static void icon(int id, int x0, int y0, rgb fg, rgb bg) {
   eadk_display_push_rect((eadk_rect_t){x0, y0, s, s}, px);
 }
 
-/* Une icône dans sa touche ronde (listes, tuiles) : disque de d px au ton des touches de fonction ; choisie : l'accent éclairci. */
-static void icon_key(int id, int x, int y, int d, int sel, rgb face) {
-  rgb k = sel ? mix(ON, BLUE, 20) : ICE;
-  rbox(x, y, d, d, R_PILL, k, face, 3);
-  icon(id, x + (d - 18) / 2, y + (d - 18) / 2, sel ? ON : INK, k);
-}
 
 /* ---------- Texte en Geist : SemiBold 15 (en-têtes), SemiBold 13 (titres de carte), Medium 11 (touches, libellés) ---------- */
 static unsigned utf8_next(const char **s, const char *end) {
@@ -534,6 +500,7 @@ static unsigned title_cp(const char **s, const char *end) {
 #define F_HERO (&geist_hero) /* chiffres seulement */
 #define F_ROW (&geist_row)     /* Regular 13 : lignes de liste, libellés */
 #define F_SMALL (&geist_small) /* Regular 11 : sous-titres, légendes */
+#define F_BODY (&geist_body)   /* Regular 13 : texte des fiches et des résultats */
 static int title_glyph(const GeistFont *f, unsigned cp) {
   for (int i = 0; i < f->count; i++) if (f->glyphs[i].cp == cp) return i;
   return -1;
@@ -545,10 +512,14 @@ static int geist_width(const GeistFont *f, const char *s, int len) {
   int w = 0;
   while (s < end) {
     int g = title_glyph(f, title_cp(&s, end));
-    if (g < 0) return -1;
-    w += f->glyphs[g].adv;
+    w += g < 0 ? SMALL_W : f->glyphs[g].adv; /* (absent : dessiné dans la petite police NumWorks) */
   }
   return w;
+}
+static int geist_has(const GeistFont *f, const char *s, int len) { /* tous les caractères sont dans la police */
+  const char *end = s + len;
+  while (s < end) if (title_glyph(f, title_cp(&s, end)) < 0) return 0;
+  return 1;
 }
 static int title_width(const char *s, int len) { return geist_width(F_TITLE, s, len); }
 /* Les glyphes Geist, niveaux de 0 à 15 sur 4 bits, compressés : un 0 suivi de n vaut n + 1 zéros (tools/assets.py). */
@@ -574,30 +545,26 @@ static void title_glyph_draw(const GeistFont *f, int g, int x, int y, const eadk
   eadk_display_push_rect((eadk_rect_t){x, y + 14 - f->base, w, f->h}, px);
 }
 /* Texte Geist de len octets (-1 = jusqu'au bout) en x, y ; coupé avec ".." au-delà de maxw pixels. Renvoie la largeur.
-   Un caractère absent de Geist : tout le texte passe en police NumWorks (grande pour F_TITLE et F_CARD, petite pour F_UI). */
+   Un caractère absent de la police (rare : les polices reprennent ceux des fiches) : ce caractère seul passe dans la
+   petite police NumWorks, le reste du texte garde Geist. */
 static int geist_text(const GeistFont *f, const char *s, int len, int x, int y, int maxw, rgb fg, rgb bg) {
   if (len < 0) len = (int)strlen(s);
   int w = geist_width(f, s, len);
-  if (w < 0) { /* repli : police de la calculatrice, avec exposants dessinés */
-    int large = f == F_TITLE || f == F_HERO || f == F_CARD, cw = large ? LARGE_W : SMALL_W, maxc = maxw / cw;
-    if (!large) y += 3; /* petite police (base à 11 px) : même ligne de base */
-    if (width_n(s, len) <= maxc) { text_rich(s, len, x, y, large, fg, bg); return width_n(s, len) * cw; }
-    text(s, len, maxc, x, y, large, fg, bg);
-    return maxc * cw;
-  }
   eadk_color_t ramp[16];
   ramp16(ramp, fg, bg);
   const char *p = s, *end = s + len;
   int dot = title_glyph(f, '.'), dw = 2 * f->glyphs[dot].adv, x0 = x;
   while (p < end) {
-    int g = title_glyph(f, title_cp(&p, end));
-    if (w > maxw && x - x0 + f->glyphs[g].adv + dw > maxw) { /* plus de place : ".." */
+    const char *c0 = p;
+    int g = title_glyph(f, title_cp(&p, end)), adv = g < 0 ? SMALL_W : f->glyphs[g].adv;
+    if (w > maxw && x - x0 + adv + dw > maxw) { /* plus de place : ".." */
       title_glyph_draw(f, dot, x, y, ramp);
       title_glyph_draw(f, dot, x + dw / 2, y, ramp);
       return x + dw - x0;
     }
-    title_glyph_draw(f, g, x, y, ramp);
-    x += f->glyphs[g].adv;
+    if (g < 0) text(c0, (int)(p - c0), 1, x, y + 3, 0, fg, bg);
+    else title_glyph_draw(f, g, x, y, ramp);
+    x += adv;
   }
   return x - x0;
 }
@@ -609,31 +576,83 @@ static int ui_width(const char *s) {
 static int title_text(const char *s, int len, int x, int y, int maxw, rgb fg, rgb bg) {
   return geist_text(F_TITLE, s, len, x, y, maxw, fg, bg);
 }
-
-/* Texte en petite police sur au plus maxc caractères ; trop long : coupé à la fin d'un mot, avec "..." */
-static void text_words(const char *s, int maxc, int x, int y, rgb fg, rgb bg) {
-  if (width_chars(s) <= maxc) { text(s, -1, maxc, x, y, 0, fg, bg); return; }
-  char b[96];
-  int n = 0, cut = 0, w = 0;
-  for (const char *p = s; *p && n < (int)sizeof b - 5; ) {
-    int l = clen(p);
-    if (!is_comb(p)) { if (w == maxc - 3) break; w++; }
-    if (*p == ' ') cut = n;
-    memcpy(b + n, p, l);
-    n += l;
-    p += l;
+/* Texte courant en Geist Regular (police à largeur variable), ligne de base à y + 14 : exposants (« ^n », « ^(n+1) »)
+   et indices (« P_A ») dessinés en petit, ∩ ∪ ⊂ (codes 2 à 4 des fiches) et ≠ pris dans la police. « ^2 », « ^3 » : ² et ³.
+   Coupé avec ".." au-delà de maxw. Renvoie la largeur. */
+static int prose(const GeistFont *f, const char *s, int len, int x, int y, int maxw, rgb fg, rgb bg) {
+  static const char *const sets[3] = {"\xE2\x88\xA9", "\xE2\x88\xAA", "\xE2\x8A\x82"}; /* ∩ ∪ ⊂ (en octets : tools/gen.js remplace ces signes dans les sources) */
+  const char *end = s + len, *seg = s, *p = s;
+  int x0 = x, top = y + 14 - f->base;
+#define FLUSH() do { if (p > seg) x += geist_text(f, seg, (int)(p - seg), x, y, maxw - (x - x0), fg, bg); } while (0)
+  while (p < end && x - x0 < maxw) {
+    int k;
+    if (*p == '^' && (k = sup_len(p + 1, end)) > 0 && !(k == 1 && (p[1] == '2' || p[1] == '3'))) {
+      FLUSH();
+      int y0 = y + (f == F_SMALL ? 5 : 3);
+      fill(x, top, k * 4 + 1, f->h, bg);
+      for (int i = 1; i <= k; i++) {
+        if (p[i] == '(' || p[i] == ')') continue; /* groupe : sans les parenthèses */
+        if (p[i] == ' ') { x += 2; continue; }
+        const char *g = strchr(mini_chars, p[i]);
+        for (int r = 0; r < 5; r++)
+          for (int b = 0; b < 3; b++)
+            if (mini_font[g - mini_chars][r] >> (2 - b) & 1) fill(x + b, y0 + r, 1, 1, fg);
+        x += 4;
+      }
+      x += 1;
+      p += k + 1;
+      seg = p;
+    } else if (*p >= 2 && *p <= 4) {
+      FLUSH();
+      x += geist_text(f, sets[*p - 2], -1, x, y, 99, fg, bg);
+      p++;
+      seg = p;
+    } else if (*p == '_' && p + 1 < end && p[1] >= 'A' && p[1] <= 'Z' && strchr(mini_chars, p[1])) { /* indice : P_A(B), P_Ā(B) */
+      FLUSH();
+      int bar = p + 3 < end && (unsigned char)p[2] == 0xCC && ((unsigned char)p[3] == 0x85 || (unsigned char)p[3] == 0x84);
+      const char *g = strchr(mini_chars, p[1]);
+      int y0 = y + 11;
+      fill(x, top, 5, f->h, bg);
+      for (int r = 0; r < 5; r++)
+        for (int b = 0; b < 3; b++)
+          if (mini_font[g - mini_chars][r] >> (2 - b) & 1) fill(x + 1 + b, y0 + r, 1, 1, fg);
+      if (bar) fill(x + 1, y0 - 2, 3, 1, fg);
+      x += 5;
+      p += bar ? 4 : 2;
+      seg = p;
+    } else p += clen(p);
   }
-  if (cut > n / 2) n = cut; /* on ne coupe au mot que si on garde plus de la moitié */
-  while (n && strchr(" ,;:", b[n - 1])) n--; /* pas de « signe,... » */
-  strcpy(b + n, "...");
-  text(b, -1, maxc, x, y, 0, fg, bg);
+  if (x - x0 < maxw) FLUSH();
+#undef FLUSH
+  return x - x0;
 }
-/* Petite étiquette (« En clair », « Ex ») : un aplat discret aux coins modestes. Renvoie sa largeur. */
+/* Découpe du texte courant (wrap.c) : largeur d'un caractère en Geist Regular 13. */
+static int prose_adv(const char *q, const char *end) {
+  if (*q == '^') return 1;
+  if (*q >= 2 && *q <= 4) return 9;
+  const char *t = q;
+  int g = title_glyph(F_BODY, utf8_next(&t, end));
+  return g < 0 ? SMALL_W : F_BODY->glyphs[g].adv;
+}
+/* Code Python aligné (lignes en retrait, def, for, while) : il garde la police NumWorks, à largeur fixe. */
+static int is_code(const char *b) {
+  if (!strncmp(b, "def ", 4) || !strncmp(b, "for ", 4) || !strncmp(b, "while ", 6) || !strncmp(b, "print(", 6)) return 1;
+  if (b[0] != ' ' || b[1] != ' ') return 0;
+  for (const char *q = b; *q && *q != '\n'; q++) if (q[0] == ' ' && q[1] == ':' && q[2] == ' ') return 0; /* « Ex : » en retrait */
+  return 1;
+}
+static int line_code(const char *src, const char *p) { /* la ligne d'écran en p : du code ? */
+  while (p > src && p[-1] != '\n') p--;
+  return is_code(p);
+}
+
+
+/* Petite étiquette (« En clair », « Ex », « Tips ») : un aplat discret aux coins modestes, Geist Medium 11. Renvoie sa largeur. */
 static int pill(const char *s, int x, int y, rgb fg, rgb bg, rgb under) {
-  int w = width_chars(s) * SMALL_W + 10;
+  int w = ui_width(s) + 10;
   rbox(x, y + 1, w, 14, R_PILL, bg, under, 3);
   fill(x, y, w, 1, under), fill(x, y + 15, w, 1, under);
-  text(s, -1, 20, x + 5, y, 0, fg == BLUE ? INK : fg, bg);
+  geist_text(F_UI, s, -1, x + 5, y - 1, w, fg == BLUE ? INK : fg, bg);
   return w;
 }
 /* Chevron fin de 4 × 7 px : dir 1 = vers la droite, -1 = vers la gauche. */
@@ -651,12 +670,8 @@ static void crumb_sep(int x, int y, rgb c) {
 /* Touche du clavier (barre du bas). Renvoie sa largeur. */
 static int keycap(const char *s, int x, int y, rgb under) {
   int w = ui_width(s) + 10;
-#if DIR == 1 /* une petite touche blanche cerclée d'un filet */
   rbox_ring(x, y, w, 16, 3, CARD, under, 3, mix(MUTED, under, 35), 1);
-#else /* un aplat gris, coins à peine arrondis */
-  rbox(x, y, w, 16, 2, ICE, under, 3);
-#endif
-  geist_text(F_UI, s, -1, x + 5, y - 1, w, TEXT, DIR == 1 ? CARD : ICE);
+  geist_text(F_UI, s, -1, x + 5, y - 1, w, TEXT, CARD);
   return w;
 }
 /* ---------- En-tête : le fil d'Ariane (les rubriques au-dessus), le titre, la position à droite ---------- */
@@ -695,22 +710,11 @@ static int crumb(int node, const char *title, int x, int y, int maxw, rgb fg, rg
 /* L'en-tête de tous les écrans : node, la rubrique affichée (-1 : aucune) ; right : la position (« 3/14 »). */
 static void header(int node, const char *title, const char *right) {
   int rw = right ? geist_width(F_UI, right, -1) : 0, sw = bar_star ? 20 : 0;
-#if DIR == 1 /* deux lignes sur le fond : le fil d'Ariane en gris, le titre dessous */
   fill(0, 0, 320, HEADER_H, BG);
   crumb(node, title, 16, 1, 288, MUTED, BG, 0);
   title_text(title, -1, 16, 18, 288 - rw - sw - (right ? 8 : 0), TEXT, BG);
   if (right) geist_text(F_UI, right, -1, 304 - rw, 19, rw, MUTED, BG);
   if (bar_star) icon(ICON_STAR, 304 - rw - (right ? 8 : 0) - 16, 19, GOLD, BG);
-#else /* un bandeau sombre : le fil d'Ariane, puis le titre, sur une seule ligne */
-  rgb bt = 0xF8F8F8, bm = mix(0xF8F8F8, BAR, 55);
-  fill(0, 0, 320, HEADER_H, BAR);
-  int tw = geist_width(F_CARD, title, -1), avail = 308 - 12 - rw - sw - (right ? 10 : 0);
-  if (tw < 0) tw = width_chars(title) * LARGE_W;
-  int x = 12 + crumb(node, title, 12, 1, avail - (tw < avail - 60 ? tw : avail - 60), bm, BAR, 1);
-  geist_text(F_CARD, title, -1, x, 1, avail - (x - 12), bt, BAR);
-  if (right) geist_text(F_UI, right, -1, 308 - rw, 1, rw, bm, BAR);
-  if (bar_star) icon(ICON_STAR, 308 - rw - (right ? 10 : 0) - 16, 3, GOLD, BAR);
-#endif
 }
 /* En-tête des écrans plein écran (fiche, calculateur) : la rubrique ouverte donne le fil d'Ariane. */
 static void top_bar(const char *title, const char *right) { header(cur_node, title, right); }
@@ -719,9 +723,6 @@ static void top_bar(const char *title, const char *right) { header(cur_node, tit
 static void footer_at(int x0, const char *const *items, int n, const char *primary) {
   int y = 240 - FOOTER_H;
   fill(x0, y, 320 - x0, FOOTER_H, BG);
-#if DIR == 2
-  fill(x0, y, 320 - x0, 1, LINE);
-#endif
   int x = x0 + 8;
   for (int i = 0; i < n; i++) {
     x += keycap(items[2 * i], x, y + 2, BG) + 5;
@@ -732,16 +733,10 @@ static void footer_at(int x0, const char *const *items, int n, const char *prima
     if (!strncmp(primary, "EXE ", 4)) { key = "EXE"; act = primary + 4; }
     int kw = key ? ui_width(key) + 6 : 0, tw = geist_width(F_UI, act, -1);
     if (tw < 0) tw = width_chars(act) * SMALL_W;
-#if DIR == 1 /* un bouton plein, coins de 4 px */
     int w = kw + tw + 16;
     rbox(312 - w, y + 1, w, 18, R_CTRL, BTN, BG, 3);
     if (key) geist_text(F_UI, key, -1, 320 - w, y, kw, mix(ON, BTN, 65), BTN);
     geist_text(F_UI, act, -1, 320 - w + kw, y, tw + 2, ON, BTN);
-#else /* la touche EXE à l'accent, l'action écrite à côté */
-    int w = kw + tw + 6;
-    if (key) { rbox(312 - w, y + 2, kw + 4, 16, 2, BTN, BG, 3); geist_text(F_UI, key, -1, 315 - w, y - 1, kw, ON, BTN); }
-    geist_text(F_UI, act, -1, 312 - tw, y - 1, tw + 2, INK, BG);
-#endif
   }
 }
 
@@ -804,19 +799,14 @@ static void content_header(const char *title, int num, const char *desc, const c
 /* La position seule (« 3/14 ») : on change d'élément sans redessiner l'en-tête. */
 static void list_pos(const char *pos) {
   int rw = geist_width(F_UI, pos, -1);
-#if DIR == 1
   fill(250, 19, 54, 18, BG);
   geist_text(F_UI, pos, -1, 304 - rw, 19, rw, MUTED, BG);
-#else
-  fill(250, 0, 62, HEADER_H, BAR);
-  geist_text(F_UI, pos, -1, 308 - rw, 1, rw, mix(0xF8F8F8, BAR, 55), BAR);
-#endif
 }
 
 /* ---------- Lecteur de fiche et résultats en cartes ---------- */
 
 #define MAX_LINES 900
-#define WRAP_W 40
+#define WRAP_PX 272 /* largeur du texte courant (Geist Regular 13), en pixels */
 #define TEXT_TOP (HEADER_H + 2)
 #define TEXT_H (240 - TEXT_TOP)
 #define CARD_GAP 7 /* espace entre deux cartes (au-dessus du titre de la suivante) */
@@ -863,12 +853,12 @@ static int hero_parse(const char *p, int len, Hero *h) {
   h->vlen = (int)(p + len - h->val);
   h->var = first;
   h->mid = first != last ? last : 0;
-  int w = geist_width(F_HERO, h->val, h->vlen), nw = geist_width(F_TITLE, p, first);
+  int w = geist_has(F_HERO, h->val, h->vlen) ? geist_width(F_HERO, h->val, h->vlen) : -1, nw = geist_width(F_TITLE, p, first);
   if (nw < 0) nw = width_n(p, first) * LARGE_W;
   return h->vlen > 0 && w > 0 && nw + 22 + w <= 266; /* nom + signe + valeur tiennent dans le creux */
 }
 static int layout(const char *text) { /* découpe le texte et note où commencent les cartes */
-  g_n = wrap_text(text, WRAP_W, lines, MAX_LINES);
+  g_n = wrap_text(text, WRAP_PX, lines, MAX_LINES);
   g_fh = g_n;
   for (int k = 0; k < g_n; k++) if (lines[k].style == WRAP_HEAD) { g_fh = k; break; }
   for (int k = 0; k < g_n; k++) /* « @@G » : la place du graphique (seulement s'il y a un calcul à dessiner) */
@@ -1163,7 +1153,7 @@ static eadk_event_t reader(const char *title, const char *body) {
       int k = top + i, h = lh(k), st = lines[k].style;
       Line *l = &lines[k];
       const char *p = l->p;
-      int len = l->len, x = DIR == 1 ? 16 : 12;
+      int len = l->len, x = 16;
       rgb bg = CARD, fg = TEXT;
       int ans = 0;
       if (!continues(src, k)) brief = k < first_head && starts(l, "En bref");
@@ -1171,35 +1161,22 @@ static eadk_event_t reader(const char *title, const char *body) {
       if (k < first_head) { /* avant le premier titre : texte libre sur le fond, « En bref » dans un encadré glace */
         if (brief) {
           int t = !continues(src, k), b = k + 1 >= n || !continues(src, k + 1);
-#if DIR == 1
           fill(0, y, 8, h, BG), fill(304, y, 8, h, BG); /* (le fond autour de l'encadré et sous ses coins : il couvre le reste) */
           soft_c(8, y, 296, h, R_CARD, 1, ICE, BG, t | b << 1);
-#else
-          fill(0, y, 312, h, ICE);
-          (void)t, (void)b;
-#endif
           bg = ICE;
         } else fill(0, y, 312, h, BG), bg = BG;
-        x = DIR == 1 ? 16 : 12;
+        x = 16;
       } else { /* dans une carte : du titre de partie jusqu'au suivant */
         int t = st == WRAP_HEAD, b = k + 1 >= n || lines[k + 1].style == WRAP_HEAD;
         int y0 = y + (t ? CARD_GAP : 0), hh = h - (t ? CARD_GAP : 0);
         int hd = k;
         while (hd > 0 && lines[hd].style != WRAP_HEAD) hd--;
         ans = starts(&lines[hd], "Les réponses"); /* la carte des réponses se distingue : fond teinté, titre bleu, ampoule */
-#if DIR == 1 /* une carte blanche par partie */
         bg = CARD;
         fill(0, y, 8, h, BG); /* (le fond seulement autour de la carte : elle couvre le reste) */
         fill(304, y, 8, h, BG);
         if (t) fill(8, y, 296, CARD_GAP, BG); /* (l'espace entre deux cartes ; les coins portent leur fond) */
         soft_c(8, y0, 296, hh, R_CARD, 0, bg, BG, t | b << 1);
-#else /* pas de carte : un filet au-dessus de chaque partie ; « Les réponses » sur un fond léger */
-        bg = ans ? SEL : BG;
-        if (t) fill(0, y, 312, CARD_GAP, BG);
-        fill(0, y0, 312, hh, bg);
-        if (t) fill(0, y0, 312, 1, LINE);
-        (void)b;
-#endif
       }
       if (st == WRAP_PLOT) { plot_draw(y, h - (card_end(k) ? 4 : 0), bg); y += h; continue; }
       if (st == WRAP_HERO) { /* grand résultat : creux, filet cyan, « a ≈ » puis la valeur en grand, calcul exact à droite */
@@ -1220,15 +1197,14 @@ static eadk_event_t reader(const char *title, const char *body) {
       }
       if (st == WRAP_HEAD) { /* titre de carte : Geist, trait fin dessous */
         geist_text(F_CARD, p, len, x, y + 3 + CARD_GAP, 262, ans ? INK : TEXT, bg);
-        if (ans) icon(ICON_LIGHTBULB, 284, y + 4 + CARD_GAP, INK, bg);
-        if (DIR == 1) fill(16, y + h - 2, 280, 1, LINE);
+        fill(16, y + h - 2, 280, 1, LINE);
       } else {
         if (st == WRAP_IMPORTANT || st == WRAP_DEF || st == WRAP_EX) { /* à retenir : glace + trait bleu ; définition : cyan */
           int ex = st == WRAP_EX;
           rgb bar = st == WRAP_IMPORTANT ? BLUE : st == WRAP_DEF ? CYAN : LINE;
-          int xl = DIR == 1 ? 12 : 8;
-          bg = ex ? (k < first_head ? BG : bg) : st == WRAP_IMPORTANT ? (DIR == 2 && ans ? CARD : ICE) : mix(CYAN, CARD, 12);
-          if (!ex) fill(xl, y, (DIR == 1 ? 288 : 296), h, bg);
+          int xl = 12;
+          bg = ex ? (k < first_head ? BG : bg) : st == WRAP_IMPORTANT ? ICE : mix(CYAN, CARD, 12);
+          if (!ex) fill(xl, y, 288, h, bg);
           fill(xl, y, 2, h, bar);
           x = xl + 8;
           if (ex && len >= 4 && !strncmp(p, "Ex :", 4)) { x += pill("Ex", x, y, INK, ICE, bg) + 4; p += 4; len -= 4; while (len && *p == ' ') { p++; len--; } }
@@ -1242,10 +1218,10 @@ static eadk_event_t reader(const char *title, const char *body) {
           len -= clair ? 10 : 9;
           while (len && *p == ' ') { p++; len--; }
         } else if (!continues(src, k) && starts(l, "Faux.")) { /* le verdict de « ta réponse », en rouge */
-          text("Faux.", 5, 5, x, y, 0, RED, bg);
-          x += 5 * SMALL_W, p += 5, len -= 5;
+          x += prose(F_BODY, "Faux.", 5, x, y - 2, 99, RED, bg), p += 5, len -= 5;
         }
-        text_rich(p, len, x, y, 0, fg, bg);
+        if (line_code(src, l->p)) text_rich(p, len, x, y, 0, fg, bg); /* (code aligné : police NumWorks) */
+        else prose(F_BODY, p, len, x, y - 2, 296 - x, fg, bg);
       }
       y += h;
     }
@@ -1287,20 +1263,21 @@ static void guide_say(int pose, int x, int y, const char *title, const char *msg
 static void guide_popup(const char *msg) {
   int x = 12, y = 52, w = 296, h = 150;
   fill(x - 4, y - 4, w + 8, h + 4, BG);
-  soft(x, y, w, h, R_CARD, 0, CARD, BG);
-  fill(x + 12, y + 14, 3, 34, RED); /* (un trait rouge : quelque chose à corriger) */
-  geist_text(F_CARD, "Oups, on corrige ?", -1, x + 22, y + 14, w - 34, INK, CARD);
-  text("Ce qui ne va pas :", -1, 30, x + 22, y + 34, 0, MUTED, CARD);
+  rbox_ring(x, y, w, h, R_CARD, CARD, BG, 3, LINE, 1);
+  fill(x + 12, y + 14, 2, 34, RED); /* (un trait rouge : quelque chose à corriger) */
+  geist_text(F_CARD, "Saisie à corriger", -1, x + 22, y + 12, w - 34, TEXT, CARD);
+  geist_text(F_SMALL, "Ce qui ne va pas :", -1, x + 22, y + 30, 200, MUTED, CARD);
   Line l[9];
-  int n = wrap_text(msg, (w - 24) / SMALL_W, l, 4);
+  int n = wrap_text(msg, w - 24, l, 4);
   for (int i = 0; i < n; i++) {
     int len = l[i].len;
     while (len && (l[i].p[len - 1] == '\n')) len--;
-    text_rich(l[i].p, len, x + 12, y + 70 + i * 14, 0, TEXT, CARD);
+    prose(F_BODY, l[i].p, len, x + 12, y + 50 + i * 16, w - 24, TEXT, CARD);
   }
-  int bw = 15 * SMALL_W + 14;
-  button(x + w - bw - 12, y + h - 26, bw, 18, CARD);
-  text("OK : je corrige", -1, 16, x + w - bw - 5, y + h - 24, 0, ON, BTN);
+  int tw = geist_width(F_UI, "Corriger", -1), kw = geist_width(F_UI, "OK", -1) + 6, bw = kw + tw + 16;
+  rbox(x + w - bw - 12, y + h - 28, bw, 18, R_CTRL, BTN, CARD, 3);
+  geist_text(F_UI, "OK", -1, x + w - bw - 4, y + h - 29, kw, mix(ON, BTN, 65), BTN);
+  geist_text(F_UI, "Corriger", -1, x + w - bw - 4 + kw, y + h - 29, tw + 2, ON, BTN);
   next_event();
 }
 
@@ -1334,37 +1311,27 @@ static char (*solver_values(const Solver *sv))[FIELD_LEN] {
 
 /* Un champ de saisie : un creux où l'on écrit, « a = 12_ ». Actif : creux entouré de bleu. */
 /* typing : seule la valeur du champ actif change (une frappe) ; le creux et le libellé restent à l'écran. */
-/* Direction 1 : les champs sont les lignes d'un groupe blanc ; direction 2 : des lignes pleine largeur.
+/* Les champs sont les lignes d'un groupe blanc.
    Le champ actif : fond léger, trait de l'accent à gauche, libellé à l'accent, curseur. */
-#if DIR == 1
 #define FIELD_X0 8
 #define FIELD_X1 312
-#else
-#define FIELD_X0 0
-#define FIELD_X1 320
-#endif
 static void field_row(const Solver *sv, char (*val)[FIELD_LEN], int i, int act, int top, int rowh, int vx, int typing) {
   int y = top + i * rowh, h = rowh, maxc = (FIELD_X1 - 10 - vx) / LARGE_W, last = i == sv->nfields - 1;
   int ty = y + (h - 18) / 2 + 1;
-  rgb face = act ? SEL : DIR == 1 ? CARD : BG;
+  rgb face = act ? SEL : CARD;
   if (!typing) {
-#if DIR == 1
     rbox(8, y, 304, h, R_CARD, face, BG, (i == 0) | (last ? 2 : 0));
     if (!last) fill(16, y + h - 1, 296, 1, LINE);
     if (act) rbox(11, y + 6, 3, h - 12, 1, BLUE, face, 3);
-#else
-    fill(0, y, 320, h - 1, face);
-    fill(0, y + h - 1, 320, 1, act ? BLUE : LINE);
-    if (act) fill(0, y, 3, h - 1, BLUE);
-#endif
     char lab[32];
-    fmt(lab, sizeof lab, "%s =", sv->labels[i]);
+    fmt(lab, sizeof lab, "%s =", strcmp(sv->labels[i], "ta réponse") ? sv->labels[i] : "Ta réponse");
     geist_text(F_ROW, lab, -1, FIELD_X0 + 12, y + (h - 16) / 2 - 2, vx - FIELD_X0 - 18, act ? INK : MUTED, face);
   }
   char v[FIELD_LEN + 2];
   const char *vs = val[i];
   for (int over = width_chars(vs) + act - maxc; over > 0; over--) vs += clen(vs); /* saisie longue : on montre la fin */
   fmt(v, sizeof v, act ? "%s_" : "%s", vs);
+  if (!act && !v[0] && !strcmp(sv->labels[i], "ta réponse")) { geist_text(F_ROW, "(facultatif)", -1, vx, y + (h - 16) / 2 - 2, 150, MUTED, face); return; }
   if (!act && strchr(v, '*') == NULL && strchr(v, '^') == NULL) text(v, -1, maxc, vx, ty, 1, TEXT, face);
   else if (!act) { /* x^2*e^x -> x²×e^x dessiné : on remplace * par × et on dessine les exposants */
     char pretty[2 * FIELD_LEN];
@@ -1467,7 +1434,7 @@ static int table_editor(const Solver *sv, char (*val)[FIELD_LEN], int fa, int fb
       full = 0;
     }
     fill(0, 240 - FOOTER_H - 17, 320, 16, BG);
-    text(full_msg ? "Tableau plein : enlève des chiffres." : "Une valeur par case. Retour : valider.", -1, 44, 10, 240 - FOOTER_H - 17, 0, full_msg ? RED : MUTED, BG);
+    geist_text(F_ROW, full_msg ? "Tableau plein : enlève des chiffres." : "Une valeur par case. Retour : valider.", -1, 16, 240 - FOOTER_H - 18, 288, full_msg ? RED : MUTED, BG);
     full_msg = 0;
     eadk_event_t e = next_event();
     char *cl = tcell[c][r];
@@ -1506,7 +1473,7 @@ static void solver_screen(const Solver *sv) {
   char (*val)[FIELD_LEN] = solver_values(sv);
   static const char *const keys[] = {"OK", "Suivant", "Retour", "Quitter"};
   int cur = 0, full = 1, prev = 0, fresh = 1; /* fresh : la 1re frappe sur un champ remplace l'exemple */
-  int rowh = sv->nfields > 4 ? 26 : sv->nfields == 4 ? 30 : 32, lw = 0, top = HEADER_H + (DIR == 1 ? 20 : 24);
+  int rowh = sv->nfields > 5 ? 23 : sv->nfields > 4 ? 26 : sv->nfields == 4 ? 30 : 32, lw = 0, top = HEADER_H + 20;
   for (int i = 0; i < sv->nfields; i++) {
     char lab[32];
     fmt(lab, sizeof lab, "%s =", sv->labels[i]);
@@ -1522,10 +1489,10 @@ static void solver_screen(const Solver *sv) {
     if (full) { /* écran entier : à l'ouverture et au retour des résultats */
       top_bar(sv->title, NULL);
       fill(0, HEADER_H, 320, top - HEADER_H, BG); /* le fond seulement autour des champs : ils couvrent le reste */
-      geist_text(F_SMALL, sv->intro, -1, FIELD_X0 + 12, HEADER_H + (DIR == 1 ? 0 : 3), 296, MUTED, BG);
+      geist_text(F_SMALL, sv->intro, -1, FIELD_X0 + 12, HEADER_H, 296, MUTED, BG);
       for (int i = 0; i < sv->nfields; i++) {
         int y = top + i * rowh;
-        if (DIR == 1) fill(0, y, 8, rowh, BG), fill(312, y, 8, rowh, BG);
+        fill(0, y, 8, rowh, BG), fill(312, y, 8, rowh, BG);
         field_row(sv, val, i, i == cur, top, rowh, vx, 0);
       }
       int free_y = top + sv->nfields * rowh;
@@ -1540,10 +1507,9 @@ static void solver_screen(const Solver *sv) {
       int lp;
       const char *hint = list_field(sv, cur, &lp) >= 0 ? "OK : remplir le tableau, case par case" : sv->hints[cur];
       if (hint) { /* aide du champ, avec une ampoule */
-        int w = width_chars(hint), hx = w <= 40 ? FIELD_X0 + 32 : FIELD_X0 + 8;
-        if (w <= 40) icon(ICON_LIGHTBULB, FIELD_X0 + 10, hint_y, MUTED, BG);
-        if (w <= 43) text_rich(hint, (int)strlen(hint), hx, hint_y, 0, MUTED, BG);
-        else text(hint, -1, 43, hx, hint_y, 0, MUTED, BG);
+        int hx = 16 + pill("Tips", 16, hint_y, INK, ICE, BG) + 6, n = (int)strlen(hint); /* l'aide du champ */
+        const GeistFont *hf = geist_width(F_ROW, hint, n) <= 304 - hx ? F_ROW : F_SMALL;
+        prose(hf, hint, n, hx, hint_y - 1, 304 - hx, MUTED, BG);
       }
     }
     if (full || prev != cur) fresh = 1;
@@ -1659,13 +1625,8 @@ static void solver_screen(const Solver *sv) {
 
 /* ---------- Listes (menus) dans la zone de contenu ---------- */
 
-#if DIR == 1
 #define ROW_H 34 /* une ligne du groupe : titre et sous-titre */
 #define LIST_TOP 44
-#else
-#define ROW_H 32 /* une ligne pleine largeur */
-#define LIST_TOP 24
-#endif
 #define MENU_ROWS ((240 - LIST_TOP - FOOTER_H) / ROW_H)
 #define MENU_CACHE 64
 
@@ -1740,9 +1701,9 @@ static void fav_toggle(int idx) {
   } else if (nfav >= FAV_MAX) msg = "16 favoris au maximum";
   else fav[nfav++] = (short)idx, msg = "Ajouté aux favoris";
   if (!fav_save()) msg = "Mémoire pleine : Paramètres > Mémoire";
-  int w = width_chars(msg) * SMALL_W + 24, x = (320 - w) / 2, y = 196;
-  soft(x, y, w, 24, R_PILL, 0, TEXT, BG);
-  text(msg, -1, 40, x + 12, y + 4, 0, BG, TEXT);
+  int w = geist_width(F_ROW, msg, -1) + 24, x = (320 - w) / 2, y = 192;
+  rbox(x, y, w, 24, R_CTRL, TEXT, BG, 3);
+  geist_text(F_ROW, msg, -1, x + 12, y + 3, w - 24, BG, TEXT);
   eadk_timing_msleep(700);
 }
 
@@ -1783,31 +1744,27 @@ static int node_icon(int k) {
 
 /* Une ligne de liste : l'icône, le titre (Geist Regular 13), le sous-titre en gris, un chevron.
    act : 0 normale, 1 choisie (fond léger et trait de l'accent), 2 enfoncée (OK vient d'être appuyé).
-   Direction 1 : les lignes forment un groupe blanc aux coins arrondis, séparées par des filets.
-   Direction 2 : les lignes vont d'un bord à l'autre, séparées par des filets. */
+   Les lignes forment un groupe blanc aux coins arrondis, séparées par des filets. */
 static int card_star; /* la ligne suivante est un favori : une étoile à droite */
 static int list_n; /* lignes visibles sur la page (le groupe arrondit la première et la dernière) */
 static void row_at(int y, int first, int last, int icon_id, const char *title, const char *sub, int act, int chev) {
   int h = ROW_H, sel = act == 1;
-#if DIR == 1
   int x = 8, w = 304, tx = x + 34;
   rgb face = sel ? SEL : act ? ICE : CARD;
   rbox(x, y, w, h, R_CARD, face, BG, (first ? 1 : 0) | (last ? 2 : 0));
   if (!last) fill(tx, y + h - 1, x + w - tx, 1, LINE);
   if (sel) rbox(x + 3, y + 8, 3, h - 16, 1, BLUE, face, 3);
   icon(icon_id, x + 12, y + (h - 16) / 2, sel ? BLUE : INK, face);
-#else
-  int x = 0, w = 320, tx = 36;
-  rgb face = sel ? SEL : act ? ICE : BG;
-  fill(x, y, w, h - 1, face);
-  fill(x, y + h - 1, w, 1, last ? BG : LINE);
-  if (sel) fill(0, y, 3, h - 1, BLUE);
-  icon(icon_id, 12, y + (h - 16) / 2, sel ? BLUE : MUTED, face);
-#endif
   int tw = x + w - tx - 22;
   if (sub && sub[0]) {
     geist_text(F_SMALL, sub, -1, tx, y + h - 20, tw, MUTED, face); /* (d'abord le sous-titre : le titre passe devant) */
-    geist_text(F_ROW, title, -1, tx, y + h - 34 - (DIR == 2), tw, TEXT, face);
+    geist_text(F_ROW, title, -1, tx, y + h - 34, tw, TEXT, face);
+  } else if (geist_width(F_ROW, title, -1) > tw) { /* titre trop long : sur deux lignes, coupé à un espace */
+    int cut = 0, len = (int)strlen(title);
+    for (int k = 1; k < len; k++) if (title[k] == ' ' && geist_width(F_ROW, title, k) <= tw) cut = k;
+    if (!cut) cut = len;
+    geist_text(F_ROW, title + cut + (cut < len), -1, tx, y + h - 20, tw, TEXT, face);
+    geist_text(F_ROW, title, cut, tx, y + h - 34, tw, TEXT, face);
   } else geist_text(F_ROW, title, -1, tx, y + (h - 16) / 2 - 3, tw, TEXT, face);
   if (chev) chevr(x + w - 16, y + (h - 7) / 2, 1, sel ? BLUE : FAINT);
   else if (card_star) icon(ICON_STAR, x + w - 26, y + (h - 16) / 2, GOLD, face);
@@ -1852,10 +1809,8 @@ static void list_bg(int n) {
   int bottom = 240 - FOOTER_H, y = HEADER_H, end = LIST_TOP + n * ROW_H;
   list_n = n;
   fill(CX, y, 320 - CX, LIST_TOP - y, BG);
-#if DIR == 1
   fill(0, LIST_TOP, 8, n * ROW_H, BG);
   fill(312, LIST_TOP, 8, n * ROW_H, BG);
-#endif
   fill(CX, end, 320 - CX, bottom - end, BG);
 }
 static void menu_page(int idx, int sel, int top, int num, unsigned char *pg) {
@@ -2021,21 +1976,11 @@ static void guide_say(int pose, int x, int y, const char *title, const char *msg
   int bx = x + 2, bw = 312 - bx;
   soft(bx, y, bw, 58, R_CARD, 0, CARD, BG);
   int ty = y + 4;
-  if (title) { geist_text(F_CARD, title, -1, bx + 10, ty, bw - 20, INK, CARD); ty += 19; }
+  if (title) { geist_text(F_CARD, title, -1, bx + 10, ty, bw - 20, TEXT, CARD); ty += 19; }
   Line l[5];
-  int cw = (bw - 20) / SMALL_W, max = title ? 2 : 3, n = wrap_text(msg, cw, l, max + 1);
-  for (int i = 0; i < n && i < max; i++) {
-    if (i == max - 1 && n > max) { /* trop long : on coupe la dernière ligne avec "..." */
-      char b[64];
-      int len = l[i].len;
-      while (len > 0 && width_n(l[i].p, len) > cw - 3) len--;
-      while (len > 0 && ((unsigned char)l[i].p[len] & 0xC0) == 0x80) len--;
-      while (len > 0 && is_comb(l[i].p + len)) len--;
-      memcpy(b, l[i].p, len);
-      strcpy(b + len, "...");
-      text(b, -1, cw, bx + 10, ty + i * 14, 0, TEXT, CARD);
-    } else text_rich(l[i].p, l[i].len, bx + 10, ty + i * 14, 0, TEXT, CARD);
-  }
+  int cw = bw - 20, max = title ? 2 : 3, n = wrap_text(msg, cw, l, max + 1);
+  for (int i = 0; i < n && i < max; i++) /* trop long : la dernière ligne finit par ".." */
+    prose(F_BODY, l[i].p, i == max - 1 && n > max ? (int)strlen(l[i].p) : l[i].len, bx + 10, ty + i * 16 - 2, i == max - 1 && n > max ? cw - 4 : cw + 8, TEXT, CARD);
 }
 
 static char event_letter(eadk_event_t e);
@@ -2057,9 +2002,10 @@ static void search_key(int i, int active) {
   kb_pos(i, &x, &y, &w);
   char l[2] = {letters[i < 26 ? i : 0], 0};
   const char *lab = i < 26 ? l : big[i - 26];
-  rgb bg = active ? BLUE : i >= 26 ? ICE : CARD, fg = active ? ON : i == 28 ? INK : TEXT; /* touche choisie : l'accent */
-  soft(x, y, w, 20, R_CTRL, active ? 2 : 0, bg, BG);
-  text(lab, -1, 8, x + (w - width_chars(lab) * SMALL_W) / 2, y + 2, 0, fg, bg);
+  rgb bg = active ? SEL : i >= 26 ? ICE : CARD, fg = active ? BLUE : i == 28 ? INK : TEXT; /* touche choisie : fond léger, anneau de l'accent */
+  rbox_ring(x, y, w, 20, R_CTRL, bg, BG, 3, BLUE, active ? 1 : 0);
+  int lw = geist_width(F_ROW, lab, -1);
+  geist_text(F_ROW, lab, -1, x + (w - lw) / 2, y - 1, w, fg, bg);
 }
 static int search_key_move(int selected, int direction) {
   int x, y, w;
@@ -2084,9 +2030,9 @@ static int search_key_move(int selected, int direction) {
 
 static void search_draw_box(const char *q, int focus) {
   fill(CX, 0, 320 - CX, 6, BG), fill(CX, 6, 8, 28, BG), fill(312, 6, 8, 28, BG), fill(CX, 34, 320 - CX, 6, BG);
-  rgb face = focus ? ICE : CARD;
-  soft(CX + 8, 6, 320 - CX - 16, 28, R_CTRL, focus ? 2 : 1, face, BG);
-  icon(ICON_SEARCH, CX + 20, 11, focus ? INK : MUTED, face);
+  rgb face = focus ? SEL : CARD; /* comme le champ de l'accueil : choisi, fond léger et anneau de l'accent */
+  rbox_ring(CX + 8, 6, 320 - CX - 16, 28, R_CARD, face, BG, 3, BLUE, focus ? 1 : 0);
+  icon(ICON_SEARCH, CX + 20, 12, focus ? BLUE : MUTED, face);
   char shown[32];
   fmt(shown, sizeof shown, focus ? "%s_" : "%s", q);
   if (*q || focus) text(shown, -1, 22, CX + 46, 11, 1, TEXT, face);
@@ -2176,13 +2122,10 @@ static void search_screen(void) {
         fill(CX, 40, 320 - CX, 2, BG);
         fill(CX, 42, 6, 60, BG);
         y = 102;
-        for (int i = 0; i < shown; i++) {
-          int cy = y0 + i * 38;
-          fill(CX, y, 320 - CX, cy - y, BG);
-          fill(CX, cy, 8, 34, BG);
-          fill(312, cy, 8, 34, BG);
-          y = cy + 34;
-        }
+        fill(CX, y, 320 - CX, y0 - y, BG);
+        fill(CX, y0, 8, shown * ROW_H, BG);
+        fill(312, y0, 8, shown * ROW_H, BG);
+        y = y0 + shown * ROW_H;
       }
       fill(CX, y, 320 - CX, bottom - y, BG);
       memcpy(drawn_q, q, sizeof drawn_q);
@@ -2207,16 +2150,11 @@ static void search_screen(void) {
         char path[64] = "";
         int p = r >= 0 ? parent_of(k) : k, pp = p > 0 ? parent_of(p) : -1; /* notion : chemin = sa fiche */
         if (r < 0 && !strcmp(nodes[p].title, "Cours") && pp > 0) { p = pp; pp = parent_of(pp); } /* « Dérivation > Cours » -> « Dérivation » */
-        if (pp > 0) fmt(path, sizeof path, "%s > %s", nodes[pp].title, nodes[p].title);
+        if (pp > 0) fmt(path, sizeof path, "%s · %s", nodes[pp].title, nodes[p].title);
         else if (p > 0) fmt(path, sizeof path, "%s", nodes[p].title);
-        /* même carte que les menus, sous la bulle */
-        int x = CX + 8, y = y0 + i * 38, w = 320 - CX - 16, h = 34;
-        rgb in = act ? BLUE : CARD;
-        soft(x, y, w, h, R_CTRL, act ? 2 : 0, in, BG);
+        /* les mêmes lignes que les menus, en groupe sous la bulle */
         int ic = r >= 0 ? node_icon(k) : notions[-1 - r].kind == 1 ? ICON_LIGHTBULB : notions[-1 - r].kind == 2 ? ICON_GRADUATION_CAP : ICON_FILE_TEXT;
-        icon_key(ic, x + 5, y + 4, 26, act, in);
-        geist_text(F_CARD, r >= 0 ? nodes[k].title : notions[-1 - r].name, -1, x + 40, y + 1, w - 56, act ? ON : TEXT, in);
-        text(path, -1, (w - 56) / SMALL_W, x + 40, y + 18, 0, act ? ON : MUTED, in);
+        row_at(y0 + i * ROW_H, i == 0, i == shown - 1, ic, r >= 0 ? nodes[k].title : notions[-1 - r].name, path, act, 0);
       }
     if (all) footer_at(CX, keyboard ? kb_keys : keys, 2, NULL);
     drawn_sel = sel, drawn_top = top;
@@ -2358,14 +2296,14 @@ static void clock_screen(void) {
   for (;;) {
     top_bar("Horloge", NULL);
     fill(0, HEADER_H, 320, 240 - HEADER_H - FOOTER_H, BG);
-    text("Tape 4 chiffres : 1405 pour 14:05.", -1, 44, 10, HEADER_H + 10, 0, MUTED, BG);
+    geist_text(F_ROW, "Tape 4 chiffres : 1405 pour 14:05.", -1, 16, HEADER_H + 6, 288, MUTED, BG);
     char show[8] = "__:__";
     for (int i = 0; i < n; i++) show[i < 2 ? i : i + 1] = t[i];
-    soft(90, 86, 140, 52, R_CARD, 1, ICE, BG);
-    geist_text(F_TITLE, show, -1, 160 - geist_width(F_TITLE, show, -1) / 2, 104, 130, INK, ICE);
-    text(err ? "Heure impossible : de 00:00 à 23:59." : "Elle avance tant que la calculatrice est", -1, 44, 10, 156, 0, err ? RED : MUTED, BG);
-    if (!err) text("allumée. Si elle retarde, règle-la ici.", -1, 44, 10, 172, 0, MUTED, BG);
-    text("Effacer : plus d'horloge.", -1, 44, 10, 196, 0, MUTED, BG);
+    rbox(90, 76, 140, 52, R_CARD, CARD, BG, 3);
+    geist_text(F_HERO, show, -1, 160 - geist_width(F_HERO, show, -1) / 2, 96, 130, TEXT, CARD);
+    geist_text(F_ROW, err ? "Heure impossible : de 00:00 à 23:59." : "Elle avance tant que la calculatrice est", -1, 16, 140, 288, err ? RED : MUTED, BG);
+    if (!err) geist_text(F_ROW, "allumée. Si elle retarde, règle-la ici.", -1, 16, 156, 288, MUTED, BG);
+    geist_text(F_ROW, "Effacer : plus d'horloge.", -1, 16, 180, 288, MUTED, BG);
     static const char *const keys[] = {"OK", "Valider", "Retour", "Annuler"};
     footer_at(0, keys, 2, NULL);
     eadk_event_t e = next_event();
@@ -2420,31 +2358,17 @@ static const char *set_value(int i, int v) { (void)i; return fond_names[v]; }
 #define SET_N 5
 #define SET_ROWS SET_N /* (tout tient : pas de défilement) */
 #define SET_RH 30
-#if DIR == 1 /* deux groupes : l'apparence, puis le reste */
 static int set_y(int r) { return r == 0 ? 44 : 84 + (r - 1) * SET_RH; }
 #define SET_HINT_Y 203
-#else
-static int set_y(int r) { return LIST_TOP + r * SET_RH; }
-#define SET_HINT_Y (LIST_TOP + SET_N * SET_RH + 6)
-#endif
 static void settings_row(int i, int r, int act) {
   int *val[SET_NV] = {&S.dark};
   int y = set_y(r), h = SET_RH, sel = act != 0;
-#if DIR == 1
   int x = 8, w = 304, first = r <= 1, last = r == 0 || r == SET_N - 1;
   rgb face = sel ? SEL : CARD;
   rbox(x, y, w, h, R_CARD, face, BG, (first ? 1 : 0) | (last ? 2 : 0));
   if (!last) fill(x + 34, y + h - 1, w - 34, 1, LINE);
   if (sel) rbox(x + 3, y + 7, 3, h - 14, 1, BLUE, face, 3);
   icon(set_icons[i], x + 12, y + 7, sel ? BLUE : INK, face);
-#else
-  int x = 0, w = 320, last = r == SET_N - 1;
-  rgb face = sel ? SEL : BG;
-  fill(x, y, w, h - 1, face);
-  fill(x, y + h - 1, w, 1, last ? BG : LINE);
-  if (sel) fill(0, y, 3, h - 1, BLUE);
-  icon(set_icons[i], 12, y + 7, sel ? BLUE : MUTED, face);
-#endif
   geist_text(F_ROW, set_labels[i], -1, x + 34, y + 5, 150, i == SET_N - 1 ? RED : TEXT, face);
   char v[16] = "";
   if (i < SET_NV) fmt(v, sizeof v, "%s", set_value(i, *val[i]));
@@ -2519,13 +2443,15 @@ static void memory_screen(void) {
     else if (msg) fmt(d, sizeof d, "%s", msg);                        /* (une bulle en bas cachait la dernière carte) */
     else fmt(d, sizeof d, "%s libres sur %s", fr, tot);
     fmt(pos, sizeof pos, "%d/%d", sel + 1, n);
+    hdr_crumb = d; /* la place libre (ou la question) dans le fil d'Ariane, au-dessus du titre */
     content_header("Mémoire", 0, d, n > MENU_ROWS ? pos : NULL);
+    hdr_crumb = "Paramètres";
+    list_bg(n - top < MENU_ROWS ? n - top : MENU_ROWS);
     { /* la jauge : rouge quand il reste moins d'un dixième */
-      int w = 320 - CX - 24, u = cap ? (int)((long)w * used / cap) : 0;
-      fill(CX + 12, 39, w, 3, LINE);
-      fill(CX + 12, 39, u, 3, cap - used < cap / 10 ? RED : BLUE);
+      int w = 288, u = cap ? (int)((long)w * used / cap) : 0;
+      fill(16, 39, w, 2, LINE);
+      fill(16, 39, u, 2, cap - used < cap / 10 ? RED : BLUE);
     }
-    fill(CX, 44, 320 - CX, 240 - 44 - FOOTER_H, BG);
     if (!n) guide_say(GUIDE_EXPLIQUE, CX + 6, 56, "Tout est vide", "Aucun fichier dans la mémoire.");
     for (int i = 0; i < MENU_ROWS && top + i < n; i++) {
       int ic, k = top + i;
@@ -2567,7 +2493,7 @@ static void settings_screen(void) {
     int hy = SET_HINT_Y;
     const char *hint = !saved ? "Mémoire pleine : voir Mémoire, ci-dessus." : done ? "Paramètres d'origine remis." : hints[sel];
     fill(CX, hy, 320 - CX, 240 - FOOTER_H - hy, BG);
-    geist_text(F_SMALL, hint, -1, DIR == 1 ? 16 : 12, hy, 296, !saved ? RED : done ? INK : MUTED, BG);
+    geist_text(F_SMALL, hint, -1, 16, hy, 296, !saved ? RED : done ? INK : MUTED, BG);
     done = full = 0;
     psel = sel;
     eadk_event_t e = next_event();
@@ -2577,9 +2503,14 @@ static void settings_screen(void) {
     else if (e == eadk_event_back) return;
     else if (dir && sel < SET_NV) { *val[sel] = (*val[sel] + dir + nopt[sel]) % nopt[sel]; int th = sel == 0;
       apply_theme(); saved = settings_save(); full = th; }
-    else if (dir > 0 && sel == SET_NV) { clock_screen(); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 1) { memory_screen(); saved = settings_save(); full = 1; }
-    else if (dir > 0 && sel == SET_NV + 2) { reader("À propos", about_text); full = 1; }
+    else if (dir > 0 && sel >= SET_NV && sel <= SET_NV + 2) { /* (sous-écrans : leur fil d'Ariane dit Paramètres) */
+      hdr_crumb = "Paramètres";
+      if (sel == SET_NV) clock_screen();
+      else if (sel == SET_NV + 1) { memory_screen(); saved = settings_save(); }
+      else reader("À propos", about_text);
+      hdr_crumb = "Accueil";
+      full = 1;
+    }
     else if (dir > 0 && sel == SET_NV + 3) { S.dark = 0; apply_theme(); done = full = 1; saved = settings_save(); }
     else if (dir < 0 && sel >= SET_NV) return;
   }
@@ -2731,97 +2662,48 @@ static void hist_screen(void) {
 enum { DASH_MATIERES, DASH_SOLVEUR, DASH_FAVORIS, DASH_JEUX };
 static const unsigned char dash_icons[4] = {ICON_SIGMA, ICON_CALCULATOR, ICON_STAR, ICON_GAMEPAD_2};
 static const char *const dash_titles[4] = {"Matières", "Solveur", "Favoris", "Jeux"};
-#if DIR == 1
 #define DASH_Y 78 /* le groupe des quatre entrées */
 static void dash_rect(int i, int *x, int *y, int *w, int *h) {
   if (i == 0) { *x = 8, *y = 44, *w = 304, *h = 26; return; }
   if (i == 5) { *x = 280, *y = 11, *w = 28, *h = 24; return; }
   *x = 8, *w = 304, *h = ROW_H, *y = DASH_Y + (i - 1) * ROW_H;
 }
-#else
-#define DASH_Y 52 /* la grille 2 × 2 */
-static void dash_rect(int i, int *x, int *y, int *w, int *h) {
-  if (i == 0) { *x = 0, *y = HEADER_H, *w = 280, *h = 30; return; }
-  if (i == 5) { *x = 280, *y = HEADER_H, *w = 40, *h = 30; return; }
-  *w = 160, *h = 84, *x = ((i - 1) % 2) * 160, *y = DASH_Y + ((i - 1) / 2) * 84;
-}
-#endif
 static int clk_shown = -1; /* la minute affichée à l'accueil */
 static void dash_clock(void) {
   int m = clock_now();
   char c[8] = "";
   if (m >= 0) clock_text(c, m);
   clk_shown = m;
-#if DIR == 1
   fill(200, 13, 76, 20, BG);
   if (m >= 0) geist_text(F_ROW, c, -1, 272 - geist_width(F_ROW, c, -1), 13, 60, MUTED, BG);
-#else
-  fill(200, 0, 120, HEADER_H, BAR);
-  if (m >= 0) geist_text(F_UI, c, -1, 308 - geist_width(F_UI, c, -1), 1, 60, mix(0xF8F8F8, BAR, 55), BAR);
-#endif
 }
 static void dash_search(int act) {
   int x, y, w, h;
   dash_rect(0, &x, &y, &w, &h);
   int sel = act == 1;
-#if DIR == 1 /* un champ blanc ; choisi : fond léger et anneau de l'accent */
   rgb face = sel ? SEL : act ? ICE : CARD;
   rbox_ring(x, y, w, h, R_CARD, face, BG, 3, BLUE, sel ? 1 : 0);
   icon(ICON_SEARCH, x + 12, y + 5, sel ? BLUE : MUTED, face);
   geist_text(F_ROW, "Rechercher une notion", -1, x + 34, y + 4, w - 46, MUTED, face);
-#else /* une ligne : la loupe, le texte, un filet dessous */
-  rgb face = sel ? SEL : act ? ICE : BG;
-  fill(x, y, w, h - 1, face);
-  fill(x, y + h - 1, w, 1, LINE);
-  if (sel) fill(0, y, 3, h - 1, BLUE);
-  icon(ICON_SEARCH, 12, y + 7, sel ? BLUE : MUTED, face);
-  geist_text(F_ROW, "Rechercher une notion", -1, 36, y + 5, w - 48, MUTED, face);
-#endif
 }
 static void dash_gear(int act) {
   int x, y, w, h;
   dash_rect(5, &x, &y, &w, &h);
   int sel = act == 1;
-#if DIR == 1
   rgb face = sel ? SEL : act ? ICE : BG;
   rbox(x, y, w, h, R_CTRL, face, BG, 3);
   icon(ICON_SETTINGS, x + (w - 16) / 2, y + (h - 16) / 2, sel ? BLUE : MUTED, face);
-#else
-  rgb face = sel ? SEL : act ? ICE : BG;
-  fill(x, y, w, h - 1, face);
-  fill(x, y + h - 1, w, 1, LINE);
-  fill(x, y + 6, 1, h - 13, LINE);
-  if (sel) fill(x + 1, y + h - 3, w - 1, 2, BLUE);
-  icon(ICON_SETTINGS, x + (w - 16) / 2, y + 7, sel ? BLUE : MUTED, face);
-#endif
 }
 static void dash_card(int i, int act) {
   int x, y, w, h;
   dash_rect(i + 1, &x, &y, &w, &h);
-#if DIR == 1 /* une ligne du groupe : l'entrée seule */
   row_at(y, i == 0, i == 3, dash_icons[i], dash_titles[i], NULL, act, 1);
-#else /* une case de la grille : l'icône et le nom, puis le nombre en grand */
-  int sel = act == 1;
-  rgb face = sel ? SEL : act ? ICE : BG;
-  int right = x + w < 320, bottom = y + h < 220;
-  fill(x, y, w - right, h - bottom, face);
-  if (right) fill(x + w - 1, y, 1, h, LINE);
-  if (bottom) fill(x, y + h - 1, w, 1, LINE);
-  if (sel) fill(x, y, 3, h - bottom, BLUE);
-  icon(dash_icons[i], x + 16, y + 16, sel ? BLUE : MUTED, face);
-  geist_text(F_TITLE, dash_titles[i], -1, x + 16, y + h - 32, w - 32, TEXT, face);
-  chevr(x + w - 20, y + h - 26, 1, sel ? BLUE : FAINT);
-#endif
 }
 static void dashboard_page(int sel) {
-#if DIR == 1
-  fill(0, 0, 320, 240, BG);
-  title_text("NumR", -1, 16, 13, 200, TEXT, BG);
-#else
-  fill(0, 0, 320, HEADER_H, BAR);
-  geist_text(F_CARD, "NumR", -1, 12, 1, 100, 0xF8F8F8, BAR);
-  fill(0, 220, 320, 20, BG);
-#endif
+  fill(0, 0, 320, 44, BG); /* le fond autour des éléments seulement (chaque pixel une fois) */
+  fill(0, 44, 8, 26, BG), fill(312, 44, 8, 26, BG), fill(0, 70, 320, DASH_Y - 70, BG);
+  fill(0, DASH_Y, 8, 4 * ROW_H, BG), fill(312, DASH_Y, 8, 4 * ROW_H, BG), fill(0, DASH_Y + 4 * ROW_H, 320, 220 - DASH_Y - 4 * ROW_H, BG);
+  title_text("Accueil", -1, 16, 13, 200, TEXT, BG);
   dash_clock();
   dash_search(sel == 0);
   dash_gear(sel == 5);
@@ -2848,7 +2730,7 @@ static void dashboard(void) {
     if (sel == 0 && e >= eadk_event_exp && e <= eadk_event_minus) ch = event_letter((eadk_event_t)(e + eadk_event_lower_a - eadk_event_exp)); /* (la barre de recherche choisie : sans alpha, comme dans la recherche) */
     if (ch >= 'a' && ch <= 'z') { search_first = ch; search_screen(); full = 1; continue; } /* une lettre : la recherche s'ouvre avec elle */
     if (d >= 1 && d <= 4) { dash_item(psel, 0); sel = d; dash_item(sel, 1); e = eadk_event_ok; }
-    if (DIR == 1 && sel >= 1 && sel <= 4 && e == eadk_event_right) e = eadk_event_ok; /* (une ligne : la flèche droite l'ouvre) */
+    if (sel >= 1 && sel <= 4 && e == eadk_event_right) e = eadk_event_ok; /* (une ligne : la flèche droite l'ouvre) */
     int dx = e == eadk_event_right ? 1 : e == eadk_event_left ? -1 : 0, dy = e == eadk_event_down ? 1 : e == eadk_event_up ? -1 : 0;
     if (dx || dy) { /* l'élément le plus proche dans la direction de la flèche, sans saut en biais */
       int x, y, w, h, best = -1, bd = 1 << 30;
@@ -2929,6 +2811,8 @@ int main(int argc, char *argv[]) {
   apply_theme();
   sections_init();
   wrap_head_fits = head_fits;
+  wrap_adv = prose_adv; /* texte courant à largeur variable ; le code aligné garde la police NumWorks */
+  wrap_mono = is_code;
   home();
   return 0;
 }

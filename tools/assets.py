@@ -56,30 +56,44 @@ for f in ('main.c', 'solvers.c'):  # titres de section des résultats ("= ...") 
         for m in re.finditer(r'\{"\w+", "([^"]*)"', src): add(m.group(1))  # titres des calculateurs
         for m in re.finditer(r'\{"\w+", "[^"]*", "[^"]*", \d+, \{([^}]*)\}', src):  # libellés des champs
             for lab in re.findall(r'"([^"]*)"', m.group(1)): add(lab + ' =')
-chars = [chr(c) for c in range(32, 127)] + list("àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŒÆ²³×→≈’«»·°–—…ΔπΣ√∞≤≥−€")
+chars = [chr(c) for c in range(32, 127)] + list("àâäçéèêëîïôöùûüÿœæÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŒÆ²³×→≈’«»·°–—…ΔπΣ√∞≤≥−€≠∩∪⊂")
+# texte courant (fiches, résultats) : tous les caractères des fiches et des calculateurs
+body = set()
+for f in glob.glob(os.path.join(root, 'content', '*.txt')) + glob.glob(os.path.join(root, 'cours', '*.txt')) + \
+         [os.path.join(root, 'src', 'solvers.c'), os.path.join(root, 'src', 'main.c')]:
+    body.update(c for c in unicodedata.normalize('NFC', open(f, encoding='utf8').read()) if ord(c) > 126 and unicodedata.category(c)[0] != 'M')
+chars += sorted(body - set(chars))
+# Caractères absents de Geist (grec, ∈, ⇔...) : pris dans Inter (même graisse), sinon DejaVu Sans, pour ne jamais
+# basculer tout un texte dans la police NumWorks.
+FALLBACK = {'SemiBold': ['/usr/share/fonts/opentype/inter/Inter-SemiBold.otf'], 'Medium': ['/usr/share/fonts/opentype/inter/Inter-Medium.otf'],
+            'Regular': ['/usr/share/fonts/opentype/inter/Inter-Regular.otf']}
+DEJAVU = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 # (nom, fichier, taille px, hauteur de la boîte, ligne de base). Toutes les boîtes se posent sur la même ligne de base
 # que les en-têtes (14 px sous le haut d'une boîte de 18) : l'appli décale y de 14 - base.
-HERO = set('0123456789.,-−+%€/° ')  # grand résultat : chiffres et quelques signes seulement
+HERO = set('0123456789.,-−+%€/°:_ ')  # grand résultat et horloge : chiffres et quelques signes seulement
 FONTS = [('title', ttf, 15, 18, 14, None),
          ('card', ttf, 13, 16, 12, None),
          ('ui', os.path.join(os.path.dirname(ttf), 'Geist-Medium.ttf'), 11, 14, 11, None),
          ('hero', ttf, 22, 26, 21, HERO),
-         ('row', os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 13, 16, 12, set(chars)),  # lignes de liste, libellés
-         ('small', os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 11, 14, 11, set(chars))]  # sous-titres, légendes
+         ('row', os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 13, 16, 12, set(chars)),  # lignes de liste, texte courant
+         ('small', os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 11, 14, 11, set(chars)),  # sous-titres, légendes
+         ('body', os.environ.get('BODY_FONT') or os.path.join(os.path.dirname(ttf), 'Geist-Regular.ttf'), 13, 16, 12, set(chars))]  # texte des fiches et des résultats
 fonts_out, gblob, all_cps = [], bytearray(), set()
 for name, path, size, H, BASE, only in FONTS:
-    font = ImageFont.truetype(path, size)
-    def mask(ch):
+    m = re.search(r'Geist-(\w+)\.ttf', path)
+    weight = m.group(1) if m else 'Regular'
+    fonts = [ImageFont.truetype(f, size) for f in [path] + FALLBACK.get(weight, []) + [DEJAVU] if os.path.exists(f)]
+    def mask(font, ch):
         im = Image.new('L', (40, H), 0)
         ImageDraw.Draw(im).text((4, BASE), ch, font=font, fill=255, anchor='ls')
         return im
-    missing = mask('').tobytes()
-    notdef = mask('\ue000').tobytes()  # caractère absent de la police : sa boîte vide
     glyphs = []
     for ch in chars:
         if ch not in (only or used): continue
-        m = mask(ch)
-        if ch != ' ' and m.tobytes() in (missing, notdef): continue
+        for font in fonts:
+            m = mask(font, ch)
+            if ch == ' ' or m.tobytes() not in (mask(font, '').tobytes(), mask(font, '\uffff').tobytes(), mask(font, '\ue000').tobytes()): break
+        else: continue
         adv = max(1, round(font.getlength(ch)))
         glyphs.append((ord(ch), adv, len(gblob)))
         gblob += rle([min(15, (v + 8) // 17) for v in m.crop((4, 0, 4 + adv, H)).tobytes()])
@@ -117,7 +131,7 @@ with open(os.path.join(root, 'src', 'assets.h'), 'w') as o:
     o.write('typedef struct { const TitleGlyph *glyphs; short count; unsigned char h, base; } GeistFont; /* base : ligne de base */\n')
     o.write('#define TITLE_H %d /* hauteur de boîte la plus grande */\n' % max(f[1] for f in fonts_out))
     o.write('extern const unsigned char icon_bits[], title_bits[];\nextern const IconInfo icon_info[ICON_COUNT];\nextern const unsigned char guide_bits[];\nextern const PatchInfo guide_patches[2];\nextern const unsigned int guide_palette[];\n')
-    o.write('extern const GeistFont geist_title, geist_card, geist_ui, geist_hero, geist_row, geist_small;\nextern const int title_comp_count;\nextern const unsigned short title_comp[][3];\n#endif\n')
+    o.write('extern const GeistFont geist_title, geist_card, geist_ui, geist_hero, geist_row, geist_small, geist_body;\nextern const int title_comp_count;\nextern const unsigned short title_comp[][3];\n#endif\n')
 print(f'{len(icons)} icônes : {len(blob)} o ; Archimède (3 expressions) : {len(guide_bytes)} o ; police : {len(glyphs)} glyphes, {len(gblob)} o')
 for name, H, BASE, gl in fonts_out: print(f'  {name} : {len(gl)} glyphes')
 print('absents (police NumWorks) :', ''.join(sorted(c for c in used if c not in {chr(g[0]) for g in glyphs} and c.strip())))

@@ -6622,7 +6622,7 @@ const Solver solvers[] = {
   {"dev", "Développer, réduire", "Développe, réduit ; f(3 + h)...", 3, {"A", "f(x)", "ta réponse"}, {"(x+1)^2-3(x-2)", "", ""},
    {"Ex : (x+1)^2, 2(3+h)-5, f(3+h), g(3)", "Facultatif : f(x) = ... ou g(x) = ...", "Facultatif : ta forme développée"}, vr_dev},
   {"trinome", "Second degré ax²+bx+c", "Δ, racines, signe, variations.", 4, {"a", "b", "c", "ta réponse"}, {"1", "-5", "6", ""},
-   {"Le nombre devant x² (0 permis)", "Le nombre devant x", "Le nombre tout seul", "Facultatif : x=2 ou x=3, 2 3, ou D=49"}, run_trinome},
+   {"Le nombre devant x² (0 permis)", "Le nombre devant x", "c : le terme sans x", "Facultatif : x=2 ou x=3, 2 3, ou D=49"}, run_trinome},
   {"sys2", "Système de 2 équations", "Résout ax + by = c et dx + ey = f", 6, {"a", "b", "c", "d", "e", "f"}, {"2", "1", "5", "1", "-1", "1"},
    {"1re équation : devant x", "1re équation : devant y", "1re équation : après le =",
     "2e équation : devant x", "2e équation : devant y", "2e équation : après le ="}, run_sys2},

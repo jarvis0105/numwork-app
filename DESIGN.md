@@ -1,124 +1,132 @@
 # NumR : identité visuelle
 
 > **NumR. Quietly intelligent.**
-> Une calculatrice moderne : un fond uni, des touches en pilule, un seul accent. Calme, précis, lisible d'un coup d'œil.
+> Une interface sobre et précise, dans l'esprit des Réglages d'iOS : des groupes blancs sur un fond gris clair,
+> des filets fins, un seul accent discret.
 
-NumR est un logiciel éducatif pensé pour l'écran NumWorks (320 × 240), pas un site web en miniature.
-Ces règles valent pour toutes les versions, sur **toutes** les rubriques, fiches, formulaires et résultats :
-le style ne change jamais d'un écran à l'autre. Une modification qui les contredit doit être refusée ou discutée.
+NumR est un logiciel éducatif pensé pour l'écran NumWorks (320 × 240) lu de près, pas un site web en miniature.
+Ces règles valent pour toutes les versions, sur **tous** les écrans : rubriques, fiches, formulaires, résultats,
+recherche, paramètres. Une modification qui les contredit doit être refusée ou discutée.
 
-## 1. L'idée
+## 1. L'idée (direction « Groupée »)
 
 | Principe | Ce qu'il donne à l'écran |
 |---|---|
-| Touches | cartes, tuiles, listes, champs et boutons en formes très arrondies (pilules), sans filet ni ombre |
-| Trois tons | le fond, la surface (les touches), la surface active (les touches de fonction) : l'état se lit au ton |
-| Un accent | une seule couleur vive par style pour ce qui est actif ou principal |
+| Groupes | les lignes d'une liste, les champs d'un calculateur, les parties d'un résultat : des groupes blancs aux coins de 6 px, posés sur le fond |
+| Filets | entre deux lignes d'un groupe, un filet de 1 px qui part du texte (pas de l'icône) ; aucune ombre, aucun relief |
+| Un accent | une seule couleur pour ce qui est choisi ou principal ; tout le reste en deux gris |
+| Densité | 5 lignes par liste, titre et sous-titre sur chaque ligne |
 
-## 2. Les cinq styles (Paramètres > Style)
+## 2. Les deux thèmes (Paramètres > Thème)
 
-Cinq palettes constantes en flash (`styles[]`, `src/main.c`), choisies dans Paramètres > Style et gardées dans
-`ryannote.py` (lettre `p` à `t`). **Papier** est le style par défaut ; une ancienne sauvegarde en Noir devient Graphite.
+Deux palettes constantes en flash (`styles[]`, `src/main.c`), gardées dans `ryannote.py` (lettre `p` Clair,
+`q` Sombre ; les anciens styles `r` à `t` deviennent Sombre).
 
-| Rôle | Papier | Graphite | Minuit | Rétro | Forêt |
-|---|---|---|---|---|---|
-| Fond (`BG`) | `#F0ECE0` | `#101010` | `#081020` | `#282824` | `#081810` |
-| Surface (`CARD`) | `#FFFFFF` | `#282828` | `#182440` | `#383430` | `#182C24` |
-| Surface active (`ICE`) | `#E0DCD0` | `#484848` | `#283858` | `#504C48` | `#284838` |
-| Accent (`BLUE`, `BTN`) | `#2058C8` | `#E8E8E8` | `#3864E0` | `#E0B040` | `#38BC78` |
-| Texte sur l'accent (`ON`) | `#FFFFFF` | `#101010` | `#F8FCF8` | `#282824` | `#081810` |
-| Texte (`TEXT`) | `#181818` | `#F8FCF8` | `#F8FCF8` | `#F0E8D8` | `#F8FCF8` |
-| Texte secondaire (`MUTED`) | `#605C50` | `#B8B8C0` | `#A8B4D0` | `#D0C4B0` | `#A8C4B0` |
-| Accent des textes (`INK`) | `#1848A8` | `#E8E8E8` | `#88ACF8` | `#E8B840` | `#58D490` |
-| Erreur (`RED`) | `#C02020` | `#FF9890` | `#FF9890` | `#FF9890` | `#FF9890` |
-| 2e courbe (`GR2`) | `#C85818` | `#F0A040` | `#F0B040` | `#78C0B0` | `#F0C060` |
-
-Valeurs sur la grille RGB565 de l'écran (une nuance « entre deux » serait arrondie). Contrastes vérifiés : texte
-≥ 7:1 sur toutes les surfaces, texte secondaire et `INK` ≥ 4,4:1, texte sur l'accent ≥ 4,6:1. Toute nouvelle
-couleur se vérifie sur la grille et en contraste. Déduits dans `apply_theme` : `CYAN` (l'accent mêlé à la
-surface, pour les traits pédagogiques, **jamais pour du texte**) et `LINE` (le filet discret sous les en-têtes).
-
-**L'accent**, c'est la couleur de ce qui est actif ou principal : l'élément choisi (aplat de l'accent, texte `ON`),
-le bouton EXE, l'anneau du champ actif, les titres « Les réponses », la courbe principale. Le texte à l'accent
-utilise `INK` (plus foncé sur Papier, plus clair sur les fonds sombres). Le rouge reste réservé à « Faux. » et
-aux erreurs, l'or à l'étoile des favoris.
-
-## 3. Les surfaces : `soft()` et `rbox()`
-
-| État | Rendu | Usage |
+| Rôle | Clair | Sombre |
 |---|---|---|
-| surface | aplat `CARD` | cartes, tuiles, éléments de liste, champs au repos |
-| surface active | aplat `ICE` | touches de la barre du bas, « En bref », graphiques, élément enfoncé |
-| choisi | aplat de l'accent, texte et icône en `ON` | élément de liste, tuile, réglage, touche du clavier |
-| champ actif | aplat `ICE` + anneau de 2 px de l'accent | champ où l'on tape, recherche |
+| Fond (`BG`) | `#F0F0F8` | `#000000` |
+| Groupe (`CARD`) | `#FFFFFF` | `#202020` |
+| Creux, élément enfoncé (`ICE`) | `#E8E8F0` | `#303030` |
+| Filet (`LINE`) | `#D8D8E0` | `#383838` |
+| Accent (`BLUE`, `BTN`) | `#2860D8` | `#3070E0` |
+| Texte sur l'accent (`ON`) | `#FFFFFF` | `#FFFFFF` |
+| Texte (`TEXT`) | `#181818` | `#F0F0F0` |
+| Texte secondaire (`MUTED`) | `#686C78` | `#A0A0A8` |
+| Traits discrets, chevrons (`FAINT`) | `#A8ACB8` | `#686870` |
+| Accent des textes (`INK`) | `#2050C0` | `#78A0F8` |
+| Fond de l'élément choisi (`SEL`) | `#E8F0F8` | `#182848` |
+| Erreur (`RED`) | `#C82020` | `#F88880` |
+| 2e courbe (`GR2`) | `#D06018` | `#F0A040` |
 
-- Aucun filet ni ombre autour des surfaces, sauf l'anneau du champ actif.
-- `rbox_ring()` envoie chaque coin en un bloc r × r (couverture calculée par pixel, une racine pour le seul bord),
-  le reste en trois aplats : 7 envois au plus, chaque pixel une fois, l'anneau composé dans les coins.
-- Le bouton principal (`button()`, EXE) est une pilule de l'accent, texte `ON`.
+Valeurs sur la grille RGB565 de l'écran (R et B par 8, G par 4). Contrastes : texte ≥ 12:1, texte secondaire et
+`INK` ≥ 4,5:1 sur le groupe et sur `SEL`. `FAINT` ne porte jamais de texte. `CYAN` (l'accent mêlé au groupe) sert aux
+traits pédagogiques, **jamais au texte**. Le rouge est réservé aux erreurs et à « Réinitialiser », l'or à l'étoile des favoris.
+
+## 3. États
+
+| État | Rendu |
+|---|---|
+| repos | ligne du groupe (`CARD`) |
+| choisi | fond `SEL` + trait de l'accent de 3 px à gauche (rayon 1) ; icône et chevron à l'accent |
+| enfoncé (OK, 35 ms) | fond `ICE` |
+| champ actif | fond `SEL`, trait de l'accent, libellé en `INK`, curseur `_` |
+| champ de recherche actif, touche du clavier choisie | fond `SEL` + anneau de 1 px de l'accent |
+
+L'élément choisi se repère par le trait **et** le fond, jamais par la couleur seule.
 
 ## 4. Mesures
 
 ```c
-#define R_CARD 12 /* cartes, tuiles, bulles, fenêtres, graphiques */
-#define R_CTRL 99 /* pilule : champs, boutons, éléments de liste (rayon ramené à la demi-hauteur) */
-#define R_PILL 99 /* pilule : petites étiquettes et touches */
-#define R_MAX 24  /* rayon maximal */
+#define HEADER_H 40 /* fil d'Ariane (ligne de base 15), puis le titre (ligne de base 32) */
+#define FOOTER_H 20
+#define ROW_H 34    /* une ligne de liste */
+#define LIST_TOP 44
+#define R_CARD 6    /* groupes, fenêtres, graphiques */
+#define R_CTRL 4    /* champs, boutons, touches */
 ```
 
-N'utiliser que ces rayons. Marges de 8 px au bord de l'écran ; le texte reste à 12 px au moins d'un bord arrondi.
+Marges de 8 px au bord de l'écran ; texte à 16 px du bord (8 px dans le groupe) ; icône à 12 px dans le groupe,
+texte à 34 px. Espacements en multiples de 4 (sauf le filet, 1 px). Rien d'autre que ces rayons.
 
 ## 5. Typographie et icônes
 
-- **En-têtes d'écran** : Geist SemiBold 15 px (`title_text`, `F_TITLE`).
-- **Titres de carte des fiches et des résultats** : Geist SemiBold 15 px (`F_TITLE`), espace de 7 px entre deux cartes (`CARD_GAP`).
-- **Titres de carte des listes, d'Archimède, des paramètres** et **bouton EXE** : Geist SemiBold 13 px (`F_CARD`).
-- **Touches, actions de la barre du bas et libellés des champs** : Geist Medium 11 px (`F_UI`).
-- Les trois tailles se posent sur la même ligne de base (`geist_text`). Un texte qui contient un caractère absent de Geist
-  passe entièrement en police NumWorks (grande pour 15 et 13, petite pour 11).
-- Un titre doit rester **moins imposant** que la valeur ou le résultat qu'il annonce.
-- **Contenu et maths** : la police native NumWorks, lisible et avec tous les symboles.
-- **Icônes** : Lucide, 18 px, trait 2,25 (net à cette taille), une seule couleur. Dans les listes et les tuiles,
-  l'icône est posée dans une touche ronde (`icon_key`, ton `ICE` ; choisie : l'accent éclairci, icône `ON`).
+| Rôle | Police |
+|---|---|
+| Titre d'écran | Geist SemiBold 15 (`F_TITLE`) |
+| Titre de partie (résultats, fiches), bulle d'aide | Geist SemiBold 13 (`F_CARD`) |
+| Ligne de liste, libellé de champ, valeur d'un réglage | Geist Regular 13 (`F_ROW`) |
+| Sous-titre, légende, aide, action de la barre du bas | Geist Regular 11 (`F_SMALL`) |
+| Fil d'Ariane, touches, position « 3/14 », heure | Geist Medium 11 (`F_UI`) |
+| Grand résultat (chiffres) | Geist SemiBold 22 (`F_HERO`) |
+
+- Toutes les tailles se posent sur la même ligne de base (`geist_text` : y + 14). Un texte qui contient un caractère
+  absent de Geist passe entièrement en police NumWorks.
+- Pas de majuscules d'affichage, pas de gras hors des titres.
+- **Contenu et maths** : la police native NumWorks (fiches, résultats, valeurs saisies).
+- **Icônes** : Lucide, 16 px, trait 2 d'origine, une seule couleur (`INK`, l'accent quand la ligne est choisie,
+  `MUTED` pour la loupe et la roue). Jamais de pastille ni de fond derrière une icône.
+- Régénérer : `node tools/icons.js <node_modules> <dossier>` puis `python3 tools/assets.py <dossier> <Geist-SemiBold.ttf>`
+  (Geist-Medium et Geist-Regular pris dans le même dossier).
 
 ## 6. Composants
 
-- **Pas de barre latérale** : le contenu prend toute la largeur de l'écran ; on revient à l'accueil par Retour.
-- **Accueil** : la barre (recherche, heure, réglages) en pilule, puis 4 grandes tuiles en grille 2 × 2 qui remplissent
-  l'écran : Matières, Solveur, Favoris, Jeux. Dans chaque tuile, l'icône en haut à gauche, le nom en Geist 15 et une
-  ligne d'aide en bas.
-- **Listes** : une pilule par ligne ; l'icône dans sa touche ronde, le titre en Geist 13,
-  le sous-titre en petit, un chevron.
-- **En-têtes** : le titre posé sur le fond, la description en petit, un filet sous l'en-tête. La position (« 3/12 »)
-  dans une petite pilule `ICE` à droite.
-- **Barre du bas** : sans filet ; les touches en petites pilules `ICE`, l'action à côté en texte secondaire ; EXE en pilule de l'accent.
-- **Calculateurs** : toujours dans cet ordre : « Les réponses », puis « Pour la copie » (la rédaction attendue, en
-  phrases, virgules décimales, théorèmes cités), puis le détail. `copie_reorder()` garantit cette place.
-- **Cartes de résultats** : « Les réponses » se distingue par un fond teinté de l'accent, un titre à l'encre de
-  l'accent et l'ampoule. Un seul résultat court passe en grand : une pilule `ICE`, le nom en Geist 15, la
-  valeur en Geist 22 (chiffres seulement), le calcul exact en petit à droite.
-- **Ta réponse** : le verdict en tête ; « Faux. » en rouge, « Juste. » comme une ligne à retenir (trait de l'accent).
-- **Champs** : des pilules `CARD` où l'on écrit. Le champ actif passe en `ICE` avec l'anneau de 2 px de l'accent, le libellé en `INK` et un curseur.
-- **Graphiques et cercle trigo** : sur `ICE`, la courbe principale à l'accent, la seconde en `GR2` ; les légendes disent « dans l'autre couleur », jamais un nom de couleur.
-- **Signes ∩ ∪ ⊂** : dessinés au trait (absents de la police) ; ∪ plus large et plus arrondi qu'un U.
-- **Archimède** : il aide sans décorer. Il apparaît dans la recherche, dans « Comment faire ? » et dans les erreurs,
-  jamais au milieu d'un résultat.
-- **Interactions** : rapides et discrètes. Pas d'animation, et on ne redessine que ce qui change.
+- **En-tête** (`header`) : sur le fond, le fil d'Ariane en `F_UI` gris (rubriques séparées par un petit chevron, trop
+  long : il perd ses premiers éléments), puis le titre. À droite du titre : la position (« 3/14 ») en gris, l'étoile
+  si la fiche est un favori. Pas de rubrique : le fil d'Ariane dit « Accueil » (ou « Paramètres » dans ses sous-écrans).
+- **Accueil** : « NumR » en titre, l'heure et la roue des réglages à droite ; le champ « Rechercher une notion » ; un
+  groupe de quatre lignes sans sous-titre : Matières, Solveur, Favoris, Jeux. Taper une lettre ouvre la recherche.
+- **Listes** (`row_at`, `list_card`) : icône, titre en `F_ROW`, sous-titre en `F_SMALL` gris, chevron `FAINT` pour une
+  rubrique, étoile pour un favori. Un titre trop long passe sur deux lignes.
+- **Barre du bas** : les touches en petites touches blanches cerclées d'un filet (rayon 3), l'action à côté en gris ;
+  l'action principale (« EXE Calculer ») dans un bouton plein de l'accent à droite.
+- **Calculateurs** : la description en `F_SMALL` sous l'en-tête, puis les champs en un groupe (libellé « a = » à gauche,
+  valeurs alignées en colonne), l'aide avec l'ampoule en bas. Ordre des résultats : « Les réponses », « Pour la copie »,
+  puis le détail (`copie_reorder()`).
+- **Résultats et fiches** : une carte blanche par partie, titre en `F_CARD` et filet dessous ; « Les réponses » se
+  distingue par son titre en `INK` et l'ampoule. Formule à retenir : fond `ICE` et trait de l'accent de 2 px ;
+  définition : trait `CYAN`. « En bref » en tête de fiche dans un encadré `ICE`. Un seul résultat court passe en grand
+  (`F_HERO`).
+- **Paramètres** : deux groupes (Thème ; Horloge, Mémoire, À propos, Réinitialiser en rouge), la valeur à droite en gris,
+  l'aide de la ligne choisie dessous.
+- **Fenêtre d'erreur** : groupe cerclé d'un filet, trait rouge, « Saisie à corriger », bouton « OK Corriger ».
+- **Graphiques** : sur `ICE`, la courbe principale à l'accent, la seconde en `GR2` ; les légendes disent « dans l'autre
+  couleur », jamais un nom de couleur.
+- **Interactions** : pas d'animation ; on ne redessine que ce qui change (les deux lignes concernées, la valeur tapée),
+  et chaque pixel une fois (le fond seulement autour des groupes).
 
 ## 7. À éviter
 
-- relief, ombres, verre, flous, transparences, dégradés : tout est à plat ;
-- une deuxième couleur d'accent sur un même écran (le rouge est réservé aux erreurs, l'or à l'étoile des favoris) ;
-- des filets autour des surfaces (seul le champ actif a son anneau) ;
-- esthétique gaming : néons, couleurs saturées, effets (à réserver aux jeux NumPlay) ;
-- écrans surchargés : un écran = une idée, au plus 4 cartes ou 7 lignes ;
-- du texte en `CYAN`, ou une sélection qui ne se repère qu'à la couleur.
+- ombres, relief, dégradés, transparences, pilules et grandes tuiles ;
+- une deuxième couleur d'accent sur un même écran ;
+- des pastilles colorées derrière les icônes, du texte en `CYAN` ou en `FAINT` ;
+- du texte coupé : raccourcir le texte ou le passer sur deux lignes ;
+- plus de 5 lignes de liste ou de 4 cartes visibles.
 
 ## 8. Avant de valider un écran
 
-1. Il est lisible dans les **cinq** styles (dans l'aperçu : `REVIA_KEYS="up,right,ok,right"` passe au style suivant ;
-   l'aperçu garde le réglage dans `ryannote.py`, un second lancement montre l'écran dans ce style).
-2. L'élément sélectionné se repère au premier coup d'œil.
-3. Les maths restent dans la police native.
+1. Capture dans les **deux** thèmes (`./build.sh apercu`, puis `REVIA_KEYS="...,shot" ./output/RyanNote-apercu` ;
+   Paramètres > Thème, flèche droite, passe en Sombre et reste gardé dans `ryannote.py`).
+2. L'élément choisi se repère au premier coup d'œil (fond et trait).
+3. Aucun texte coupé ; les maths restent dans la police native.
 4. La touche à presser est indiquée en bas de l'écran.
-5. Rien de ce qui est listé dans « À éviter ».
+5. `REVIA_STATS=1` : pas plus de pixels envoyés qu'avant pour une même touche.

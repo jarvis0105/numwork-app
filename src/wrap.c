@@ -7,6 +7,8 @@ static int comb(const char *p) { return (unsigned char)*p == 0xCC || (unsigned c
 static int clen(unsigned char c) { return c < 0x80 ? 1 : c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2; }
 
 int (*wrap_head_fits)(const char *s, int len);
+int (*wrap_adv)(const char *q, const char *end);
+int (*wrap_mono)(const char *line);
 
 int wrap_text(const char *text, int width, Line *lines, int max) {
   int n = 0;
@@ -14,6 +16,8 @@ int wrap_text(const char *text, int width, Line *lines, int max) {
   while (*s && n < max) {
     const char *e = s;
     while (*e && *e != '\n') e++;
+    int px = wrap_adv && !(wrap_mono && wrap_mono(s)); /* largeur en pixels (police variable) */
+    int chars = wrap_adv && !px ? width / 7 : width;  /* (code : la police NumWorks, 7 px par caractère) */
     unsigned char style = WRAP_TEXT;
     if (e - s >= 2 && s[1] == ' ') {
       if (s[0] == '=') { style = WRAP_HEAD; s += 2; }
@@ -27,7 +31,7 @@ int wrap_text(const char *text, int width, Line *lines, int max) {
     if (cur == e) lines[n++] = (Line){cur, 0, style, 0};
     while (cur < e && n < max) {
       int indent = !first && style == WRAP_BULLET;
-      int avail = style == WRAP_HEAD ? width * 7 / 10 : width - (indent ? 2 : 0); /* titres en grande police */
+      int avail = style == WRAP_HEAD ? chars * 7 / 10 : chars - (indent ? (px ? 14 : 2) : 0); /* titres en grande police */
       const char *q = cur, *brk = NULL;
       int cnt = 0;
       while (q < e) {
@@ -39,6 +43,12 @@ int wrap_text(const char *text, int width, Line *lines, int max) {
           const char *nx = q + clen((unsigned char)*q);
           while (nx < e && comb(nx)) nx += clen((unsigned char)*nx);
           if (!wrap_head_fits(cur, (int)(nx - cur))) break;
+        } else if (px && style != WRAP_HEAD) {
+          int a = comb(q) ? 0 : wrap_adv(q, e);
+          if (cnt + a > avail && q > cur) break;
+          cnt += a;
+          q += clen((unsigned char)*q);
+          continue;
         } else if (cnt == avail && !comb(q)) break;
         cnt += !comb(q);
         q += clen((unsigned char)*q);
