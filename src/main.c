@@ -1312,7 +1312,7 @@ static void guide_popup(const char *msg) {
   rbox_ring(x, y, w, h, R_CARD, CARD, BG, 3, LINE, 1);
   fill(x + 12, y + 14, 2, 34, RED); /* (un trait rouge : quelque chose à corriger) */
   geist_text(F_CARD, "Saisie à corriger", -1, x + 22, y + 12, w - 34, TEXT, CARD);
-  geist_text(F_SMALL, "Ce qui ne va pas :", -1, x + 22, y + 30, 200, MUTED, CARD);
+  geist_text(F_ROW, "Ce qui ne va pas :", -1, x + 22, y + 30, 200, MUTED, CARD);
   Line l[9];
   int n = wrap_text(msg, w - 24, l, 4);
   for (int i = 0; i < n; i++) {
@@ -1535,7 +1535,7 @@ static void solver_screen(const Solver *sv) {
     if (full) { /* écran entier : à l'ouverture et au retour des résultats */
       top_bar(sv->title, NULL);
       fill(0, HEADER_H, 320, top - HEADER_H, BG); /* le fond seulement autour des champs : ils couvrent le reste */
-      geist_text(F_SMALL, sv->intro, -1, FIELD_X0 + 12, HEADER_H, 296, MUTED, BG);
+      geist_text(F_ROW, sv->intro, -1, FIELD_X0 + 12, HEADER_H, 296, MUTED, BG);
       for (int i = 0; i < sv->nfields; i++) {
         int y = top + i * rowh;
         fill(0, y, 8, rowh, BG), fill(312, y, 8, rowh, BG);
@@ -1803,7 +1803,7 @@ static void row_at(int y, int first, int last, int icon_id, const char *title, c
   icon(icon_id, x + 12, y + (h - 16) / 2, sel ? BLUE : INK, face);
   int tw = x + w - tx - 22;
   if (sub && sub[0]) {
-    geist_text(F_SMALL, sub, -1, tx, y + h - 20, tw, MUTED, face); /* (d'abord le sous-titre : le titre passe devant) */
+    geist_text(F_ROW, sub, -1, tx, y + h - 20, tw, MUTED, face); /* (d'abord le sous-titre : le titre passe devant) */
     geist_text(F_ROW, title, -1, tx, y + h - 34, tw, TEXT, face);
   } else if (geist_width(F_ROW, title, -1) > tw) { /* titre trop long : sur deux lignes, coupé à un espace */
     int cut = 0, len = (int)strlen(title);
@@ -2539,7 +2539,7 @@ static void settings_screen(void) {
     int hy = SET_HINT_Y;
     const char *hint = !saved ? "Mémoire pleine : voir Mémoire, ci-dessus." : done ? "Paramètres d'origine remis." : hints[sel];
     fill(CX, hy, 320 - CX, 240 - FOOTER_H - hy, BG);
-    geist_text(F_SMALL, hint, -1, 16, hy, 296, !saved ? RED : done ? INK : MUTED, BG);
+    geist_text(F_ROW, hint, -1, 16, hy, 296, !saved ? RED : done ? INK : MUTED, BG);
     done = full = 0;
     psel = sel;
     eadk_event_t e = next_event();
