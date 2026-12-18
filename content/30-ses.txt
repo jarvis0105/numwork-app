@@ -356,6 +356,13 @@ En bref : comment se forment les prix sur un marché concurrentiel.
 * Prix d'équilibre : prix pour lequel la quantité offerte égale la quantité demandée.
 * Preneur de prix : en concurrence, aucun agent ne peut fixer seul le prix.
 * Surplus : gain retiré de l'échange (consommateur : prix maximal accepté - prix payé ; producteur : prix reçu - prix minimal accepté).
+* Concurrence pure et parfaite : modèle où 5 conditions sont réunies : atomicité (beaucoup d'acheteurs et de vendeurs), homogénéité des produits, libre entrée et sortie, transparence de l'information, libre circulation des facteurs de production.
+= Exemple chiffré
+Prix 1, 2, 3, 4, 5 € ; quantités demandées 50, 40, 30, 20, 10 ; quantités offertes 10, 20, 30, 40, 50.
+- À 2 € : demande 40 > offre 20 : pénurie de 20, le prix monte.
+- À 4 € : offre 40 > demande 20 : excédent de 20, le prix baisse.
+! À 3 € : demande = offre = 30 : P* = 3 €, Q* = 30.
+Calculateur : {{offdem}}.
 = Mécanismes
 ! Prix trop haut → offre > demande (excédent) → les vendeurs baissent le prix → retour vers l'équilibre.
 ! Prix trop bas → demande > offre (pénurie) → le prix monte → retour vers l'équilibre.
