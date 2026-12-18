@@ -479,6 +479,16 @@ Avec une demande qui passe par les 4 points du tableau (Q = 100 - P) :
 - en monopole : surplus du consommateur (100 - 60) × 40 / 2 = 800 €, profit 1 600 € ;
 - perte sèche : (60 - 20) × (80 - 40) / 2 = 800 € (3 200 = 800 + 1 600 + 800).
 ! Le surplus total baisse (3 200 € → 2 400 €) : le monopole est une structure sous-optimale.
+= 2. Les formules
+Demande P = a - b × Q ; Cm : coût marginal (constant) ; Rm : recette marginale.
+! RT = P × Q et Rm = a - 2b × Q
+! Monopole : Rm = Cm, donc Q = (a - Cm) / (2b), puis P = a - b × Q
+! Concurrence : P = Cm, donc Q = (a - Cm) / b
+! Profit = (P - Cm) × Q - coûts fixes
+! Surplus du consommateur = (a - P) × Q / 2
+! Perte sèche = (P monopole - Cm) × (Q concurrence - Q monopole) / 2
+! Indice de Lerner = (P - Cm) / P
+Oligopole de n entreprises (modèle de Cournot, hors programme) : q = (a - Cm) / ((n + 1) × b) chacune, Q = n × q.
 = 3. L'oligopole
 * Oligopole : quelques vendeurs interdépendants : chacun surveille les prix des autres.
 - Deux issues : une guerre des prix (les prix baissent, les consommateurs y gagnent) ou une entente (les prix restent élevés).

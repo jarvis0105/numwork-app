@@ -5815,19 +5815,21 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   NEED(isfinite(cf) && cf >= 0 && cf < 1e12, "Coûts fixes : un nombre positif, ou laisse vide.");
   double qm = (a - cm) / (2 * b), pm = a - b * qm, qc = (a - cm) / b, pc = cm;
   double pr = (pm - cm) * qm - cf, dw = (pm - cm) * (qc - qm) / 2, sc_m = (a - pm) * qm / 2, sc_c = (a - pc) * qc / 2;
-  outf(o, "= Le monopole\nRecette totale RT = P × Q = %s\n", lin3(0, a, -b, "", "Q", "Q²"));
+  outf(o, "= Le monopole\nQ : quantité ; P : prix (demande P = a - b × Q) ; Cm : coût marginal.\nRecette totale RT = P × Q = %s\n", lin3(0, a, -b, "", "Q", "Q²"));
   outf(o, "Recette marginale Rm = %s (la pente de la demande, doublée)\n", lin3(a, -2 * b, 0, "", "Q", NULL));
   outf(o, "Le monopole produit tant que Rm ≥ Cm : %s = %s ⇔ Q = %s\n", lin3(a, -2 * b, 0, "", "Q", NULL), N(cm), M(qm));
   outf(o, "! Q monopole = %s ; prix = %s - %s × %s = %s\n", M(qm), N(a), N(b), M(qm), M(pm));
-  outf(o, "Profit = (%s - %s) × %s%s = %s\n", M(pm), M(cm), M(qm), cf > 0 ? " - coûts fixes" : "", M(pr));
+  if (cf > 0) outf(o, "Profit = (P - Cm) × Q - coûts fixes = (%s - %s) × %s - %s = %s\n", M(pm), M(cm), M(qm), N(cf), M(pr));
+  else outf(o, "Profit = (P - Cm) × Q = (%s - %s) × %s = %s\n", M(pm), M(cm), M(qm), M(pr));
   outf(o, "En clair : il fixe le prix sur la courbe de demande ; vendre une unité de plus l'obligerait à baisser le prix de toutes les autres.\n");
   outf(o, "= En concurrence\nChaque vendeur prend le prix ; on produit tant que P ≥ Cm : P = Cm = %s\n", M(pc));
   outf(o, "! Q concurrence = (%s - %s) / %s = %s\n", N(a), N(cm), N(b), M(qc));
   outf(o, "= La comparaison\nPrix : %s (monopole) contre %s ; quantité : %s contre %s\n", M(pm), M(pc), M(qm), M(qc));
-  outf(o, "Surplus du consommateur : %s contre %s\n", M(sc_m), M(sc_c));
+  outf(o, "Surplus du consommateur = (a - P) × Q / 2 : (%s - %s) × %s / 2 = %s ", N(a), M(pm), M(qm), M(sc_m));
+  outf(o, "contre (%s - %s) × %s / 2 = %s\n", N(a), M(pc), M(qc), M(sc_c));
   outf(o, "! Perte sèche = (%s - %s) × (%s - %s) / 2 = %s\n", M(pm), M(cm), M(qc), M(qm), M(dw));
   outf(o, "Surplus du producteur (hors coûts fixes) : (P - Cm) × Q = %s contre 0\n", M((pm - cm) * qm));
-  outf(o, "Surplus total : %s contre %s. Une partie du surplus des consommateurs passe au monopole, le reste est perdu (perte sèche).\n", M(sc_m + (pm - cm) * qm), M(sc_c));
+  outf(o, "Surplus total = SC + SP : %s + %s = %s contre %s. Une partie du surplus des consommateurs passe au monopole, le reste est perdu (perte sèche).\n", M(sc_m), M((pm - cm) * qm), M(sc_m + (pm - cm) * qm), M(sc_c));
   double ler = (pm - cm) / pm;
   outf(o, "= Le pouvoir de marché\n! Indice de Lerner = (P - Cm) / P = (%s - %s) / %s = %s\n", FQ(pm), FQ(cm), FQP(pm), FQA(ler));
   outf(o, "En clair : %s %% du prix est une marge au-dessus du coût marginal. Il vaut 0 en concurrence (P = Cm) et se rapproche de 1 quand le pouvoir de marché est fort.\n", M(ler * 100));
@@ -5837,14 +5839,17 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   COPIE_BEGIN
 #define EM(x) EQM(x), VIRG(M(x))
   outf(W, "Un monopole est le seul offreur du marché : faiseur de prix, il fixe son prix en tenant compte de la demande. Il produit tant que la recette marginale (Rm) dépasse le coût marginal (Cm).\n");
-  outf(W, "RT = P × Q = %s × Q - %s × Q², donc Rm = %s - %s × Q. ", CP(a), CP(b), CP(a), CP(2 * b));
-  outf(W, "Rm = Cm ⇔ Q = (%s - %s) / %s %s %s ; ", CP(a), CP(cm), CP(2 * b), EM(qm));
-  outf(W, "P = %s - %s × Q %s %s.\n", CP(a), CP(b), EM(pm));
-  outf(W, "En concurrence, P = Cm = %s et Q = (%s - %s) / %s %s %s.\n", CP(pc), CP(a), CP(cm), CP(b), EM(qc));
-  outf(W, "Perte sèche = (P - Cm) × (Q concurrence - Q monopole) / 2 %s %s : ce sont les échanges qui n'ont plus lieu.\n", EM(dw));
+  outf(W, "Pour une demande P = a - b × Q : RT = P × Q = %s × Q - %s × Q², donc Rm = a - 2b × Q = %s - %s × Q. ", CP(a), CP(b), CP(a), CP(2 * b));
+  outf(W, "Rm = Cm ⇔ Q = (a - Cm) / (2b) = (%s - %s) / %s %s %s ; ", CP(a), CP(cm), CP(2 * b), EM(qm));
+  outf(W, "P = a - b × Q = %s - %s × %s %s %s.\n", CP(a), CP(b), VIRG(FQ(qm)), EM(pm));
+  if (cf > 0) outf(W, "Profit = (P - Cm) × Q - coûts fixes = (%s - %s) × %s - %s %s %s.\n", VIRG(FQ(pm)), CP(cm), VIRG(FQ(qm)), CP(cf), EM(pr));
+  else outf(W, "Profit = (P - Cm) × Q = (%s - %s) × %s %s %s.\n", VIRG(FQ(pm)), CP(cm), VIRG(FQ(qm)), EM(pr));
+  outf(W, "En concurrence, P = Cm = %s et Q = (a - Cm) / b = (%s - %s) / %s %s %s.\n", CP(pc), CP(a), CP(cm), CP(b), EM(qc));
+  outf(W, "Perte sèche = (P - Cm) × (Q concurrence - Q monopole) / 2 = (%s - %s) × (%s - %s) / 2 ", VIRG(FQ(pm)), CP(cm), VIRG(FQ(qc)), VIRG(FQ(qm)));
+  outf(W, "%s %s : ce sont les échanges qui n'ont plus lieu.\n", EM(dw));
   outf(W, "« Selon [source], en [date], le monopole vend %s%s [unités] au prix de %s%s [euros], contre %s%s [unités] au prix de %s [euros] en concurrence. »\n",
        EQM(qm)[0] == '=' ? "" : "environ ", VIRG(M(qm)), EQM(pm)[0] == '=' ? "" : "environ ", VIRG(M(pm)), EQM(qc)[0] == '=' ? "" : "environ ", VIRG(M(qc)), CP(pc));
-  outf(W, "Indice de Lerner = (P - Cm) / P %s %s : il mesure le pouvoir de marché et serait nul en concurrence.\n", EM(ler));
+  outf(W, "Indice de Lerner = (P - Cm) / P = (%s - %s) / %s %s %s : il mesure le pouvoir de marché et serait nul en concurrence.\n", VIRG(FQ(pm)), CP(cm), VIRG(FQP(pm)), EM(ler));
   outf(W, "Interprétation : le pouvoir de marché se traduit par un prix plus élevé et une quantité plus faible qu'en concurrence ; le surplus total baisse, le monopole est une structure sous-optimale.\n");
 #undef EM
   COPIE_END
@@ -5895,14 +5900,18 @@ static void run_oligo(const double *v, const char *const *s, Out *o) {
   outf(W, "Un oligopole est un marché dominé par quelques offreurs interdépendants : chacun tient compte des choix des autres.\n");
   outf(W, "Modèle de Cournot (outil hors programme, pour illustrer) : q = (a - Cm) / ((n + 1) × b) = (%s - %s) / (%d × %s) %s %s par entreprise.\n",
        CP(a), CP(cm), n + 1, CP(b), EM(qi));
-  outf(W, "Q = %s × q %s %s ; P = %s - %s × Q %s %s.\n", sn, EM(Q), CP(a), CP(b), EM(P));
+  outf(W, "Q = n × q = %s × %s = %s ; ", sn, VIRG(FQ(qi)), VIRG(FQA(Q)));
+  outf(W, "P = a - b × Q = %s - %s × %s = %s.\n", CP(a), CP(b), VIRG(FQ(Q)), VIRG(FQA(P)));
   outf(W, "« Selon [source], en [date], les %s entreprises vendent au total Q %s %s [unités] au prix P %s %s [euros]. »\n", sn, EM(Q), EM(P));
   outf(W, "Le prix est compris entre celui du monopole (P %s %s) et celui de la concurrence (%s, égal au Cm) : chaque entreprise garde un pouvoir de marché, plus faible que celui d'un monopole.\n",
        EM(pm), CP(cm));
   if (n >= 2) {
     double qe = qm / n, pe = (pm - cm) * qe, qd = (a - cm - b * (n - 1) * qe) / (2 * b), pd = a - b * (qd + (n - 1) * qe), prd = (pd - cm) * qd;
-    outf(W, "En s'entendant (prix de monopole), chacune aurait un profit %s %s au lieu de %s %s ; ", EM(pe), EM(pri));
-    outf(W, "mais celle qui triche seule aurait un profit %s %s : l'entente est instable ; elle est interdite, et la procédure de clémence pousse ses membres à la dénoncer.\n", EM(prd));
+    outf(W, "En s'entendant (quantité de monopole partagée, %s chacune), chacune aurait un profit (P - Cm) × q = (%s - %s) × %s = %s ", VIRG(FQ(qe)), VIRG(FQ(pm)), CP(cm), VIRG(FQ(qe)), VIRG(FQA(pe)));
+    outf(W, "au lieu de (%s - %s) × %s = %s ; ", VIRG(FQ(P)), CP(cm), VIRG(FQ(qi)), VIRG(FQA(pri)));
+    outf(W, "mais celle qui triche seule produirait q = (a - Cm - b × Q autres) / (2b) = (%s - %s - %s × %s) / %s = %s, ", CP(a), CP(cm), CP(b), VIRG(FQ((n - 1) * qe)), CP(2 * b), VIRG(FQA(qd)));
+    outf(W, "le prix tomberait à %s - %s × (%s + %s) = %s ", CP(a), CP(b), VIRG(FQ(qd)), VIRG(FQ((n - 1) * qe)), VIRG(FQA(pd)));
+    outf(W, "et son profit à (%s - %s) × %s = %s : l'entente est instable ; elle est interdite, et la procédure de clémence pousse ses membres à la dénoncer.\n", VIRG(FQ(pd)), CP(cm), VIRG(FQ(qd)), VIRG(FQA(prd)));
   }
 #undef EM
   COPIE_END
@@ -7417,7 +7426,7 @@ const Solver solvers[] = {
    {"Prix, du plus bas au plus haut", "Quantités demandées, une par prix", "Quantités offertes, une par prix"}, run_offdem},
   {"surplus", "Surplus et taxe", "Qd = a - b×P ; Qo = c + d×P ; taxe, surplus", 5, {"a", "b", "c", "d", "taxe"}, {"100", "2", "10", "1", "6"},
    {"Achats si le prix est nul (a de Qd)", "Achats perdus si le prix monte de 1", "Ventes si le prix est nul (c de Qo)", "Ventes en plus si le prix monte de 1", "Taxe par unité (négatif : subvention)"}, run_surplus},
-  {"monop", "Monopole, oligopole", "Demande P = a - b×Q ; coût marginal Cm", 5, {"a", "b", "Cm", "CF", "n"}, {"100", "1", "20", "", ""},
+  {"monop", "Monopole, oligopole", "Demande P = a - b×Q ; coût marginal Cm", 5, {"a", "b", "coût marginal", "coûts fixes", "entreprises"}, {"100", "1", "20", "", ""},
    {"Prix maximal : celui où Q = 0 (ex : 100)", "Baisse du prix par unité vendue en plus", "Coût d'une unité en plus (le même)", "Facultatif : coûts fixes (loyer...)", "Nb d'entreprises (vide ou 1 : monopole)"}, run_monop},
   {"jeu", "Dilemme du prisonnier", "Gains de A et B selon leurs choix 1 ou 2", 4, {"A1 B1", "A1 B2", "A2 B1", "A2 B2"}, {"5 5", "0 8", "8 0", "2 2"},
    {"A joue 1, B joue 1 : gains de A puis B", "A joue 1, B joue 2 : gains de A puis B", "A joue 2, B joue 1 : gains de A puis B", "A joue 2, B joue 2 : gains de A puis B"}, run_jeu},
