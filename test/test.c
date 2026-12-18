@@ -458,11 +458,11 @@ int main(int argc, char **argv) {
   /* SES : tableau croisé (lectures, totaux reconnus, réponse de l'élève lue comme répartition ou composition) */
   /* SES : table de mobilité (exemple 6 × 6 par défaut), tableau non carré, 2 × 2 sans noms */
   { const char *want[] = {"! Mobilité observée ≈ 65,3 % ; immobilité 34,7 %", "au moins 18,5 %", "Odds ratio Cadr / Ouvr ≈ 21,8",
-                          "« Sur 100 enfants d'ouvriers, 46 sont devenus ouvriers et 11 cadres. »", "« Sur 100 cadres, 27,1 sont des enfants de cadres. »",
-                          "Un enfant de cadre a 21,8 fois plus de chances", "(8900 - 3086) / 8900 × 100 ≈ 65,3 %", NULL};
+                          "sur 100 enfants d'ouvriers, 46 sont devenus ouvriers et 11 cadres. »", "environ 27,1 % des cadres sont des enfants de cadres. »",
+                          "Un enfant de cadre a environ 21,8 fois plus de chances", "(8900 - 3086) / 8900 × 100 ≈ 65,3 %", NULL};
     HAS("mobil", "275 110 110 187 88 330", "24 264 264 264 108 276", "11 88 517 297 88 99", "13 117 429 377 130 234", "9 72 225 243 135 216", "33 264 363 726 396 1518"); }
   { const char *want[] = {"est carrée", NULL}; HAS("mobil", "1 2 3", "4 5 6", "", "", "", ""); }
-  { const char *want[] = {"Sur 100 enfants du groupe 2, 80 sont devenus membres du groupe 2", "! Mobilité observée = 30 %", "odds ratio) = (60 / 40) / (20 / 80) = 6", NULL}; HAS("mobil", "60 40", "20 80", "", "", "", ""); }
+  { const char *want[] = {"sur 100 enfants du groupe 2, 80 sont devenus membres du groupe 2", "! Mobilité observée = 30 %", "odds ratio) = (60 / 40) / (20 / 80) = 6", NULL}; HAS("mobil", "60 40", "20 80", "", "", "", ""); }
   /* SES : indices base 100 (changement de base, deux dates hors base, comparaison de deux séries) */
   /* SES : taux réel (approché et exact) et erreurs typiques */
   /* SES : valeur ajoutée, partage, productivité */

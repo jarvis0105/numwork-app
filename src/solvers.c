@@ -5873,15 +5873,21 @@ static void run_mobil(const double *v, const char *const *s, Out *o) {
   if (isfinite(orr)) outf(o, "= Fluidité sociale\nRapport des chances relatives (odds ratio) = (%s / %s) / (%s / %s) %s %s\n1 : fluidité parfaite (l'origine ne joue pas). Plus il est grand, plus l'origine pèse.\n", M(T.t[a][a]), M(T.t[a][b]), M(T.t[b][a]), M(T.t[b][b]), EQ1(orr), P1(orr));
   outf(o, "= Limites des tables\n- On compare souvent au seul père, et des groupes très larges cachent les mobilités à l'intérieur d'un groupe.\n- Le contenu des groupes change d'une génération à l'autre (un employé d'hier n'a pas le même métier qu'aujourd'hui).\n");
   COPIE_BEGIN
+  double de = 100 * T.t[b][b] / T.r[b], de2 = 100 * T.t[b][a] / T.r[b], re = 100 * T.t[a][a] / T.c[a];
+#define ENV(x) (EQ1(x)[0] == '=' ? "" : "environ ")
+  outf(W, "La mobilité observée est la part des personnes qui n'appartiennent pas au même groupe social que leur père (hors de la diagonale).\n");
   outf(W, "Mobilité observée = (total - diagonale) / total × 100 = (%s - %s) / %s × 100 %s %s %%.\n", CP(T.n), CP(dg), CP(T.n), EQ1(ob), P1(ob));
-  outf(W, "« En [année], selon l'INSEE, %s %% des personnes appartiennent à un autre groupe social que leur père. »\n", P1(ob));
-  outf(W, "Destinée : %s / %s × 100 %s %s %%.\n« Sur 100 enfants %s, %s sont devenus %s et %s %s. »\n", CP(T.t[b][b]), CP(T.r[b]), EQ1(100 * T.t[b][b] / T.r[b]), P1(100 * T.t[b][b] / T.r[b]),
-       grp(six, b, 1), P1(100 * T.t[b][b] / T.r[b]), grp(six, b, 0), P1(100 * T.t[b][a] / T.r[b]), grp(six, a, 0));
-  outf(W, "Recrutement : %s / %s × 100 %s %s %%.\n« Sur 100 %s, %s sont des enfants %s. »\n", CP(T.t[a][a]), CP(T.c[a]), EQ1(100 * T.t[a][a] / T.c[a]), P1(100 * T.t[a][a] / T.c[a]), grp(six, a, 0), P1(100 * T.t[a][a] / T.c[a]), grp(six, a, 1));
+  outf(W, "« Selon [source], en [date], %s%s %% des [personnes de la table] appartiennent à un autre groupe social que leur père. »\n", ENV(ob), P1(ob));
+  outf(W, "Au moins %s %% des personnes ont changé de groupe par mobilité structurelle : celle qu'impose l'évolution de la structure des emplois entre les deux générations.\n", P1(sm));
+  outf(W, "Destinée (%% en ligne, ce que deviennent les enfants d'une même origine) : %s / %s × 100 %s %s %%.\n", CP(T.t[b][b]), CP(T.r[b]), EQ1(de), P1(de));
+  outf(W, "« Selon [source], en [date], sur 100 enfants %s, %s%s sont devenus %s et %s%s %s. »\n", grp(six, b, 1), ENV(de), P1(de), grp(six, b, 0), ENV(de2), P1(de2), grp(six, a, 0));
+  outf(W, "Recrutement (%% en colonne, d'où viennent les membres d'un groupe) : %s / %s × 100 %s %s %%.\n", CP(T.t[a][a]), CP(T.c[a]), EQ1(re), P1(re));
+  outf(W, "« Selon [source], en [date], %s%s %% des %s sont des enfants %s. »\n", ENV(re), P1(re), grp(six, a, 0), grp(six, a, 1));
   if (isfinite(orr)) {
-    if (six) outf(W, "« Un enfant de cadre a %s fois plus de chances qu'un enfant d'ouvrier d'être cadre plutôt qu'ouvrier. »\n", P1(orr));
-    else outf(W, "« Un enfant du groupe 1 a %s fois plus de chances qu'un enfant du groupe %d d'être dans le groupe 1 plutôt que dans le groupe %d. »\n", P1(orr), n, n);
+    if (six) outf(W, "« Un enfant de cadre a %s%s fois plus de chances qu'un enfant d'ouvrier d'être cadre plutôt qu'ouvrier. » (rapport des chances relatives)\n", ENV(orr), P1(orr));
+    else outf(W, "« Un enfant du groupe 1 a %s%s fois plus de chances qu'un enfant du groupe %d d'être dans le groupe 1 plutôt que dans le groupe %d. »\n", ENV(orr), P1(orr), n, n);
   }
+#undef ENV
   outf(W, "Ne confonds pas : la destinée part de l'origine (les lignes), le recrutement part de la position (les colonnes).\n");
   COPIE_END
   if (isfinite(orr)) answers(o, "! Mobilité observée %s %s %% ; immobilité %s %%\nMobilité structurelle : au moins %s %%\nOdds ratio %s / %s %s %s\n", EQ1(ob), P1(ob), P1(im), P1(sm), ab[a], ab[b], EQ1(orr), P1(orr));
