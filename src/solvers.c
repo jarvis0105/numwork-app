@@ -6406,12 +6406,34 @@ static void run_tauxvar1(const double *v, const char *const *s, Out *o, char *pL
   fmt(D, sizeof D, "%s", hstr(dlt));
   fmt(B, sizeof B, "%s", hstr(b));
   COPIE_BEGIN
-  if (SA[0] && SH[0] && strcmp(SH, B)) outf(W, "Soit h un réel non nul.\nf(%s) = %s = %s\nf(%s) = %s = %s\n", VIRG(A), VS(SA), CP(fa), VIRG(ah), VS(SH), VS(B));
-  else outf(W, "Soit h un réel non nul.\nf(%s) = %s\nf(%s) = %s\n", VIRG(A), CP(fa), VIRG(ah), VS(B));
-  outf(W, "Donc f(%s) - f(%s) = %s, et\n[f(%s) - f(%s)]/h = %s.\n", VIRG(ah), VIRG(A), VS(D), VIRG(ah), VIRG(A), VS(T));
-  outf(W, "Quand h tend vers 0, %s tend vers %s.\n", VS(T), CP(m));
-  outf(W, "Donc f est dérivable en %s et f'(%s) = %s.\n", VIRG(A), VIRG(A), CP(m));
-  outf(W, "La tangente en A a pour équation y = f'(%s)(%s) + f(%s), soit y = %s.\n", VIRG(A), VIRG(xa), VIRG(A), VS(pstr(tg)));
+  char Av[24], ahv[40];
+  fmt(Av, sizeof Av, "%s", VIRG(A)), fmt(ahv, sizeof ahv, "%s", VIRG(ah));
+  outf(W, "Soit h un réel non nul. Le taux de variation de f entre %s et %s est t(h) = [f(%s) - f(%s)]/h.\n", Av, ahv, ahv, Av);
+  if (SA[0] && strcmp(VS(SA), CP(fa))) outf(W, "f(%s) = %s = %s\n", Av, VS(SA), CP(fa)); else outf(W, "f(%s) = %s\n", Av, CP(fa));
+  if (SH[0] && strcmp(SH, B)) outf(W, "f(%s) = %s = %s", ahv, VS(SH), VS(B)); else outf(W, "f(%s) = %s", ahv, VS(B));
+  if (a == 0 || dg < 2 || dg > 3) outf(W, "\n");
+  else if (dg == 2) outf(W, "   (avec (a + h)² = a² + 2ah + h²)\n");
+  else outf(W, c[2] != 0 ? "   (avec (a + h)² = a² + 2ah + h² et (a + h)³ = a³ + 3a²h + 3ah² + h³)\n" : "   (avec (a + h)³ = a³ + 3a²h + 3ah² + h³)\n");
+  if (fa == 0) outf(W, "f(%s) - f(%s) = %s - 0 = %s\n", ahv, Av, VS(B), VS(D));
+  else outf(W, "f(%s) - f(%s) = %s %s = %s\n", ahv, Av, VS(B), MNV(fa), VS(D));
+  {
+    int multi = strchr(T + 1, '+') || strchr(T + 1, '-'); /* plusieurs termes : on factorise par h */
+    if (multi) outf(W, "t(h) = (%s)/h = h(%s)/h = %s\n", VS(D), VS(T), VS(T));
+    else outf(W, "t(h) = %s/h = %s\n", VS(D), VS(T));
+  }
+  if (isfinite(hv) && hv != 0) {
+    double r = 0;
+    for (int j = PD - 1; j >= 0; j--) r = r * hv + t[j];
+    outf(W, "Avec h = %s : t(%s) = %s, la pente de la sécante entre les points d'abscisses %s et %s.\n", CP(hv), CP(hv), CP(r), Av, CP(a + hv));
+  }
+  if (dg >= 2) outf(W, "Quand h tend vers 0, %s tend vers %s : le taux de variation a une limite finie.\n", VS(T), CP(m));
+  else outf(W, "Le taux de variation vaut %s quel que soit h, donc sa limite quand h tend vers 0 est %s.\n", CP(m), CP(m));
+  outf(W, "Donc f est dérivable en %s et son nombre dérivé est f'(%s) = %s.\n", Av, Av, CP(m));
+  if (a == 0) outf(W, "Tangente en A(0 ; %s) : y = f'(0) × x + f(0) = %s × x %s, soit y = %s.\n", CP(fa), CPP(m), PMV(fa), VS(pstr(tg)));
+  else {
+    outf(W, "Tangente en A(%s ; %s) : y = f'(%s)(%s) + f(%s)", Av, CP(fa), Av, VIRG(xa), Av);
+    outf(W, " = %s(%s) %s, soit y = %s.\n", CP(m), VIRG(xa), PMV(fa), VS(pstr(tg)));
+  }
   COPIE_END
   answers(o, "! f'(%s) = %s\nTaux de variation : %s\nf(%s) = %s ; f(%s) = %s\nTangente en %s : y = %s\n", A, N(m), T, A, N(fa), ah, B, A, pstr(tg));
 }
