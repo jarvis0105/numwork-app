@@ -5622,7 +5622,7 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   outf(o, "= Le lien avec les ententes\nSi les entreprises d'un oligopole s'entendent, elles agissent comme ce monopole : prix %s au lieu de %s. C'est pour cela que les ententes sont interdites et sanctionnées (Autorité de la concurrence).\nPour un oligopole sans entente, remplis le champ n (ex : 2 entreprises).\n", M(pm), M(pc));
   COPIE_BEGIN
 #define EM(x) EQM(x), VIRG(M(x))
-  outf(W, "Un monopole est le seul offreur du marché : il fixe son prix en tenant compte de la demande. Il produit tant que la recette marginale (Rm) dépasse le coût marginal (Cm).\n");
+  outf(W, "Un monopole est le seul offreur du marché : faiseur de prix, il fixe son prix en tenant compte de la demande. Il produit tant que la recette marginale (Rm) dépasse le coût marginal (Cm).\n");
   outf(W, "RT = P × Q = %s × Q - %s × Q², donc Rm = %s - %s × Q. ", CP(a), CP(b), CP(a), CP(2 * b));
   outf(W, "Rm = Cm ⇔ Q = (%s - %s) / %s %s %s ; ", CP(a), CP(cm), CP(2 * b), EM(qm));
   outf(W, "P = %s - %s × Q %s %s.\n", CP(a), CP(b), EM(pm));
@@ -5631,7 +5631,7 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   outf(W, "« Selon [source], en [date], le monopole vend %s%s [unités] au prix de %s%s [euros], contre %s%s [unités] au prix de %s [euros] en concurrence. »\n",
        EQM(qm)[0] == '=' ? "" : "environ ", VIRG(M(qm)), EQM(pm)[0] == '=' ? "" : "environ ", VIRG(M(pm)), EQM(qc)[0] == '=' ? "" : "environ ", VIRG(M(qc)), CP(pc));
   outf(W, "Indice de Lerner = (P - Cm) / P %s %s : il mesure le pouvoir de marché et serait nul en concurrence.\n", EM(ler));
-  outf(W, "Interprétation : le pouvoir de marché se traduit par un prix plus élevé et une quantité plus faible qu'en concurrence.\n");
+  outf(W, "Interprétation : le pouvoir de marché se traduit par un prix plus élevé et une quantité plus faible qu'en concurrence ; le surplus total baisse, le monopole est une structure sous-optimale.\n");
 #undef EM
   COPIE_END
   answers(o, "! Monopole : Q = %s ; P = %s ; profit = %s\nConcurrence : Q = %s ; P = %s\nPerte sèche = %s ; Lerner = %s\n", M(qm), M(pm), M(pr), M(qc), M(pc), M(dw), M(ler));
@@ -5687,7 +5687,7 @@ static void run_oligo(const double *v, const char *const *s, Out *o) {
   if (n >= 2) {
     double qe = qm / n, pe = (pm - cm) * qe, qd = (a - cm - b * (n - 1) * qe) / (2 * b), pd = a - b * (qd + (n - 1) * qe), prd = (pd - cm) * qd;
     outf(W, "En s'entendant (prix de monopole), chacune aurait un profit %s %s au lieu de %s %s ; ", EM(pe), EM(pri));
-    outf(W, "mais celle qui triche seule aurait un profit %s %s : l'entente est instable, et elle est interdite.\n", EM(prd));
+    outf(W, "mais celle qui triche seule aurait un profit %s %s : l'entente est instable ; elle est interdite, et la procédure de clémence pousse ses membres à la dénoncer.\n", EM(prd));
   }
 #undef EM
   COPIE_END
@@ -5763,7 +5763,7 @@ static void run_jeu(const double *v, const char *const *s, Out *o) {
     outf(W, "À l'équilibre (%s), ils gagnent %s et %s, alors que %s, ils gagneraient %s et %s.\nLa poursuite par chacun de son intérêt individuel conduit donc à une situation moins favorable pour tous : c'est un dilemme du prisonnier.\n",
          ce, VIRG(N(g[ke][0])), VIRG(N(g[ke][1])), cb, VIRG(N(g[kb][0])), VIRG(N(g[kb][1])));
     if (kb / 2 != ke / 2)
-      outf(W, "Application à l'oligopole : si la stratégie %d est « prix élevé » (entente) et la stratégie %d « prix bas », chaque entreprise a intérêt à tricher : l'entente est instable.\n",
+      outf(W, "Application à l'oligopole : si la stratégie %d est « prix élevé » (entente) et la stratégie %d « prix bas », chaque entreprise a intérêt à tricher : l'entente est instable (et la clémence pousse à la dénoncer).\n",
            kb / 2 + 1, ke / 2 + 1);
   } else if (nn) outf(W, "L'équilibre de Nash est %s : aucun joueur n'a intérêt à changer seul de stratégie.\n", eq);
   else outf(W, "Aucune case n'est stable : un joueur a toujours intérêt à changer de stratégie.\n");
