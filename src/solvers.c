@@ -5753,10 +5753,18 @@ static void run_jeu(const double *v, const char *const *s, Out *o) {
     if (kb / 2 == kb % 2) fmt(cb, sizeof cb, "si A et B jouaient %d", kb / 2 + 1); else fmt(cb, sizeof cb, "si A jouait %d et B %d", kb / 2 + 1, kb % 2 + 1);
   }
   COPIE_BEGIN
+  outf(W, "Une stratégie dominante est la meilleure pour un joueur quoi que fasse l'autre ; un équilibre de Nash est une situation où aucun joueur ne gagne à changer seul de stratégie.\n");
+  if (da >= 0) outf(W, "Pour A : si B joue 1, jouer %d rapporte %s au lieu de %s ; si B joue 2, %s au lieu de %s.\n", da + 1,
+                    CP(GA(da, 0)), CP(GA(1 - da, 0)), CP(GA(da, 1)), CP(GA(1 - da, 1)));
+  if (db >= 0) outf(W, "Pour B : si A joue 1, jouer %d rapporte %s au lieu de %s ; si A joue 2, %s au lieu de %s.\n", db + 1,
+                    CP(GB(0, db)), CP(GB(0, 1 - db)), CP(GB(1, db)), CP(GB(1, 1 - db)));
   if (dil && kb >= 0) {
     outf(W, "Quelle que soit la stratégie de l'autre, chaque joueur a intérêt à %s : c'est sa stratégie dominante.\n", da >= 0 && db >= 0 ? (da ? "jouer 2" : "jouer 1") : "changer de stratégie");
-    outf(W, "À l'équilibre (%s), ils gagnent %s et %s, alors que %s, ils gagneraient %s et %s.\nLa poursuite par chacun de son intérêt individuel conduit donc à une situation moins favorable pour tous : c'est un dilemme du prisonnier, qui explique l'instabilité des ententes entre entreprises.\n",
+    outf(W, "À l'équilibre (%s), ils gagnent %s et %s, alors que %s, ils gagneraient %s et %s.\nLa poursuite par chacun de son intérêt individuel conduit donc à une situation moins favorable pour tous : c'est un dilemme du prisonnier.\n",
          ce, VIRG(N(g[ke][0])), VIRG(N(g[ke][1])), cb, VIRG(N(g[kb][0])), VIRG(N(g[kb][1])));
+    if (kb / 2 != ke / 2)
+      outf(W, "Application à l'oligopole : si la stratégie %d est « prix élevé » (entente) et la stratégie %d « prix bas », chaque entreprise a intérêt à tricher : l'entente est instable.\n",
+           kb / 2 + 1, ke / 2 + 1);
   } else if (nn) outf(W, "L'équilibre de Nash est %s : aucun joueur n'a intérêt à changer seul de stratégie.\n", eq);
   else outf(W, "Aucune case n'est stable : un joueur a toujours intérêt à changer de stratégie.\n");
   COPIE_END
