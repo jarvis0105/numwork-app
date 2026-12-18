@@ -167,7 +167,8 @@ En bref : tout calculer avec les coordonnées : milieu, distance, équation de d
 = Équations de droites
 - Cartésienne : ax + by + c = 0, vecteur directeur u(-b ; a).
 - Réduite : y = mx + p (droite non verticale), ou x = k (verticale).
-- m = (yB - yA)/(xB - xA)
+- m = (yB - yA)/(xB - xA), puis p = yA - m × xA (A est sur la droite)
+- De ax + by + c = 0 (b ≠ 0) : m = -a/b ; vecteur normal n(a ; b).
 ! Deux droites y = mx + p et y = m'x + p' sont parallèles ⇔ m = m'.
 En clair : m est la pente. Même pente = droites parallèles.
 = Systèmes 2×2

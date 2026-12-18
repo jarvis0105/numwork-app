@@ -1084,7 +1084,7 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
     if (is_int(d2) && !is_int(sqrt(d2))) outf(o, " = %s", root_str(d2));
     outf(o, is_int(sqrt(d2)) ? " = %s\n" : " ≈ %s\n", CP(is_int(sqrt(d2)) ? sqrt(d2) : round(sqrt(d2) * 1000) / 1000));
   }
-  outf(o, "Vecteur AB(%s ; %s)\n", CP(dx), CP(dy));
+  outf(o, "Vecteur AB(xB - xA ; yB - yA) = AB(%s ; %s)\n", CP(dx), CP(dy));
   if (dx == 0) {
     outf(o, "= Droite (AB)\nDroite verticale : x = %s\n", CP(xa));
     COPIE_BEGIN
@@ -1094,7 +1094,8 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
     answers(o, "! (AB) : x = %s (droite verticale)\nMilieu I(%s ; %s) ; AB = %s\n", N(xa), N((xa + xb) / 2), N((ya + yb) / 2), root_str(dx * dx + dy * dy));
   } else {
     double m = dy / dx, p = ya - m * xa;
-    outf(o, "= Droite (AB)\nm = (yB - yA)/(xB - xA) = %s/%s = %s\np = yA - m×xA = %s\n", CP(dy), CP(dx), CP(m), CP(p));
+    outf(o, "= Droite (AB)\nm = (yB - yA)/(xB - xA) = %s/%s = %s\n", CP(dy), CP(dx), CP(m));
+    outf(o, "p = yA - m × xA = %s - %s × %s = %s\n", CP(ya), CPP(m), CPP(xa), CP(p));
     outf(o, "y = %s\n", VS(lin3(m, p, 0, "x", "", NULL)));
     outf(o, "Vérification avec B : %s × %s + %s = %s = yB.\n", CPP(m), CPP(xb), CPP(p), CP(m * xb + p));
     outf(o, "En clair : %s\n", m > 0 ? "m > 0, la droite monte." : m < 0 ? "m < 0, la droite descend." : "m = 0, la droite est horizontale.");
@@ -7076,11 +7077,13 @@ static void run_droite_cart(const double *v, const char *const *s, Out *o) {
     outf(W, "Un vecteur directeur de d est u(1 ; m) = u(1 ; %s).\n", CP(m));
     outf(W, "Équation cartésienne : %s = 0 ; un vecteur normal est n(a ; b) = n(%s ; %s).\n", VS(lin3(a, b, c, "x", "y", "")), CP(a), CP(b));
   } else {
+    outf(W, "L'équation est de la forme ax + by + c = 0 avec a = %s, b = %s et c = %s.\n", CP(a), CP(b), CP(c));
     outf(W, "La droite d'équation %s = 0 a pour vecteur directeur u(-b ; a) = u(%s ; %s) et pour vecteur normal n(a ; b) = n(%s ; %s).\n",
          VS(lin3(a, b, c, "x", "y", "")), CP(-b), CP(a), CP(a), CP(b));
-    if (b == 1) outf(W, "b ≠ 0, donc on isole y : y = %s.\nSon coefficient directeur est m = -a / b = %s.\n", VS(lin3(m, p, 0, "x", "", NULL)), CP(m));
-    else if (b != 0) outf(W, "b ≠ 0, donc on isole y : %s = %s, d'où y = %s.\nSon coefficient directeur est m = -a / b = %s.\n",
-                     VS(lin3(b, 0, 0, "y", "", NULL)), VS(lin3(-a, -c, 0, "x", "", NULL)), VS(lin3(m, p, 0, "x", "", NULL)), CP(m));
+    if (b == 1) outf(W, "b ≠ 0, donc on isole y : y = %s.\nSon coefficient directeur est m = -a / b = -%s / 1 = %s.\n", VS(lin3(m, p, 0, "x", "", NULL)), CPP(a), CP(m));
+    else if (b != 0) outf(W, "b ≠ 0, donc on isole y : %s = %s, d'où y = %s.\n",
+                     VS(lin3(b, 0, 0, "y", "", NULL)), VS(lin3(-a, -c, 0, "x", "", NULL)), VS(lin3(m, p, 0, "x", "", NULL)));
+    if (b != 0 && b != 1) outf(W, "Son coefficient directeur est m = -a / b = -%s / %s = %s.\n", CPP(a), CPP(b), CP(m));
     else outf(W, "b = 0, donc la droite est parallèle à l'axe des ordonnées : x = %s.\n", CP(-c / a));
   }
   for (int k = 0; k < 2; k++) { /* les points A et B donnés : sont-ils sur la droite ? */
