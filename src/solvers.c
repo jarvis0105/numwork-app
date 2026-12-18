@@ -6513,8 +6513,15 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
     else outf(o, "! a ≈ %s\n", G(sqrt(a2)));
     if (A == 90) outf(o, "Â = 90° : on retrouve Pythagore.\n");
     COPIE_BEGIN
-    outf(W, "Dans le triangle, d'après le théorème d'Al-Kashi :\na² = b² + c² - 2bc × cos(Â) = %s² + %s² - 2 × %s × %s × cos(%s°)\n", CP(b), CP(c), CP(b), CP(c), CP(A));
-    outf(W, "a² = %s.\na est une longueur, donc a > 0 et a = √%s %s %s.\n", CP(a2), CP(a2), EQ(sqrt(a2)), VIRG(G(sqrt(a2))));
+    double cs = cos(A * PI / 180), cs2 = round(cs * 2) / 2;
+    int cx = fabs(cs - cs2) < 1e-12; /* cos(60°) = 0,5, cos(90°) = 0, cos(120°) = -0,5 : valeurs exactes */
+    outf(W, "Notations : a = BC (côté opposé à Â), b = AC et c = AB.\nD'après le théorème d'Al-Kashi : a² = b² + c² - 2bc × cos(Â)\n");
+    outf(W, "a² = %s² + %s² - 2 × %s × %s × cos(%s°)\n", CPP(b), CPP(c), CPP(b), CPP(c), CP(A));
+    outf(W, "a² %s %s + %s - %s × %s\n", cx ? "=" : "≈", CP(b * b), CP(c * c), CP(2 * b * c), cx ? CPP(cs2) : VIRG(G(cs)));
+    outf(W, "a² %s %s.\n", EQ(a2), VIRG(G(a2)));
+    if (is_int(a2) && !is_int(sqrt(a2))) outf(W, "a est une longueur, donc a > 0 et a = %s ≈ %s.\n", root_str(a2), VIRG(G(sqrt(a2))));
+    else if (is_int(a2)) outf(W, "a est une longueur, donc a > 0 et a = √%s = %s.\n", CP(a2), CP(sqrt(a2)));
+    else outf(W, "a est une longueur, donc a > 0 et a = √(a²) ≈ %s.\n", VIRG(G(sqrt(a2))));
     COPIE_END
     if (is_int(a2) && !is_int(sqrt(a2))) answers(o, "! a = %s ≈ %s\n(côté en face de l'angle Â = %s°)\n", root_str(a2), G(sqrt(a2)), N(A));
     else answers(o, "! a %s %s\n(côté en face de l'angle Â = %s°)\n", EQ(sqrt(a2)), G(sqrt(a2)), N(A));
@@ -6529,10 +6536,17 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
   outf(o, "cos(B̂) = (a² + c² - b²) / (2ac) ≈ %s, B̂ ≈ %s°\nĈ = 180° - Â - B̂ ≈ %s°\n", M(cB), M(Bd), M(180 - Ad - Bd));
   outf(o, "Vérification : Â + B̂ + Ĉ = 180°.\n");
   COPIE_BEGIN
+  {
+    double mx = fmax(a, fmax(b, c));
+    outf(W, "Notations : a = BC (côté opposé à Â), b = AC et c = AB.\n");
+    outf(W, "Le plus grand côté, %s, est plus petit que la somme des deux autres, %s : le triangle existe.\n", CP(mx), CP(a + b + c - mx));
+  }
   outf(W, "D'après le théorème d'Al-Kashi, a² = b² + c² - 2bc × cos(Â), donc cos(Â) = (b² + c² - a²) / (2bc).\n");
-  outf(W, "cos(Â) = (%s² + %s² - %s²) / (2 × %s × %s)", CP(b), CP(c), CP(a), CP(b), CP(c));
-  outf(W, " %s %s, donc Â %s %s°.\n", EQ(cA), VIRG(G(cA)), EQ(Ad), VIRG(M(Ad)));
-  outf(W, "De même, cos(B̂) = (a² + c² - b²) / (2ac) %s %s, donc B̂ %s %s°.\n", EQ(cB), VIRG(G(cB)), EQ(Bd), VIRG(M(Bd)));
+  outf(W, "cos(Â) = (%s² + %s² - %s²) / (2 × %s × %s)", CPP(b), CPP(c), CPP(a), CPP(b), CPP(c));
+  outf(W, " = %s / %s %s %s.\n", CP(b * b + c * c - a * a), CP(2 * b * c), EQ(cA), VIRG(G(cA)));
+  outf(W, "À la calculatrice (touche arccos), Â %s %s°.\n", EQ(Ad), VIRG(M(Ad)));
+  outf(W, "De même, cos(B̂) = (a² + c² - b²) / (2ac) = (%s² + %s² - %s²) / (2 × %s × %s)", CPP(a), CPP(c), CPP(b), CPP(a), CPP(c));
+  outf(W, " = %s / %s %s %s, donc B̂ %s %s°.\n", CP(a * a + c * c - b * b), CP(2 * a * c), EQ(cB), VIRG(G(cB)), EQ(Bd), VIRG(M(Bd)));
   outf(W, "La somme des angles d'un triangle vaut 180°, donc Ĉ = 180° - Â - B̂ %s %s°.\n", EQ(180 - Ad - Bd), VIRG(M(180 - Ad - Bd)));
   COPIE_END
   answers(o, "! Â %s %s° ; B̂ %s %s° ; Ĉ %s %s°\n%s\n", EQ(Ad), M(Ad), EQ(Bd), M(Bd), EQ(180 - Ad - Bd), M(180 - Ad - Bd),
