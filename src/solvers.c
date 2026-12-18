@@ -7033,7 +7033,7 @@ static void run_va(const double *v, const char *const *s, Out *o) {
     }
   }
   outf(o, "= Espérance\n! E(X) = somme des xi × pi\n  = ");
-  for (int i = 0; i < n; i++) outf(o, "%s×%s%s", N(x[i]), N(p[i]), i + 1 < n ? " + " : "");
+  for (int i = 0; i < n; i++) outf(o, "%s × %s%s", NP(x[i]), N(p[i]), i + 1 < n ? " + " : "");
   outf(o, "\n! E(X) = %s\n", N(e));
   if (fabs(e) < 1e-12) outf(o, "E(X) = 0 : si X est un gain, le jeu est équitable.\n");
   else outf(o, e > 0 ? "E(X) > 0 : jeu favorable au joueur (si X est son gain).\n" : "E(X) < 0 : jeu défavorable au joueur (si X est son gain).\n");
@@ -7528,7 +7528,7 @@ const Solver solvers[] = {
   {"probacond", "Arbre de probabilités", "Probabilités totales, P_B(A).", 5, {"P(A)", "P_A(B)", "P_Ā(B)", "P(B)", "ta réponse"}, {"0.01", "0.95", "0.02", "", ""},
    {"Probabilité de A (ex : 0.3 ou 3/10)", "Probabilité de B quand A est arrivé", "B si A n'arrive pas (vide si inconnue)",
     "Facultatif : P(B), si une branche manque", "Facultatif : ta probabilité, ex : 0.029"}, vr_probacond},
-  {"va", "Variable aléatoire", "Espérance, variance, écart-type.", 2, {"valeurs", "probas"}, {"-2 0 5", "0.5 0.3 0.2"},
+  {"va", "Variable aléatoire", "Espérance, variance, écart-type.", 2, {"valeurs", "probabilités"}, {"-2 0 5", "0.5 0.3 0.2"},
    {"Valeurs de X, séparées par des espaces", "Leurs probabilités, dans le même ordre"}, run_va},
   {"reel", "Volume, pouvoir d'achat", "Enlève la hausse des prix.", 3, {"valeur", "coef. des prix", "ou indice"}, {"2000", "", "110"},
    {"Valeur en euros courants (ex : 2000)", "Coef. multiplicateur des prix (ex : 1.05)", "Ou l'indice des prix (ex : 105)"}, run_reel},
