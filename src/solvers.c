@@ -6960,7 +6960,8 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
   {
     double mx = fmax(a, fmax(b, c));
     outf(W, "Notations : a = BC (côté opposé à Â), b = AC et c = AB.\n");
-    outf(W, "Le plus grand côté, %s, est plus petit que la somme des deux autres, %s : le triangle existe.\n", CP(mx), CP(a + b + c - mx));
+    double o1 = mx == a ? b : a, o2 = mx == c ? b : c; /* les deux autres côtés */
+    outf(W, "Le plus grand côté, %s, est plus petit que la somme des deux autres, %s + %s = %s : le triangle existe.\n", CP(mx), CP(o1), CP(o2), CP(a + b + c - mx));
   }
   outf(W, "D'après le théorème d'Al-Kashi, a² = b² + c² - 2bc × cos(Â), donc cos(Â) = (b² + c² - a²) / (2bc).\n");
   outf(W, "cos(Â) = (%s² + %s² - %s²) / (2 × %s × %s)", CPP(b), CPP(c), CPP(a), CPP(b), CPP(c));
@@ -6968,7 +6969,7 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
   outf(W, "À la calculatrice (touche arccos), Â %s %s°.\n", EQ(Ad), VIRG(M(Ad)));
   outf(W, "De même, cos(B̂) = (a² + c² - b²) / (2ac) = (%s² + %s² - %s²) / (2 × %s × %s)", CPP(a), CPP(c), CPP(b), CPP(a), CPP(c));
   outf(W, " = %s / %s %s %s, donc B̂ %s %s°.\n", CP(a * a + c * c - b * b), CP(2 * a * c), EQ(cB), VIRG(G(cB)), EQ(Bd), VIRG(M(Bd)));
-  outf(W, "La somme des angles d'un triangle vaut 180°, donc Ĉ = 180° - Â - B̂ %s %s°.\n", EQ(180 - Ad - Bd), VIRG(M(180 - Ad - Bd)));
+  outf(W, "La somme des angles d'un triangle vaut 180°, donc Ĉ = 180° - Â - B̂ ≈ 180 - %s - %s ≈ %s°.\n", VIRG(M(Ad)), VIRG(M(Bd)), VIRG(M(180 - Ad - Bd)));
   COPIE_END
   answers(o, "! Â %s %s° ; B̂ %s %s° ; Ĉ %s %s°\n%s\n", EQ(Ad), M(Ad), EQ(Bd), M(Bd), EQ(180 - Ad - Bd), M(180 - Ad - Bd),
           fabs(Ad - 90) < 1e-6 || fabs(Bd - 90) < 1e-6 || fabs(180 - Ad - Bd - 90) < 1e-6 ? "Le triangle est rectangle." : Ad > 90 || Bd > 90 || 180 - Ad - Bd > 90 ? "Un angle dépasse 90° : le triangle est obtusangle." : "Les trois angles sont aigus.");

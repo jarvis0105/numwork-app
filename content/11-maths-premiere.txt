@@ -551,6 +551,8 @@ En bref : un nombre calculé avec deux vecteurs ; il vaut 0 quand ils forment un
 ! u et v orthogonaux ⇔ u·v = 0
 = Al-Kashi (Pythagore pour tous les triangles)
 ! a² = b² + c² - 2bc × cos(Â)
+! Angle : cos(Â) = (b² + c² - a²) / (2bc), puis Â = arccos(...) à la calculatrice
+Somme des angles : Â + B̂ + Ĉ = 180°. Le triangle existe si le plus grand côté est inférieur à la somme des deux autres.
 Calculateurs : {{scal}} ; {{alkashi}}.
 ##### Produit scalaire
 En bref : les méthodes : choisir la bonne formule, montrer un angle droit, calculer un angle.
