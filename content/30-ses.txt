@@ -961,7 +961,10 @@ En bref : comment mesurer la mobilité sociale, et qu'est-ce qui l'explique ?
 = Mesurer
 - Table de destinée : on lit en ligne : « sur 100 fils d'ouvriers, 46 sont ouvriers ».
 - Table de recrutement : on lit en colonne : « sur 100 cadres, 27 sont fils de cadres ».
-- Diagonale : immobilité ; mobilité observée = 100 % - immobilité.
+! Destinée = effectif de la case / total de la ligne × 100 ; recrutement = effectif de la case / total de la colonne × 100
+- Diagonale : immobilité ; immobilité = somme de la diagonale / total × 100 ; mobilité observée = 100 % - immobilité.
+! Mobilité structurelle (au moins) = somme des |total en ligne - total en colonne| / 2 / total × 100
+- Odds ratio = (a / b) / (c / d) : a et b, enfants de cadres devenus cadres et ouvriers ; c et d, enfants d'ouvriers devenus cadres et ouvriers.
 - Odds ratio : mesure la fluidité. 1 = fluidité parfaite ; ex : 20 = un fils de cadre a 20 fois plus de chances qu'un fils d'ouvrier d'être cadre plutôt qu'ouvrier.
 - Mobilité ascendante ou descendante : vers un groupe mieux ou moins bien placé ; le déclassement en est une forme.
 - Limites : souvent le seul père comparé ; les groupes changent de contenu ; ils sont très larges.
