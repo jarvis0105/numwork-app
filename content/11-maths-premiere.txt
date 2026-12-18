@@ -277,9 +277,14 @@ e^x > 0, donc f' a le signe de 1 + x : f décroît sur ]-∞ ; -1], croît aprè
 En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
 
 = Cercle trigonométrique
-Cercle de centre O et de rayon 1, parcouru dans le sens inverse des aiguilles d'une montre.
-Le point M associé à x a pour coordonnées M(cos x ; sin x).
+Dans un repère orthonormé (O ; I, J) : cercle de centre O, de rayon 1, orienté dans le sens direct (sens inverse des aiguilles d'une montre).
+Son périmètre vaut 2π × 1 = 2π.
+Le point image de x a pour coordonnées M(cos x ; sin x).
 En clair : cos se lit sur l'axe horizontal, sin sur l'axe vertical.
+= Enroulement de la droite numérique
+On place une droite graduée tangente au cercle en I(1 ; 0), puis on l'enroule autour du cercle : les x > 0 dans le sens direct, les x < 0 dans l'autre sens.
+Chaque réel x arrive sur un seul point M du cercle : c'est le point image de x.
+! x et x + 2kπ (k ∈ Z) ont le même point image : un tour complet mesure 2π.
 = Radians
 Un radian est l'angle qui intercepte un arc de longueur 1 sur le cercle trigonométrique.
 ! Sur ce cercle, longueur de l'arc IM = mesure de l'angle IOM en radians.
@@ -333,6 +338,21 @@ La mesure en radians est proportionnelle à la mesure en degrés : α = x × π/
 Ex 1 : 33° = 33 × π/180 = 33π/180 = 11π/60 rad (on simplifie par 3).
 Ex 2 : 3π/8 rad = 3π/8 × 180/π = 3 × 180/8 = 67,5°.
 Calculateur : {{trigconv}} (unité 2 pour une mesure en degrés).
+= Placer le point image d'un réel
+1) Enlever des tours complets (2π) pour arriver dans ]-π ; π] : 11π/4 = 3π/4 + 2π.
+2) Placer l'angle : π/2 = quart de tour, π = demi-tour, dans le sens direct si x > 0.
+3) Lire les coordonnées M(cos x ; sin x) avec les valeurs remarquables.
+Ex 1 : 11π/4 a le même point image que 3π/4, donc M(-√2/2 ; √2/2).
+Ex 2 : -5π/6 + 2π = 7π/6 : -5π/6 et 7π/6 ont le même point image, M(-√3/2 ; -1/2).
+= Points images à connaître
+- I(1 ; 0) : 0 et 2π.
+- (-1 ; 0) : π, -π, 3π = π + 2π, -5π = π - 6π.
+- J(0 ; 1) : π/2, 5π/2 = π/2 + 2π, -3π/2 = π/2 - 2π.
+- (0 ; -1) : 3π/2 = -π/2 + 2π, 7π/2 = 3π/2 + 2π.
+- π/4 : (√2/2 ; √2/2) ; -3π/4 : (-√2/2 ; -√2/2).
+- π/3 et 7π/3 = π/3 + 2π : (1/2 ; √3/2) ; -π/3 : (1/2 ; -√3/2) ; 2π/3 : (-1/2 ; √3/2).
+- π/6 : (√3/2 ; 1/2) ; 7π/6 et -5π/6 : (-√3/2 ; -1/2).
+En clair : x et -x sont symétriques par rapport à l'axe des abscisses (même cos, sin opposés).
 = Trouver des réels qui ont un point donné pour image
 1) Lire un réel x0 associé au point. Ex : J, x0 = π/2.
 2) Tous les réels : x0 + 2kπ, k ∈ Z.
@@ -386,6 +406,7 @@ Ex : cos(nπ) = (-1)ⁿ et sin(nπ) = 0 ; cos(2nπ) = 1.
 - Oublier « + 2kπ » ou la deuxième famille de solutions.
 - Calculatrice en degrés au lieu de radians.
 - cos x = 2 : aucune solution, car -1 ≤ cos x ≤ 1.
+- Placer -π/3 au-dessus de l'axe : un réel négatif se place dans le sens indirect (vers le bas).
 - sin(π - x) = sin x, mais cos(π - x) = -cos x.
 = Exemple corrigé (type épreuve anticipée)
 1) Mesure principale de 29π/6 : 29π/6 = 5π/6 + 2 × 2π, donc 5π/6.
