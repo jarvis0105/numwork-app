@@ -2716,6 +2716,20 @@ static int sum_list(int e, int sg, int *t, int *sgn, int n) {
   t[n] = e, sgn[n] = sg;
   return n + 1;
 }
+/* Les outils d'un développement : 1 distributivité, 2 (a + b)², 4 (a - b)², 8 (a + b)(a - b) */
+static int dev_lin(int e, double *c) { return (ex[e].op == '+' || ex[e].op == '-') && poly(e, c) == 1 && c[0] != 0; }
+static int dev_tools(int t) {
+  double p[PD], q[PD];
+  E x = ex[t];
+  if (x.op == '^' && ex[x.b].op == 'n' && ex[x.b].v == 2 && dev_lin(x.a, p)) return p[0] * p[1] > 0 ? 2 : 4;
+  if (x.op == '*') {
+    if (dev_lin(x.a, p) && dev_lin(x.b, q) && ((p[1] == q[1] && p[0] == -q[0]) || (p[1] == -q[1] && p[0] == q[0]))) return 8;
+    int r = dev_tools(x.a) | dev_tools(x.b);
+    return r ? r : ex[x.a].op == '+' || ex[x.a].op == '-' || ex[x.b].op == '+' || ex[x.b].op == '-' ? 1 : 0;
+  }
+  if (x.op == 'm') return dev_tools(x.a);
+  return 0;
+}
 static void dev_body(const char *const *s, const char *in, Out *o, char L) {
   int fx = L != 0;
   char lab[128], fs[128];
@@ -2738,7 +2752,8 @@ static void dev_body(const char *const *s, const char *in, Out *o, char L) {
   double c[PD];
   int dg = poly(f, c);
   NEED(dg >= 0, "Seulement les polynômes en x ou en h (pas de ln, e^x, √, ni de lettre au dénominateur), degré 8 au plus.");
-  const char *A = fx ? VS(lab) : "A";
+  char A[128];
+  fmt(A, sizeof A, "%s", fx ? VS(lab) : "A"); /* (copie locale : VS n'a que 4 tampons) */
   outf(o, "= Développé et réduit\n%s = %s\n", A, pstr(c));
   if (dg > 0) {
     outf(o, "Degré %d.\n", dg);
@@ -2747,22 +2762,58 @@ static void dev_body(const char *const *s, const char *in, Out *o, char L) {
     if (dg == 2) outf(o, "Pour le factoriser : le calculateur Second degré, avec a = %s, b = %s, c = %s.\n", CP(c[2]), CP(c[1]), CP(c[0]));
   }
   char mid[200] = ""; /* l'étape développée, terme par terme, avant de réduire : x^2 + 2x + 1 - 3x + 6 */
+  char brk[200] = ""; /* avant : chaque terme précédé de - gardé entre parenthèses : ... - (x^2 - 2x + 1) */
+  int tools = 0;
   {
-    int t[8], sg[8], n = sum_list(f, 1, t, sg, 0);
-    size_t m = 0;
-    for (int i = 0; i < n && n > 1 && m < sizeof mid - 60; i++) {
+    int t[8], sg[8], n = sum_list(f, 1, t, sg, 0), nb = 0;
+    size_t m = 0, mb = 0;
+    for (int i = 0; i < n && m < sizeof mid - 60 && mb < sizeof brk - 60; i++) {
       double ci[PD];
       if (poly(t[i], ci) < 0) { m = 0; break; }
+      tools |= dev_tools(t[i]);
+      int nz = 0;
+      for (int k = 0; k < PD; k++) nz += ci[k] != 0;
+      const char *pb = pstr(ci);
+      double cb[PD];
+      if (ex[t[i]].op == '*' && ex[ex[t[i]].a].op == 'n' && (dev_tools(ex[t[i]].b) & 14) && poly(ex[t[i]].b, cb) >= 0) { /* 2(x - 3)² : 2(x² - 6x + 9) */
+        const char *kk = N(ex[ex[t[i]].a].v);
+        mb += fmt(brk + mb, sizeof brk - mb, "%s%s(%s)", i ? (sg[i] < 0 ? " - " : " + ") : sg[i] < 0 ? "-" : "", kk, pstr(cb)), nb++;
+      } else if (sg[i] < 0 && nz > 1 && !(ex[t[i]].op == '*' && ex[ex[t[i]].a].op == 'n' && !dev_tools(ex[t[i]].b))) /* (-3(x - 2) s'écrit directement -3x + 6) */
+        mb += fmt(brk + mb, sizeof brk - mb, i ? " - (%s)" : "-(%s)", pb), nb++;
+      else if (sg[i] < 0 && nz > 1) {
+        for (int k = 0; k < PD; k++) cb[k] = -ci[k];
+        const char *pn = pstr(cb);
+        mb += fmt(brk + mb, sizeof brk - mb, i == 0 ? "%s" : pn[0] == '-' ? " - %s" : " + %s", i && pn[0] == '-' ? pn + 1 : pn);
+      }
+      else if (i == 0) mb += fmt(brk + mb, sizeof brk - mb, "%s%s", (sg[i] < 0) != (pb[0] == '-') ? "-" : "", pb[0] == '-' ? pb + 1 : pb);
+      else mb += fmt(brk + mb, sizeof brk - mb, (sg[i] < 0) != (pb[0] == '-') ? " - %s" : " + %s", pb[0] == '-' ? pb + 1 : pb);
       for (int k = 0; k < PD; k++) ci[k] *= sg[i];
       const char *ps = pstr(ci);
       m += fmt(mid + m, sizeof mid - m, i == 0 ? "%s" : ps[0] == '-' ? " - %s" : " + %s", i && ps[0] == '-' ? ps + 1 : ps);
     }
     if (!m || !strcmp(mid, pstr(c))) mid[0] = 0;
+    if (!m || !nb || !strcmp(brk, pstr(c))) brk[0] = 0;
   }
   COPIE_BEGIN
   size_t w0 = W->len;
   if (fx) outf(W, "%s = %s\n", A, VS(sub)); else { outf(W, "%s = ", A); prv(W, f); outf(W, "\n"); }
-  if (mid[0]) outf(W, "%s = %s\n", A, VS(mid));
+  { /* (une étape identique à la saisie ne se répète pas) */
+    size_t la = strlen(A) + 3;
+    const char *l1 = W->buf + w0 + la;
+    size_t n1 = W->len - w0 - la - 1;
+    if (strlen(mid) == n1 && !strncmp(VS(mid), l1, n1)) mid[0] = 0;
+  }
+  if (tools) {
+    static const char *const tn[3] = {"(a + b)² = a² + 2ab + b²", "(a - b)² = a² - 2ab + b²", "(a + b)(a - b) = a² - b²"};
+    int ni = 0, k2 = 0;
+    for (int k = 1; k < 4; k++) ni += tools >> k & 1;
+    outf(W, "On développe avec %s%s", tools & 1 ? "la distributivité" : "", tools & 1 && ni ? " et " : "");
+    if (ni) outf(W, ni > 1 ? "les identités remarquables " : "l'identité remarquable ");
+    for (int k = 1; k < 4; k++) if (tools >> k & 1) outf(W, "%s%s", k2++ ? (k2 == ni ? " et " : ", ") : "", tn[k - 1]);
+    outf(W, " :\n");
+  }
+  if (brk[0]) outf(W, "%s = %s\n", A, VS(brk));
+  if (mid[0]) outf(W, brk[0] ? "%s = %s   (un signe - devant une parenthèse change le signe de chaque terme)\n" : "%s = %s\n", A, VS(mid));
   char red[220];
   fmt(red, sizeof red, "%s = %s\n", A, VS(pstr(c)));
   if (strcmp(W->buf + w0, red)) outf(W, "%s", red); /* (déjà réduit : une seule ligne) */
