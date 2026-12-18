@@ -643,8 +643,9 @@ En bref : la probabilité de B quand on sait déjà que A est arrivé ; un arbre
 = Probabilité conditionnelle
 ! P_A(B) = P(A ∩ B)/P(A), si P(A) ≠ 0
 En clair : on ne regarde plus que les cas où A est arrivé.
+! P(A ∩ B) = P(A) × P_A(B) ; P_A(B̄) = 1 - P_A(B)
 = Probabilités totales
-Si A1, ..., An partagent l'univers sans se chevaucher :
+A1, ..., An forment une partition de l'univers : ils sont deux à deux incompatibles, de probabilités non nulles, et leur réunion est l'univers.
 ! P(B) = P(A1 ∩ B) + ... + P(An ∩ B)
 En clair : on additionne tous les chemins de l'arbre qui mènent à B.
 = Indépendance
@@ -660,17 +661,33 @@ En bref : les méthodes : faire l'arbre, calculer P(B), inverser le conditionnem
 - Un chemin : on multiplie les branches. P(A ∩ B) = P(A) × P_A(B).
 = Calculer P(B)
 Additionner tous les chemins qui mènent à B (probabilités totales).
-= Inverser : P_B(A)
+! P(B) = P(A) × P_A(B) + P(Ā) × P_Ā(B), car A et Ā forment une partition.
+= Avec un tableau croisé
+Ex : 200 élèves, dont 120 filles ; 45 filles font du sport. A = « fille », B = « sport ».
+P_A(B) = 45/120 = 0,375 : on divise par l'effectif de la ligne A, pas par 200.
+P(A ∩ B) = 45/200 = 0,225.
+= Inverser le conditionnement
 ! P_B(A) = P(A ∩ B)/P(B)
 Piège : ne pas confondre P_A(B) et P_B(A).
 = Montrer l'indépendance
 Comparer P(A ∩ B) et P(A) × P(B) : égaux, A et B sont indépendants.
+Ex : dé équilibré, A = « pair » = {2 ; 4 ; 6}, B = « au plus 2 » = {1 ; 2}.
+P(A ∩ B) = P({2}) = 1/6 et P(A) × P(B) = 1/2 × 1/3 = 1/6 : A et B sont indépendants.
+Deux épreuves indépendantes à la suite : on multiplie les probabilités le long du chemin.
 = Exemple corrigé
 1 % des gens sont malades. Le test est positif chez 95 % des malades et chez 2 % des non-malades. Proba d'être malade si le test est positif ?
-P(T) = 0,01×0,95 + 0,99×0,02 = 0,0293.
-P_T(M) = 0,0095/0,0293 ≈ 0,32.
-! Seulement 32 % : la maladie est rare.
+On note A « malade » et T « test positif » : P(A) = 0,01, P_A(T) = 0,95, P_Ā(T) = 0,02.
+A et Ā forment une partition, donc :
+P(T) = P(A) × P_A(T) + P(Ā) × P_Ā(T) = 0,01 × 0,95 + 0,99 × 0,02 = 0,0095 + 0,0198 = 0,0293.
+P_T(A) = P(A ∩ T)/P(T) = 0,0095/0,0293 ≈ 0,324.
+! Seulement 32 % environ : la maladie est rare, beaucoup de positifs sont des faux positifs.
 Calculateur : {{probacond}}.
+= Pièges fréquents
+- P_A(B) et P(A ∩ B) sont différentes : P(A ∩ B) = P(A) × P_A(B).
+- Sur un arbre, les branches du 2e niveau sont des probabilités conditionnelles.
+- Ne pas confondre indépendants (P(A ∩ B) = P(A) × P(B)) et incompatibles (A ∩ B vide).
+- P(B) : additionner tous les chemins qui mènent à B, pas seulement un.
+- Tableau croisé : P_A(B) se divise par le total de la ligne A.
 #### Ch. 10 Variables aléatoires
 ##### L'essentiel
 En bref : X associe un nombre (souvent un gain) à chaque issue ; on calcule sa moyenne et son écart.
