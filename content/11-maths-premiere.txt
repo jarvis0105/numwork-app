@@ -538,6 +538,8 @@ En bref : un nombre calculé avec deux vecteurs ; il vaut 0 quand ils forment un
 = Quatre façons de le calculer
 ! u·v = ||u|| × ||v|| × cos(u, v)
 ! u·v = xx' + yy' (repère orthonormé, u(x ; y), v(x' ; y'))
+! ||u|| = √(x² + y²) ; AB(xB - xA ; yB - yA)
+! cos(u, v) = u·v / (||u|| × ||v||)
 - u·v = (||u + v||² - ||u||² - ||v||²)/2
 - AB·AC = AB·AH, où H est le projeté orthogonal de C sur (AB).
 = Propriétés

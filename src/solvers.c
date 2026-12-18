@@ -6801,13 +6801,15 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
     outf(o, "AC(%s - %s ; %s - %s) = AC(%s ; %s)\nOn note u = AB et v = AC.\n", N(cx), NP(ax), N(cy), NP(ay), N(x2), N(y2));
   }
   double ps = x * x2 + y * y2, n1 = sqrt(x * x + y * y), n2 = sqrt(x2 * x2 + y2 * y2);
-  outf(o, "= Produit scalaire\n! u·v = xx' + yy'\n  = %s × %s + %s × %s = %s\n", NP(x), NP(x2), NP(y), NP(y2), N(ps));
-  outf(o, "= Longueurs (normes)\n‖u‖ = √(%s) = %s\n‖v‖ = √(%s) = %s\n", N(x * x + y * y), root_str(x * x + y * y), N(x2 * x2 + y2 * y2), root_str(x2 * x2 + y2 * y2));
+  outf(o, "= Produit scalaire\nu(x ; y) et v(x' ; y') dans un repère orthonormé.\n! u·v = xx' + yy'\n  = %s × %s + %s × %s = %s\n", NP(x), NP(x2), NP(y), NP(y2), N(ps));
+  outf(o, "= Longueurs (normes)\n‖u‖ = √(x² + y²) = √(%s² + %s²) = √(%s) = %s\n", NP(x), NP(y), N(x * x + y * y), root_str(x * x + y * y));
+  outf(o, "‖v‖ = √(x'² + y'²) = √(%s² + %s²) = √(%s) = %s\n", NP(x2), NP(y2), N(x2 * x2 + y2 * y2), root_str(x2 * x2 + y2 * y2));
   if (n1 > 0 && n2 > 0) {
     double c = ps / (n1 * n2);
     if (c > 1) c = 1;
     if (c < -1) c = -1;
-    outf(o, "= Angle\ncos(u, v) = u·v / (‖u‖ × ‖v‖) %s %s\nangle %s %s°\n", EQ(c), G(c), EQ(acos(c) * 180 / PI), G(acos(c) * 180 / PI));
+    outf(o, "= Angle\ncos(u, v) = u·v / (‖u‖ × ‖v‖) = %s / (%s × %s) %s %s\n", N(ps), root_str(x * x + y * y), root_str(x2 * x2 + y2 * y2), EQ(c), G(c));
+    outf(o, "angle = arccos(%s) %s %s°\n", G(c), EQ(acos(c) * 180 / PI), G(acos(c) * 180 / PI));
   }
   if (fabs(ps) < 1e-12) outf(o, "! u·v = 0 : les vecteurs sont orthogonaux (angle droit).\n");
   else outf(o, ps > 0 ? "u·v > 0 : l'angle est aigu (moins de 90°).\n" : "u·v < 0 : l'angle est obtus (plus de 90°).\n");
@@ -6821,7 +6823,10 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
       else fmt(an, sizeof an, " ; angle %s %s° %s %s rad", EQ(ang), G(ang), EQ(rad), G(rad));
     }
     COPIE_BEGIN
-    if (pts) outf(W, "AB(%s ; %s) et AC(%s ; %s).\n", CP(x), CP(y), CP(x2), CP(y2));
+    if (pts) {
+      outf(W, "AB(xB - xA ; yB - yA) = (%s - %s ; %s - %s) = (%s ; %s) ", CP(v[2]), CPP(v[0]), CP(v[3]), CPP(v[1]), CP(x), CP(y));
+      outf(W, "et AC(xC - xA ; yC - yA) = (%s - %s ; %s - %s) = (%s ; %s).\n", CP(v[4]), CPP(v[0]), CP(v[5]), CPP(v[1]), CP(x2), CP(y2));
+    }
     outf(W, "Dans un repère orthonormé, %s·%s = xx' + yy' = %s × %s + %s × %s = %s.\n", U, V, CPP(x), CPP(x2), CPP(y), CPP(y2), CP(ps));
     if (fabs(ps) < 1e-12) outf(W, "%s·%s = 0, donc %s et %s sont orthogonaux.\n", U, V, U, V);
     else if (n1 > 0 && n2 > 0) {
@@ -6830,8 +6835,8 @@ static void run_scal(const double *v, const char *const *s, Out *o) {
       double cc = fmax(-1, fmin(1, ps / (n1 * n2)));
       double deg = acos(cc) * 180 / PI;
       if (fabs(deg - round(deg)) < 1e-7 && fmod(round(deg), 15) == 0) /* angle remarquable : valeur exacte */
-        outf(W, "cos(%s, %s) = %s·%s / (‖%s‖ × ‖%s‖) = %s, donc l'angle mesure %s°.\n", U, V, U, V, U, V, VS(kstr(cc)), N(round(deg)));
-      else outf(W, "cos(%s, %s) = %s·%s / (‖%s‖ × ‖%s‖) %s %s, donc l'angle mesure environ %s° (à la calculatrice : arccos).\n", U, V, U, V, U, V, EQ(cc), VIRG(G(cc)), VIRG(M(deg)));
+        outf(W, "cos(%s, %s) = %s·%s / (‖%s‖ × ‖%s‖) = %s / (%s × %s) = %s, donc l'angle mesure %s°.\n", U, V, U, V, U, V, CP(ps), VS(root_str(x * x + y * y)), VS(root_str(x2 * x2 + y2 * y2)), VS(kstr(cc)), N(round(deg)));
+      else outf(W, "cos(%s, %s) = %s·%s / (‖%s‖ × ‖%s‖) = %s / (%s × %s) %s %s, donc l'angle mesure environ %s° (à la calculatrice : arccos).\n", U, V, U, V, U, V, CP(ps), VS(root_str(x * x + y * y)), VS(root_str(x2 * x2 + y2 * y2)), EQ(cc), VIRG(G(cc)), VIRG(M(deg)));
     }
     COPIE_END
     if (pts && n1 > 0 && n2 > 0) answers(o, "! AB·AC = %s ; AB = %s ; AC = %s%s\n%s\n", N(ps), root_str(x * x + y * y), root_str(x2 * x2 + y2 * y2), an,
