@@ -230,7 +230,8 @@ On enlève l'effet de la hausse des prix pour voir si on produit (ou achète) vr
 Ex : intérêt 4 %, inflation 1,5 % : taux d'intérêt réel ≈ 2,5 %.
 Ex : revenu 2 000 euros, indice des prix 110 : 2 000 / 110 × 100 ≈ 1 818 euros constants.
 = Part
-! Part = partie / ensemble × 100
+! Part = partie / total × 100 (le total : l'ensemble, souvent la somme des parties)
+! Partie = part / 100 × total
 = Taux de chômage, d'activité, d'emploi
 ! Taux de chômage = chômeurs / population active × 100
 ! Taux d'activité = actifs / population en âge de travailler × 100

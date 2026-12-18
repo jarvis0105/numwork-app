@@ -5564,7 +5564,12 @@ static void run_part(const double *v, const char *const *s, Out *o) {
   NEED(!s[2][0] || (isfinite(pt) && pt >= 0 && pt <= 100), "Part donnée : un pourcentage entre 0 et 100 (ou laisse vide).");
   outf(o, "= La formule\n! Part (en %%) = partie / total × 100\n");
   outf(o, "En clair : sur 100 éléments du total, combien appartiennent à la partie.\n");
-  outf(o, "= Le calcul\nTotal = %s%s\n", N(tot), given ? "" : " (la somme des parties)");
+  char sums[220]; /* « 120 + 300 + 80 » : le total quand il est la somme des parties */
+  size_t sm = 0;
+  sums[0] = 0;
+  for (int i = 0; i < n && sm < sizeof sums - 40; i++) sm += fmt(sums + sm, sizeof sums - sm, "%s%s", i ? " + " : "", CP(x[i]));
+  if (given || n == 1) outf(o, "= Le calcul\nTotal = %s\n", N(tot));
+  else outf(o, "= Le calcul\nTotal = somme des parties = %s = %s\n", sums, CP(tot));
   char ans[600];
   size_t an = 0;
   ans[0] = 0;
@@ -5576,7 +5581,7 @@ static void run_part(const double *v, const char *const *s, Out *o) {
   if (n > 1 && !given) outf(o, "Somme des parts : 100 %% (les parties forment tout l'ensemble : c'est une répartition).\n");
   else if (sum < tot * (1 - 1e-9)) {
     double r = tot - sum;
-    outf(o, "Reste (hors des parties données) : %s, soit %s %%.\n", N(r), P1(r / tot * 100));
+    outf(o, "Reste (hors des parties données) = total - parties = %s - %s%s%s = %s, soit %s / %s × 100 %s %s %%.\n", N(tot), n > 1 ? "(" : "", sums, n > 1 ? ")" : "", N(r), N(r), N(tot), EQ1(r / tot * 100), P1(r / tot * 100));
   }
   outf(o, "Arrondi au dixième ; vérification : la somme de toutes les parts d'une répartition fait 100 %%.\n");
   if (s[2][0]) {
@@ -5587,11 +5592,12 @@ static void run_part(const double *v, const char *const *s, Out *o) {
   COPIE_BEGIN
   double t0 = x[0] / tot * 100;
   int ex0 = EQ1(t0)[0] == '=';
-  outf(W, "Part = partie / ensemble × 100 = %s / %s × 100 %s %s %%.\n", CP(x[0]), CP(tot), EQ1(t0), VIRG(P1(t0)));
+  if (!given && n > 1) outf(W, "Le total est la somme des parties : %s = %s.\n", sums, CP(tot));
+  outf(W, "Part = partie / total × 100 = %s / %s × 100 %s %s %%.\n", CP(x[0]), CP(tot), EQ1(t0), VIRG(P1(t0)));
   outf(W, "« Selon [source], en [date], [la partie 1] représente %s%s %% de [l'ensemble] [lieu]. »\n", ex0 ? "" : "environ ", VIRG(P1(t0)));
   outf(W, "Autrement dit, sur 100 [éléments de l'ensemble], %s%s sont [de la partie 1].\n", ex0 ? "" : "environ ", VIRG(P1(t0)));
   if (n > 1 && !given) outf(W, "Les %d parts additionnées font 100 %% (aux arrondis près) : c'est une répartition de l'ensemble.\n", n);
-  if (s[2][0]) outf(W, "Partie = part / 100 × ensemble = %s / 100 × %s %s %s.\n", CP(pt), CP(tot), EQ(pt / 100 * tot), VIRG(G(pt / 100 * tot)));
+  if (s[2][0]) outf(W, "Partie = part / 100 × total = %s / 100 × %s %s %s.\n", CP(pt), CP(tot), EQ(pt / 100 * tot), VIRG(G(pt / 100 * tot)));
   COPIE_END
   answers(o, "%s", ans);
 }
@@ -7373,7 +7379,7 @@ const Solver solvers[] = {
    {"Quantités produites (ordre croissant)", "Un prix, ou un prix par quantité", "Coût total, un par quantité", "Facultatif : si pas de quantité 0", "Facultatif : consommations interm."}, run_prod},
   {"equil", "Équilibre de marché", "Demande Qd = a - b×P ; offre Qo = c + d×P", 5, {"a", "b", "c", "d", "prix testé"}, {"100", "2", "10", "1", ""},
    {"Achats si le prix est nul (a de Qd)", "Achats perdus si le prix monte de 1", "Ventes si le prix est nul (c de Qo)", "Ventes en plus si le prix monte de 1", "Facultatif : un prix à tester"}, run_equil},
-  {"part", "Part et répartition", "Part en %, répartition, phrase de lecture.", 3, {"parties", "total", "part %"}, {"120 300 80", "", ""},
+  {"part", "Part et répartition", "Part en %, répartition, phrase de lecture.", 3, {"parties", "total", "part en %"}, {"120 300 80", "", ""},
    {"Les effectifs, ex : 120 300 80", "Facultatif : le total (vide : la somme)", "Facultatif : une part en %, ex : 20"}, run_part},
   {"offdem", "Offre et demande (tableau)", "Équilibre, pénurie ou excédent par prix.", 3, {"prix", "demande", "offre"},
    {"1 2 3 4 5", "50 40 30 20 10", "10 20 30 40 50"},
