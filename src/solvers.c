@@ -5377,7 +5377,13 @@ static void run_salaire(const double *v, const char *const *s, Out *o) {
 /* SES : coûts, recette et profit à partir d'un tableau (quantités et coûts totaux), prix de marché donné :
    CT, CF, CV, coût moyen (unitaire), CVM, Cm, RT, Rm, profit et profit marginal, profit maximal (Rm = Cm),
    seuil de rentabilité (minimum du CM) et seuil de fermeture (minimum du CVM). */
-static void run_prod(const double *v, const char *const *s, Out *o) {
+static void run_prod_(const double *v, const char *const *s, Out *o);
+static void run_prod(const double *v, const char *const *s, Out *o) { /* champs : quantité, prix, coût total (comme Offre et demande) */
+  const char *s_[5] = {s[0], s[2], s[1], s[3], s[4]};
+  double v_[5] = {v[0], v[2], v[1], v[3], v[4]};
+  run_prod_(v_, s_, o);
+}
+static void run_prod_(const double *v, const char *const *s, Out *o) {
   double q[16], ct[16];
   int n = parse_list(s[0], q, 16), k = parse_list(s[1], ct, 16);
   double p = v[2], cfin = v[3], ci = v[4];
@@ -5389,7 +5395,7 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
   for (int i = 0; i < n; i++) NEED(isfinite(q[i]) && q[i] >= 0 && isfinite(ct[i]) && ct[i] >= 0 && ct[i] < 1e12, "Quantités et coûts : des nombres positifs.");
   for (int i = 1; i < n; i++) NEED(q[i] > q[i - 1], "Les quantités doivent être rangées dans l'ordre croissant.");
   int has0 = q[0] == 0;
-  NEED(!(has0 && s[3][0]) || fabs(cfin - ct[0]) < 1e-9 * fmax(1, ct[0]), "Le coût fixe est déjà le CT pour q = 0 : laisse le champ CF vide, ou corrige-le.");
+  NEED(!(has0 && s[3][0]) || fabs(cfin - ct[0]) < 1e-9 * fmax(1, ct[0]), "Le coût fixe est déjà le CT pour q = 0 : laisse le champ coût fixe vide, ou corrige-le.");
   double cf = has0 ? ct[0] : s[3][0] ? cfin : NAN;
   int hcf = isfinite(cf);
   if (hcf) for (int i = 0; i < n; i++) NEED(ct[i] >= cf - 1e-9, "Le coût total ne peut pas être plus petit que le coût fixe.");
@@ -5405,22 +5411,11 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
   outf(o, "= Le tableau\n");
   for (int i = 0; i < n; i++) {
     outf(o, "q = %s : CT = %s", N(q[i]), M(ct[i]));
-    if (hcf) outf(o, " (CF %s, CV %s)", M(cf), M(ct[i] - cf));
     if (q[i] > 0) outf(o, " ; CM = %s", M(ct[i] / q[i]));
-    if (hcf && q[i] > 0) outf(o, " ; CVM = %s", M((ct[i] - cf) / q[i]));
     if (i) outf(o, " ; Cm = %s", M((ct[i] - ct[i - 1]) / (q[i] - q[i - 1])));
-    outf(o, " ; RT = %s ; profit = %s", M(p * q[i]), M(p * q[i] - ct[i]));
-    if (i) outf(o, " ; profit marginal = %s", M(((p * q[i] - ct[i]) - (p * q[i - 1] - ct[i - 1])) / (q[i] - q[i - 1])));
-    outf(o, "\n");
+    outf(o, " ; RT = %s ; profit = %s\n", M(p * q[i]), M(p * q[i] - ct[i]));
   }
-  outf(o, "= Les formules\n");
-  outf(o, "* Coût total (CT) = coût fixe (CF) + coût variable (CV). Le CF ne dépend pas de q (loyer, machines) : c'est le CT pour q = 0.\n");
-  outf(o, "* Coût moyen ou coût unitaire (CM) = CT / q : le coût d'une unité en moyenne.\n");
-  outf(o, "* Coût variable moyen (CVM) = CV / q.\n");
-  outf(o, "* Coût marginal (Cm) = variation du CT / variation de q : le coût d'une unité de plus.\n");
-  outf(o, "* Recette totale (RT) = prix × q. Recette marginale (Rm) : ce que rapporte une unité de plus ; en concurrence, Rm = prix = %s.\n", M(p));
-  outf(o, "* Profit = RT - CT. Profit marginal = Rm - Cm : ce que rapporte en plus (ou coûte) une unité de plus.\n");
-
+  outf(o, "CT : coût total ; CM = CT / q : coût moyen ; Cm : coût d'une unité de plus ; RT = prix × q : recette totale.\n");
   outf(o, "= La quantité qui rapporte le plus\n");
   outf(o, "On produit une unité de plus tant qu'elle rapporte au moins ce qu'elle coûte : tant que Rm ≥ Cm (profit marginal ≥ 0).\n");
   for (int i = 1; i < n; i++) {
@@ -5447,7 +5442,7 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
          p >= cmm - 1e-9 ? "au-dessus des deux seuils, l'entreprise produit et fait un profit."
          : p >= cvm - 1e-9 ? "entre les deux seuils : elle perd de l'argent, mais moins qu'en fermant (elle couvre ses coûts variables et une partie des coûts fixes) ; elle continue à court terme."
                            : "sous le seuil de fermeture : elle ne couvre même pas ses coûts variables, elle a intérêt à arrêter de produire (elle ne perdrait que ses coûts fixes).");
-  } else outf(o, "Pour le calculer, il faut le coût fixe : mets q = 0 dans le tableau, ou remplis le champ CF.\n");
+  } else outf(o, "Pour le calculer, il faut le coût fixe : mets q = 0 dans le tableau, ou remplis le champ coût fixe.\n");
 
   if (isfinite(ci) && s[4][0]) {
     double rt = p * q[best], va = rt - ci * q[best];
@@ -5464,11 +5459,6 @@ static void run_prod(const double *v, const char *const *s, Out *o) {
     outf(o, "En clair : chaque unité vendue rapporte en moyenne %s de %s qu'elle ne coûte.\n", M(fabs(p - cmb)), p >= cmb ? "plus" : "moins");
   }
   {
-    int lo = -1;
-    double cml = 0;
-    for (int i = 1; i < n; i++) { double c = (ct[i] - ct[i - 1]) / (q[i] - q[i - 1]); if (lo < 0 || c < cml) lo = i, cml = c; }
-    outf(o, "= L'allure des coûts\nLe coût marginal est le plus bas de %s à %s (Cm = %s), puis il monte : chaque unité de plus coûte davantage (rendements décroissants).\n", N(q[lo - 1]), N(q[lo]), M(cml));
-    outf(o, "Tant que Cm < CM, le coût moyen baisse ; dès que Cm > CM, il monte. Le coût moyen est donc minimal à peu près là où le coût marginal le rejoint.\n");
     int nx = -1;
     for (int i = best + 1; i < n; i++) if ((ct[i] - ct[i - 1]) / (q[i] - q[i - 1]) > p + 1e-9) { nx = i; break; }
     outf(o, "= Si le prix change\nL'entreprise produit chaque unité dont le coût marginal ne dépasse pas le prix : si le prix monte, elle produit plus.\n");
@@ -7336,9 +7326,9 @@ const Solver solvers[] = {
    {"Valeur au début (vide : à trouver)", "Valeur à la fin (vide : à trouver)", "Taux en % (ex : 20) ; 20 -10 : successifs", "Facultatif : nombre d'années", "Facultatif : 25 (en %), 4.56, ou cm=1.25"}, run_evol},
   {"elast", "Élasticité-prix", "Les achats suivent-ils le prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},
    {"Variation du prix en % (ex : 10)", "Variation des achats en % (ex : -15)"}, run_elast},
-  {"prod", "Coûts, recette, profit", "Profit max, seuils de rentabilité, fermeture", 5, {"q", "CT", "prix", "CF", "CI/unité"},
-   {"0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "50", "", ""},
-   {"Quantités produites", "Coûts totaux (un par quantité)", "Prix de vente d'une unité", "Facultatif : coût fixe (si pas de q = 0)", "Facultatif : consommations interm."}, run_prod},
+  {"prod", "Coûts, recette, profit", "Profit max, seuils de rentabilité, fermeture", 5, {"quantité", "prix", "coût total", "coût fixe", "CI/unité"},
+   {"0 1 2 3 4 5 6", "50", "40 70 90 115 150 200 270", "", ""},
+   {"Quantités produites (ordre croissant)", "Prix de vente d'une unité", "Coût total, un par quantité", "Facultatif : si pas de quantité 0", "Facultatif : consommations interm."}, run_prod},
   {"equil", "Équilibre de marché", "Demande Qd = a - b×P ; offre Qo = c + d×P", 5, {"a", "b", "c", "d", "prix testé"}, {"100", "2", "10", "1", ""},
    {"Achats si le prix est nul (a de Qd)", "Achats perdus si le prix monte de 1", "Ventes si le prix est nul (c de Qo)", "Ventes en plus si le prix monte de 1", "Facultatif : un prix à tester"}, run_equil},
   {"part", "Part et répartition", "Part en %, répartition, phrase de lecture.", 3, {"parties", "total", "part %"}, {"120 300 80", "", ""},
