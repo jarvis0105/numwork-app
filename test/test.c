@@ -235,7 +235,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"f'(x) = 3(x + 1)^2", "Développé : f'(x) = 3x^2 + 6x + 3", NULL}; HAS("deriv", "(x+1)^3", 0, 0, 0, 0, 0); }
   { const char *want[] = {"f'(x) = 2cos(2x)", NULL}; HAS("deriv", "sin(2x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"Saisie non comprise", NULL}; HAS("deriv", "3x+(", 0, 0, 0, 0, 0); }
-  { const char *want[] = {"x^2 + 2x - 3 = 0", "x = -3 ou x = 1", NULL}; HAS("equa", "x^2+2x", "3", 0, 0, 0, 0); }
+  { const char *want[] = {"x^2 + 2x - 3 = 0", "x = -3 ou x = 1", "= Pour la copie\nx² + 2x = 3 ⇔ x² + 2x - 3 = 0 (on passe tout dans le membre de gauche).\n", NULL}; HAS("equa", "x^2+2x", "3", 0, 0, 0, 0); }
   { const char *r_ = run("equa", "x^2+2x", "3", 0, 0, 0, 0); if (strncmp(r_, "= Les réponses\n", 16)) { printf("ECHEC equa : les réponses ne sont pas en tête\n%s\n", r_); fails++; } }
   { const char *want[] = {"x = 7/3", NULL}; HAS("equa", "3x-2", "5", 0, 0, 0, 0); }
   { const char *want[] = {"aucune solution", NULL}; HAS("equa", "2x+1", "2x", 0, 0, 0, 0); }

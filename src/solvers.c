@@ -3126,6 +3126,21 @@ static void run_equa_(const double *v, const char *const *s, Out *o) {
     outf(o, "On pose f(x) = (gauche) - (droite) : l'équation équivaut à f(x) = 0, du 2nd degré avec a = %s, b = %s, c = %s.\n", N(c[2]), N(c[1]), N(c[0]));
     double w[3] = {c[2], c[1], c[0]};
     run_secdeg(w, s, o);
+    { /* la copie commence par la mise en forme f(x) = 0 : « x² + 2x = 3 ⇔ x² + 2x - 3 = 0 » */
+      char t[260];
+      Out tw = {t, sizeof t, 0};
+      t[0] = 0;
+      prv(&tw, L); outf(&tw, " = "); prv(&tw, R);
+      outf(&tw, " ⇔ %s = 0 (on passe tout dans le membre de gauche).\n", VS(pstr(c)));
+      char *cp = strstr(o->buf, "= Pour la copie\n");
+      size_t n = tw.len;
+      if (cp && !(ex[R].op == 'n' && ex[R].v == 0) && o->len + n + 1 < o->cap) {
+        cp += strlen("= Pour la copie\n");
+        memmove(cp + n, cp, o->len - (size_t)(cp - o->buf) + 1);
+        memcpy(cp, t, n);
+        o->len += n;
+      }
+    }
     { /* le second degré a écrit « Les réponses » après nos étapes : on les remonte en tête */
       char *bf = o->buf, *ans = strstr(bf, "\n= Les réponses\n");
       if (ans) {
