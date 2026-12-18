@@ -424,7 +424,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"= 0,5 × u(n)", "strictement croissante", NULL}; HAS("suite", "4 6 9 13.5", "", "", "", 0, 0); }
   /* SES : coûts, recette, profit (tableau) */
   { const char *want[] = {"! Profit maximal = 50 pour q = 4 ou 5", "Seuil de rentabilité : CM min = 37,5 (q = 4)", "q = 3 : CT = 115 (CF 40, CV 75) ; CM = 38,33 ; CVM = 25 ; Cm = 25 ; RT = 150 ; profit = 35 ; profit marginal = 25",
-                          "de 5 à 6 : Cm = 70 > Rm = 50 : on y perd", "Passer de 3 à 4 unités", NULL}; HAS("prod", "0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "50", "", 0, 0); }
+                          "de 5 à 6 : Cm = 70 > Rm = 50 : on y perd", "De 3 à 4 unités : Cm = (150 - 115) / (4 - 3) = 35 euros", NULL}; HAS("prod", "0 1 2 3 4 5 6", "40 70 90 115 150 200 270", "50", "", 0, 0); }
   { const char *want[] = {"! Profit maximal = -200 pour q = 20", "reste négatif", "Valeur ajoutée = chiffre d'affaires - consommations intermédiaires", "= 800 - 12 × 20 = 560", NULL};
     HAS("prod", "0 10 20 30", "500 800 1000 1500", "40", "", "12", 0); }
   { const char *want[] = {"autant de coûts totaux", NULL}; HAS("prod", "0 1 2", "10 20", "5", "", 0, 0); }
