@@ -514,9 +514,11 @@ En bref : les cas où le marché seul aboutit à un mauvais résultat pour la so
 * Sélection adverse : avant l'échange, l'asymétrie fait fuir les « bons » produits ou clients.
 * Aléa moral : après le contrat, une partie change de comportement sans que l'autre le voie.
 = Mécanismes
-! Externalité négative → le pollueur ne paie pas tout le coût → il produit trop → l'État taxe, réglemente ou crée un marché de quotas.
+! Externalité négative → le pollueur ne paie pas tout le coût → il produit plus que ce qui est souhaitable pour la société → l'État taxe, réglemente ou crée un marché de quotas.
+- Externalité positive → celui qui la crée n'est pas payé pour tout le bénéfice → il en produit trop peu → l'État subventionne ou rend obligatoire (vaccination).
 ! Bien collectif → chacun attend que les autres paient (passager clandestin) → le marché en produit trop peu → financement par l'impôt.
 - Bien commun → surexploitation (tragédie des communs, Hardin).
+- Asymétrie d'information → l'acheteur se méfie et ne paie qu'un prix moyen → les vendeurs de bons produits se retirent → le marché peut disparaître (sélection adverse).
 = Auteurs
 - Akerlof : marché des voitures d'occasion, la sélection adverse.
 - Pigou : taxe égale au coût de l'externalité.
@@ -526,6 +528,8 @@ Une usine pollue : chaque unité produite coûte 2 € aux riverains. Une taxe d
 = Erreurs fréquentes
 - Un bien collectif n'est pas « un bien produit par l'État » : c'est une question de rivalité et d'exclusion.
 - Sélection adverse (avant le contrat) et aléa moral (après) ne sont pas la même chose.
+- Bien commun (rival) et bien collectif (non rival) ne se confondent pas : les deux sont non excluables.
+- Une externalité passe hors du marché : il n'y a pas de paiement entre les agents concernés.
 = Pour la copie
 Réponses à l'asymétrie : signal (diplôme, garantie), réglementation, franchise d'assurance (contre l'aléa moral).
 #### Financement de l'économie
