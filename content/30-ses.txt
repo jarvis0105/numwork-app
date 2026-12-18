@@ -322,12 +322,27 @@ En bref : comment économistes, sociologues et politistes construisent leurs con
 = Définitions à savoir
 * Ceteris paribus : « toutes choses égales par ailleurs » ; on fait varier un seul facteur pour isoler son effet.
 * Modèle : représentation simplifiée de la réalité, pour l'expliquer.
-* Corrélation : deux phénomènes varient ensemble.
-* Causalité : l'un provoque l'autre.
+* Hypothèse : réponse provisoire à une question, que l'on confronte ensuite aux données.
+* Corrélation : deux phénomènes varient ensemble (dans le même sens ou en sens inverse).
+* Causalité : la variation de l'un provoque la variation de l'autre.
+= La démarche scientifique
+- 1) Une question de départ.
+- 2) Ce que disent déjà les travaux existants.
+- 3) Des hypothèses.
+- 4) Le recueil et le traitement des données.
+- 5) La confrontation des hypothèses aux données : elles sont validées ou rejetées.
 = Méthodes
-- Économie : modèles, hypothèses, données chiffrées.
+- Économie : modèles, hypothèses, données chiffrées ; on raisonne souvent « toutes choses égales par ailleurs ».
 - Sociologie : enquêtes quantitatives (questionnaires, statistiques) et qualitatives (entretiens, observation).
-- Science politique : étude des comportements politiques, du pouvoir, des institutions.
+- Science politique : étude des comportements politiques (vote, engagement), du pouvoir et des institutions.
+= Quantitatif ou qualitatif
+- Quantitatif : beaucoup de personnes, des réponses comparables, des chiffres ; il mesure « combien ».
+- Qualitatif : peu de personnes, en profondeur ; il comprend « comment » et « pourquoi ».
+- Les deux se complètent.
+= Pièges fréquents
+- Un modèle n'est pas faux parce qu'il simplifie : il simplifie pour expliquer.
+- Une corrélation peut venir d'un troisième facteur, ou d'une causalité dans l'autre sens.
+- Un résultat d'enquête dépend de l'échantillon et de la façon de poser les questions.
 = Pour la copie
 ! Corrélation n'est pas causalité : deux variables peuvent évoluer ensemble à cause d'un troisième facteur.
 Ex : glaces vendues et coups de soleil augmentent ensemble ; la cause commune est le soleil.
