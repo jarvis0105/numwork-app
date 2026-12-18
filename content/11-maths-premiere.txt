@@ -692,13 +692,18 @@ Calculateur : {{probacond}}.
 ##### L'essentiel
 En bref : X associe un nombre (souvent un gain) à chaque issue ; on calcule sa moyenne et son écart.
 
+= Définition
+Une variable aléatoire X est une fonction qui associe un nombre réel à chaque issue de l'univers.
+{X = a} est l'événement « X prend la valeur a ».
 = Loi de X
 On donne chaque valeur xi et sa probabilité pi = P(X = xi). La somme des pi vaut 1.
 = Espérance
 ! E(X) = x1 p1 + x2 p2 + ... + xn pn
 En clair : la moyenne de X si on répète l'expérience un très grand nombre de fois.
 = Variance et écart-type
-! V(X) = E(X²) - E(X)² et σ(X) = √V(X)
+Définition : V(X) = p1(x1 - E(X))² + ... + pn(xn - E(X))².
+! Formule pratique : V(X) = E(X²) - E(X)² et σ(X) = √V(X)
+En clair : σ(X) mesure la dispersion des valeurs autour de E(X).
 = Linéarité
 ! E(aX + b) = aE(X) + b et V(aX + b) = a² V(X)
 Calculateur : {{va}}.
@@ -708,6 +713,8 @@ En bref : les méthodes : écrire la loi, calculer E(X) et V(X), dire si un jeu 
 = Écrire la loi
 1) Lister les valeurs possibles de X (gain net = gain - mise).
 2) Calculer chaque P(X = xi), puis vérifier que leur somme vaut 1.
+3) Présenter dans un tableau : ligne xi, ligne P(X = xi).
+- P(X ≥ a) : additionner les P(X = xi) pour les xi ≥ a.
 = Calculer E(X) et V(X)
 1) E(X) = x1 p1 + ... + xn pn.
 2) E(X²) = x1² p1 + ... + xn² pn, puis V(X) = E(X²) - E(X)².
@@ -717,9 +724,19 @@ E(X) > 0 : favorable au joueur ; E(X) = 0 : équitable ; E(X) < 0 : défavorable
 = Exemple corrigé
 Mise de 2 euros ; on lance un dé : 6 rapporte 10 euros, sinon rien.
 X = gain net : 8 (p = 1/6) ou -2 (p = 5/6).
-E(X) = 8/6 - 10/6 = -1/3 ≈ -0,33 : jeu défavorable.
-E(X²) = 64/6 + 20/6 = 14 ; V(X) = 14 - 1/9 = 125/9 ≈ 13,9 ; σ(X) ≈ 3,73.
+Vérification : 1/6 + 5/6 = 1.
+E(X) = 8 × 1/6 + (-2) × 5/6 = 8/6 - 10/6 = -2/6 = -1/3 ≈ -0,33.
+! E(X) < 0 : le jeu est défavorable, on perd en moyenne 0,33 euro par partie.
+E(X²) = 64 × 1/6 + 4 × 5/6 = 84/6 = 14.
+V(X) = 14 - (-1/3)² = 14 - 1/9 = 125/9 ≈ 13,89 ; σ(X) = √(125/9) ≈ 3,73.
+Avec Y = 3X + 1 : E(Y) = 3 × (-1/3) + 1 = 0 et V(Y) = 9 × 125/9 = 125.
 Calculateur : {{va}}.
+= Pièges fréquents
+- Gain net = gain - mise : ici 10 - 2 = 8, et -2 si on perd.
+- Vérifier que la somme des probabilités vaut 1.
+- E(X)² n'est pas E(X²) : (-1/3)² = 1/9, alors que E(X²) = 14.
+- V(aX + b) = a²V(X) : le b disparaît et a est au carré.
+- σ(X) = √V(X), jamais V(X)².
 #### Contrôles : exercices types
 ##### Second degré
 En bref : les questions qui reviennent dans les évaluations sur le second degré, avec la rédaction attendue.
