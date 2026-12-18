@@ -1428,6 +1428,9 @@ static void ck_frac(Out *o, const char *const *s) {
   ll a, b, c = 0, d = 1;
   char op = 0;
   for (const char *t = s[1]; *t; t++) if (*t != ' ') { op = *t; break; }
+  { const char *t = s[1]; while (*t == ' ') t++; /* × et ÷ tapés tels quels */
+    if ((unsigned char)t[0] == 0xC3 && (unsigned char)t[1] == 0x97) op = '*';
+    else if ((unsigned char)t[0] == 0xC3 && (unsigned char)t[1] == 0xB7) op = '/'; }
   if (!parse_q(s[0], &a, &b) || (op && !parse_q(s[2], &c, &d))) return;
   double x = (double)a / (double)b, y = (double)c / (double)d, R = op == '+' ? x + y : op == '-' ? x - y : op == '*' ? x * y : op == '/' ? x / y : x;
   Ans A;
@@ -1464,6 +1467,9 @@ static void run_frac_(const double *v, const char *const *s, Out *o) {
   NEED(parse_q(s[0], &a, &b), "1er nombre : entier, décimal ou fraction (ex : 3/4).");
   char op = 0;
   for (const char *t = s[1]; *t; t++) if (*t != ' ') { op = *t; break; }
+  { const char *t = s[1]; while (*t == ' ') t++; /* × et ÷ tapés tels quels */
+    if ((unsigned char)t[0] == 0xC3 && (unsigned char)t[1] == 0x97) op = '*';
+    else if ((unsigned char)t[0] == 0xC3 && (unsigned char)t[1] == 0xB7) op = '/'; }
   if (!op) {
     outf(o, "= Simplification\n");
     frac_show(o, s[0], a, b);
@@ -1483,9 +1489,9 @@ static void run_frac_(const double *v, const char *const *s, Out *o) {
   const char *sym = op == '*' ? "×" : op == '/' ? "÷" : op == '+' ? "+" : "-";
   char lhs[80], mid[100] = "";
   fmt(lhs, sizeof lhs, "%s %s %s", FR(a, b), sym, FRP(c, d));
-  ll p, q;
+  ll p, q, L = 0;
   if (op == '+' || op == '-') { /* 3/4 + 5/6 = 9/12 + 10/12 = 19/12 */
-    ll L = b / gcdll(b, d) * d;
+    L = b / gcdll(b, d) * d;
     p = a * (L / b) + (op == '+' ? 1 : -1) * c * (L / d);
     q = L;
     if (L > 1 && (b != L || d != L)) fmt(mid, sizeof mid, " = %lld/%lld %s %s/%lld", a * (L / b), L, sym, NPL(c * (L / d)), L);
@@ -1505,6 +1511,15 @@ static void run_frac_(const double *v, const char *const *s, Out *o) {
   if (*raw) outf(o, "On simplifie par %lld.\n", g);
   frac_show(o, "", p, q);
   COPIE_BEGIN
+  if (mid[0] && L > 1) { /* on met au même dénominateur, facteurs écrits */
+    outf(W, "Dénominateur commun : %lld.", L);
+    if (b != L) outf(W, " %s = (%s × %lld)/(%lld × %lld) = %lld/%lld", FR(a, b), NPL(a), L / b, b, L / b, a * (L / b), L);
+    if (b != L && d != L) outf(W, " et");
+    if (d != L) outf(W, " %s = (%s × %lld)/(%lld × %lld) = %lld/%lld", FR(c, d), NPL(c), L / d, d, L / d, c * (L / d), L);
+    outf(W, ".\n");
+  }
+  if (op == '/') outf(W, "Diviser par une fraction, c'est multiplier par son inverse : (a/b) ÷ (c/d) = (a/b) × (d/c) = (a × d)/(b × c).\n");
+  else if (op == '*' && mid[0]) outf(W, "On multiplie les numérateurs entre eux et les dénominateurs entre eux : (a/b) × (c/d) = (a × c)/(b × d).\n");
   outf(W, "%s%s%s = %s\n", lhs, mid, raw, FR(p, q));
   COPIE_END
   answers(o, "! %s = %s%s%s\n", lhs, FR(p, q), q / (g ? g : 1) != 1 ? " ≈ " : "", q / (g ? g : 1) != 1 ? G((double)p / (double)q) : "");
@@ -4664,7 +4679,8 @@ static void run_trigconv_(const double *v, const char *const *s, Out *o) {
   else outf(W, "%s rad = %s × 180 / π degrés = %s°.\n", PF(r), PF(r), VS(G(d)));
   if (kk) outf(W, "%s = %s %s %lld × 2π, et %s ∈ ]-π ; π], donc la mesure principale est %s.\n", PF(r), PF(p), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk, PF(p), PF(p));
   else outf(W, "%s ∈ ]-π ; π], c'est donc sa mesure principale.\n", PF(r));
-  outf(W, "Le point image M(%s ; %s) est aussi l'image de tous les réels %s + 2kπ, k ∈ Z.\n", VS(kstr(cs)), VS(kstr(sn)), PF(p));
+  outf(W, "Le point image M(cos(%s) ; sin(%s)) = M(%s ; %s) ", PF(p), PF(p), VS(kstr(cs)), VS(kstr(sn)));
+  outf(W, "est aussi l'image de tous les réels %s + 2kπ, k ∈ Z.\n", PF(p));
   COPIE_END
   if (!(deg || is_pi_frac(r)) && kk) { /* un angle sans π (ex : 2013) : la mesure principale s'écrit 2013 - 640π */
     char e[64];
