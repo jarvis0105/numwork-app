@@ -3237,6 +3237,29 @@ static void relative_num(Out *o, int h) {
   answers(o, "%s", ans);
   var_lo = var_hi = NAN;
 }
+/* « Pour la copie » de la position relative : la méthode, puis h(x) = f(x) - g(x) calculée */
+static void rel_head(Out *W, int f, int g, const double *c) {
+  int par = ex[g].op == '+' || ex[g].op == '-' || ex[g].op == 'm' || (ex[g].op == 'n' && ex[g].v < 0);
+  char t[240];
+  Out w = {t, sizeof t, 0};
+  t[0] = 0;
+  prv(&w, f);
+  outf(&w, par ? " - (" : " - ");
+  prv(&w, g);
+  if (par) outf(&w, ")");
+  outf(W, "On étudie le signe de h(x) = f(x) - g(x) : Cf est au-dessus de Cg là où h(x) > 0, en dessous là où h(x) < 0.\n");
+  const char *hs = VS(pstr(c));
+  if (strcmp(t, hs)) outf(W, "h(x) = %s = %s.\n", t, hs); else outf(W, "h(x) = %s.\n", hs);
+}
+static void rel_tri(Out *W, double a, double b, double cc, double D) { /* le discriminant de h, calculé */
+  outf(W, "h(x) est un trinôme avec a = %s, b = %s et c = %s.\n", CP(a), CP(b), CP(cc));
+  outf(W, "Δ = b² - 4ac = %s² - 4 × %s × %s = %s", CPP(b), CPP(a), CPP(cc), CP(D));
+}
+static void rel_pts(Out *W, int f, const double *r, int n) { /* les points d'intersection, avec leur ordonnée f(x) */
+  outf(W, n > 1 ? "Les courbes se coupent aux points " : "Les courbes ont un point commun : ");
+  for (int i = 0; i < n; i++) outf(W, "%s(%s ; %s)", i ? " et " : "", CP(r[i]), CP(ev(f, r[i])));
+  outf(W, ".\n");
+}
 static void run_relative(const double *v, const char *const *s, Out *o) {
   (void)v;
   cas_reset();
@@ -3269,7 +3292,7 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
       outf(o, "= Tableau de signes de h(x)\nx       ]-∞ ; +∞[\nh(x)    0\n");
       relative_conclusion(o, 0, 1);
       COPIE_BEGIN
-      outf(W, "Pour comparer Cf et Cg, on étudie le signe de f(x) - g(x) = %s.\n", VS(pstr(c)));
+      rel_head(W, f, g, c);
       if (fabs(c[0]) < 1e-12) outf(W, "f(x) - g(x) = 0 pour tout x, donc les courbes sont confondues.\n");
       else outf(W, "f(x) - g(x) = %s %s 0 pour tout x, donc Cf est %s de Cg.\n", CP(c[0]), c[0] > 0 ? ">" : "<", c[0] > 0 ? "au-dessus" : "en dessous");
       COPIE_END
@@ -3279,7 +3302,7 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
       sign_table_no_roots(o, "h(x)", c[0] > 0 ? 1 : -1);
       relative_conclusion(o, c[0] > 0 ? 1 : -1, 0);
       COPIE_BEGIN
-      outf(W, "Pour comparer Cf et Cg, on étudie le signe de f(x) - g(x) = %s.\n", VS(pstr(c)));
+      rel_head(W, f, g, c);
       if (fabs(c[0]) < 1e-12) outf(W, "f(x) - g(x) = 0 pour tout x, donc les courbes sont confondues.\n");
       else outf(W, "f(x) - g(x) = %s %s 0 pour tout x, donc Cf est %s de Cg.\n", CP(c[0]), c[0] > 0 ? ">" : "<", c[0] > 0 ? "au-dessus" : "en dessous");
       COPIE_END
@@ -3295,9 +3318,11 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
     outf(o, "= Comparaison\nPour x < %s : h(x) est %s.\nPour x > %s : h(x) est %s.\n", N(r), c[1] > 0 ? "négatif" : "positif", N(r), c[1] > 0 ? "positif" : "négatif");
     outf(o, "Donc Cf est %s avant l'intersection, puis %s après.\n", c[1] > 0 ? "en dessous de Cg" : "au-dessus de Cg", c[1] > 0 ? "au-dessus de Cg" : "en dessous de Cg");
     COPIE_BEGIN
-    outf(W, "Pour comparer Cf et Cg, on étudie le signe de f(x) - g(x) = %s.\n", VS(pstr(c)));
-    outf(W, "%s %s 0 ⇔ x %s %s.\n", VS(pstr(c)), ">", c[1] > 0 ? ">" : "<", CP(r));
-    outf(W, "Donc Cf est au-dessus de Cg pour x %s %s, en dessous pour x %s %s, et les courbes se coupent en x = %s.\n", c[1] > 0 ? ">" : "<", CP(r), c[1] > 0 ? "<" : ">", CP(r), CP(r));
+    rel_head(W, f, g, c);
+    outf(W, "h(x) > 0 ⇔ %s > %s ⇔ x %s %s", VS(lin3(c[1], 0, 0, "x", NULL, NULL)), CP(-c[0]), c[1] > 0 ? ">" : "<", CP(r));
+    outf(W, c[1] > 0 ? " (on divise par %s > 0 : le sens ne change pas).\n" : " (on divise par %s < 0 : le sens de l'inégalité change).\n", CP(c[1]));
+    outf(W, "Donc Cf est au-dessus de Cg pour x %s %s et en dessous pour x %s %s.\n", c[1] > 0 ? ">" : "<", CP(r), c[1] > 0 ? "<" : ">", CP(r));
+    rel_pts(W, f, &r, 1);
     COPIE_END
     answers(o, "! Cf est %s de Cg sur ]-∞ ; %s[, %s sur ]%s ; +∞[\nLes courbes se coupent en x = %s.\n", c[1] > 0 ? "en dessous" : "au-dessus", N(r),
             c[1] > 0 ? "au-dessus" : "en dessous", N(r), N(r));
@@ -3342,20 +3367,26 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
       outf(o, "Sur ]-∞ ; %s[ et ]%s ; +∞[, h(x)>0 : Cf est au-dessus de Cg.\n", N(r1), N(r2));
       outf(o, "Sur ]%s ; %s[, h(x)<0 : Cf est en dessous de Cg.\nAux abscisses %s et %s, les courbes se coupent.\n", N(r1), N(r2), N(r1), N(r2));
       COPIE_BEGIN
-      outf(W, "Pour comparer Cf et Cg, on étudie le signe de h(x) = f(x) - g(x) = %s.\n", VS(pstr(c)));
-      outf(W, "C'est un trinôme : Δ = %s > 0, il a deux racines x1 = %s et x2 = %s.\n", CP(D), CP(r1), CP(r2));
-      outf(W, "Il est du signe de a = %s à l'extérieur des racines. Donc Cf est %s de Cg pour x < %s ou x > %s,\n", CP(a), a > 0 ? "au-dessus" : "en dessous", CP(r1), CP(r2));
-      outf(W, "%s pour %s < x < %s ; les courbes se coupent en x = %s et x = %s.\n", a > 0 ? "en dessous" : "au-dessus", CP(r1), CP(r2), CP(r1), CP(r2));
+      rel_head(W, f, g, c);
+      rel_tri(W, a, b, cc, D);
+      outf(W, " > 0, donc h a deux racines :\nx1 = (-b - √Δ) / (2a) = %s et x2 = (-b + √Δ) / (2a) = %s.\n", CP(r1), CP(r2));
+      outf(W, "Un trinôme est du signe de a à l'extérieur des racines, du signe contraire entre elles ; ici a = %s %s 0.\n", CP(a), a > 0 ? ">" : "<");
+      outf(W, "Donc Cf est %s de Cg sur ]-∞ ; %s[ et sur ]%s ; +∞[, ", a > 0 ? "au-dessus" : "en dessous", CP(r1), CP(r2));
+      outf(W, "et %s de Cg sur ]%s ; %s[.\n", a > 0 ? "en dessous" : "au-dessus", CP(r1), CP(r2));
+      { double rr[2] = {r1, r2}; rel_pts(W, f, rr, 2); }
       COPIE_END
       answers(o, "! Cf au-dessus de Cg sur ]-∞ ; %s[ et ]%s ; +∞[\n! Cf en dessous de Cg sur ]%s ; %s[\nIntersections en x = %s et x = %s.\n", N(r1), N(r2), N(r1), N(r2), N(r1), N(r2));
     } else {
       outf(o, "Sur ]-∞ ; %s[ et ]%s ; +∞[, h(x)<0 : Cf est en dessous de Cg.\n", N(r1), N(r2));
       outf(o, "Sur ]%s ; %s[, h(x)>0 : Cf est au-dessus de Cg.\nAux abscisses %s et %s, les courbes se coupent.\n", N(r1), N(r2), N(r1), N(r2));
       COPIE_BEGIN
-      outf(W, "Pour comparer Cf et Cg, on étudie le signe de h(x) = f(x) - g(x) = %s.\n", VS(pstr(c)));
-      outf(W, "C'est un trinôme : Δ = %s > 0, il a deux racines x1 = %s et x2 = %s.\n", CP(D), CP(r1), CP(r2));
-      outf(W, "Il est du signe de a = %s à l'extérieur des racines. Donc Cf est %s de Cg pour x < %s ou x > %s,\n", CP(a), a > 0 ? "au-dessus" : "en dessous", CP(r1), CP(r2));
-      outf(W, "%s pour %s < x < %s ; les courbes se coupent en x = %s et x = %s.\n", a > 0 ? "en dessous" : "au-dessus", CP(r1), CP(r2), CP(r1), CP(r2));
+      rel_head(W, f, g, c);
+      rel_tri(W, a, b, cc, D);
+      outf(W, " > 0, donc h a deux racines :\nx1 = (-b - √Δ) / (2a) = %s et x2 = (-b + √Δ) / (2a) = %s.\n", CP(r1), CP(r2));
+      outf(W, "Un trinôme est du signe de a à l'extérieur des racines, du signe contraire entre elles ; ici a = %s %s 0.\n", CP(a), a > 0 ? ">" : "<");
+      outf(W, "Donc Cf est %s de Cg sur ]-∞ ; %s[ et sur ]%s ; +∞[, ", a > 0 ? "au-dessus" : "en dessous", CP(r1), CP(r2));
+      outf(W, "et %s de Cg sur ]%s ; %s[.\n", a > 0 ? "en dessous" : "au-dessus", CP(r1), CP(r2));
+      { double rr[2] = {r1, r2}; rel_pts(W, f, rr, 2); }
       COPIE_END
       answers(o, "! Cf en dessous de Cg sur ]-∞ ; %s[ et ]%s ; +∞[\n! Cf au-dessus de Cg sur ]%s ; %s[\nIntersections en x = %s et x = %s.\n", N(r1), N(r2), N(r1), N(r2), N(r1), N(r2));
     }
@@ -3368,8 +3399,12 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
     outf(o, "Les courbes se touchent en x = %s sans se traverser.\n", N(r));
     relative_conclusion(o, a > 0 ? 1 : -1, 0);
     COPIE_BEGIN
-    outf(W, "On étudie le signe de h(x) = f(x) - g(x) = %s. C'est un trinôme de discriminant Δ = 0 : il a une racine double x0 = %s.\n", VS(pstr(c)), CP(r));
-    outf(W, "Il est du signe de a = %s et ne s'annule qu'en x0 : Cf est %s de Cg, et les courbes se touchent en x = %s.\n", CP(a), a > 0 ? "au-dessus" : "en dessous", CP(r));
+    rel_head(W, f, g, c);
+    rel_tri(W, a, b, cc, D);
+    outf(W, ", donc h a une racine double x0 = -b / (2a) = %s.\n", CP(r));
+    outf(W, "h(x) est du signe de a = %s %s 0 et ne s'annule qu'en x0 : Cf est %s de Cg sur R, ", CP(a), a > 0 ? ">" : "<", a > 0 ? "au-dessus" : "en dessous");
+    outf(W, "et les courbes se touchent sans se traverser en x = %s.\n", CP(r));
+    rel_pts(W, f, &r, 1);
     COPIE_END
     answers(o, "! Cf est %s de Cg partout\nElles se touchent en x = %s, sans se traverser.\n", a > 0 ? "au-dessus" : "en dessous", N(r));
   } else {
@@ -3378,8 +3413,10 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
     outf(o, "Le trinôme garde toujours le signe de a : %s.\n", a > 0 ? "positif" : "négatif");
     relative_conclusion(o, a > 0 ? 1 : -1, 0);
     COPIE_BEGIN
-    outf(W, "On étudie le signe de h(x) = f(x) - g(x) = %s. C'est un trinôme de discriminant Δ = %s < 0 : il ne s'annule jamais.\n", VS(pstr(c)), CP(D));
-    outf(W, "Il garde le signe de a = %s : Cf est toujours %s de Cg, sans point d'intersection.\n", CP(a), a > 0 ? "au-dessus" : "en dessous");
+    rel_head(W, f, g, c);
+    rel_tri(W, a, b, cc, D);
+    outf(W, " < 0, donc h ne s'annule jamais et garde le signe de a = %s.\n", CP(a));
+    outf(W, "Donc Cf est toujours %s de Cg : les courbes n'ont aucun point commun.\n", a > 0 ? "au-dessus" : "en dessous");
     COPIE_END
     answers(o, "! Cf est toujours %s de Cg (aucune intersection).\n", a > 0 ? "au-dessus" : "en dessous");
   }
