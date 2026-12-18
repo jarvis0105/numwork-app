@@ -412,6 +412,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! A = 2 + √3", NULL}; HAS("angles", "sin(π/6)+sin(π/3)+sin(π/2)+sin(2π/3)+sin(5π/6)+sin(π)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A = 0", NULL}; HAS("angles", "cos(0)+cos(π/4)+cos(π/2)+cos(3π/4)+cos(π)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A(x) = sin(x)", NULL}; HAS("angles", "cos(5π/2-x)", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"! A(x) = -sin(x)", "cos(3π/2 - x) = -sin(x) (cos(-x - π/2) à 2π près ; cos paire : cos(π/2 + x) ; quart de tour)", NULL}; HAS("angles", "cos(3π/2-x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! A(x) = -4cos(x) + 6sin(x)", NULL}; HAS("angles", "cos(π/2-x)+4sin(-x-π/2)-5sin(π+x)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"! S = {π ; 2π ; 3π ; 4π ; 5π}", NULL}; HAS("trigeq", "cos(2x)", "1", "1", "[π;5π]", 0, 0); }
   { const char *want[] = {"! S = {-17π/15 ; -8π/15 ; 13π/15 ; 22π/15}", NULL}; HAS("trigeq", "sin(x-2π/3)", "1", "sin(π/5)", "[-2π;2π]", 0, 0); }

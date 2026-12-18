@@ -4890,17 +4890,29 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
     char ang[32];
     aa_angle(ang, sizeof ang, sx, m);
     const char *why = "";
+    char whyb[120];
+    int nocut = 0;
     if (m == 0) why = f == 1 ? "cos est paire" : "sin est impaire";
     else if (((m % 4) + 4) % 4 == 0) why = "on enlève des tours complets (2π)";
     else if ((m == 2 || m == -2) && sx < 0) why = "angles supplémentaires (π - x)";
     else if ((m == 2 || m == -2) && sx > 0) why = "angles opposés par le centre (π + x)";
     else if (m == 1 && sx < 0) why = "angles complémentaires (π/2 - x)";
     else if (m == 1 && sx > 0) why = "quart de tour (π/2 + x)";
-    else why = "cercle trigonométrique";
+    else { /* 3π/2 - x, x - π/2... : on enlève des tours (2π), puis on se ramène à π/2 + x ou π/2 - x par parité */
+      int r4 = ((m % 4) + 4) % 4, mr = r4 == 3 ? -1 : r4, sx2 = mr == -1 ? -sx : sx, m2 = mr == -1 ? 1 : mr;
+      char a1[32], a2[32];
+      aa_angle(a1, sizeof a1, sx, mr), aa_angle(a2, sizeof a2, sx2, m2);
+      const char *fn = f == 1 ? "cos" : "sin";
+      size_t k = 0;
+      if (mr != m) k += fmt(whyb + k, sizeof whyb - k, "%s(%s) à 2π près ; ", fn, a1);
+      if (mr == -1) k += fmt(whyb + k, sizeof whyb - k, "%s %s : %s%s(%s) ; ", fn, f == 1 ? "paire" : "impaire", f == 1 ? "" : "-", fn, a2);
+      fmt(whyb + k, sizeof whyb - k, "%s", m2 == 2 ? (sx2 < 0 ? "angles supplémentaires" : "angles opposés par le centre") : m2 == 1 ? (sx2 < 0 ? "angles complémentaires" : "quart de tour") : "parité");
+      why = whyb, nocut = 1;
+    }
     outf(o, "%s(%s) = %s%s(x)   (%s)\n", f == 1 ? "cos" : "sin", ang, sign < 0 ? "-" : "", g == 1 ? "cos" : "sin", why);
     {
-      char wy[48]; /* la règle sans le « (π - x) » du détail */
-      size_t wl = strchr(why, '(') ? (size_t)(strchr(why, '(') - why - 1) : strlen(why);
+      char wy[120]; /* la règle sans le « (π - x) » du détail */
+      size_t wl = !nocut && strchr(why, '(') ? (size_t)(strchr(why, '(') - why - 1) : strlen(why);
       if (wl >= sizeof wy) wl = sizeof wy - 1;
       memcpy(wy, why, wl), wy[wl] = 0;
       lrl += fmt(rl + lrl, sizeof rl - lrl, "%s(%s) = %s%s(x) (%s%s) ;\n", f == 1 ? "cos" : "sin", ang, sign < 0 ? "-" : "", g == 1 ? "cos" : "sin", m == 0 ? "la fonction " : "", wy);
