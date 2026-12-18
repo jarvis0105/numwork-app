@@ -5538,18 +5538,33 @@ static void run_surplus(const double *v, const char *const *s, Out *o) {
     outf(o, "! Perte sèche = %s × |%s - %s| / 2 = %s\n", M(fabs(t)), M(Q), M(Qt), M(DW));
     outf(o, "* Perte sèche : les échanges utiles qui %s ; personne ne les récupère.\n", sub ? "n'auraient pas eu lieu sans aide (ils coûtent plus qu'ils ne rapportent)" : "n'ont plus lieu à cause de la taxe");
     fmt(tx, sizeof tx, "%s %s : prix payé %s, reçu %s, Q = %s\nPerte sèche = %s ; %s de l'État = %s\n", sub ? "Subvention" : "Taxe", M(fabs(t)), M(Pa), M(Pv), M(Qt), M(DW), sub ? "dépense" : "recette", M(R));
+#define EM(x) EQM(x), VIRG(M(x))
     COPIE_BEGIN
-    outf(W, "Sans %s, l'équilibre s'établit au prix de %s pour une quantité de %s : le surplus total vaut %s.\n", sub ? "subvention" : "taxe", VIRG(M(P)), VIRG(M(Q)), VIRG(M(SC + SP)));
-    outf(W, "La %s de %s par unité %s le prix payé par les acheteurs à %s et %s le prix reçu par les vendeurs à %s ; la quantité échangée %s à %s.\n",
-         sub ? "subvention" : "taxe", VIRG(M(fabs(t))), sub ? "abaisse" : "élève", VIRG(M(Pa)), sub ? "élève" : "abaisse", VIRG(M(Pv)), sub ? "augmente" : "baisse", VIRG(M(Qt)));
-    outf(W, "Il en résulte une perte sèche de %s : une partie du surplus disparaît.\n", VIRG(M(DW)));
+    outf(W, "Sans %s, l'équilibre s'établit à P* %s %s et Q* %s %s ; surplus total S %s %s.\n", sub ? "subvention" : "taxe", EM(P), EM(Q), EM(SC + SP));
+    outf(W, "Avec la %s, le prix reçu par le vendeur est le prix payé %s %s : Qd(Pa) = Qo(Pa %s %s) donne Pa %s %s, ", sub ? "subvention" : "taxe",
+         sub ? "plus" : "moins", VIRG(M(fabs(t))), sub ? "+" : "-", VIRG(M(fabs(t))), EM(Pa));
+    outf(W, "Pv %s %s et Q %s %s.\n", EM(Pv), EM(Qt));
+    outf(W, "%s de l'État = %s × %s %s %s.\n", sub ? "Dépense" : "Recette", VIRG(M(fabs(t))), VIRG(M(Qt)), EM(R));
+    outf(W, "La perte sèche est la baisse du surplus total que personne ne récupère : |t| × (Q* - Q) / 2 = %s × |%s - %s| / 2 %s %s.\n",
+         VIRG(M(fabs(t))), VIRG(M(Q)), VIRG(M(Qt)), EM(DW));
+    outf(W, "« Selon [source], en [date], la %s de %s [euros] par unité fait passer la quantité échangée de %s à %s [unités] ; "
+            "le prix payé par les acheteurs %s de %s à %s [euros]. »\n", sub ? "subvention" : "taxe", VIRG(M(fabs(t))), VIRG(M(Q)), VIRG(M(Qt)),
+         sub ? "baisse" : "monte", VIRG(M(P)), VIRG(M(Pa)));
+    outf(W, "Interprétation : la %s éloigne le marché de l'équilibre concurrentiel, %s.\n", sub ? "subvention" : "taxe",
+         sub ? "elle coûte à l'État plus qu'elle ne rapporte aux acheteurs et aux vendeurs" : "elle rapporte à l'État moins qu'elle ne coûte aux acheteurs et aux vendeurs");
     COPIE_END
   } else {
     COPIE_BEGIN
-    outf(W, "À l'équilibre (P* = %s, Q* = %s), le surplus du consommateur vaut %s et celui du producteur %s : les gains à l'échange atteignent %s.\n",
-         VIRG(M(P)), VIRG(M(Q)), VIRG(M(SC)), VIRG(M(SP)), VIRG(M(SC + SP)));
+    outf(W, "Le surplus du consommateur est l'écart entre le prix maximal que les acheteurs étaient prêts à payer et le prix payé ; "
+            "le surplus du producteur, l'écart entre le prix reçu et le prix minimal auquel les vendeurs auraient vendu.\n");
+    outf(W, "Équilibre : P* %s %s ; Q* %s %s. SC = (%s - P*) × Q* / 2 %s %s.\n", EM(P), EM(Q), VIRG(M(pmax)), EM(SC));
+    outf(W, "SP (aire entre le prix et la courbe d'offre) %s %s ; surplus total = SC + SP %s %s.\n", EM(SP), EM(SC + SP));
+    outf(W, "« Selon [source], en [date], sur le marché de [bien], le surplus total atteint %s%s [euros] : "
+            "c'est le gain que les acheteurs et les vendeurs tirent de l'échange. »\n", EQM(SC + SP)[0] == '=' ? "" : "environ ", VIRG(M(SC + SP)));
+    outf(W, "Interprétation : en concurrence, l'équilibre rend le surplus total le plus grand possible.\n");
     COPIE_END
   }
+#undef EM
   answers(o, "! P* = %s ; Q* = %s\nSurplus : consommateur %s, producteur %s, total %s\n%s", M(P), M(Q), M(SC), M(SP), M(SC + SP), tx);
 }
 
