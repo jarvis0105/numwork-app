@@ -533,6 +533,10 @@ En bref : un nombre calculé avec deux vecteurs ; il vaut 0 quand ils forment un
 ! u·v = xx' + yy' (repère orthonormé, u(x ; y), v(x' ; y'))
 - u·v = (||u + v||² - ||u||² - ||v||²)/2
 - AB·AC = AB·AH, où H est le projeté orthogonal de C sur (AB).
+= Propriétés
+- u·v = v·u ; u·(v + w) = u·v + u·w ; (ku)·v = k(u·v).
+! u·u = ||u||², donc AB·AB = AB².
+- ||u + v||² = ||u||² + 2u·v + ||v||² ; ||u - v||² = ||u||² - 2u·v + ||v||².
 = Orthogonalité
 ! u et v orthogonaux ⇔ u·v = 0
 = Al-Kashi (Pythagore pour tous les triangles)
@@ -544,10 +548,17 @@ En bref : les méthodes : choisir la bonne formule, montrer un angle droit, calc
 = Choisir la formule
 - Coordonnées connues : u·v = xx' + yy'.
 - Longueurs et angle connus : u·v = ||u|| × ||v|| × cos(u, v).
-- Figure avec un angle droit : projeté orthogonal, AB·AC = AB × AH.
+- Figure avec un angle droit : projeté orthogonal H de C sur (AB).
+! AB·AC = AB × AH si AB et AH sont de même sens, -AB × AH sinon.
+Ex : carré ABCD de côté 4 : le projeté de C sur (AB) est B, donc AB·AC = AB × AB = 16.
 - Seulement des longueurs : u·v = (||u + v||² - ||u||² - ||v||²)/2.
-= Montrer que deux droites sont perpendiculaires
+= Montrer un angle droit
 Calculer AB·CD avec les coordonnées : s'il vaut 0, (AB) et (CD) sont perpendiculaires.
+Ex : A(1 ; 2), B(3 ; 5), C(4 ; 0). AB(2 ; 3), AC(3 ; -2).
+AB·AC = 2 × 3 + 3 × (-2) = 0, donc le triangle ABC est rectangle en A.
+= Al-Kashi
+Ex : b = AC = 5, c = AB = 7 et Â = 60°.
+a² = 25 + 49 - 2 × 5 × 7 × cos(60°) = 74 - 35 = 39, donc BC = √39 ≈ 6,24.
 = Calculer un angle
 cos(BAC) = AB·AC/(AB × AC), puis la touche arccos de la calculatrice.
 = Médiane
@@ -556,8 +567,15 @@ Les points M tels que MA·MB = 0 forment le cercle de diamètre [AB].
 = Exemple corrigé
 A(1 ; 2), B(4 ; 3), C(2 ; 5) : AB(3 ; 1) et AC(1 ; 3).
 AB·AC = 3 × 1 + 1 × 3 = 6 ; AB = AC = √10.
-cos(BAC) = 6/10 = 0,6, donc BAC ≈ 53,1°.
+cos(BAC) = AB·AC/(AB × AC) = 6/(√10 × √10) = 6/10 = 0,6.
+! BAC = arccos(0,6) ≈ 53,1°.
 Calculateurs : {{scal}} ; {{alkashi}}.
+= Pièges fréquents
+- Le produit scalaire est un nombre, pas un vecteur.
+- Projeté : signe - si H est du côté opposé à B par rapport à A.
+- u·v = 0 ne veut pas dire u = 0 ou v = 0 : ils peuvent être orthogonaux.
+- Angle entre 90° et 180° : cos < 0, donc u·v < 0.
+- Calculatrice en degrés pour arccos si l'angle est demandé en degrés.
 #### Ch. 8 Géométrie repérée
 ##### L'essentiel
 En bref : décrire droites et cercles par des équations, pour tout calculer avec des nombres.
