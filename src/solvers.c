@@ -1705,18 +1705,19 @@ static void run_elast(const double *v, const char *const *s, Out *o) {
   double e = dq / dp;
   COPIE_BEGIN
   outf(W, "L'élasticité-prix de la demande mesure la sensibilité de la quantité demandée à une variation du prix.\n");
-  outf(W, "e = variation de Q (en %%) / variation de P (en %%) = %s / %s %s %s.\n", CP(dq), CP(dp), EQ(e), VIRG(G(e)));
+  outf(W, "Élasticité-prix = variation en %% de la quantité demandée / variation en %% du prix = %s / %s %s %s.\n", CP(dq), CP(dp), EQ(e), VIRG(G(e)));
   outf(W, "« Selon [source], en [date], quand le prix de [bien] %s de %s %%, la quantité demandée %s de %s %%. »\n",
        dp > 0 ? "augmente" : "baisse", CP(fabs(dp)), dq < 0 ? "baisse" : dq > 0 ? "augmente" : "ne varie pas", CP(fabs(dq)));
   if (e != 0)
     outf(W, "Autrement dit, quand le prix augmente de 1 %%, la quantité demandée %s d'environ %s %%.\n", e < 0 ? "baisse" : "augmente", VIRG(G(fabs(e))));
   if (e < 0)
-    outf(W, "|e| %s 1 : la demande est %s ; une hausse du prix %s la recette du vendeur (P × Q).\n", fabs(e) > 1 ? ">" : fabs(e) < 1 ? "<" : "=",
+    outf(W, "|e| %s 1 : la demande est %s ; comme recette = prix × quantité, une hausse du prix %s la recette du vendeur.\n", fabs(e) > 1 ? ">" : fabs(e) < 1 ? "<" : "=",
          fabs(e) > 1 ? "élastique" : fabs(e) < 1 ? "peu élastique" : "d'élasticité unitaire",
          fabs(e) > 1 ? "fait baisser" : fabs(e) < 1 ? "fait augmenter" : "laisse à peu près inchangée");
   else if (e > 0) outf(W, "e > 0 : cas atypique, la demande augmente avec le prix (bien de prestige, par exemple).\n");
   COPIE_END
-  outf(o, "= Élasticité-prix\ne = (variation %% de Q)/(variation %% de P)\n  = %s / %s %s %s\n", N(dq), N(dp), EQ(e), G(e));
+  outf(o, "= Élasticité-prix\ne = (variation %% de Q) / (variation %% de P)\n  = %s / %s %s %s\n", N(dq), NP(dp), EQ(e), G(e));
+  outf(o, "e : élasticité-prix ; Q : quantité demandée ; P : prix.\n");
   outf(o, "En clair : quand le prix %s de 1 %%, la quantité demandée %s d'environ %s %%.\n", dp > 0 ? "augmente" : "baisse",
        (e < 0) == (dp > 0) ? "baisse" : "augmente", G(fabs(e)));
   answers(o, "! e %s %s : %s\n", EQ(e), G(e), e < 0 ? (fabs(e) > 1 ? "demande élastique (|e| > 1)" : fabs(e) < 1 ? "demande peu élastique (|e| < 1)" : "élasticité unitaire")
@@ -7372,7 +7373,7 @@ const Solver solvers[] = {
    {"Ex : 3/4, 0.75 ou -2", "+ - × ÷ (vide = simplifier)", "Ex : 5/6", "Facultatif : ta fraction, ex : 19/12"}, run_frac},
   {"evol", "Taux d'évolution, TCAM", "Taux, CM, valeur cherchée, taux successifs.", 5, {"départ", "arrivée", "taux en %", "années", "ta réponse"}, {"200", "250", "", "", ""},
    {"Valeur au début (vide : à trouver)", "Valeur à la fin (vide : à trouver)", "Taux en % (ex : 20) ; 20 -10 : successifs", "Facultatif : nombre d'années", "Facultatif : ton taux en %, ou cm=1.25"}, run_evol},
-  {"elast", "Élasticité-prix", "Les achats suivent-ils le prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},
+  {"elast", "Élasticité-prix", "Les achats suivent-ils le prix ?", 2, {"prix en %", "quantité en %"}, {"10", "-15"},
    {"Variation du prix en % (ex : 10)", "Variation de la quantité demandée en %"}, run_elast},
   {"prod", "Coûts, recette, profit", "Profit max, seuils de rentabilité, fermeture", 5, {"quantité", "prix", "coût total", "coût fixe", "CI/unité"},
    {"0 1 2 3 4 5 6", "50", "40 70 90 115 150 200 270", "", ""},

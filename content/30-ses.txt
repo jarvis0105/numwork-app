@@ -238,8 +238,10 @@ Ex : revenu 2 000 euros, indice des prix 110 : 2 000 / 110 × 100 ≈ 1 818 euro
 ! Taux d'emploi = actifs occupés / population en âge de travailler × 100
 Population active = actifs occupés + chômeurs.
 = Élasticité-prix de la demande
-! e = variation en % de la quantité / variation en % du prix
+! e = variation en % de la quantité demandée / variation en % du prix
 |e| > 1 : demande élastique ; |e| < 1 : peu élastique.
+! Recette = prix × quantité
+Demande élastique : une hausse du prix fait baisser la recette ; peu élastique : elle la fait augmenter.
 = Revenus des ménages
 ! Taux d'épargne = épargne / revenu disponible × 100
 ! Coefficient budgétaire = dépense d'un poste / consommation totale × 100
