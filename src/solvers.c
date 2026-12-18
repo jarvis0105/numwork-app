@@ -6643,7 +6643,10 @@ static void run_tauxvar1(const double *v, const char *const *s, Out *o, char *pL
   if (isfinite(hv) && hv != 0) {
     double r = 0;
     for (int j = PD - 1; j >= 0; j--) r = r * hv + t[j];
-    outf(W, "Avec h = %s : t(%s) = %s, la pente de la sécante entre les points d'abscisses %s et %s.\n", CP(hv), CP(hv), CP(r), Av, CP(a + hv));
+    double fh = fa + r * hv;
+    outf(W, "Avec h = %s : t(%s) = [f(%s) - f(%s)] / %s", CP(hv), CP(hv), CP(a + hv), Av, CPP(hv));
+    outf(W, " = (%s %s) / %s", CP(fh), MNV(fa), CPP(hv));
+    outf(W, " %s %s, la pente de la sécante entre les points d'abscisses %s et %s.\n", EQ(r), VIRG(G(r)), Av, CP(a + hv));
   }
   if (dg >= 2) outf(W, "Quand h tend vers 0, %s tend vers %s : le taux de variation a une limite finie.\n", VS(T), CP(m));
   else outf(W, "Le taux de variation vaut %s quel que soit h, donc sa limite quand h tend vers 0 est %s.\n", CP(m), CP(m));
@@ -7573,7 +7576,7 @@ const Solver solvers[] = {
    {"A joue 1, B joue 1 : gains de A puis B", "A joue 1, B joue 2 : gains de A puis B", "A joue 2, B joue 1 : gains de A puis B", "A joue 2, B joue 2 : gains de A puis B"}, run_jeu},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, σ.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Les valeurs, séparées par des espaces", "Facultatif : l'effectif de chaque valeur"}, run_stats},
-  {"tauxvar", "Nombre dérivé (définition)", "f'(a) avec le taux de variation.", 4, {"f(x)", "a", "h (facultatif)", "ta réponse"}, {"2x^2-x+3", "1", "", ""},
+  {"tauxvar", "Nombre dérivé (définition)", "f'(a) avec le taux de variation.", 4, {"f(x)", "abscisse a", "h (facultatif)", "ta réponse"}, {"2x^2-x+3", "1", "", ""},
    {"Polynôme, k/x ou k√(x) ; x : touche x,n,t", "Abscisse a (ex : 1), ou f(-3), g(-3 + h)", "Facultatif : un h précis (pente sécante)", "Facultatif : f'(a), ou le taux : 4 + 2h"}, vr_tauxvar},
   {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a)", 4, {"f(x)", "abscisse a", "ou pente m", "ta réponse"}, {"x^2+1", "2", "", ""},
    {"Ex : x^2 + 1 (x : touche x,n,t)", "Abscisse a du point (vide si pente m)", "Pente voulue m (0 : horizontale)", "Facultatif : y = 4x - 3"}, vr_tangente},
