@@ -4,7 +4,8 @@
 #         bash tools/captures.sh maj    (après un changement voulu de l'affichage : remplace les références)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -x output/RyanNote-apercu ] || ./build.sh apercu > /dev/null
+# aperçu recompilé s'il manque ou si une source ou une fiche est plus récente (sinon on compare un ancien binaire)
+[ -x output/RyanNote-apercu ] && [ -z "$(find src content -newer output/RyanNote-apercu -print -quit)" ] || ./build.sh apercu > /dev/null
 S="down,ok,down,ok,down,ok" # Solveur > Mathématiques > Première
 declare -A K=(
   [liste-premiere]="$S,shot"
