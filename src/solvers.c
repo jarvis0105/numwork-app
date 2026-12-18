@@ -4298,7 +4298,14 @@ static void run_trigeq_(const double *v, const char *const *s, Out *o) {
   }
 
   COPIE_BEGIN
-  if (T.A != 1 || fabs(T.B) > 1e-12) outf(W, "%s %s %s ⇔ %s %s %s.\n", VS(ex_s), RS[rel], VS(ks), gs, RS[rel1], VS(kstr(K1)));
+  if (T.A != 1 || fabs(T.B) > 1e-12) { /* on isole : (k - B) / A, écrit avec les valeurs */
+    char iso[96];
+    const char *kb = VS(fabs(T.B * 10000 - round(T.B * 10000)) < 1e-9 ? N(fabs(T.B)) : kstr(fabs(T.B)));
+    if (fabs(T.B) < 1e-12) fmt(iso, sizeof iso, "%s / %s", VS(ks), VS(T.A < 0 ? NP(T.A) : kstr(T.A)));
+    else if (T.A == 1) fmt(iso, sizeof iso, "%s %s %s", VS(ks), T.B > 0 ? "-" : "+", kb);
+    else fmt(iso, sizeof iso, "(%s %s %s) / %s", VS(ks), T.B > 0 ? "-" : "+", kb, VS(T.A < 0 ? NP(T.A) : kstr(T.A)));
+    outf(W, "%s %s %s ⇔ %s %s %s = %s.\n", VS(ex_s), RS[rel], VS(ks), gs, RS[rel1], iso, VS(kstr(K1)));
+  }
   if (T.p == 2 && nc == 2) outf(W, "%s = %s ⇔ %s = %s ou %s = %s.\n", gu2, VS(kstr(K1)), gu, VS(kstr(cs[0])), gu, VS(kstr(cs[1])));
   if (!any && rel == 1) outf(W, "Pour tout réel x, -1 ≤ %s ≤ 1 : il n'y a pas de solution.\n", gu);
   else if (!any) /* inéquation sans point frontière : vraie partout, ou nulle part */
@@ -4308,6 +4315,11 @@ static void run_trigeq_(const double *v, const char *const *s, Out *o) {
   fmt(gx, sizeof gx, "%s(%s)", fn, simple ? "x" : arg);
   const char *vn = simple ? "x" : "u";
   if (any && !simple) outf(W, "On pose u = %s.\n", arg);
+  if (any && rel == 1) {
+    if (f == 1) outf(W, "Rappel : cos(%s) = cos(a) ⇔ %s = a + 2kπ ou %s = -a + 2kπ, k entier.\n", vn, vn, vn);
+    else if (f == 2) outf(W, "Rappel : sin(%s) = sin(a) ⇔ %s = a + 2kπ ou %s = π - a + 2kπ, k entier.\n", vn, vn, vn);
+    else outf(W, "Rappel : tan(%s) = tan(a) ⇔ %s = a + kπ, k entier.\n", vn, vn);
+  }
   for (int i = 0; i < nc && any; i++) {
     double c = cs[i], al;
     if (f != 3 && fabs(c) > 1 + 1e-12) { outf(W, "%s = %s est impossible : %s est entre -1 et 1.\n", gu, VS(kstr(c)), fn); continue; }

@@ -431,6 +431,7 @@ En clair : sin croît avec l'angle de 0 à π/2 : 0, 1/2, √2/2, √3/2, 1 ; co
 = Équations
 ! cos x = cos a ⇔ x = a + 2kπ ou x = -a + 2kπ
 ! sin x = sin a ⇔ x = a + 2kπ ou x = π - a + 2kπ
+- tan x = tan a ⇔ x = a + kπ (tan est hors programme en Première).
 = Signe de cos et sin
 - Dans ]-π ; π] : cos x > 0 sur ]-π/2 ; π/2[ (à droite de l'axe vertical).
 - sin x > 0 sur ]0 ; π[ (au-dessus de l'axe horizontal).
