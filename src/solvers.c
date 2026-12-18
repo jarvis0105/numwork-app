@@ -5333,15 +5333,19 @@ static void run_pib(const double *v, const char *const *s, Out *o) {
   outf(o, "= PIB par la demande\n! PIB = C + FBCF + Variation des stocks + (X - M)\n");
   outf(o, "  = %s + %s + %s + (%s - %s)\n", M(c), M(fbcf), M(ds), M(x), M(m));
   outf(o, "! PIB = %s\n", M(pib));
-  outf(o, "= Commerce extérieur\nSolde commercial = X - M = %s\n", M(x - m));
+  outf(o, "C : consommation finale ; FBCF : investissement ; X : exportations ; M : importations.\n");
+  outf(o, "= Commerce extérieur\nSolde commercial = X - M = %s - %s = %s\n", M(x), M(m), M(x - m));
   outf(o, x >= m ? "En clair : le pays vend plus à l'étranger qu'il n'achète (excédent).\n" : "En clair : le pays achète plus à l'étranger qu'il ne vend (déficit commercial).\n");
-  outf(o, "= Ressources = emplois\nRessources : PIB + M = %s\nEmplois : C + FBCF + stocks + X = %s\n", M(pib + m), M(c + fbcf + ds + x));
+  outf(o, "= Ressources = emplois\nRessources : PIB + M = %s + %s = %s\n", M(pib), M(m), M(pib + m));
+  outf(o, "Emplois : C + FBCF + stocks + X = %s + %s + %s + %s = %s\n", M(c), M(fbcf), M(ds), M(x), M(c + fbcf + ds + x));
   if (pib != 0) {
-    outf(o, "= Parts dans le PIB\n- Consommation : %s %%\n- Investissement (FBCF) : %s %%\n", M(round(c / pib * 1000) / 10), M(round(fbcf / pib * 1000) / 10));
-    outf(o, "- Taux d'ouverture : (X + M)/2 / PIB = %s %%\n", M(round((x + m) / 2 / pib * 1000) / 10));
+    double pc = c / pib * 100, pf = fbcf / pib * 100, to = (x + m) / 2 / pib * 100;
+    outf(o, "= Parts dans le PIB\n- Consommation : C / PIB × 100 = %s / %s × 100 %s %s %%\n", M(c), M(pib), EQ1(pc), P1(pc));
+    outf(o, "- Investissement : FBCF / PIB × 100 = %s / %s × 100 %s %s %%\n", M(fbcf), M(pib), EQ1(pf), P1(pf));
+    outf(o, "- Taux d'ouverture = (X + M) / 2 / PIB × 100 = (%s + %s) / 2 / %s × 100 %s %s %%\n", M(x), M(m), M(pib), EQ1(to), P1(to));
   }
   COPIE_BEGIN
-  outf(W, "Le PIB mesure la richesse produite en un an par les unités résidentes. Par la demande (emplois) :\n");
+  outf(W, "Le PIB mesure la richesse produite en un an par les unités résidentes. Par la demande (emplois), avec C la consommation finale, FBCF l'investissement, X les exportations et M les importations :\n");
   outf(W, "PIB = C + FBCF + variation des stocks + (X - M) = %s + %s + %s + (%s - %s)", CP(c), CP(fbcf), CP(ds), CP(x), CP(m));
   outf(W, " = %s.\n", VIRG(M(pib)));
   outf(W, "« Selon [source], en [date], le PIB de [pays] s'élève à %s [milliards d'euros]. »\n", VIRG(M(pib)));
@@ -7454,7 +7458,7 @@ const Solver solvers[] = {
    {"Valeurs de X, séparées par des espaces", "Leurs probabilités, dans le même ordre"}, run_va},
   {"reel", "Volume, pouvoir d'achat", "Enlève la hausse des prix.", 3, {"valeur", "coef. des prix", "ou indice"}, {"2000", "", "110"},
    {"Valeur en euros courants (ex : 2000)", "Coef. multiplicateur des prix (ex : 1.05)", "Ou l'indice des prix (ex : 105)"}, run_reel},
-  {"pib", "PIB par la demande", "PIB = C + FBCF + stocks + X - M", 5, {"C", "FBCF", "stocks", "X", "M"}, {"1200", "500", "10", "700", "750"},
+  {"pib", "PIB par la demande", "PIB = C + FBCF + stocks + X - M", 5, {"consommation", "investissement", "stocks", "exportations", "importations"}, {"1200", "500", "10", "700", "750"},
    {"Consommation finale des ménages", "Investissement (FBCF)", "Variation des stocks (0 si vide)", "Exportations", "Importations"}, run_pib},
   {"salaire", "Salaire et coût du travail", "Du brut au net, coût employeur.", 3, {"brut", "cot. sal.", "cot. patr."}, {"2000", "440", "900"},
    {"Salaire brut, en euros", "Cotisations salariales, en euros", "Facultatif : cotisations patronales"}, run_salaire},

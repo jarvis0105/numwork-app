@@ -458,7 +458,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"(60 - 80) / 80 × 100 = -25 %", "(1 / 0,75 - 1) × 100 ≈ +33,33 %", NULL}; HAS("evol", "80", "60", "", "", 0, 0); } /* périodes vide : 1 */
   { const char *want[] = {"Q* = 0 - 2 × (-10/3)", "pas d'équilibre réaliste", NULL}; HAS("equil", "0", "2", "10", "1", "", 0); } /* bug : « 2 × -10/3 » */
   { const char *want[] = {"indice des prix × 100 = 2000 / 110 × 100 ≈ 1818,18", NULL}; HAS("reel", "2000", "", "110", 0, 0, 0); }
-  { const char *want[] = {"PIB = 1660", "Solde commercial = X - M = -50", "déficit commercial", "Ressources : PIB + M = 2410", "Emplois : C + FBCF + stocks + X = 2410", NULL}; HAS("pib", "1200", "500", "10", "700", "750", 0); }
+  { const char *want[] = {"PIB = 1660", "Solde commercial = X - M = 700 - 750 = -50", "déficit commercial", "Ressources : PIB + M = 1660 + 750 = 2410", "Emplois : C + FBCF + stocks + X = 1200 + 500 + 10 + 700 = 2410", NULL}; HAS("pib", "1200", "500", "10", "700", "750", 0); }
   { const char *want[] = {"= 2000 - 440 = 1560", "= 1560 + 440 + 900 = 2900", "85,9 % de plus", NULL}; HAS("salaire", "2000", "440", "900", 0, 0, 0); }
   /* SES : tableau croisé (lectures, totaux reconnus, réponse de l'élève lue comme répartition ou composition) */
   /* SES : table de mobilité (exemple 6 × 6 par défaut), tableau non carré, 2 × 2 sans noms */

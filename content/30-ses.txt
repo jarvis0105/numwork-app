@@ -326,6 +326,8 @@ La différence finance la protection sociale (santé, retraite, chômage).
 ! PIB = somme des valeurs ajoutées + impôts sur les produits - subventions sur les produits
 ! PIB = C + FBCF + variation des stocks + (X - M)
 * FBCF : investissement (formation brute de capital fixe).
+C : consommation finale ; X : exportations ; M : importations.
+! Part de la consommation = C / PIB × 100 (de même pour la FBCF)
 * PIB : richesse produite en un an sur le territoire, par les entreprises, les administrations et les ménages.
 = Équilibre ressources-emplois
 ! PIB + M = C + FBCF + variation des stocks + X
