@@ -4676,11 +4676,29 @@ static void run_trigconv_(const double *v, const char *const *s, Out *o) {
   }
   COPIE_BEGIN
   if (deg) outf(W, "%s° = %s × π / 180 rad = %s rad.\n", VS(N(a)), VS(N(a)), PF(r));
-  else outf(W, "%s rad = %s × 180 / π degrés = %s°.\n", PF(r), PF(r), VS(G(d)));
+  else outf(W, "%s rad = %s × 180 / π degrés %s %s°.\n", PF(r), PF(r), EQ(d), VS(G(d)));
+  if (kk && (deg || is_pi_frac(r))) { /* le calcul avec les fractions : 37π/6 - 3 × 12π/6 */
+    double qn = r / PI; ll pn, pd = 1;
+    if (!is_int(qn)) to_frac(qn, &pn, &pd); else pn = (ll)qn;
+    ll g = gcdll(pn, pd); pn /= g; pd /= g;
+    if (pd > 1) outf(W, "Un tour vaut 2π = %lldπ/%lld, et %lldπ/%lld %s %lld × %lldπ/%lld = %s.\n", 2 * pd, pd, pn, pd, kk > 0 ? "-" : "+", kk > 0 ? kk : -kk, 2 * pd, pd, PF(p));
+  }
   if (kk) outf(W, "%s = %s %s %lld × 2π, et %s ∈ ]-π ; π], donc la mesure principale est %s.\n", PF(r), PF(p), kk > 0 ? "+" : "-", kk > 0 ? kk : -kk, PF(p), PF(p));
   else outf(W, "%s ∈ ]-π ; π], c'est donc sa mesure principale.\n", PF(r));
-  outf(W, "Le point image M(cos(%s) ; sin(%s)) = M(%s ; %s) ", PF(p), PF(p), VS(kstr(cs)), VS(kstr(sn)));
-  outf(W, "est aussi l'image de tous les réels %s + 2kπ, k ∈ Z.\n", PF(p));
+  {
+    double t = fabs(p) > PI / 2 ? PI - fabs(p) : fabs(p), t12 = t * 12 / PI;
+    int rem = fabs(t12 - round(t12)) < 1e-9 && (round(t12) == 2 || round(t12) == 3 || round(t12) == 4);
+    char P_[24], T_[24];
+    fmt(P_, sizeof P_, "%s", PF(p)), fmt(T_, sizeof T_, "%s", PF(t));
+    if (rem && !(p > 0 && p < PI / 2)) {
+      const char *ex_ = p > 0 ? "π - " : p > -PI / 2 ? "-" : "-π + ";
+      int ccs = p > 0 || p < -PI / 2 ? -1 : 1, scs = p > 0 ? 1 : -1;
+      outf(W, "%s = %s%s, donc cos(%s) = %scos(%s) = %s", P_, ex_, T_, P_, ccs < 0 ? "-" : "", T_, VS(kstr(cs)));
+      outf(W, " et sin(%s) = %ssin(%s) = %s.\n", P_, scs < 0 ? "-" : "", T_, VS(kstr(sn)));
+    }
+    outf(W, "Le point image M a pour coordonnées (cos(%s) ; sin(%s)) = (%s ; %s)", P_, P_, VS(kstr(cs)), VS(kstr(sn)));
+    outf(W, "%s ; c'est aussi l'image de tous les réels %s + 2kπ, k ∈ Z.\n", rem && p > 0 && p < PI / 2 ? " (valeurs remarquables)" : "", P_);
+  }
   COPIE_END
   if (!(deg || is_pi_frac(r)) && kk) { /* un angle sans π (ex : 2013) : la mesure principale s'écrit 2013 - 640π */
     char e[64];

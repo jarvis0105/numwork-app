@@ -404,7 +404,7 @@ Chaque réel x arrive sur un seul point M du cercle : c'est le point image de x.
 = Radians
 Un radian est l'angle qui intercepte un arc de longueur 1 sur le cercle trigonométrique.
 ! Sur ce cercle, longueur de l'arc IM = mesure de l'angle IOM en radians.
-! π rad = 180° (demi-cercle) ; x° = x × π/180 rad.
+! π rad = 180° (demi-cercle) ; x° = x × π/180 rad ; x rad = x × 180/π degrés.
 - 90° = π/2 ; 60° = π/3 ; 45° = π/4 ; 30° = π/6.
 - Arc de rayon R et d'angle θ (en rad) : L = Rθ.
 = Valeurs remarquables

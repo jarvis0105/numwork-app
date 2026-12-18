@@ -119,7 +119,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"= 37/4", "rayon √37/2", NULL}; HAS("cercle", "3", "1", "√(37)/2", "", "", ""); }
   { const char *want[] = {"Un carré n'est jamais négatif", NULL}; HAS("trigeq", "sin(x)^2", "1", "-1", "1", 0, 0); }
   { const char *want[] = {"Écris une expression en sin, cos ou tan", NULL}; HAS("trigeq", "sin(x)+cos(x)", "1", "0", "1", 0, 0); }
-  { const char *want[] = {"37π/6 = π/6 + 3 × 2π", "Mesure principale : π/6", NULL}; HAS("trigconv", "37π/6", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"37π/6 = π/6 + 3 × 2π", "Mesure principale : π/6", "Un tour vaut 2π = 12π/6, et 37π/6 - 3 × 12π/6 = π/6.", "(cos(π/6) ; sin(π/6)) = (√3/2 ; 1/2) (valeurs remarquables)", NULL}; HAS("trigconv", "37π/6", "1", 0, 0, 0, 0); }
+  { const char *want[] = {"-5π/6 = -π + π/6, donc cos(-5π/6) = -cos(π/6) = -√3/2 et sin(-5π/6) = -sin(π/6) = -1/2.", NULL}; HAS("trigconv", "-5π/6", "1", 0, 0, 0, 0); }
   /* exercice inverse : un point du cercle -> les réels associés */
   { const char *want[] = {"! Image des réels 3π/4 + 2kπ, k ∈ Z", "Positifs : 3π/4 ; 11π/4", "Négatifs : -5π/4 ; -13π/4", NULL}; HAS("trigconv", "(-√2/2 ; √2/2)", "1", 0, 0, 0, 0); }
   { const char *want[] = {"! Image des réels π/2 + 2kπ, k ∈ Z", "Négatifs : -3π/2 ; -7π/2", NULL}; HAS("trigconv", "J", "1", 0, 0, 0, 0); }
