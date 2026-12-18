@@ -278,11 +278,13 @@ Tangente en 0 : f'(0) = -3, f(0) = 1, donc y = -3x + 1.
 En bref : le signe de la dérivée dit si la fonction monte ou descend.
 
 = Dérivée et variations
+f est dérivable sur un intervalle I.
 ! Sur un intervalle : f' ≥ 0 → f croissante ; f' ≤ 0 → f décroissante ; f' = 0 → f constante.
 En clair : f' > 0, la tangente monte, donc la courbe monte.
 Attention : c'est vrai sur un intervalle. 1/x décroît sur ]-∞ ; 0[ et sur ]0 ; +∞[, pas sur R*.
 = Maximum, minimum
-Si f a un extremum local en c (pas au bord), alors f'(c) = 0 et f' change de signe en c.
+Si f, dérivable sur un intervalle ouvert, a un extremum local en c, alors f'(c) = 0.
+! Si f' s'annule en c en changeant de signe, f(c) est un extremum local.
 - f' passe de + à - en c : maximum local f(c).
 - f' passe de - à + en c : minimum local f(c).
 En clair : en haut d'une bosse ou au fond d'un creux, la tangente est horizontale.
@@ -298,6 +300,13 @@ Calculateur : {{deriv}}.
 - Trinôme : signe de a sauf entre les racines.
 - e^u, (x - a)², x² + 1 : toujours positifs, on peut les ignorer.
 - Quotient u/v : v² > 0, donc f' a le signe du numérateur.
+= Exemple rédigé : un polynôme
+f(x) = x³ - 3x + 1 sur R.
+f'(x) = 3x² - 3 = 3(x² - 1) = 3(x - 1)(x + 1).
+Trinôme de racines -1 et 1, avec a = 3 > 0 : f'(x) > 0 sur ]-∞ ; -1[ et sur ]1 ; +∞[, f'(x) < 0 sur ]-1 ; 1[.
+f(-1) = -1 + 3 + 1 = 3 ; f(1) = 1 - 3 + 1 = -1.
+Ligne f'(x) du tableau : +, 0 en -1, -, 0 en 1, puis +. Ligne f : monte jusqu'à 3, descend jusqu'à -1, puis remonte.
+! f croissante sur ]-∞ ; -1] et sur [1 ; +∞[, décroissante sur [-1 ; 1] ; maximum local f(-1) = 3, minimum local f(1) = -1.
 = Exemple : un quotient
 f(x) = (2x + 1)/(x + 3) sur ]-3 ; +∞[.
 f'(x) = (2(x + 3) - (2x + 1))/(x + 3)² = 5/(x + 3)².
@@ -315,6 +324,12 @@ f décroît sur ]-∞ ; 1], croît sur [1 ; +∞[ : minimum f(1) = -e.
 « Pour tout x de I, f'(x) = ... Or ... > 0, donc f'(x) a le signe de ... »
 « f' est positive sur [a ; b], donc f est croissante sur [a ; b]. »
 Dans le tableau : les valeurs de f au bout des flèches.
+= Pièges fréquents
+- Conclure sur les variations de f à partir du signe de f, au lieu du signe de f'.
+- Un maximum local n'est pas forcément le maximum sur tout l'intervalle : comparer avec les bornes.
+- Oublier les valeurs interdites : elles coupent le tableau (double barre).
+- Écrire « croissante sur ]-∞ ; -1] ∪ [1 ; +∞[ » : on donne chaque intervalle séparément.
+- f'(c) = 0 sans changement de signe : pas d'extremum (x³ en 0).
 #### Ch. 5 Exponentielle
 ##### L'essentiel
 En bref : e^x est toujours positive, toujours croissante, et sa dérivée est elle-même.
