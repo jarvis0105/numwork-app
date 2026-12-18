@@ -437,6 +437,9 @@ int main(int argc, char **argv) {
   { const char *want[] = {"il faut le coût fixe", NULL}; HAS("prod", "1 2 3 4", "50", "70 90 115 150", "", "", 0); }
   { const char *want[] = {"laisse le champ coût fixe vide", NULL}; HAS("prod", "0 1 2", "50", "40 70 90", "30", "", 0); }
   { const char *want[] = {"plus petit que le coût fixe", NULL}; HAS("prod", "1 2", "50", "20 90", "40", "", 0); }
+  { const char *want[] = {"Profit maximal = 1100 pour q = 40", "Prix de vente : P = 60", "Cm = 20 euros > Rm = 0 euros", NULL};
+    HAS("prod", "0 20 40 60 80", "100 80 60 40 20", "500 900 1300 1700 2100", "", "", 0); } /* un prix par quantité (monopole) */
+  { const char *want[] = {"un prix par quantité", NULL}; HAS("prod", "0 1 2", "50 40", "10 20 30", "", "", 0); }
   /* NSI : adresse IP */
   /* Sens de variation */
   { const char *want[] = {"f croissante sur ]-∞ ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; +∞[", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
