@@ -335,7 +335,8 @@ Dans le tableau : les valeurs de f au bout des flèches.
 En bref : e^x est toujours positive, toujours croissante, et sa dérivée est elle-même.
 
 = Définition
-L'unique fonction dérivable sur R telle que exp' = exp et exp(0) = 1. On note e^x.
+La fonction exponentielle est l'unique fonction dérivable sur R telle que exp' = exp et exp(0) = 1.
+On note exp(x) = e^x, avec e = e^1 ≈ 2,718 et e^0 = 1.
 = Règles de calcul
 ! e^(a+b) = e^a × e^b et e^(a-b) = e^a / e^b
 ! e^(-a) = 1/e^a et (e^a)^n = e^(na)
@@ -343,28 +344,43 @@ L'unique fonction dérivable sur R telle que exp' = exp et exp(0) = 1. On note e
 - Pour tout x, e^x > 0.
 - x ↦ e^x est strictement croissante sur R.
 = Dérivée
-! (e^u)' = u' e^u, donc (e^(kx))' = k e^(kx)
-Ex : (e^(3x))' = 3e^(3x).
+! (e^x)' = e^x et (e^(ax + b))' = a e^(ax + b)
+Ex : (e^(3x))' = 3e^(3x) ; (e^(-2x + 1))' = -2e^(-2x + 1).
 ##### Fonction exponentielle
 En bref : les méthodes : équations, inéquations, dérivées et modèles avec e^x (e ≈ 2,718).
 
 = Équations et inéquations
 ! e^a = e^b ⇔ a = b ; e^a < e^b ⇔ a < b
+1) Écrire chaque membre sous la forme e^(...) : 1 = e^0, e = e^1.
+2) Comparer les exposants : même égalité, même sens d'inégalité (exp est croissante).
+3) Résoudre l'équation ou l'inéquation obtenue.
+Ex : e^(3x - 6) ≥ 1 ⇔ e^(3x - 6) ≥ e^0 ⇔ 3x - 6 ≥ 0 ⇔ x ≥ 2. S = [2 ; +∞[.
+Ex : e^(2x + 1) = e^(5 - x) ⇔ 2x + 1 = 5 - x ⇔ 3x = 4 ⇔ x = 4/3.
+Attention : e^x = 0 ou e^x = -2 n'a aucune solution, car e^x > 0.
 = Dérivée
-(e^u)' = u' e^u. Ex : (e^(-2x))' = -2e^(-2x)
+(e^(ax + b))' = a e^(ax + b). Ex : (e^(-2x))' = -2e^(-2x)
 = Variations
 Strictement croissante sur R, courbe au-dessus de l'axe, tangente en 0 : y = x + 1.
 - e^x ≥ x + 1 pour tout x.
 = Suites
-u(n) = e^(na) est géométrique de raison e^a.
+u(n) = e^(na) est géométrique de raison e^a : u(n+1) = e^(na + a) = e^a × u(n).
 = Modèles
-f(t) = C e^(-kt) : décroissance (radioactivité, refroidissement).
+f(t) = C e^(-kt), avec C > 0 et k > 0 : décroissance (radioactivité, refroidissement).
+f(t) = C e^(kt), avec k > 0 : croissance (population, placement).
+Ex : f(t) = 100e^(-0,5t) : f(2) = 100e^(-1) ≈ 36,79.
 = Exemple corrigé
 Résoudre e^(2x - 1) = e^x.
 On compare les exposants : 2x - 1 = x, donc x = 1.
 Dériver f(x) = x e^x :
 f'(x) = 1×e^x + x e^x = (1 + x) e^x.
-e^x > 0, donc f' a le signe de 1 + x : f décroît sur ]-∞ ; -1], croît après.
+e^x > 0, donc f' a le signe de 1 + x : f décroît sur ]-∞ ; -1], croît sur [-1 ; +∞[.
+! Minimum f(-1) = -e^(-1) = -1/e ≈ -0,37.
+= Pièges fréquents
+- e^(a + b) = e^a × e^b, et non e^a + e^b.
+- (e^x)² = e^x × e^x = e^(2x).
+- (e^(3x))' = 3e^(3x) : ne pas oublier le facteur a.
+- x e^x est un produit : (uv)' = u'v + uv'.
+- e^x > 0 : on peut diviser par e^x sans changer le sens, mais jamais écrire e^x = 0.
 #### Ch. 6 Trigonométrie
 ##### L'essentiel
 En bref : cos et sin se lisent sur un cercle de rayon 1 ; un tour = 2π radians.
