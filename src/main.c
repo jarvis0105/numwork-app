@@ -1218,7 +1218,7 @@ static eadk_event_t reader(const char *title, const char *body) {
       }
       if (st == WRAP_PLOT) { plot_draw(y, h - (card_end(k) ? 4 : 0), bg); y += h; continue; }
       if (st == WRAP_HERO) { /* grand résultat : creux, filet cyan, « a ≈ » puis la valeur en grand, calcul exact à droite */
-        Hero hr;
+        Hero hr = {0}; /* (hero_parse ne remplit pas tout si la ligne est mal formée) */
         hero_parse(p, len, &hr);
         int base = y + 29;
         soft(12, y + 3, 288, 33, R_CTRL, 1, ICE, bg);

@@ -108,6 +108,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! f'(x) = (-4x + 3)/e^x", NULL}; HAS("etude", "(4x+1)/e^x", "0", "5", 0, 0, 0); }
   { const char *want[] = {"! f'(x) = (3x + 2)e^x", NULL}; HAS("deriv", "(3x-1)*e^x", "", "", 0, 0, 0); }
   { const char *want[] = {"En x = 3 : f(3) = 22, tangente y = 3x + 13", NULL}; HAS("tangente", "(4x^2+7x+9)/x", "", "3", 0, 0, 0); }
+  { const char *want[] = {"f'(x) = 3 ⇔ 4x² - 9 = 3x²", "⇔ x² = 9 ⇔ x = -3 ou x = 3", NULL}; HAS("tangente", "(4x^2+7x+9)/x", "", "3", 0, 0, 0); }
+  { const char *want[] = {"Profit de chacune (hors coûts fixes) : (140/3 - 20) × 80/3 = 6400/9 ≈ 711,11", "Lerner = (140/3 - 20) / (140/3) = 4/7 ≈ 0,57", NULL}; HAS("monop", "100", "1", "20", "", "2", 0); }
   { const char *want[] = {"P_Ā(B) = 0,125 = 1/8 (déduite de P(B) = 0,2)", "P_B(A) = 3/4", NULL}; HAS("probacond", "0.6", "0.25", "", "0.2", 0, 0); }
   { const char *want[] = {"P_B(A) = 7/13", NULL}; HAS("probacond", "0.7", "0.2", "0.4", "", 0, 0); }
   { const char *want[] = {"AB·AC = 20 ; AB = 4 ; AC = 5√2 ; angle = π/4 rad", NULL}; HAS("scal", "-1", "5", "3", "5", "4", "0"); }
@@ -385,7 +387,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! P* = 30 ; Q* = 40", "consommateur 400, producteur 750, total 1150", "prix payé 32, reçu 26, Q = 36", "Perte sèche = 12 ; recette de l'État = 216", NULL}; HAS("surplus", "100", "2", "10", "1", "6", 0); }
   { const char *want[] = {"Subvention 6", "prix payé 28, reçu 34, Q = 44", "Perte sèche = 12 ; dépense de l'État = 264", NULL}; HAS("surplus", "100", "2", "10", "1", "-6", 0); }
   { const char *want[] = {"! Avec cette taxe, plus rien ne s'échange", NULL}; HAS("surplus", "100", "2", "10", "1", "200", 0); }
-  { const char *want[] = {"! Monopole : Q = 40 ; P = 60 ; profit = 1600", "Concurrence : Q = 80 ; P = 20", "Perte sèche = 800", "! Indice de Lerner = (P - Cm) / P = (60 - 20) / 60 = 0,67", "Gain net : 59 - 40 = 19", NULL}; HAS("monop", "100", "1", "20", "", 0, 0); }
+  { const char *want[] = {"! Monopole : Q = 40 ; P = 60 ; profit = 1600", "Concurrence : Q = 80 ; P = 20", "Perte sèche = 800", "! Indice de Lerner = (P - Cm) / P = (60 - 20) / 60 = 2/3 ≈ 0,67", "Gain net : 59 - 40 = 19", NULL}; HAS("monop", "100", "1", "20", "", 0, 0); }
   { const char *want[] = {"! a doit dépasser le coût marginal", NULL}; HAS("monop", "10", "1", "20", "", 0, 0); }
   { const char *want[] = {"! Chacune : q = 26,67 ; prix = 46,67", "Total Q = 53,33 ; profit de chacune = 711,11", "Monopole : P = 60 ; concurrence : P = 20", "! Tricher rapporte : si une seule produit 30, le prix tombe à 50 et son profit monte à 900", NULL}; HAS("monop", "100", "1", "20", "", "2", 0); }
   { const char *want[] = {"! Monopole : Q = 40 ; P = 60", NULL}; HAS("monop", "100", "1", "20", "", "1", 0); }

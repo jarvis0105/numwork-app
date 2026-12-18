@@ -5709,6 +5709,26 @@ static void run_surplus(const double *v, const char *const *s, Out *o) {
 }
 
 /* Monopole : demande P = a - b×Q, coût marginal constant ; comparé à la concurrence (P = Cm). */
+/* Valeur exacte pour un calcul enchaîné : 80/3 plutôt que 26,67 (sinon (46,67 - 20) × 26,67 ne donne pas 711,11) */
+static const char *FQ(double x) {
+  ll p, q;
+  if (!is_int(x) && to_frac(x, &p, &q) && q <= 100) return kstr(x);
+  return M(x);
+}
+static const char *FQP(double x) { /* diviseur : « (140/3) » entre parenthèses */
+  const char *e = FQ(x);
+  if (!strchr(e, '/')) return e;
+  char *b = tmpbuf();
+  fmt(b, 64, "(%s)", e);
+  return b;
+}
+/* « = 80/3 ≈ 26,67 » : la valeur exacte, puis l'arrondi si elle n'est pas décimale simple */
+static const char *FQA(double x) {
+  char *b = tmpbuf();
+  const char *e = FQ(x);
+  if (strchr(e, '/')) fmt(b, 64, "%s ≈ %s", e, M(x)); else fmt(b, 64, "%s", e);
+  return b;
+}
 static void run_oligo(const double *v, const char *const *s, Out *o);
 static void run_monop(const double *v, const char *const *s, Out *o) {
   if (s[4][0] && v[4] != 1) { /* plusieurs entreprises : oligopole */
@@ -5740,7 +5760,7 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   outf(o, "Surplus du producteur (hors coûts fixes) : (P - Cm) × Q = %s contre 0\n", M((pm - cm) * qm));
   outf(o, "Surplus total : %s contre %s. Une partie du surplus des consommateurs passe au monopole, le reste est perdu (perte sèche).\n", M(sc_m + (pm - cm) * qm), M(sc_c));
   double ler = (pm - cm) / pm;
-  outf(o, "= Le pouvoir de marché\n! Indice de Lerner = (P - Cm) / P = (%s - %s) / %s = %s\n", M(pm), M(cm), M(pm), M(ler));
+  outf(o, "= Le pouvoir de marché\n! Indice de Lerner = (P - Cm) / P = (%s - %s) / %s = %s\n", FQ(pm), FQ(cm), FQP(pm), FQA(ler));
   outf(o, "En clair : %s %% du prix est une marge au-dessus du coût marginal. Il vaut 0 en concurrence (P = Cm) et se rapproche de 1 quand le pouvoir de marché est fort.\n", M(ler * 100));
   outf(o, "= Pourquoi Rm < P\nÀ Q = %s, vendre une unité de plus rapporte son prix, %s, mais oblige à baisser de %s le prix des %s autres unités.\n", M(qm), M(a - b * (qm + 1)), N(b), M(qm));
   outf(o, "Gain net : %s - %s = %s, inférieur au Cm (%s) : produire plus ne rapporte pas assez. Le monopole s'arrête donc avant la quantité de concurrence.\n", M(a - b * (qm + 1)), M(b * qm), M(a - b * (qm + 1) - b * qm), M(cm));
@@ -5783,20 +5803,21 @@ static void run_oligo(const double *v, const char *const *s, Out *o) {
   outf(o, "%s - %s × Q autres - %s × q = %s, donc q = (%s - %s - %s × Q autres) / %s\n", N(a), N(b), N(2 * b), N(cm), N(a), N(cm), N(b), N(2 * b));
   outf(o, "En clair : plus les autres produisent, moins elle produit (fonction de réaction).\n");
   outf(o, "= L'équilibre à %s entreprises\nLes entreprises sont identiques : toutes produisent la même quantité.\n", sn);
-  outf(o, "q = (a - Cm) / ((n + 1) × b) = (%s - %s) / (%s × %s) = %s\n", N(a), N(cm), N(n + 1.0), N(b), M(qi));
-  outf(o, "! Chacune produit %s ; total Q = %s × %s = %s\n", M(qi), sn, M(qi), M(Q));
-  outf(o, "! Prix = %s - %s × %s = %s\n", N(a), N(b), M(Q), M(P));
-  outf(o, "Profit de chacune (hors coûts fixes) : (%s - %s) × %s = %s\n", M(P), N(cm), M(qi), M(pri));
+  outf(o, "q = (a - Cm) / ((n + 1) × b) = (%s - %s) / (%s × %s) = %s\n", N(a), N(cm), N(n + 1.0), N(b), FQA(qi));
+  outf(o, "! Chacune produit %s ; total Q = %s × %s = %s\n", FQ(qi), sn, FQ(qi), FQA(Q));
+  outf(o, "! Prix = %s - %s × %s = %s\n", N(a), N(b), FQ(Q), FQA(P));
+  outf(o, "Profit de chacune (hors coûts fixes) : (%s - %s) × %s = %s\n", FQ(P), N(cm), FQ(qi), FQA(pri));
+  outf(o, "(Valeurs exactes en fractions : calculer avec des arrondis donnerait un résultat faux.)\n");
   outf(o, "= La comparaison\nMonopole : Q = %s ; P = %s\n", M(qm), M(pm));
-  outf(o, "Oligopole (%s) : Q = %s ; P = %s\n", sn, M(Q), M(P));
+  outf(o, "Oligopole (%s) : Q %s %s ; P %s %s\n", sn, EQ(Q), M(Q), EQ(P), M(P));
   outf(o, "Concurrence : Q = %s ; P = %s\n", M(qc), N(cm));
-  outf(o, "! Indice de Lerner = (%s - %s) / %s = %s\n", M(P), N(cm), M(P), M((P - cm) / P));
+  outf(o, "! Indice de Lerner = (%s - %s) / %s = %s\n", FQ(P), N(cm), FQP(P), FQA((P - cm) / P));
   outf(o, "En clair : plus il y a d'entreprises, plus le prix baisse vers le Cm et plus la quantité monte. Le pouvoir de marché se partage, donc chacune en a moins.\n");
   if (n >= 2) {
     double qe = qm / n, pe = (pm - cm) * qe, qd = (a - cm - b * (n - 1) * qe) / (2 * b), pd = a - b * (qd + (n - 1) * qe), prd = (pd - cm) * qd;
-    outf(o, "= Et si elles s'entendaient ?\nEntente : elles produisent la quantité du monopole et se la partagent : %s chacune, au prix de %s.\n", M(qe), M(pm));
-    outf(o, "Profit de chacune : (%s - %s) × %s = %s, contre %s sans entente.\n", M(pm), N(cm), M(qe), M(pe), M(pri));
-    outf(o, "! Tricher rapporte : si une seule produit %s, le prix tombe à %s et son profit monte à %s\n", M(qd), M(pd), M(prd));
+    outf(o, "= Et si elles s'entendaient ?\nEntente : elles produisent la quantité du monopole et se la partagent : %s chacune, au prix de %s.\n", FQA(qe), FQA(pm));
+    outf(o, "Profit de chacune : (%s - %s) × %s = %s, contre %s sans entente.\n", FQ(pm), N(cm), FQ(qe), FQA(pe), FQA(pri));
+    outf(o, "! Tricher rapporte : si une seule produit %s, le prix tombe à %s et son profit monte à %s\n", FQA(qd), FQA(pd), FQA(prd));
     outf(o, "Chacune a intérêt à tricher : l'entente est instable (dilemme du prisonnier). Elle est aussi illégale (Autorité de la concurrence).\n");
   }
   outf(o, "= Le lien avec la concurrence monopolistique\nQuand les entreprises sont nombreuses (essaie n = 20), le prix est proche du Cm. En concurrence monopolistique, chaque produit est un peu différent : chacun garde un petit pouvoir de marché, mais l'arrivée de nouveaux concurrents ramène les profits vers zéro à long terme.\n");
@@ -6527,7 +6548,39 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
         } else outf(W, "x1 = (-b - √Δ) / (2a) = %s et x2 = (-b + √Δ) / (2a) = %s.\n", VS(kstr((-gq[1] - sqrt(gD)) / (2 * gq[2]))), VS(kstr((-gq[1] + sqrt(gD)) / (2 * gq[2]))));
       }
     }
-    else outf(W, "On résout f'(x) = %s, à justifier selon f' (équation à transformer, ou étude du signe de f'(x) - %s) ; solutions cherchées ici entre -10 et 10.\n", CP(m), CP(m));
+    else {
+      DFact F;
+      double pz[PD] = {0};
+      int ok = 0;
+      const char *why = "";
+      if (dfact(f, df, &F) && F.kind == 3) { /* f'(x) = Q(x)/D(x)² : Q(x) = m × D(x)², avec D(x) non nul */
+        double dc[PD] = {0}, d2[PD] = {0};
+        poly(F.den, dc);
+        if (pdeg(dc) <= 2) {
+          for (int i = 0; i < PD; i++) for (int j = 0; i + j < PD; j++) d2[i + j] += dc[i] * dc[j];
+          for (int k = 0; k < PD; k++) pz[k] = F.q[k] - m * d2[k], d2[k] *= m;
+          outf(W, "f'(x) = %s ⇔ %s = ", CP(m), VS(pstr(F.q)));
+          outf(W, "%s (on multiplie par %s, non nul sur l'ensemble de définition)\n", VS(pstr(d2)), VS(F.m));
+          ok = 1, why = "";
+        }
+      } else if (m == 0 && dfact(f, df, &F) && (F.kind == 1 || F.kind == 2)) { /* e^(...) > 0 : f'(x) = 0 ⇔ Q(x) = 0 */
+        for (int k = 0; k < PD; k++) pz[k] = F.q[k];
+        ok = 1, why = "une exponentielle est toujours strictement positive";
+      }
+      int dz = ok ? pdeg(pz) : -1;
+      if (dz == 1 || dz == 2) {
+        if (why[0]) outf(W, "On résout f'(x) = %s ⇔ %s = 0 (%s).\n", CP(m), VS(pstr(pz)), why);
+        else outf(W, "⇔ %s = 0\n", VS(pstr(pz)));
+        if (dz == 2 && pz[1] == 0 && -pz[0] / pz[2] > 0) { /* x² = 9 : pas besoin de Δ */
+          double r = sqrt(-pz[0] / pz[2]);
+          outf(W, "⇔ x² = %s ⇔ x = -%s ou x = %s\n", VS(kstr(r * r)), VS(kstr(r)), VS(kstr(r)));
+        } else if (dz == 2) {
+          double zD = pz[1] * pz[1] - 4 * pz[2] * pz[0];
+          outf(W, "Δ = %s² - 4 × %s × %s = %s", CPP(pz[1]), CPP(pz[2]), CPP(pz[0]), CP(zD));
+          outf(W, zD < 0 ? " < 0 : pas de solution réelle.\n" : zD == 0 ? " : une seule solution.\n" : " > 0 : deux solutions.\n");
+        }
+      } else outf(W, "On résout f'(x) = %s, à justifier selon f' (équation à transformer, ou étude du signe de f'(x) - %s) ; solutions cherchées ici entre -10 et 10.\n", CP(m), CP(m));
+    }
     if (!nx) outf(W, "L'équation f'(x) = %s n'a pas de solution : il n'existe pas de telle tangente.\n", CP(m));
     else {
       outf(W, "L'équation f'(a) = %s a pour solution%s ", CP(m), nx > 1 ? "s" : "");
