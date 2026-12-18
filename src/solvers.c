@@ -5422,7 +5422,8 @@ static void run_prod_(const double *v, const char *const *s, Out *o) {
     outf(o, " ; RT = %s ; profit = %s\n", M(RT_(i)), M(RT_(i) - ct[i]));
   }
   outf(o, "CT : coût total ; CM = CT / q : coût moyen ; Cm : coût d'une unité de plus ; RT = prix × q : recette totale.\n");
-  if (vp) outf(o, "Rm (recette marginale) = variation de RT / variation de q : ce que rapporte une unité de plus.\n");
+  if (hcf) outf(o, "CF : coût fixe (le CT pour q = 0) ; CV = CT - CF : coût variable ; CVM = CV / q : coût variable moyen.\n");
+  outf(o, "Rm = variation de RT / variation de q : recette d'une unité de plus%s. Profit = RT - CT.\n", vp ? "" : " (ici Rm = prix)");
   outf(o, "= La quantité qui rapporte le plus\n");
   outf(o, "On produit une unité de plus tant qu'elle rapporte au moins ce qu'elle coûte : tant que Rm ≥ Cm (profit marginal ≥ 0).\n");
   for (int i = 1; i < n; i++) {
@@ -5439,13 +5440,13 @@ static void run_prod_(const double *v, const char *const *s, Out *o) {
   else outf(o, "= Seuil de rentabilité\n");
   if (cmin >= 0) {
     outf(o, "L'entreprise fait un profit quand le prix dépasse le coût moyen. Le seuil de rentabilité est le minimum du coût moyen.\n");
-    outf(o, "! Seuil de rentabilité : CM minimal = %s (pour q = %s, dans le tableau)\n", M(cmm), N(q[cmin]));
+    outf(o, "! Seuil de rentabilité : CM minimal = CT / q = %s / %s = %s (pour q = %s, dans le tableau)\n", M(ct[cmin]), N(q[cmin]), M(cmm), N(q[cmin]));
     outf(o, "Au prix de %s : %s\n", M(p), p > cmm + 1e-9 ? "le prix dépasse ce seuil, l'entreprise peut faire un profit." : p < cmm - 1e-9 ? "le prix est sous ce seuil, l'entreprise ne peut pas être rentable." : "le prix est au seuil : profit nul au mieux.");
   } else if (!vp) outf(o, "Il faut au moins une quantité non nulle.\n");
   if (!vp) outf(o, "= Seuil de fermeture\n");
   if (vmin >= 0) {
     outf(o, "À court terme, l'entreprise paie de toute façon ses coûts fixes. Elle continue à produire tant que le prix couvre le coût variable moyen.\n");
-    outf(o, "! Seuil de fermeture : CVM minimal = %s (pour q = %s, dans le tableau)\n", M(cvm), N(q[vmin]));
+    outf(o, "! Seuil de fermeture : CVM minimal = (CT - CF) / q = (%s - %s) / %s = %s (pour q = %s)\n", M(ct[vmin]), M(cf), N(q[vmin]), M(cvm), N(q[vmin]));
     outf(o, "Au prix de %s : %s\n", M(p),
          p >= cmm - 1e-9 ? "au-dessus des deux seuils, l'entreprise produit et fait un profit."
          : p >= cvm - 1e-9 ? "entre les deux seuils : elle perd de l'argent, mais moins qu'en fermant (elle couvre ses coûts variables et une partie des coûts fixes) ; elle continue à court terme."
@@ -5454,7 +5455,9 @@ static void run_prod_(const double *v, const char *const *s, Out *o) {
 
   if (isfinite(ci) && s[4][0]) {
     double rt = p * q[best], va = rt - ci * q[best];
-    outf(o, "= Valeur ajoutée (pour q = %s)\n! Valeur ajoutée = chiffre d'affaires - consommations intermédiaires\n  = %s - %s × %s = %s\n", N(q[best]), M(rt), M(ci), N(q[best]), M(va));
+    outf(o, "= Valeur ajoutée (pour q = %s)\n! Valeur ajoutée = chiffre d'affaires - consommations intermédiaires\n", N(q[best]));
+    outf(o, "Chiffre d'affaires = RT = P × q = %s × %s = %s ; CI = %s × %s = %s.\n", M(p), N(q[best]), M(rt), M(ci), N(q[best]), M(ci * q[best]));
+    outf(o, "VA = %s - %s = %s\n", M(rt), M(ci * q[best]), M(va));
     outf(o, "* Consommations intermédiaires (CI) : biens et services achetés à d'autres entreprises et détruits dans la production (matières, énergie).\n");
     outf(o, "En clair : la valeur ajoutée, c'est la richesse créée par l'entreprise elle-même.\n");
   }
@@ -5482,22 +5485,32 @@ static void run_prod_(const double *v, const char *const *s, Out *o) {
        vp ? "ici le prix baisse quand on vend plus, donc Rm < prix" : "en concurrence, Rm = prix");
   if (best > 0) {
     double cmb = (ct[best] - ct[best - 1]) / (q[best] - q[best - 1]);
-    outf(W, "De %s à %s unités : Cm = (%s - %s) / (%s - %s)", N(q[best - 1]), N(q[best]), CP(ct[best]), CP(ct[best - 1]), N(q[best]), N(q[best - 1]));
-    outf(W, " %s %s euros, inférieur ou égal à Rm %s %s euros : ces unités rapportent au moins ce qu'elles coûtent.\n", EQM(cmb), VIRG(M(cmb)), EQM(RM_(best)), VIRG(M(RM_(best))));
+    outf(W, "Cm = variation du CT / variation de q. De %s à %s unités : Cm = (%s - %s) / (%s - %s)", N(q[best - 1]), N(q[best]), CP(ct[best]), CP(ct[best - 1]), N(q[best]), N(q[best - 1]));
+    outf(W, " %s %s euros.\n", EQM(cmb), VIRG(M(cmb)));
+    if (vp) {
+      outf(W, "Rm = variation de RT / variation de q, avec RT = P × q : Rm = (%s - %s) / (%s - %s)", CP(RT_(best)), CP(RT_(best - 1)), N(q[best]), N(q[best - 1]));
+      outf(W, " %s %s euros.\n", EQM(RM_(best)), VIRG(M(RM_(best))));
+    }
+    outf(W, "Comme Cm ≤ Rm %s %s euros, ces unités rapportent au moins ce qu'elles coûtent.\n", EQM(RM_(best)), VIRG(M(RM_(best))));
   }
   if (best + 1 < n && !tie) {
     double cmn = (ct[best + 1] - ct[best]) / (q[best + 1] - q[best]);
     outf(W, "Au-delà de %s unités, Cm %s %s euros > Rm %s %s euros : produire davantage ferait baisser le profit.\n", N(q[best]), EQM(cmn), VIRG(M(cmn)), EQM(RM_(best + 1)), VIRG(M(RM_(best + 1))));
   }
-  outf(W, "Profit = RT - CT = %s × %s - %s %s %s euros.\n", VIRG(M(p)), N(q[best]), VIRG(M(ct[best])), EQM(pmax), VIRG(M(pmax)));
+  outf(W, "Profit = RT - CT = P × q - CT = %s × %s - %s %s %s euros.\n", VIRG(M(p)), N(q[best]), VIRG(M(ct[best])), EQM(pmax), VIRG(M(pmax)));
+  if (q[best] > 0) {
+    double cmb = ct[best] / q[best];
+    outf(W, "Marge unitaire = P - CM = %s - %s / %s %s %s euros par unité vendue.\n", VIRG(M(p)), CP(ct[best]), N(q[best]), EQM(p - cmb), VIRG(M(p - cmb)));
+  }
+  if (isfinite(ci) && s[4][0]) outf(W, "Valeur ajoutée = chiffre d'affaires - CI = %s - %s × %s %s %s euros.\n", VIRG(M(RT_(best))), VIRG(M(ci)), N(q[best]), EQM(RT_(best) - ci * q[best]), VIRG(M(RT_(best) - ci * q[best])));
   outf(W, "« Selon [source], en [date], [l'entreprise] maximise son profit en produisant %s%s%s [unités] : il atteint alors %s%s euros. »\n",
        N(q[best]), tie ? " ou " : "", tie ? N(q[best + 1]) : "", EQM(pmax)[0] == '=' ? "" : "environ ", VIRG(M(pmax)));
   if (cmin >= 0)
     outf(W, "Le seuil de rentabilité est le minimum du coût moyen (CM = CT / q) : %s / %s %s %s euros. Au-dessus de ce prix, l'entreprise fait un profit.\n",
          CP(ct[cmin]), N(q[cmin]), EQM(cmm), VIRG(M(cmm)));
   if (vmin >= 0)
-    outf(W, "Le seuil de fermeture est le minimum du coût variable moyen (CVM = CV / q) : %s / %s %s %s euros. En dessous, l'entreprise a intérêt à cesser de produire à court terme.\n",
-         CP(ct[vmin] - cf), N(q[vmin]), EQM(cvm), VIRG(M(cvm)));
+    outf(W, "Le seuil de fermeture est le minimum du coût variable moyen (CVM = CV / q, avec CV = CT - CF) : (%s - %s) / %s %s %s euros. En dessous, l'entreprise a intérêt à cesser de produire à court terme.\n",
+         CP(ct[vmin]), CP(cf), N(q[vmin]), EQM(cvm), VIRG(M(cvm)));
   outf(W, "Interprétation : le producteur augmente sa production tant que la recette marginale est supérieure ou égale au coût marginal.\n");
   COPIE_END
 

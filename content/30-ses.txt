@@ -264,10 +264,15 @@ En bref : le producteur compare ce que coûte et ce que rapporte une unité de p
 = Les formules
 ! CT = CF + CV
 ! CM = CT / q
+! CV = CT - CF et CVM = CV / q
 ! Cm = variation du CT / variation de q
 ! RT = prix × q
-! Profit = RT - CT
+! Rm = variation de RT / variation de q
+! Profit = RT - CT = (prix - CM) × q
+! Marge unitaire = prix - CM
 ! Profit marginal = Rm - Cm
+! Valeur ajoutée = chiffre d'affaires - consommations intermédiaires
+- En concurrence, le prix est fixé par le marché : Rm = prix. Si l'entreprise doit baisser son prix pour vendre plus (monopole), Rm < prix.
 = Les seuils, à court terme
 - Prix > CM minimal : l'entreprise est rentable.
 - CVM minimal < prix < CM minimal : elle perd de l'argent, mais moins qu'en fermant (elle couvre ses coûts variables et une partie des coûts fixes) : elle continue.
