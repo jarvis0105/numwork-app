@@ -397,7 +397,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Pas d'équilibre en stratégies simples", NULL}; HAS("jeu", "1 0", "0 1", "0 1", "1 0", 0, 0); }
   { const char *want[] = {"Pénurie", "il manque 30 unités", NULL}; HAS("equil", "100", "2", "10", "1", "20", 0); }
   { const char *want[] = {"P* = 100 / 3 ≈ 33,3", "Q* = 100 - 2 × P* ≈ 33,3", NULL}; HAS("equil", "100", "2", "0", "1", 0, 0); }
-  { const char *want[] = {"= 2200 / 1,1 = 2000", "= 2200 / 110 × 100 = 2000", "fait perdre 200", NULL}; HAS("reel", "2200", "1.1", "110", 0, 0, 0); }
+  { const char *want[] = {"= 2200 / 1,1 = 2000", "= 2200 / 110 × 100 = 2000", "fait perdre 2200 - 2000 = 200", NULL}; HAS("reel", "2200", "1.1", "110", 0, 0, 0); }
   { const char *want[] = {"Donne le coefficient", NULL}; HAS("reel", "2200", "", "", 0, 0, 0); }
   /* Sens de variation d'une suite, rédigé */
   /* (supprimé : u(n+1) = a u(n) + c2 n² + c1 n + d, hors programme, retiré du calculateur) */

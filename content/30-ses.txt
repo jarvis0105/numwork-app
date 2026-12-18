@@ -225,7 +225,8 @@ Changer de base : chaque indice / indice de la nouvelle base × 100.
 Ex : de 200 à 250 en 5 ans : (1,25^(1/5) - 1) × 100 ≈ 4,6 % par an (et non 25 / 5 = 5 %).
 = Valeur en volume et pouvoir d'achat
 On enlève l'effet de la hausse des prix pour voir si on produit (ou achète) vraiment plus.
-! Valeur en volume = valeur nominale / indice des prix × 100
+! Valeur en volume = valeur nominale / indice des prix × 100 = valeur nominale / CM des prix
+! CM des prix = indice des prix / 100 ; hausse des prix = (CM - 1) × 100
 ! Taux réel ≈ taux nominal - inflation (exactement : (1 + taux nominal) / (1 + inflation) - 1)
 Ex : intérêt 4 %, inflation 1,5 % : taux d'intérêt réel ≈ 2,5 %.
 Ex : revenu 2 000 euros, indice des prix 110 : 2 000 / 110 × 100 ≈ 1 818 euros constants.

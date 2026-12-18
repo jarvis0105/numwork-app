@@ -5296,23 +5296,27 @@ static void run_reel(const double *v, const char *const *s, Out *o) {
   if (!isfinite(cm)) cm = ind / 100;
   NEED(cm > 0, "Le coefficient (ou l'indice) des prix doit être positif.");
   double r = val / cm;
-  outf(o, "= Enlever la hausse des prix\nLes prix ont été multipliés par %s", M(cm));
-  outf(o, cm >= 1 ? " (+%s %%).\n" : " (%s %%).\n", M((cm - 1) * 100));
-  if (isfinite(v[1])) outf(o, "! Valeur réelle = valeur nominale / CM des prix\n  = %s / %s = %s\n", M(val), M(cm), M(r));
-  if (isfinite(ind)) outf(o, "! Valeur réelle = valeur nominale / indice des prix × 100\n  = %s / %s × 100 = %s\n", M(val), M(ind), M(val / ind * 100));
+  outf(o, "= Enlever la hausse des prix\n");
+  if (!isfinite(v[1])) outf(o, "CM des prix (coefficient multiplicateur) = indice / 100 = %s / 100 = %s\n", M(ind), M(cm));
+  outf(o, "Les prix ont été multipliés par %s : évolution = (CM - 1) × 100 = (%s - 1) × 100 = %s%s %%\n", M(cm), M(cm), cm >= 1 ? "+" : "", M((cm - 1) * 100));
+  if (isfinite(v[1])) outf(o, "! Valeur réelle = valeur nominale / CM des prix\n  = %s / %s %s %s\n", M(val), M(cm), EQM(r), M(r));
+  if (isfinite(ind)) outf(o, "! Valeur réelle = valeur nominale / indice des prix × 100\n  = %s / %s × 100 %s %s\n", M(val), M(ind), EQM(val / ind * 100), M(val / ind * 100));
   if (isfinite(v[1]) && isfinite(ind) && fabs(v[1] * 100 - ind) > 1e-9) outf(o, "Attention : CM × 100 = %s, différent de l'indice %s. Vérifie tes données.\n", M(v[1] * 100), M(ind));
   outf(o, "= Ce que ça veut dire\nProduction : c'est la production en volume.\nRevenu : c'est le pouvoir d'achat.\n");
   outf(o, "En clair : %s d'aujourd'hui permettent d'acheter autant que %s avant la hausse des prix.\n", M(val), M(r));
-  if (cm > 1) outf(o, "La hausse des prix fait perdre %s.\n", M(val - r));
+  if (cm > 1) outf(o, "La hausse des prix fait perdre %s - %s %s %s.\n", M(val), M(r), EQM(val - r), M(val - r));
   COPIE_BEGIN
   outf(W, "La valeur réelle (en euros constants) est la valeur nominale (en euros courants) dont on a retiré l'effet de la hausse des prix.\n");
   outf(W, "Valeur réelle = valeur nominale / %s = %s / %s%s %s %s.\n", isfinite(ind) ? "indice des prix × 100" : "CM des prix", CP(val),
        isfinite(ind) ? CP(ind) : CP(cm), isfinite(ind) ? " × 100" : "", EQM(r), VIRG(M(r)));
   outf(W, "« Selon [source], une fois la hausse des prix entre [année de base] et [date] retirée, %s [euros courants] équivalent à %s%s euros constants de [année de base]. »\n",
        CP(val), EQM(r)[0] == '=' ? "" : "environ ", VIRG(M(r)));
-  if (fabs(cm - 1) > 1e-12)
-    outf(W, "Les prix ont %s de %s %% : la valeur réelle est %s à la valeur nominale, %s.\n", cm > 1 ? "augmenté" : "baissé", VIRG(M(fabs(cm - 1) * 100)),
+  if (fabs(cm - 1) > 1e-12) {
+    if (!isfinite(v[1])) outf(W, "Avec CM des prix = indice / 100 = %s / 100 = %s, les", CP(ind), VIRG(G(cm)));
+    else outf(W, "Les");
+    outf(W, " prix ont évolué de (CM - 1) × 100 = (%s - 1) × 100 %s %s : la valeur réelle est %s à la valeur nominale, %s.\n", VIRG(G(cm)), EQM((cm - 1) * 100), ev_pct((cm - 1) * 100),
          cm > 1 ? "inférieure" : "supérieure", cm > 1 ? "le pouvoir d'achat (ou le volume) est plus faible que ne le laissent croire les euros courants" : "le pouvoir d'achat (ou le volume) est plus élevé qu'il n'y paraît");
+  }
   outf(W, "Pour mesurer une évolution en volume, on compare des valeurs en euros constants, jamais en euros courants.\n");
   COPIE_END
   answers(o, "! Valeur réelle %s %s\nPrix : %s%s %% ; %s\n", EQ(r), M(r), cm >= 1 ? "+" : "", M((cm - 1) * 100),
@@ -7448,7 +7452,7 @@ const Solver solvers[] = {
     "Facultatif : P(B), si une branche manque", "Facultatif : ta probabilité, ex : 0.029"}, vr_probacond},
   {"va", "Variable aléatoire", "Espérance, variance, écart-type.", 2, {"valeurs", "probas"}, {"-2 0 5", "0.5 0.3 0.2"},
    {"Valeurs de X, séparées par des espaces", "Leurs probabilités, dans le même ordre"}, run_va},
-  {"reel", "Volume, pouvoir d'achat", "Enlève la hausse des prix.", 3, {"valeur", "CM prix", "indice"}, {"2000", "", "110"},
+  {"reel", "Volume, pouvoir d'achat", "Enlève la hausse des prix.", 3, {"valeur", "coef. des prix", "ou indice"}, {"2000", "", "110"},
    {"Valeur en euros courants (ex : 2000)", "Coef. multiplicateur des prix (ex : 1.05)", "Ou l'indice des prix (ex : 105)"}, run_reel},
   {"pib", "PIB par la demande", "PIB = C + FBCF + stocks + X - M", 5, {"C", "FBCF", "stocks", "X", "M"}, {"1200", "500", "10", "700", "750"},
    {"Consommation finale des ménages", "Investissement (FBCF)", "Variation des stocks (0 si vide)", "Exportations", "Importations"}, run_pib},
