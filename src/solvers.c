@@ -975,17 +975,26 @@ static void run_sys2(const double *v, const char *const *s, Out *o) {
     outf(o, "En clair : les deux droites se coupent au point (%s ; %s).\n", N(x), N(y));
     COPIE_BEGIN
     outf(W, "On note (L1) : %s = %s et (L2) : %s = %s.\n", VS(lin3(a, b, 0, "x", "y", NULL)), CP(c), VS(lin3(d, e, 0, "x", "y", NULL)), CP(f));
-    outf(W, "Déterminant : %s × %s - %s × %s = %s ≠ 0, donc une unique solution.\n", CPP(a), CPP(e), CPP(b), CPP(d), CP(det));
+    outf(W, "Le déterminant %s × %s - %s × %s = %s est non nul : les droites ne sont pas parallèles, le système a une unique solution.\n", CPP(a), CPP(e), CPP(b), CPP(d), CP(det));
     if (d == 0 || a == 0) outf(W, (d == 0 ? e : b) == 1 ? "(L%d) donne %s = %s.\n" : "(L%d) donne %s = %s, donc y = %s.\n", d == 0 ? 2 : 1,
                               VS(lin3(d == 0 ? e : b, 0, 0, "y", NULL, NULL)), CP(d == 0 ? f : c), CP(y));
     else { /* on élimine x : a × (L2) - d × (L1) */
-      char cmb[40];
-      if (a == 1) fmt(cmb, sizeof cmb, "(L2) %s %s(L1)", d > 0 ? "-" : "+", fabs(d) == 1 ? "" : VS(fmt_x(fabs(d))));
-      else fmt(cmb, sizeof cmb, "%s(L2) %s %s(L1)", VS(fmt_x(a)), d > 0 ? "-" : "+", fabs(d) == 1 ? "" : VS(fmt_x(fabs(d))));
-      outf(W, "%s : %s = %s, donc y = %s.\n", cmb, VS(lin3(det, 0, 0, "y", NULL, NULL)), CP(a * f - c * d), CP(y));
+      char ka[24] = "", kd[24] = "";
+      if (a != 1) fmt(ka, sizeof ka, "%s", VS(fmt_x(a)));
+      if (fabs(d) != 1) fmt(kd, sizeof kd, "%s", VS(fmt_x(fabs(d))));
+      outf(W, "On élimine x par combinaison : %s(L2) %s %s(L1).\n", ka, d > 0 ? "-" : "+", kd);
+      if (a != 1) outf(W, "%s(L2) : %s = %s\n", ka, VS(lin3(a * d, a * e, 0, "x", "y", NULL)), CP(a * f));
+      if (fabs(d) != 1) outf(W, "%s(L1) : %s = %s\n", kd, VS(lin3(fabs(d) * a, fabs(d) * b, 0, "x", "y", NULL)), CP(fabs(d) * c));
+      outf(W, "%s membre à membre : %s = %s, ", d > 0 ? "On soustrait" : "On ajoute", VS(lin3(det, 0, 0, "y", NULL, NULL)), CP(a * f - c * d));
+      outf(W, det == 1 ? "donc y = %s.\n" : "donc y = %s / %s = %s.\n", det == 1 ? CP(y) : CP(a * f - c * d), CPP(det), CP(y));
     }
-    if (a != 0) outf(W, "On remplace dans (L1) : %s = %s, donc x = %s.\n", VS(lin3(a, b * y, 0, "x", "", NULL)), CP(c), CP(x));
-    else outf(W, "On remplace dans (L2) : %s = %s, donc x = %s.\n", VS(lin3(d, e * y, 0, "x", "", NULL)), CP(f), CP(x));
+    { /* on remplace y dans une équation où x figure */
+      double A_ = a != 0 ? a : d, B_ = a != 0 ? b : e, C_ = a != 0 ? c : f;
+      outf(W, "On remplace y par %s dans (L%d) : %s = %s", CP(y), a != 0 ? 1 : 2, VS(lin3(A_, B_ * y, 0, "x", "", NULL)), CP(C_));
+      if (B_ * y != 0) outf(W, ", donc %s = %s", VS(lin3(A_, 0, 0, "x", NULL, NULL)), CP(C_ - B_ * y));
+      if (A_ != 1) outf(W, B_ * y != 0 ? " et x = %s.\n" : ", donc x = %s.\n", CP(x)); else outf(W, ".\n");
+    }
+    outf(W, "Vérification dans (L%d) : %s × %s + %s × %s = %s.\n", a != 0 ? 2 : 1, CPP(a != 0 ? d : a), CPP(x), CPP(a != 0 ? e : b), CPP(y), CP(a != 0 ? f : c));
     outf(W, "S = {(%s ; %s)}\n", CP(x), CP(y));
     COPIE_END
     answers(o, "! x = %s ; y = %s\nS = {(%s ; %s)}\n", N(x), N(y), N(x), N(y));
