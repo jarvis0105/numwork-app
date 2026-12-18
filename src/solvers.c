@@ -3334,7 +3334,20 @@ static void rel_tri(Out *W, double a, double b, double cc, double D) { /* le dis
   outf(W, "h(x) est un trinôme avec a = %s, b = %s et c = %s.\n", CP(a), CP(b), CP(cc));
   outf(W, "Δ = b² - 4ac = %s² - 4 × %s × %s = %s", CPP(b), CPP(a), CPP(cc), CP(D));
 }
+static void rel_roots(Out *W, double a, double b, double D) { /* x1 et x2 avec les valeurs remplacées, x1 < x2 */
+  char rd[24], sb[24], dn[24];
+  if (is_int(sqrt(D))) fmt(rd, sizeof rd, "%s", CP(sqrt(D))); else fmt(rd, sizeof rd, "√%s", CP(D));
+  fmt(sb, sizeof sb, "%s", CP(-b)), fmt(dn, sizeof dn, "%s", CPP(2 * a));
+  char s1 = a > 0 ? '-' : '+', s2 = a > 0 ? '+' : '-'; /* avec a < 0, (-b + √Δ)/(2a) est la plus petite */
+  double x1 = (-b - (a > 0 ? 1 : -1) * sqrt(D)) / (2 * a), x2 = (-b + (a > 0 ? 1 : -1) * sqrt(D)) / (2 * a);
+  outf(W, " > 0, donc h a deux racines :\nx1 = (-b %c √Δ) / (2a) = (%s %c %s) / %s %s %s ; ", s1, sb, s1, rd, dn, EQ(x1), VIRG(G(x1)));
+  outf(W, "x2 = (-b %c √Δ) / (2a) = (%s %c %s) / %s %s %s.\n", s2, sb, s2, rd, dn, EQ(x2), VIRG(G(x2)));
+}
 static void rel_pts(Out *W, int f, const double *r, int n) { /* les points d'intersection, avec leur ordonnée f(x) */
+  for (int i = 0; i < n; i++) {
+    double y = ev(f, r[i]);
+    outf(W, "f(%s) = ", CP(r[i])); prsub(W, f, r[i]); outf(W, " %s %s.\n", EQ(y), VIRG(G(y)));
+  }
   outf(W, n > 1 ? "Les courbes se coupent aux points " : "Les courbes ont un point commun : ");
   for (int i = 0; i < n; i++) outf(W, "%s(%s ; %s)", i ? " et " : "", CP(r[i]), CP(ev(f, r[i])));
   outf(W, ".\n");
@@ -3448,7 +3461,7 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
       COPIE_BEGIN
       rel_head(W, f, g, c);
       rel_tri(W, a, b, cc, D);
-      outf(W, " > 0, donc h a deux racines :\nx1 = (-b - √Δ) / (2a) = %s et x2 = (-b + √Δ) / (2a) = %s.\n", CP(r1), CP(r2));
+      rel_roots(W, a, b, D);
       outf(W, "Un trinôme est du signe de a à l'extérieur des racines, du signe contraire entre elles ; ici a = %s %s 0.\n", CP(a), a > 0 ? ">" : "<");
       outf(W, "Donc Cf est %s de Cg sur ]-∞ ; %s[ et sur ]%s ; +∞[, ", a > 0 ? "au-dessus" : "en dessous", CP(r1), CP(r2));
       outf(W, "et %s de Cg sur ]%s ; %s[.\n", a > 0 ? "en dessous" : "au-dessus", CP(r1), CP(r2));
@@ -3461,7 +3474,7 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
       COPIE_BEGIN
       rel_head(W, f, g, c);
       rel_tri(W, a, b, cc, D);
-      outf(W, " > 0, donc h a deux racines :\nx1 = (-b - √Δ) / (2a) = %s et x2 = (-b + √Δ) / (2a) = %s.\n", CP(r1), CP(r2));
+      rel_roots(W, a, b, D);
       outf(W, "Un trinôme est du signe de a à l'extérieur des racines, du signe contraire entre elles ; ici a = %s %s 0.\n", CP(a), a > 0 ? ">" : "<");
       outf(W, "Donc Cf est %s de Cg sur ]-∞ ; %s[ et sur ]%s ; +∞[, ", a > 0 ? "au-dessus" : "en dessous", CP(r1), CP(r2));
       outf(W, "et %s de Cg sur ]%s ; %s[.\n", a > 0 ? "en dessous" : "au-dessus", CP(r1), CP(r2));
@@ -3480,7 +3493,7 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
     COPIE_BEGIN
     rel_head(W, f, g, c);
     rel_tri(W, a, b, cc, D);
-    outf(W, ", donc h a une racine double x0 = -b / (2a) = %s.\n", CP(r));
+    outf(W, ", donc h a une racine double x0 = -b / (2a) = %s / %s = %s.\n", CP(-b), CPP(2 * a), CP(r));
     outf(W, "h(x) est du signe de a = %s %s 0 et ne s'annule qu'en x0 : Cf est %s de Cg sur R, ", CP(a), a > 0 ? ">" : "<", a > 0 ? "au-dessus" : "en dessous");
     outf(W, "et les courbes se touchent sans se traverser en x = %s.\n", CP(r));
     rel_pts(W, f, &r, 1);

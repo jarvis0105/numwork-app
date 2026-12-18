@@ -262,7 +262,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"PGCD, 2 : 6/4 = 3/2", NULL}; HAS("frac", "6/4", "", "", 0, 0, 0); } /* bug : 6/4 annoncée irréductible */
   { const char *want[] = {"7 ÷ 2 = 7/2\n", NULL}; HAS("frac", "7", "/", "2", 0, 0, 0); }
   { const char *want[] = {"3/4 × 5/6 = (3 × 5)/(4 × 6) = 15/24 = 5/8", NULL}; HAS("frac", "3/4", "*", "5/6", 0, 0, 0); }
-  { const char *want[] = {"h(x) = x^2 - 2x", "x = 0", "x = 2", "f(x)-g(x) = 0", "au-dessus de Cg", "en dessous de Cg", NULL}; HAS("relative", "x^2", "2x", 0, 0, 0, 0); }
+  { const char *want[] = {"h(x) = x^2 - 2x", "x = 0", "x = 2", "f(x)-g(x) = 0", "au-dessus de Cg", "en dessous de Cg", "x1 = (-b - √Δ) / (2a) = (2 - 2) / 2 = 0", "f(2) = 2² = 4.", NULL}; HAS("relative", "x^2", "2x", 0, 0, 0, 0); }
   { const char *want[] = {"h(x) = -x + 1", "x = 1", "Tableau de signes de h(x)", "en dessous de Cg", NULL}; HAS("relative", "1", "x", 0, 0, 0, 0); }
   { const char *want[] = {"aucune intersection réelle", "signe de a", "au-dessus de Cg", NULL}; HAS("relative", "x^2+1", "0", 0, 0, 0, 0); }
   { const char *want[] = {"une racine double", "se touchent", "sans se traverser", NULL}; HAS("relative", "x^2", "0", 0, 0, 0, 0); }
