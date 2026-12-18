@@ -3084,7 +3084,7 @@ static void run_equa_(const double *v, const char *const *s, Out *o) {
         if (dl < 1) lc[1] = 0;
         if (dr < 1) rc[1] = 0;
         char g[60], d_[60];
-        if (rc[1] != 0 && lc[1] != 0) fmt(g, sizeof g, "%s %s", VS(lin3(lc[1], 0, 0, "x", "", "")), VS(PMV(-rc[1])));
+        if (rc[1] != 0 && lc[1] != 0) fmt(g, sizeof g, "%s %s%sx", VS(lin3(lc[1], 0, 0, "x", "", "")), rc[1] > 0 ? "- " : "+ ", fabs(rc[1]) == 1 ? "" : CP(fabs(rc[1])));
         else fmt(g, sizeof g, "%s", VS(lin3(lc[1] != 0 ? lc[1] : -rc[1], 0, 0, "x", "", "")));
         if (lc[0] != 0) fmt(d_, sizeof d_, "%s %s", CP(rc[0]), VS(PMV(-lc[0]))); else fmt(d_, sizeof d_, "%s", CP(rc[0]));
         if (rc[1] != 0 || lc[0] != 0) outf(W, "\n⇔ %s = %s (les x à gauche, les nombres à droite)", g, d_);
@@ -3100,6 +3100,28 @@ static void run_equa_(const double *v, const char *const *s, Out *o) {
       COPIE_END
       answers(o, "! x = %s\nS = { %s }\n", N(-c[0] / c[1]), N(-c[0] / c[1]));
       return;
+    }
+    { /* produit nul : (ax + b)(cx + d) = 0, on n'a pas besoin de Δ */
+      double pa[PD], pb[PD];
+      if (ex[R].op == 'n' && ex[R].v == 0 && ex[L].op == '*' && poly(ex[L].a, pa) == 1 && poly(ex[L].b, pb) == 1) {
+        double x1 = -pa[0] / pa[1], x2 = -pb[0] / pb[1];
+        outf(o, "= Produit nul\nUn produit est nul si et seulement si l'un des facteurs est nul.\n");
+        outf(o, "%s = 0 ⇔ x = %s ; ", pstr(pa), N(x1));
+        outf(o, "%s = 0 ⇔ x = %s\n", pstr(pb), N(x2));
+        COPIE_BEGIN
+        prv(W, L);
+        outf(W, " = 0. Un produit est nul si et seulement si l'un de ses facteurs est nul :\n");
+        outf(W, "%s = 0 ou ", VS(pstr(pa)));
+        outf(W, "%s = 0 ", VS(pstr(pb)));
+        if (pa[1] != 1 || pb[1] != 1) outf(W, "⇔ x = %s / %s ou x = %s / %s ", CP(-pa[0]), CPP(pa[1]), CP(-pb[0]), CPP(pb[1]));
+        outf(W, "⇔ x = %s ou x = %s.\n", VS(kstr(x1)), VS(kstr(x2)));
+        if (fabs(x1 - x2) < 1e-12) outf(W, "S = { %s }.\n", VS(kstr(x1)));
+        else outf(W, "S = { %s ; %s }.\n", VS(kstr(fmin(x1, x2))), VS(kstr(fmax(x1, x2))));
+        COPIE_END
+        if (fabs(x1 - x2) < 1e-12) answers(o, "! x = %s\nS = { %s }\n", kstr(x1), kstr(x1));
+        else answers(o, "! x = %s ou x = %s\nS = { %s ; %s }\n", kstr(fmin(x1, x2)), kstr(fmax(x1, x2)), kstr(fmin(x1, x2)), kstr(fmax(x1, x2)));
+        return;
+      }
     }
     outf(o, "On pose f(x) = (gauche) - (droite) : l'équation équivaut à f(x) = 0, du 2nd degré avec a = %s, b = %s, c = %s.\n", N(c[2]), N(c[1]), N(c[0]));
     double w[3] = {c[2], c[1], c[0]};
