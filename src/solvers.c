@@ -1354,10 +1354,11 @@ static void run_binom(const double *v, const char *const *s, Out *o) {
   outf(o, "  ≈ %.6g\n", at);
   outf(o, "= Les autres probabilités\nP(X ≤ %d) ≈ %.6g  (on additionne P(X = 0) à P(X = %d))\n", K, le_k, K);
   outf(o, "P(X < %d) = P(X ≤ %d) ≈ %.6g\n", K, K - 1, below);
-  outf(o, "P(X ≥ %d) = 1 - P(X ≤ %d) ≈ %.6g\n", K, K - 1, fmax(0, 1 - below));
-  outf(o, "P(X > %d) = 1 - P(X ≤ %d) ≈ %.6g\n", K, K, fmax(0, 1 - le_k));
-  outf(o, "= Indicateurs\nE(X) = np = %s\nV(X) = np(1-p) = %s\nσ(X) = √V ≈ %s\n", N(n * p),
-       N(n * p * (1 - p)), G(sqrt(n * p * (1 - p))));
+  outf(o, "P(X ≥ %d) = 1 - P(X ≤ %d) ≈ 1 - %s ≈ %.6g\n", K, K - 1, G(below), fmax(0, 1 - below));
+  outf(o, "P(X > %d) = 1 - P(X ≤ %d) ≈ 1 - %s ≈ %.6g\n", K, K, G(le_k), fmax(0, 1 - le_k));
+  outf(o, "= Indicateurs\nE(X) = np = %d × %s = %s\n", N_, N(p), N(n * p));
+  outf(o, "V(X) = np(1 - p) = %d × %s × %s = %s\n", N_, N(p), N(1 - p), N(n * p * (1 - p)));
+  outf(o, "σ(X) = √V(X) = √%s ≈ %s\n", CPF(n * p * (1 - p)), G(sqrt(n * p * (1 - p))));
   COPIE_BEGIN
   outf(W, "On répète %d fois, de façon identique et indépendante, une épreuve de Bernoulli : deux issues, le succès (probabilité p = %s) et l'échec (probabilité 1 - p = %s).\n", N_, CP(p), CP(1 - p));
   outf(W, "X compte le nombre de succès, donc X suit la loi binomiale de paramètres n = %d et p = %s : X ~ B(%d ; %s).\n", N_, CP(p), N_, CP(p));
@@ -1371,7 +1372,7 @@ static void run_binom(const double *v, const char *const *s, Out *o) {
   }
   if (K >= 0 && K <= N_) outf(W, " %s %s.\n", at == 0 || at == 1 ? "=" : "≈", VIRG(G(at)));
   outf(W, "À la calculatrice : P(X ≤ %d) ≈ %s.\n", K, VIRG(G(le_k)));
-  if (K > 0) outf(W, "L'événement « X ≥ %d » est le contraire de « X ≤ %d », donc P(X ≥ %d) = 1 - P(X ≤ %d) ≈ %s.\n", K, K - 1, K, K - 1, VIRG(G(fmax(0, 1 - below))));
+  if (K > 0) outf(W, "L'événement « X ≥ %d » est le contraire de « X ≤ %d », donc P(X ≥ %d) = 1 - P(X ≤ %d) ≈ 1 - %s ≈ %s.\n", K, K - 1, K, K - 1, VIRG(G(below)), VIRG(G(fmax(0, 1 - below))));
   outf(W, "Espérance : E(X) = np = %d × %s = %s", N_, CP(p), CP(n * p));
   if (is_int(n * p * 1000)) outf(W, " : en moyenne, on obtient %s succès sur %d essais.\n", VIRG(G(n * p)), N_);
   else outf(W, " ≈ %s : en moyenne, on obtient environ %s succès sur %d essais.\n", VIRG(G(n * p)), VIRG(G(n * p)), N_);
