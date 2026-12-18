@@ -6918,14 +6918,18 @@ static void run_cercle(const double *v, const char *const *s, Out *o) {
     const char *rest = lin3(a, b, c, "x", "y", "");
     outf(o, "= Équation donnée\nx² + y² %s %s = 0\n", rest[0] == '-' ? "-" : "+", rest[0] == '-' ? rest + 1 : rest);
   }
-  outf(o, "= On complète les carrés\nx² + %s x = (x - %s)² - %s\ny² + %s y = (y - %s)² - %s\n", N(a), N(xo), N(xo * xo), N(b), N(yo), N(yo * yo));
-  outf(o, "Donc (x - %s)² + (y - %s)² = %s\n", N(xo), N(yo), N(R2));
+  outf(o, "= On complète les carrés\n(x - α)² = x² - 2αx + α², donc x² + ax = (x + a/2)² - (a/2)².\n");
+  outf(o, "%s = (%s)² - %s\n", lin3(1, a, 0, "x²", "x", NULL), lin3(1, -xo, 0, "x", "", NULL), N(xo * xo));
+  outf(o, "%s = (%s)² - %s\n", lin3(1, b, 0, "y²", "y", NULL), lin3(1, -yo, 0, "y", "", NULL), N(yo * yo));
+  outf(o, "Donc (%s)² + (%s)² = ", lin3(1, -xo, 0, "x", "", NULL), lin3(1, -yo, 0, "y", "", NULL));
+  outf(o, "%s + %s %s %s = %s\n", N(xo * xo), N(yo * yo), c > 0 ? "-" : "+", N(fabs(c)), N(R2));
   if (R2 > 0) {
     outf(o, "! Cercle de centre Ω(%s ; %s) et de rayon R = %s\n", N(xo), N(yo), root_str(R2));
     COPIE_BEGIN
     outf(W, "On fait apparaître des carrés : %s = (%s)² - %s", VS(lin3(1, a, 0, "x²", "x", NULL)), VS(lin3(1, -xo, 0, "x", "", NULL)), CP(xo * xo));
     outf(W, " et %s = (%s)² - %s.\n", VS(lin3(1, b, 0, "y²", "y", NULL)), VS(lin3(1, -yo, 0, "y", "", NULL)), CP(yo * yo));
-    outf(W, "L'équation équivaut donc à (%s)² + (%s)² = %s.\n", VS(lin3(1, -xo, 0, "x", "", NULL)), VS(lin3(1, -yo, 0, "y", "", NULL)), CP(R2));
+    outf(W, "L'équation équivaut donc à (%s)² + (%s)² = ", VS(lin3(1, -xo, 0, "x", "", NULL)), VS(lin3(1, -yo, 0, "y", "", NULL)));
+    outf(W, "%s + %s %s %s = %s.\n", CP(xo * xo), CP(yo * yo), c > 0 ? "-" : "+", CP(fabs(c)), CP(R2));
     outf(W, "Or %s > 0, donc c'est le cercle de centre Ω(%s ; %s) et de rayon √%s = %s.\n", CP(R2), CP(xo), CP(yo), CP(R2), VS(root_str(R2)));
     COPIE_END
     answers(o, "! Centre Ω(%s ; %s) ; rayon R = %s%s%s\n", N(xo), N(yo), root_str(R2), is_int(sqrt(R2)) ? "" : " ≈ ", is_int(sqrt(R2)) ? "" : G(sqrt(R2)));

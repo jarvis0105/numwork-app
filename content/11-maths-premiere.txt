@@ -602,6 +602,7 @@ En bref : décrire droites et cercles par des équations, pour tout calculer ave
 ! M(x ; y) appartient à la droite ⇔ ses coordonnées vérifient l'équation.
 = Cercle de centre Ω(xΩ ; yΩ) et de rayon R
 ! (x - xΩ)² + (y - yΩ)² = R²
+! x² + y² + ax + by + c = 0 : on complète les carrés, x² + ax = (x + a/2)² - (a/2)² ; centre Ω(-a/2 ; -b/2), R² = (a/2)² + (b/2)² - c (cercle seulement si R² > 0)
 = Cercle de diamètre [AB]
 ! M est sur le cercle ⇔ MA·MB = 0
 Calculateurs : {{droite}} ; {{cercle}}.
