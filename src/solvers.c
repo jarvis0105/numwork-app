@@ -1015,8 +1015,8 @@ static void run_sys2(const double *v, const char *const *s, Out *o) {
 
 static void droite_mil(Out *W, double xa, double ya, double xb, double yb) { /* milieu et distance, avec les nombres */
   double d2 = (xb - xa) * (xb - xa) + (yb - ya) * (yb - ya);
-  outf(W, "I((%s + %s)/2 ; (%s + %s)/2) = I(%s ; %s).\n", CP(xa), CPP(xb), CP(ya), CPP(yb), CP((xa + xb) / 2), CP((ya + yb) / 2));
-  outf(W, "AB = √((%s - %s)² + (%s - %s)²) = √%s", CP(xb), CPP(xa), CP(yb), CPP(ya), CP(d2));
+  outf(W, "Milieu I de [AB] : I((xA + xB)/2 ; (yA + yB)/2) = I((%s + %s)/2 ; (%s + %s)/2) = I(%s ; %s).\n", CP(xa), CPP(xb), CP(ya), CPP(yb), CP((xa + xb) / 2), CP((ya + yb) / 2));
+  outf(W, "Longueur : AB = √((xB - xA)² + (yB - yA)²) = √((%s - %s)² + (%s - %s)²) = √%s", CP(xb), CPP(xa), CP(yb), CPP(ya), CP(d2));
   if (is_int(d2)) outf(W, is_int(sqrt(d2)) ? " = %s.\n" : " = %s ≈ %s.\n", VS(root_str(d2)), CP(round(sqrt(d2) * 1000) / 1000));
   else outf(W, " ≈ %s.\n", CP(round(sqrt(d2) * 1000) / 1000));
 }
@@ -1050,12 +1050,12 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
     NEED(strchr(s[4], 'y') || strchr(s[4], 'x'), "Équation : ex. 2x - y + 3 = 0 ou y = 2x + 3 (y : touche alpha).");
     NEED(line_parse(s[4], &e[0], &e[1], &e[2]), "Ce n'est pas l'équation d'une droite. Ex : 2x - y + 3 = 0 ou y = 2x + 3.");
     run_droite_cart(e, s, o);
-    if (isfinite(v[0]) && isfinite(v[1])) {
-      double r = e[0] * v[0] + e[1] * v[1] + e[2];
-      outf(o, "= Le point A(%s ; %s)\n", CP(v[0]), CP(v[1]));
-      outf(o, "%s × %s + %s × %s", CP(e[0]), CPP(v[0]), CPP(e[1]), CPP(v[1]));
+    for (int k = 0; k < 4; k += 2) if (isfinite(v[k]) && isfinite(v[k + 1])) { /* A, puis B */
+      double r = e[0] * v[k] + e[1] * v[k + 1] + e[2];
+      outf(o, "= Le point %c(%s ; %s)\n", k ? 'B' : 'A', CP(v[k]), CP(v[k + 1]));
+      outf(o, "%s × %s + %s × %s", CP(e[0]), CPP(v[k]), CPP(e[1]), CPP(v[k + 1]));
       outf(o, " %s = %s", PMV(e[2]), CP(r));
-      outf(o, fabs(r) < 1e-9 ? ", donc A appartient à la droite.\n" : " ≠ 0, donc A n'appartient pas à la droite.\n");
+      outf(o, fabs(r) < 1e-9 ? ", donc %c appartient à la droite.\n" : " ≠ 0, donc %c n'appartient pas à la droite.\n", k ? 'B' : 'A');
     }
     return;
   }
@@ -1086,10 +1086,13 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
     outf(o, "Vérification avec B : %s × %s + %s = %s = yB.\n", CPP(m), CPP(xb), CPP(p), CP(m * xb + p));
     outf(o, "En clair : %s\n", m > 0 ? "m > 0, la droite monte." : m < 0 ? "m < 0, la droite descend." : "m = 0, la droite est horizontale.");
     COPIE_BEGIN
-    outf(W, "xA ≠ xB, donc (AB) : y = mx + p.\n");
-    outf(W, "m = (yB - yA)/(xB - xA) = (%s - %s)/(%s - %s) = %s.\n", CP(yb), CPP(ya), CP(xb), CPP(xa), CP(m));
-    outf(W, "A appartient à (AB), donc yA = m × xA + p, soit %s = %s × %s + p, d'où p = %s.\n", CP(ya), CPP(m), CPP(xa), CP(p));
+    outf(W, "xA ≠ xB, donc (AB) n'est pas parallèle à l'axe des ordonnées : elle a une équation de la forme y = mx + p.\n");
+    outf(W, "Coefficient directeur : m = (yB - yA)/(xB - xA) = (%s - %s)/(%s - %s)", CP(yb), CPP(ya), CP(xb), CPP(xa));
+    outf(W, " = %s / %s = %s.\n", CP(dy), CPP(dx), CP(m));
+    outf(W, "A appartient à (AB), donc yA = m × xA + p, soit %s = %s × %s + p, ", CP(ya), CPP(m), CPP(xa));
+    outf(W, "d'où p = %s %s = %s.\n", CP(ya), MNV(m * xa), CP(p));
     outf(W, "Donc (AB) : y = %s.\n", VS(lin3(m, p, 0, "x", "", NULL)));
+    outf(W, "Vérification avec B : %s × %s %s = %s = yB.\n", CPP(m), CPP(xb), PMV(p), CP(m * xb + p));
     droite_mil(W, xa, ya, xb, yb);
     COPIE_END
     answers(o, "! (AB) : y = %s\nMilieu I(%s ; %s) ; AB = %s%s%s\n", lin3(m, p, 0, "x", "", NULL), N((xa + xb) / 2), N((ya + yb) / 2),
@@ -6774,12 +6777,36 @@ static void run_droite_cart(const double *v, const char *const *s, Out *o) {
     outf(o, "= Deux points\n(0 ; %s) et (1 ; %s)\n", N(-c / b), N((-c - a) / b));
   } else outf(o, "b = 0 : droite verticale x = %s.\n", N(-c / a));
   outf(o, "En clair : le vecteur normal est perpendiculaire à la droite, le directeur va dans son sens.\n");
+  const char *in = s[4];
+  while (*in == ' ') in++;
+  int red = b != 0 && (in[0] == 'y' || in[0] == 'Y') && strchr(in, '=') && strspn(in + 1, " ") == (size_t)(strchr(in, '=') - in - 1); /* « y = ... » tapé */
+  double m = b != 0 ? -a / b : 0, p = b != 0 ? -c / b : 0;
   COPIE_BEGIN
-  outf(W, "La droite d'équation %s = 0 a pour vecteur directeur u(-b ; a) = u(%s ; %s) et pour vecteur normal n(a ; b) = n(%s ; %s).\n",
-       VS(lin3(a, b, c, "x", "y", "")), CP(-b), CP(a), CP(a), CP(b));
-  if (b != 0) outf(W, "b ≠ 0, donc on isole y : %s = %s, d'où y = %s.\nSon coefficient directeur est m = -a / b = %s.\n",
-                   VS(lin3(b, 0, 0, "y", "", NULL)), VS(lin3(-a, -c, 0, "x", "", NULL)), VS(lin3(-a / b, -c / b, 0, "x", "", NULL)), CP(-a / b));
-  else outf(W, "b = 0, donc la droite est parallèle à l'axe des ordonnées : x = %s.\n", CP(-c / a));
+  if (red) {
+    outf(W, "d : y = %s est une équation réduite : coefficient directeur m = %s, ordonnée à l'origine p = %s.\n", VS(lin3(m, p, 0, "x", "", NULL)), CP(m), CP(p));
+    outf(W, "Un vecteur directeur de d est u(1 ; m) = u(1 ; %s).\n", CP(m));
+    outf(W, "Équation cartésienne : %s = 0 ; un vecteur normal est n(a ; b) = n(%s ; %s).\n", VS(lin3(a, b, c, "x", "y", "")), CP(a), CP(b));
+  } else {
+    outf(W, "La droite d'équation %s = 0 a pour vecteur directeur u(-b ; a) = u(%s ; %s) et pour vecteur normal n(a ; b) = n(%s ; %s).\n",
+         VS(lin3(a, b, c, "x", "y", "")), CP(-b), CP(a), CP(a), CP(b));
+    if (b == 1) outf(W, "b ≠ 0, donc on isole y : y = %s.\nSon coefficient directeur est m = -a / b = %s.\n", VS(lin3(m, p, 0, "x", "", NULL)), CP(m));
+    else if (b != 0) outf(W, "b ≠ 0, donc on isole y : %s = %s, d'où y = %s.\nSon coefficient directeur est m = -a / b = %s.\n",
+                     VS(lin3(b, 0, 0, "y", "", NULL)), VS(lin3(-a, -c, 0, "x", "", NULL)), VS(lin3(m, p, 0, "x", "", NULL)), CP(m));
+    else outf(W, "b = 0, donc la droite est parallèle à l'axe des ordonnées : x = %s.\n", CP(-c / a));
+  }
+  for (int k = 0; k < 2; k++) { /* les points A et B donnés : sont-ils sur la droite ? */
+    double px = parse_number(s[2 * k]), py = parse_number(s[2 * k + 1]);
+    char P = k ? 'B' : 'A';
+    if (!isfinite(px) || !isfinite(py)) continue;
+    if (b != 0) {
+      double yy = m * px + p;
+      outf(W, "%c ∈ d ⇔ y%c = %s × x%c %s. ", P, P, CPP(m), P, PMV(p));
+      outf(W, "Or %s × %s %s = %s", CPP(m), CPP(px), PMV(p), CP(yy));
+      if (fabs(yy - py) < 1e-9) outf(W, " = y%c, donc %c appartient à d.\n", P, P);
+      else outf(W, " ≠ %s = y%c, donc %c n'appartient pas à d.\n", CP(py), P, P);
+    } else if (fabs(px + c / a) < 1e-9) outf(W, "x%c = %s, donc %c appartient à d.\n", P, CP(px), P);
+    else outf(W, "x%c = %s ≠ %s, donc %c n'appartient pas à d.\n", P, CP(px), CP(-c / a), P);
+  }
   COPIE_END
   if (b != 0) answers(o, "! y = %s\nDirecteur u(%s ; %s) ; normal n(%s ; %s) ; pente %s\n", lin3(-a / b, -c / b, 0, "x", "", NULL), N(-b), N(a), N(a), N(b), N(-a / b));
   else answers(o, "! Droite verticale x = %s\nDirecteur u(%s ; %s) ; normal n(%s ; %s)\n", N(-c / a), N(-b), N(a), N(a), N(b));

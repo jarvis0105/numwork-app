@@ -251,7 +251,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"combinaison : 3 × (L2) + 2 × (L1).", "On ajoute membre à membre : 7y = 14, donc y = 14 / 7 = 2.", "On remplace y par 2 dans (L1) : 3x + 4 = 7, donc 3x = 3 et x = 1.", NULL}; HAS("sys2", "3", "2", "7", "-2", "1", "0"); }
   { const char *want[] = {"(L1) donne y = 5.\n", "x - 5 = 1, donc x = 6", NULL}; HAS("sys2", "0", "1", "5", "1", "-1", "1"); }
   { const char *want[] = {"infinité", NULL}; HAS("sys2", "1", "1", "2", "2", "2", "4"); }
-  { const char *want[] = {"y = 2x\n", "2x - y = 0", "Milieu I(2 ; 4)", "(6 - 2)/(3 - 1) = 2", "AB = √((3 - 1)² + (6 - 2)²) = √20 = 2√5", NULL}; HAS("droite", "1", "2", "3", "6", 0, 0); }
+  { const char *want[] = {"y = 2x\n", "2x - y = 0", "Milieu I(2 ; 4)", "(6 - 2)/(3 - 1) = 4 / 2 = 2", "= √((3 - 1)² + (6 - 2)²) = √20 = 2√5", NULL}; HAS("droite", "1", "2", "3", "6", 0, 0); }
   { const char *want[] = {"! P(X = 2) ≈ 0,2907 ; P(X ≤ 2) ≈ 0,7752", "C(10 ; 2) = 45", "45 × (1/6)^2 × (5/6)^8", "E(X) = np = 5/3", NULL}; HAS("binom", "10", "1/6", "2", 0, 0, 0); }
   /* NSI : bases et complément à 2, un seul calculateur (les anciens identifiants y mènent) */
   { const char *want[] = {"= 25 %", "CM = VA/VD = 1,25", "≈ 4,56 % par an", "! +25 % (CM = 1,25)", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
