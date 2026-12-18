@@ -1668,6 +1668,19 @@ static void run_elast(const double *v, const char *const *s, Out *o) {
   double dp = v[0], dq = v[1];
   NEED(isfinite(dp) && isfinite(dq) && dp != 0, "Variation du prix non nulle requise.");
   double e = dq / dp;
+  COPIE_BEGIN
+  outf(W, "L'élasticité-prix de la demande mesure la sensibilité de la quantité demandée à une variation du prix.\n");
+  outf(W, "e = variation de Q (en %%) / variation de P (en %%) = %s / %s %s %s.\n", CP(dq), CP(dp), EQ(e), VIRG(G(e)));
+  outf(W, "« Selon [source], en [date], quand le prix de [bien] %s de %s %%, la quantité demandée %s de %s %%. »\n",
+       dp > 0 ? "augmente" : "baisse", CP(fabs(dp)), dq < 0 ? "baisse" : dq > 0 ? "augmente" : "ne varie pas", CP(fabs(dq)));
+  if (e != 0)
+    outf(W, "Autrement dit, quand le prix augmente de 1 %%, la quantité demandée %s d'environ %s %%.\n", e < 0 ? "baisse" : "augmente", VIRG(G(fabs(e))));
+  if (e < 0)
+    outf(W, "|e| %s 1 : la demande est %s ; une hausse du prix %s la recette du vendeur (P × Q).\n", fabs(e) > 1 ? ">" : fabs(e) < 1 ? "<" : "=",
+         fabs(e) > 1 ? "élastique" : fabs(e) < 1 ? "peu élastique" : "d'élasticité unitaire",
+         fabs(e) > 1 ? "fait baisser" : fabs(e) < 1 ? "fait augmenter" : "laisse à peu près inchangée");
+  else if (e > 0) outf(W, "e > 0 : cas atypique, la demande augmente avec le prix (bien de prestige, par exemple).\n");
+  COPIE_END
   outf(o, "= Élasticité-prix\ne = (variation %% de Q)/(variation %% de P)\n  = %s / %s %s %s\n", N(dq), N(dp), EQ(e), G(e));
   outf(o, "En clair : quand le prix %s de 1 %%, la quantité demandée %s d'environ %s %%.\n", dp > 0 ? "augmente" : "baisse",
        (e < 0) == (dp > 0) ? "baisse" : "augmente", G(fabs(e)));
@@ -1679,9 +1692,6 @@ static void run_elast(const double *v, const char *const *s, Out *o) {
     else outf(o, "|e| = 1 : élasticité unitaire.\n");
   } else if (e > 0) outf(o, "e > 0 : cas atypique (bien de luxe,\neffet Veblen ou Giffen).\n");
   else outf(o, "e = 0 : demande parfaitement inélastique.\n");
-  outf(o, "= Pour la copie\n« Quand le prix %s de %s %%, la quantité demandée %s de %s %% : l'élasticité-prix de la demande vaut %s. »\n",
-       dp > 0 ? "augmente" : "baisse", VIRG(N(fabs(dp))), dq < 0 ? "baisse" : "augmente", VIRG(N(fabs(dq))), VIRG(G(e)));
-  if (e < 0) outf(o, "Conséquence : une hausse du prix %s la recette du vendeur (|e| %s 1).\n", fabs(e) > 1 ? "fait baisser" : fabs(e) < 1 ? "fait monter" : "ne change pas", fabs(e) > 1 ? ">" : fabs(e) < 1 ? "<" : "=");
 }
 
 /* ---------- Calcul formel pas à pas : dérivée, équation, développement ---------- */
