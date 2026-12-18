@@ -5454,17 +5454,18 @@ static void run_salaire(const double *v, const char *const *s, Out *o) {
   double net = brut - csal;
   outf(o, "= Salaire net\n! Salaire net = salaire brut - cotisations salariales\n  = %s - %s = %s\n", M(brut), M(csal), M(net));
   if (isfinite(cpat)) {
-    double cout = net + csal + cpat;
-    outf(o, "= Coût pour l'employeur\n! Coût = net + cotisations salariales + cotisations patronales\n  = %s + %s + %s = %s\n", M(net), M(csal), M(cpat), M(cout));
-    outf(o, "Les cotisations (%s en tout) financent la protection sociale : santé, retraite, chômage.\n", M(csal + cpat));
-    outf(o, "En clair : pour verser %s au salarié, l'employeur dépense %s, soit %s %% de plus.\n", M(net), M(cout), M(round((cout / net - 1) * 1000) / 10));
+    double cout = brut + cpat, hx = (cout / net - 1) * 100;
+    outf(o, "= Coût pour l'employeur\n! Coût du travail = salaire brut + cotisations patronales\n  = %s + %s = %s\n", M(brut), M(cpat), M(cout));
+    outf(o, "= Cotisations sociales\nCotisations = salariales + patronales = %s + %s = %s : elles financent la protection sociale (santé, retraite, chômage).\n", M(csal), M(cpat), M(csal + cpat));
+    outf(o, "En clair : pour verser %s au salarié, l'employeur dépense %s, soit (%s / %s - 1) × 100 %s %s %% de plus.\n", M(net), M(cout), M(cout), M(net), EQ1(hx), P1(hx));
     COPIE_BEGIN
     outf(W, "Le salaire brut est la rémunération avant cotisations ; le salaire net est ce que touche le salarié ; le coût du travail est ce que paie l'employeur.\n");
     outf(W, "Salaire net = salaire brut - cotisations salariales = %s - %s = %s euros.\n", CP(brut), CP(csal), CP(net));
     outf(W, "Coût du travail = salaire brut + cotisations patronales = %s + %s = %s euros.\n", CP(brut), CP(cpat), CP(cout));
     outf(W, "« Selon [source], en [date], pour un salaire brut de %s euros, le salarié perçoit %s euros nets et l'employeur dépense %s euros. »\n",
          CP(brut), CP(net), CP(cout));
-    outf(W, "Les cotisations sociales (%s euros en tout) financent la protection sociale (santé, retraite, chômage) : c'est une part socialisée du salaire.\n", CP(csal + cpat));
+    outf(W, "Cotisations sociales = cotisations salariales + cotisations patronales = %s + %s = %s euros.\n", CP(csal), CP(cpat), CP(csal + cpat));
+    outf(W, "Elles financent la protection sociale (santé, retraite, chômage) : c'est une part socialisée du salaire.\n");
     COPIE_END
     answers(o, "! Net = %s ; coût pour l'employeur = %s\nCotisations en tout : %s\n", M(net), M(cout), M(csal + cpat));
     return;
@@ -7559,7 +7560,7 @@ const Solver solvers[] = {
    {"Valeur en euros courants (ex : 2000)", "Coef. multiplicateur des prix (ex : 1.05)", "Ou l'indice des prix (ex : 105)"}, run_reel},
   {"pib", "PIB par la demande", "PIB = C + FBCF + stocks + X - M", 5, {"consommation", "investissement", "stocks", "exportations", "importations"}, {"1200", "500", "10", "700", "750"},
    {"Consommation finale des ménages", "Investissement (FBCF)", "Variation des stocks (0 si vide)", "Exportations", "Importations"}, run_pib},
-  {"salaire", "Salaire et coût du travail", "Du brut au net, coût employeur.", 3, {"brut", "cot. sal.", "cot. patr."}, {"2000", "440", "900"},
+  {"salaire", "Salaire et coût du travail", "Du brut au net, coût employeur.", 3, {"salaire brut", "part salarié", "part employeur"}, {"2000", "440", "900"},
    {"Salaire brut, en euros", "Cotisations salariales, en euros", "Facultatif : cotisations patronales"}, run_salaire},
   {"mobil", "Table de mobilité", "Destinée, recrutement, mobilité.", 6, {"origine 1", "origine 2", "origine 3", "origine 4", "origine 5", "origine 6"},
    {"275 110 110 187 88 330", "24 264 264 264 108 276", "11 88 517 297 88 99", "13 117 429 377 130 234", "9 72 225 243 135 216", "33 264 363 726 396 1518"},
