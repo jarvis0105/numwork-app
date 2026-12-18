@@ -544,7 +544,7 @@ En bref : comment les agents économiques se financent.
 * Action : titre de propriété d'une part de l'entreprise, rapporte un dividende.
 * Obligation : titre de dette, rapporte un intérêt.
 * Taux d'intérêt : prix de l'argent emprunté ; il est plus élevé si l'emprunteur est risqué ou si le prêt est long (prime de risque).
-* Taux d'intérêt réel : taux nominal (affiché) moins l'inflation.
+* Taux d'intérêt réel : taux nominal (affiché) corrigé de l'inflation ; environ taux nominal - taux d'inflation.
 * Taux d'autofinancement : épargne brute / investissement × 100.
 * Déficit public : dépenses de l'État supérieures à ses recettes ; les déficits successifs font la dette publique.
 = Mécanismes
@@ -552,9 +552,13 @@ En bref : comment les agents économiques se financent.
 ! Taux réel faible ou négatif → la dette pèse moins en pouvoir d'achat → l'emprunt et l'investissement sont encouragés.
 - L'État en déficit emprunte en émettant des obligations : la dette publique augmente.
 = Exemple chiffré
-Prêt à 4 %, inflation de 1,5 % : taux réel ≈ 4 - 1,5 = 2,5 %. Une entreprise investit 100, avec 60 d'épargne : taux d'autofinancement = 60 %.
+Prêt à 4 %, inflation de 1,5 % : taux réel ≈ 4 - 1,5 = 2,5 %. Une entreprise investit 100, avec 60 d'épargne : taux d'autofinancement = 60 / 100 × 100 = 60 %.
+= Pièges fréquents
+- Financement direct : l'entreprise vend ses titres aux épargnants ; indirect : une banque s'intercale et prête.
+- Une action ne se rembourse pas (part de propriété) ; une obligation se rembourse (dette).
+- Le déficit est un flux (une année) ; la dette est un stock (l'accumulation des déficits).
 = Pour la copie
-Ex : une entreprise peut choisir entre crédit bancaire (taux négocié) et marché obligataire (souvent moins cher pour les grandes entreprises).
+Ex : une entreprise peut choisir entre crédit bancaire (taux négocié) et émission d'obligations sur le marché financier ; les grandes entreprises ont plus facilement accès au second.
 #### Monnaie et création monétaire
 En bref : qu'est-ce que la monnaie et qui la crée ?
 
