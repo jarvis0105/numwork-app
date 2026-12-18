@@ -707,21 +707,31 @@ Le vote reste une affaire collective : les variables lourdes l'influencent toujo
 En bref : comment l'assurance et la protection sociale aident à gérer les risques ?
 
 = Définitions à savoir
-* Risque : événement incertain qui peut causer un dommage (maladie, accident, chômage, vieillesse).
+* Risque : événement incertain qui peut causer un dommage (maladie, accident, perte d'emploi, vieillesse).
+* Aversion au risque : préférer un gain sûr à un gain incertain. L'exposition et l'attitude face au risque varient selon les individus, les groupes sociaux et les sociétés.
+* Prévention : réduire la probabilité du dommage (casque, alimentation saine).
+* Diversification : ne pas tout miser sur une seule source de revenu ou un seul placement.
 * Mutualisation : chacun cotise, ceux qui subissent le dommage sont indemnisés.
 * Protection sociale : ensemble des dispositifs qui protègent contre les risques sociaux.
 * Épargne de précaution : mettre de l'argent de côté pour faire face seul à un risque.
 * Assurance sociale : prestations en échange de cotisations (logique bismarckienne).
 * Assistance : aide sous condition de ressources, sans cotisation, financée par l'impôt. Ex : RSA.
-* Protection universelle : prestations pour tous, sans condition (logique beveridgienne). Ex : allocations familiales.
+* Protection universelle : prestations pour tous, sans cotisation (logique beveridgienne : unité, universalité, uniformité). Ex : allocations familiales, versées dès 2 enfants (montant modulé selon les revenus depuis 2015).
 * Aléa moral : être assuré peut pousser à prendre plus de risques.
 * Sélection adverse : ceux qui s'assurent le plus sont les plus risqués ; d'où des assurances rendues obligatoires.
 = Exemple chiffré
 1 000 assurés ont chacun 1 % de risque d'un sinistre de 10 000 €. En moyenne, 10 sinistres : 100 000 € à payer, soit 100 € de cotisation par assuré (plus les frais).
 = Mécanismes
 ! Mutualisation des risques → le coût d'un sinistre est partagé entre tous → chacun est protégé pour une cotisation modeste.
-- Pour limiter l'aléa moral : franchise, bonus-malus, contrôle.
-- Protection sociale : elle réduit les inégalités (redistribution) et soutient la demande en période de crise.
+- Institutions qui gèrent les risques : la famille, les sociétés et mutuelles d'assurance, les pouvoirs publics (Sécurité sociale).
+- Effets positifs du partage des risques : plus de bien-être, et on ose entreprendre et innover (la responsabilité limitée des sociétés protège l'entrepreneur).
+- Effet négatif : l'aléa moral. Pour le limiter : franchise, bonus-malus, contrôle.
+- L'État rend l'assurance obligatoire : les « mauvais risques » sont couverts et la sélection adverse disparaît.
+- Protection sociale : solidarité collective ; elle réduit les inégalités (redistribution) et soutient la demande en période de crise.
+= Erreurs fréquentes
+- Assurance et assistance ne se confondent pas : l'assurance suppose d'avoir cotisé, l'assistance non.
+- Mutualiser ne supprime pas le risque : cela partage le coût des dommages.
+- La France mélange les deux logiques : assurance (retraites, chômage) et assistance ou universalité (RSA, allocations familiales).
 = Pour la copie
 Ex : l'assurance chômage verse un revenu de remplacement ; le RSA est une prestation d'assistance.
 #### Organisation des entreprises
