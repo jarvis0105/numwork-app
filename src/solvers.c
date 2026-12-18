@@ -5700,12 +5700,22 @@ static void run_surplus(const double *v, const char *const *s, Out *o) {
   double P = (a - c) / (b + d), Q = a - b * P, pmax = a / b, lo = fmax(0, -c / d);
   NEED(P > 0 && Q > 0 && P < pmax && P > lo, "Pas d'équilibre avec un prix et une quantité positifs : vérifie a, b, c, d.");
   double SC = (pmax - P) * Q / 2, SP = sp_area(c, d, lo, P);
-  outf(o, "= L'équilibre sans taxe\nQd = Qo : %s = %s\n", lin3(a, -b, 0, "", "P", NULL), lin3(c, d, 0, "", "P", NULL));
+#define EM(x) EQM(x), VIRG(M(x))
+#define EQA(in, x) (EQM(in)[0] == '=' ? EQM(x) : "≈") /* résultat d'un calcul fait avec une valeur arrondie */
+  outf(o, "= L'équilibre sans taxe\nQd : quantité demandée ; Qo : quantité offerte ; P : prix.\nQd = Qo : %s = %s\n", lin3(a, -b, 0, "", "P", NULL), lin3(c, d, 0, "", "P", NULL));
+  outf(o, "P* = (a - c) / (b + d) = (%s - %s) / (%s + %s) %s %s\n", N(a), NP(c), N(b), N(d), EQM(P), M(P));
+  outf(o, "Q* = a - b × P* = %s - %s × %s %s %s\n", N(a), N(b), M(P), EQA(P, Q), M(Q));
   outf(o, "! P* = %s ; Q* = %s\n", M(P), M(Q));
   outf(o, "= Les surplus\n* Surplus du consommateur : ce que les acheteurs étaient prêts à payer en plus du prix. Aire entre la demande et le prix.\n");
-  outf(o, "Prix maximal (Qd = 0) : %s / %s = %s\nSC = (%s - %s) × %s / 2 = %s\n", N(a), N(b), M(pmax), M(pmax), M(P), M(Q), M(SC));
+  outf(o, "Prix maximal (Qd = 0) = a / b = %s / %s %s %s\n", N(a), N(b), EQM(pmax), M(pmax));
+  outf(o, "SC = (prix maximal - P*) × Q* / 2 = (%s - %s) × %s / 2 %s %s\n", M(pmax), M(P), M(Q), EQM(SC), M(SC));
   outf(o, "* Surplus du producteur : ce que les vendeurs reçoivent en plus du prix minimal auquel ils auraient vendu. Aire entre le prix et l'offre.\n");
-  outf(o, "SP = %s\n! Surplus total = SC + SP = %s\n", M(SP), M(SC + SP));
+  if (c > 0) outf(o, "Trapèze (%s unités offertes même à prix nul) : SP = (c + Q*) × P* / 2 = (%s + %s) × %s / 2 %s %s\n", N(c), N(c), M(Q), M(P), EQM(SP), M(SP));
+  else {
+    outf(o, "Prix minimal (Qo = 0) = -c / d = %s / %s %s %s\n", N(-c), N(d), EQM(lo), M(lo));
+    outf(o, "SP = (P* - prix minimal) × Q* / 2 = (%s - %s) × %s / 2 %s %s\n", M(P), M(lo), M(Q), EQM(SP), M(SP));
+  }
+  outf(o, "! Surplus total = SC + SP = %s + %s %s %s\n", M(SC), M(SP), EQM(SC + SP), M(SC + SP));
   outf(o, "En clair : en concurrence, l'équilibre rend le surplus total le plus grand possible.\n");
   char tx[400] = "";
   if (t != 0) {
@@ -5714,24 +5724,30 @@ static void run_surplus(const double *v, const char *const *s, Out *o) {
     outf(o, "= Avec une %s de %s par unité\n", sub ? "subvention" : "taxe", M(fabs(t)));
     NEED(Qt > 0 && Pv > lo - 1e-9, "Avec cette taxe, plus rien ne s'échange : le marché disparaît.");
     outf(o, "Le vendeur %s %s par unité : il reçoit le prix payé %s %s.\n", sub ? "touche" : "reverse", M(fabs(t)), sub ? "plus" : "moins", M(fabs(t)));
-    outf(o, "%s = %s ⇔ prix payé par l'acheteur = %s\n", lin3(a, -b, 0, "", "Pa", NULL), lin3(c - d * t, d, 0, "", "Pa", NULL), M(Pa));
+    outf(o, "Qd(Pa) = Qo(Pa %s %s), Pa : prix payé par l'acheteur\n", sub ? "+" : "-", M(fabs(t)));
+    outf(o, "%s = %s ⇔ Pa = (a - c + d × taxe) / (b + d)\n", lin3(a, -b, 0, "", "Pa", NULL), lin3(c - d * t, d, 0, "", "Pa", NULL));
+    outf(o, "  = (%s - %s + %s × %s) / (%s + %s) %s %s\n", N(a), NP(c), N(d), NP(t), N(b), N(d), EQM(Pa), M(Pa));
+    outf(o, "Prix reçu = Pa %s %s %s %s ; Q = a - b × Pa = %s - %s × %s %s %s\n", sub ? "+" : "-", M(fabs(t)), EQM(Pv), M(Pv), N(a), N(b), M(Pa), EQA(Pa, Qt), M(Qt));
     outf(o, "! Prix payé = %s ; prix reçu par le vendeur = %s ; quantité = %s\n", M(Pa), M(Pv), M(Qt));
     double ga = (Pa - P) / t * 100;
-    outf(o, "Part %s par l'acheteur : (%s - %s) / %s = %s %% ; par le vendeur : %s %%\n", sub ? "reçue" : "payée", M(Pa), M(P), M(t), M(ga), M(100 - ga));
+    outf(o, "Part %s par l'acheteur = (Pa - P*) / taxe × 100 = (%s - %s) / %s × 100 %s %s %% ; par le vendeur : 100 - %s %s %s %%\n", sub ? "reçue" : "payée", M(Pa), M(P), NP(t), EQM(ga), M(ga), M(ga), EQM(100 - ga), M(100 - ga));
     outf(o, "En clair : le côté le moins sensible au prix (le moins élastique) %s la plus grande part.\n", sub ? "en reçoit" : "en paie");
     double R = fabs(t) * Qt, DW = t * (Q - Qt) / 2;
-    outf(o, "%s de l'État = %s × %s = %s\n", sub ? "Dépense" : "Recette", M(fabs(t)), M(Qt), M(R));
-    outf(o, "! Perte sèche = %s × |%s - %s| / 2 = %s\n", M(fabs(t)), M(Q), M(Qt), M(DW));
+    outf(o, "%s de l'État = %s × Q = %s × %s %s %s\n", sub ? "Dépense" : "Recette", sub ? "subvention" : "taxe", M(fabs(t)), M(Qt), EQM(R), M(R));
+    outf(o, "! Perte sèche = |taxe| × |Q* - Q| / 2 = %s × |%s - %s| / 2 %s %s\n", M(fabs(t)), M(Q), M(Qt), EQM(DW), M(DW));
     outf(o, "* Perte sèche : les échanges utiles qui %s ; personne ne les récupère.\n", sub ? "n'auraient pas eu lieu sans aide (ils coûtent plus qu'ils ne rapportent)" : "n'ont plus lieu à cause de la taxe");
     fmt(tx, sizeof tx, "%s %s : prix payé %s, reçu %s, Q = %s\nPerte sèche = %s ; %s de l'État = %s\n", sub ? "Subvention" : "Taxe", M(fabs(t)), M(Pa), M(Pv), M(Qt), M(DW), sub ? "dépense" : "recette", M(R));
-#define EM(x) EQM(x), VIRG(M(x))
     COPIE_BEGIN
-    outf(W, "Sans %s, l'équilibre s'établit à P* %s %s et Q* %s %s ; surplus total S %s %s.\n", sub ? "subvention" : "taxe", EM(P), EM(Q), EM(SC + SP));
-    outf(W, "Avec la %s, le prix reçu par le vendeur est le prix payé %s %s : Qd(Pa) = Qo(Pa %s %s) donne Pa %s %s, ", sub ? "subvention" : "taxe",
-         sub ? "plus" : "moins", VIRG(M(fabs(t))), sub ? "+" : "-", VIRG(M(fabs(t))), EM(Pa));
-    outf(W, "Pv %s %s et Q %s %s.\n", EM(Pv), EM(Qt));
-    outf(W, "%s de l'État = %s × %s %s %s.\n", sub ? "Dépense" : "Recette", VIRG(M(fabs(t))), VIRG(M(Qt)), EM(R));
-    outf(W, "La perte sèche est la baisse du surplus total que personne ne récupère : |t| × (Q* - Q) / 2 = %s × |%s - %s| / 2 %s %s.\n",
+    outf(W, "Sans %s, Qd = Qo donne P* = (a - c) / (b + d) = (%s - %s) / (%s + %s) %s %s ", sub ? "subvention" : "taxe", CP(a), CPP(c), CP(b), CP(d), EM(P));
+    outf(W, "et Q* = a - b × P* = %s - %s × %s %s %s.\n", CP(a), CP(b), VIRG(M(P)), EQA(P, Q), VIRG(M(Q)));
+    outf(W, "Avec la %s, le prix reçu Pv est le prix payé Pa %s %s : Qd(Pa) = Qo(Pa %s %s) ", sub ? "subvention" : "taxe",
+         sub ? "plus" : "moins", VIRG(M(fabs(t))), sub ? "+" : "-", VIRG(M(fabs(t))));
+    outf(W, "donne Pa = (a - c + d × taxe) / (b + d) = (%s - %s + %s × %s) ", CP(a), CPP(c), CP(d), CPP(t));
+    outf(W, "/ (%s + %s) %s %s, ", CP(b), CP(d), EM(Pa));
+    outf(W, "Pv = %s %s %s %s %s ", VIRG(M(Pa)), sub ? "+" : "-", VIRG(M(fabs(t))), EM(Pv));
+    outf(W, "et Q = %s - %s × %s %s %s.\n", CP(a), CP(b), VIRG(M(Pa)), EQA(Pa, Qt), VIRG(M(Qt)));
+    outf(W, "%s de l'État = %s × Q = %s × %s %s %s.\n", sub ? "Dépense" : "Recette", sub ? "subvention" : "taxe", VIRG(M(fabs(t))), VIRG(M(Qt)), EM(R));
+    outf(W, "La perte sèche est la baisse du surplus total que personne ne récupère : |taxe| × (Q* - Q) / 2 = %s × |%s - %s| / 2 %s %s.\n",
          VIRG(M(fabs(t))), VIRG(M(Q)), VIRG(M(Qt)), EM(DW));
     outf(W, "« Selon [source], en [date], la %s de %s [euros] par unité fait passer la quantité échangée de %s à %s [unités] ; "
             "le prix payé par les acheteurs %s de %s à %s [euros]. »\n", sub ? "subvention" : "taxe", VIRG(M(fabs(t))), VIRG(M(Q)), VIRG(M(Qt)),
@@ -5743,14 +5759,21 @@ static void run_surplus(const double *v, const char *const *s, Out *o) {
     COPIE_BEGIN
     outf(W, "Le surplus du consommateur est l'écart entre le prix maximal que les acheteurs étaient prêts à payer et le prix payé ; "
             "le surplus du producteur, l'écart entre le prix reçu et le prix minimal auquel les vendeurs auraient vendu.\n");
-    outf(W, "Équilibre : P* %s %s ; Q* %s %s. SC = (%s - P*) × Q* / 2 %s %s.\n", EM(P), EM(Q), VIRG(M(pmax)), EM(SC));
-    outf(W, "SP (aire entre le prix et la courbe d'offre) %s %s ; surplus total = SC + SP %s %s.\n", EM(SP), EM(SC + SP));
+    outf(W, "Équilibre : Qd = Qo donne P* = (a - c) / (b + d) = (%s - %s) / (%s + %s) %s %s ", CP(a), CPP(c), CP(b), CP(d), EM(P));
+    outf(W, "et Q* = a - b × P* = %s - %s × %s %s %s.\n", CP(a), CP(b), VIRG(M(P)), EQA(P, Q), VIRG(M(Q)));
+    outf(W, "Prix maximal (Qd = 0) = a / b = %s / %s %s %s ; ", CP(a), CP(b), EM(pmax));
+    outf(W, "SC = (prix maximal - P*) × Q* / 2 = (%s - %s) × %s / 2 %s %s.\n", VIRG(M(pmax)), VIRG(M(P)), VIRG(M(Q)), EM(SC));
+    if (c > 0) outf(W, "SP = (c + Q*) × P* / 2 = (%s + %s) × %s / 2 %s %s (aire entre le prix et l'offre). ", CP(c), VIRG(M(Q)), VIRG(M(P)), EM(SP));
+    else outf(W, "Prix minimal (Qo = 0) = -c / d = %s / %s %s %s ; ", CP(-c), CP(d), EM(lo));
+    if (c <= 0) outf(W, "SP = (P* - prix minimal) × Q* / 2 = (%s - %s) × %s / 2 %s %s. ", VIRG(M(P)), VIRG(M(lo)), VIRG(M(Q)), EM(SP));
+    outf(W, "Surplus total = SC + SP = %s + %s %s %s.\n", VIRG(M(SC)), VIRG(M(SP)), EM(SC + SP));
     outf(W, "« Selon [source], en [date], sur le marché de [bien], le surplus total atteint %s%s [euros] : "
             "c'est le gain que les acheteurs et les vendeurs tirent de l'échange. »\n", EQM(SC + SP)[0] == '=' ? "" : "environ ", VIRG(M(SC + SP)));
     outf(W, "Interprétation : en concurrence, l'équilibre rend le surplus total le plus grand possible.\n");
     COPIE_END
   }
 #undef EM
+#undef EQA
   answers(o, "! P* = %s ; Q* = %s\nSurplus : consommateur %s, producteur %s, total %s\n%s", M(P), M(Q), M(SC), M(SP), M(SC + SP), tx);
 }
 

@@ -391,6 +391,12 @@ Qd : quantité demandée ; Qo : quantité offerte ; P* et Q* : prix et quantité
 ! Dépense des acheteurs = recette des vendeurs = P* × Q*
 Avec des droites : demande Qd = a - b × P et offre Qo = c + d × P.
 ! Équilibre : a - b × P = c + d × P, donc P* = (a - c) / (b + d) et Q* = a - b × P*
+! Surplus du consommateur SC = (prix maximal - P*) × Q* / 2, prix maximal = a / b (là où Qd = 0)
+! Surplus du producteur SP = (P* - prix minimal) × Q* / 2, prix minimal = -c / d (si c > 0 : SP = (c + Q*) × P* / 2)
+! Surplus total = SC + SP
+Taxe t par unité : prix payé Pa, prix reçu Pv = Pa - t, et Qd(Pa) = Qo(Pa - t).
+! Recette de l'État = t × Q ; perte sèche = t × (Q* - Q) / 2
+! Part de la taxe payée par l'acheteur = (Pa - P*) / t × 100
 = Mécanismes
 ! Prix trop haut → offre > demande (excédent) → les vendeurs baissent le prix → retour vers l'équilibre.
 ! Prix trop bas → demande > offre (pénurie) → le prix monte → retour vers l'équilibre.
