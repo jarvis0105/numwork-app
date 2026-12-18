@@ -21,7 +21,7 @@ En clair : c'est la même fonction, écrite de 3 manières selon ce qu'on veut l
 - Δ < 0 : aucune racine réelle, pas de factorisation.
 ! x1 + x2 = -b/a et x1 × x2 = c/a
 = Sommet et variations
-Sommet S(α ; β), axe de symétrie x = α.
+Sommet S(α ; β), axe de symétrie x = α ; avec la dérivée, f'(x) = 2ax + b s'annule en α.
 - a > 0 : parabole « sourire », minimum β, décroissante puis croissante.
 - a < 0 : parabole « tristesse », maximum β, croissante puis décroissante.
 = Signe

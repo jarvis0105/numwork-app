@@ -779,6 +779,13 @@ static void ck_secdeg(Out *o, const char *ans, double a, double b, double c, int
   ck_say(o, 0, NULL, n ? chk : "calcule Δ = b² - 4ac : son signe donne le nombre de solutions.");
 }
 
+static const char *CPF(double x) { /* facteur : (-3), (1/6) entre parenthèses (pour × et ²) */
+  const char *e = CP(x);
+  if (x >= 0 && !strchr(e, '/')) return e;
+  char *b = tmpbuf();
+  fmt(b, 64, "(%s)", e);
+  return b;
+}
 static void run_secdeg(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1], c = v[2];
@@ -871,12 +878,16 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
       outf(o, "Comme a %s 0, f(x) est du signe de a à l'extérieur des racines : f(x) > 0 sur %s et f(x) < 0 sur %s.\n",
            a > 0 ? ">" : "<", a > 0 ? VIRG(out_iv) : VIRG(in_iv), a > 0 ? VIRG(in_iv) : VIRG(out_iv));
     } else if (D == 0) {
-      outf(o, "Δ = 0, donc l'équation f(x) = 0 admet une unique solution : x0 = -b / (2a) = %s.\nDonc S = { %s } et f(x) = a(x - x0)² = %s%s².\n", CP(alpha), CP(alpha), a == 1 ? "" : a == -1 ? "-" : CP(a), VS(xminus(alpha)));
+      outf(o, "Δ = 0, donc l'équation f(x) = 0 admet une unique solution : x0 = -b / (2a) = %s / (2 × %s) = %s.\n", CP(-b), CPP(a), CP(alpha));
+      outf(o, "Donc S = { %s } et f(x) = a(x - x0)² = %s%s².\n", CP(alpha), a == 1 ? "" : a == -1 ? "-" : CP(a), VS(xminus(alpha)));
       outf(o, "f(x) est du signe de a pour tout x, et s'annule seulement en %s.\n", CP(alpha));
     } else {
       outf(o, "Δ < 0, donc l'équation f(x) = 0 n'a pas de solution réelle : S est vide.\nf(x) garde le signe de a, donc f(x) %s 0 pour tout réel x.\n", a > 0 ? ">" : "<");
     }
-    outf(o, "Le sommet a pour abscisse α = -b / (2a) = %s et f(α) = %s.\n", CP(alpha), CP(beta));
+    outf(o, "Le sommet a pour abscisse α = -b / (2a) = %s / (2 × %s) = %s ", CP(-b), CPP(a), CP(alpha));
+    outf(o, "et f(α) = aα² + bα + c = %s × %s² ", CPF(a), CPF(alpha));
+    outf(o, "+ %s × %s ", CPF(b), CPF(alpha));
+    outf(o, "+ %s = %s.\n", CPF(c), CP(beta));
     outf(o, "Comme a %s 0, f est %s sur ]-∞ ; %s] et %s sur [%s ; +∞[ : elle admet un %s égal à %s, atteint en x = %s.\n",
          a > 0 ? ">" : "<", a > 0 ? "décroissante" : "croissante", CP(alpha), a > 0 ? "croissante" : "décroissante", CP(alpha), a > 0 ? "minimum" : "maximum", CP(beta), CP(alpha));
   }
@@ -916,7 +927,9 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     }
   }
   outf(o, "= Forme canonique\nLa forme canonique est f(x)=a(x-α)²+β. Elle permet de lire directement le sommet et l'extremum de la parabole.\nα = -b/(2a) = %s/(2 × %s) = %s\n", N(-b), NP(a), N(alpha));
-  outf(o, "β = f(α) = aα² + bα + c\n  = %s × %s² + %s × %s + %s\n  = %s\n", NP(a), NP(alpha), NP(b), NP(alpha), NP(c), N(beta));
+  outf(o, "β = f(α) = aα² + bα + c\n  = %s × %s² ", CPF(a), CPF(alpha));
+  outf(o, "+ %s × %s ", CPF(b), CPF(alpha));
+  outf(o, "+ %s\n  = %s\n", CPF(c), N(beta));
   outf(o, "f(x) = a(x - α)² + β\n     = %s%s²", AP(a), xminus(alpha));
   if (beta < 0) outf(o, " - %s\n", N(fabs(beta)));
   else if (beta > 0) outf(o, " + %s\n", N(beta));
@@ -932,7 +945,7 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
   else if (D == 0) sign_table_double_root(o, "f(x)", a, alpha);
   else sign_table_no_roots(o, "f(x)", a > 0 ? 1 : -1);
   outf(o, "Comment le lire : placer les racines dans l'ordre croissant. À l'extérieur de deux racines distinctes, le signe est celui de a ; entre elles, il est opposé. Avec une racine double, le signe ne change pas. Sans racine réelle, le trinôme garde partout le signe de a.\n");
-  if (D >= 0) outf(o, "= Somme et produit des racines\nx1 + x2 = -b/a = %s\nx1 × x2 = c/a = %s\n", N(-b/a), N(c/a));
+  if (D >= 0) outf(o, "= Somme et produit des racines\nx1 + x2 = -b/a = %s/%s = %s\nx1 × x2 = c/a = %s/%s = %s\n", N(-b), NP(a), N(-b/a), N(c), NP(a), N(c/a));
   {
     outf(o, "= Ensemble solution de l'équation\n");
     if (D > 0) { double r1=(-b-sqrt(D))/(2*a), r2=(-b+sqrt(D))/(2*a); if (r1 > r2) { double t = r1; r1 = r2; r2 = t; }
