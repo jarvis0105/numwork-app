@@ -5621,10 +5621,18 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   outf(o, "Gain net : %s - %s = %s, inférieur au Cm (%s) : produire plus ne rapporte pas assez. Le monopole s'arrête donc avant la quantité de concurrence.\n", M(a - b * (qm + 1)), M(b * qm), M(a - b * (qm + 1) - b * qm), M(cm));
   outf(o, "= Le lien avec les ententes\nSi les entreprises d'un oligopole s'entendent, elles agissent comme ce monopole : prix %s au lieu de %s. C'est pour cela que les ententes sont interdites et sanctionnées (Autorité de la concurrence).\nPour un oligopole sans entente, remplis le champ n (ex : 2 entreprises).\n", M(pm), M(pc));
   COPIE_BEGIN
-  outf(W, "Le monopole maximise son profit en égalisant recette marginale et coût marginal : il produit %s unités et les vend au prix de %s.\n", VIRG(M(qm)), VIRG(M(pm)));
-  outf(W, "En concurrence, le prix serait égal au coût marginal (%s) et la quantité échangée de %s.\n", VIRG(M(pc)), VIRG(M(qc)));
-  outf(W, "Le pouvoir de marché du monopole se traduit donc par un prix plus élevé, une quantité plus faible et une perte sèche de %s pour la collectivité.\n", VIRG(M(dw)));
-  outf(W, "L'indice de Lerner, (P - Cm) / P = %s, mesure ce pouvoir de marché : il serait nul en concurrence.\n", VIRG(M(ler)));
+#define EM(x) EQM(x), VIRG(M(x))
+  outf(W, "Un monopole est le seul offreur du marché : il fixe son prix en tenant compte de la demande. Il produit tant que la recette marginale (Rm) dépasse le coût marginal (Cm).\n");
+  outf(W, "RT = P × Q = %s × Q - %s × Q², donc Rm = %s - %s × Q. ", CP(a), CP(b), CP(a), CP(2 * b));
+  outf(W, "Rm = Cm ⇔ Q = (%s - %s) / %s %s %s ; ", CP(a), CP(cm), CP(2 * b), EM(qm));
+  outf(W, "P = %s - %s × Q %s %s.\n", CP(a), CP(b), EM(pm));
+  outf(W, "En concurrence, P = Cm = %s et Q = (%s - %s) / %s %s %s.\n", CP(pc), CP(a), CP(cm), CP(b), EM(qc));
+  outf(W, "Perte sèche = (P - Cm) × (Q concurrence - Q monopole) / 2 %s %s : ce sont les échanges qui n'ont plus lieu.\n", EM(dw));
+  outf(W, "« Selon [source], en [date], le monopole vend %s%s [unités] au prix de %s%s [euros], contre %s%s [unités] au prix de %s [euros] en concurrence. »\n",
+       EQM(qm)[0] == '=' ? "" : "environ ", VIRG(M(qm)), EQM(pm)[0] == '=' ? "" : "environ ", VIRG(M(pm)), EQM(qc)[0] == '=' ? "" : "environ ", VIRG(M(qc)), CP(pc));
+  outf(W, "Indice de Lerner = (P - Cm) / P %s %s : il mesure le pouvoir de marché et serait nul en concurrence.\n", EM(ler));
+  outf(W, "Interprétation : le pouvoir de marché se traduit par un prix plus élevé et une quantité plus faible qu'en concurrence.\n");
+#undef EM
   COPIE_END
   answers(o, "! Monopole : Q = %s ; P = %s ; profit = %s\nConcurrence : Q = %s ; P = %s\nPerte sèche = %s ; Lerner = %s\n", M(qm), M(pm), M(pr), M(qc), M(pc), M(dw), M(ler));
 }
@@ -5668,9 +5676,20 @@ static void run_oligo(const double *v, const char *const *s, Out *o) {
   }
   outf(o, "= Le lien avec la concurrence monopolistique\nQuand les entreprises sont nombreuses (essaie n = 20), le prix est proche du Cm. En concurrence monopolistique, chaque produit est un peu différent : chacun garde un petit pouvoir de marché, mais l'arrivée de nouveaux concurrents ramène les profits vers zéro à long terme.\n");
   COPIE_BEGIN
-  outf(W, "Avec %s entreprises, chacune produit %s unités : la quantité totale est %s et le prix %s.\n", sn, VIRG(M(qi)), VIRG(M(Q)), VIRG(M(P)));
-  outf(W, "Le prix est compris entre celui du monopole (%s) et celui de la concurrence (%s, égal au coût marginal) : les entreprises de l'oligopole gardent un pouvoir de marché, mais plus faible que celui d'un monopole.\n", VIRG(M(pm)), VIRG(N(cm)));
-  if (n >= 2) outf(W, "Elles gagneraient plus en s'entendant pour vendre au prix de monopole, mais chacune a intérêt à produire davantage : l'entente est instable.\n");
+#define EM(x) EQM(x), VIRG(M(x))
+  outf(W, "Un oligopole est un marché dominé par quelques offreurs interdépendants : chacun tient compte des choix des autres.\n");
+  outf(W, "Modèle de Cournot (outil hors programme, pour illustrer) : q = (a - Cm) / ((n + 1) × b) = (%s - %s) / (%d × %s) %s %s par entreprise.\n",
+       CP(a), CP(cm), n + 1, CP(b), EM(qi));
+  outf(W, "Q = %s × q %s %s ; P = %s - %s × Q %s %s.\n", sn, EM(Q), CP(a), CP(b), EM(P));
+  outf(W, "« Selon [source], en [date], les %s entreprises vendent au total Q %s %s [unités] au prix P %s %s [euros]. »\n", sn, EM(Q), EM(P));
+  outf(W, "Le prix est compris entre celui du monopole (P %s %s) et celui de la concurrence (%s, égal au Cm) : chaque entreprise garde un pouvoir de marché, plus faible que celui d'un monopole.\n",
+       EM(pm), CP(cm));
+  if (n >= 2) {
+    double qe = qm / n, pe = (pm - cm) * qe, qd = (a - cm - b * (n - 1) * qe) / (2 * b), pd = a - b * (qd + (n - 1) * qe), prd = (pd - cm) * qd;
+    outf(W, "En s'entendant (prix de monopole), chacune aurait un profit %s %s au lieu de %s %s ; ", EM(pe), EM(pri));
+    outf(W, "mais celle qui triche seule aurait un profit %s %s : l'entente est instable, et elle est interdite.\n", EM(prd));
+  }
+#undef EM
   COPIE_END
   answers(o, "! Chacune : q = %s ; prix = %s\nTotal Q = %s ; profit de chacune = %s\nMonopole : P = %s ; concurrence : P = %s\n", M(qi), M(P), M(Q), M(pri), M(pm), N(cm));
 }
