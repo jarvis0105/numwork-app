@@ -519,7 +519,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Ces trois longueurs ne forment pas un triangle", NULL}; HAS("alkashi", "1", "1", "5", "", 0, 0); } /* bug : message caché en bas */
   { const char *want[] = {"! E(X) = 15 ; V(X) = 10,5 ; σ(X) ≈ 3,24", "σ(X) = √V(X) ≈ 3,24", NULL}; HAS("binom", "50", "0.3", "", 0, 0, 0); } /* k vide ; bug : σ ≈ 50 */
   { const char *want[] = {"‖AB‖ = √(2² + 2²) = 2√2 ; ‖AC‖ = √(4² + 5²) = √41", NULL}; HAS("scal", "1", "2", "3", "4", "5", "7"); }
-  { const char *want[] = {"P(B) = P(A ∩ B) + P(Ā ∩ B) = 0,0293", "P_B(A) = P(A ∩ B) / P(B)", "ne sont pas indépendants", NULL}; HAS("probacond", "0.01", "0.95", "0.02", 0, 0, 0); }
+  { const char *want[] = {"P(B) = P(A ∩ B) + P(Ā ∩ B) = 0,0095 + 0,0198 = 0,0293", "P_B(A) = P(A ∩ B) / P(B)", "ne sont pas indépendants", NULL}; HAS("probacond", "0.01", "0.95", "0.02", 0, 0, 0); }
   { const char *want[] = {"A et B sont indépendants", NULL}; HAS("probacond", "0.5", "0.3", "0.3", 0, 0, 0); }
   { const char *want[] = {"E(X) = 0", "équitable", "V(X) = E(X²) - E(X)² = 7 - 0² = 7", NULL}; HAS("va", "-2 0 5", "0.5 0.3 0.2", 0, 0, 0, 0); }
   { const char *want[] = {"La somme doit faire 1", NULL}; HAS("va", "1 2", "0.5 0.6", 0, 0, 0, 0); }

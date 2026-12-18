@@ -6976,22 +6976,26 @@ static void run_probacond(const double *v, const char *const *s, Out *o) {
   }
   outf(o, fabs(pba - pb) < 1e-12 ? "A et B sont indépendants.\n" : "A et B ne sont pas indépendants.\n");
   outf(o, "= Pour la copie\n");
+  outf(o, "P(Ā) = 1 - P(A) = 1 - %s = %s.\n", CP(pa), CP(1 - pa));
   outf(o, "A et Ā forment une partition de l'univers, donc d'après la formule des probabilités totales :\n");
   outf(o, "P(B) = P(A ∩ B) + P(Ā ∩ B) = P(A) × P_A(B) + P(Ā) × P_Ā(B)\n");
   if (ded == 2) { /* inconnue P_Ā(B) : on isole, comme dans une équation */
     outf(o, "%s = %s × %s + %s × P_Ā(B), ", CP(pbk), CP(pa), CP(pba), CP(1 - pa));
-    outf(o, "donc %s × P_Ā(B) = %s - %s = %s\n", CP(1 - pa), CP(pbk), CP(pab), CP(pbk - pab));
+    outf(o, "donc %s × P_Ā(B) = %s - %s × %s = %s\n", CP(1 - pa), CP(pbk), CP(pa), CP(pba), CP(pbk - pab));
     outf(o, "et P_Ā(B) = %s / %s = %s.\n", CP(pbk - pab), CP(1 - pa), CP(pbna));
   } else if (ded == 1) {
     outf(o, "%s = %s × P_A(B) + %s × %s, ", CP(pbk), CP(pa), CP(1 - pa), CP(pbna));
-    outf(o, "donc %s × P_A(B) = %s - %s = %s\n", CP(pa), CP(pbk), CP(pnab), CP(pbk - pnab));
+    outf(o, "donc %s × P_A(B) = %s - %s × %s = %s\n", CP(pa), CP(pbk), CP(1 - pa), CP(pbna), CP(pbk - pnab));
     outf(o, "et P_A(B) = %s / %s = %s.\n", CP(pbk - pnab), CP(pa), CP(pba));
   } else outf(o, "P(B) = %s × %s + %s × %s = %s.\n", CP(pa), CP(pba), CP(1 - pa), CP(pbna), CP(pb));
+  if (pb > 0 && ded == 0) outf(o, "P(A ∩ B) = P(A) × P_A(B) = %s × %s = %s.\n", CP(pa), CP(pba), CP(pab));
   if (pb > 0) { const char *fr = frac_or(pab / pb); if (fr[0]) outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s = %s%s%s.\n", CP(pab), CP(pb), fr, is_int(pab / pb * 10000) ? " = " : "", is_int(pab / pb * 10000) ? CP(pab / pb) : ""); else outf(o, "P_B(A) = P(A ∩ B) / P(B) = %s / %s ≈ %s.\n", CP(pab), CP(pb), VIRG(G(pab / pb))); }
   outf(o, fabs(pba - pb) < 1e-12 ? "P_A(B) = P(B) = %s, donc les événements A et B sont indépendants.\n" : "P_A(B) = %s et P(B) = %s : P_A(B) ≠ P(B), donc les événements A et B ne sont pas indépendants.\n", CP(pba), CP(pb));
-  outf(o, "= L'arbre\nP(A) = %s ; P(Ā) = 1 - P(A) = %s\nP_A(B) = %s ; P_A(B̄) = %s\nP_Ā(B) = %s ; P_Ā(B̄) = %s\n", N(pa), N(1 - pa), N(pba), N(1 - pba), N(pbna), N(1 - pbna));
+  outf(o, "= L'arbre\nP(A) = %s ; P(Ā) = 1 - P(A) = 1 - %s = %s\n", N(pa), N(pa), N(1 - pa));
+  outf(o, "P_A(B) = %s ; P_A(B̄) = 1 - P_A(B) = 1 - %s = %s\n", N(pba), N(pba), N(1 - pba));
+  outf(o, "P_Ā(B) = %s ; P_Ā(B̄) = 1 - P_Ā(B) = 1 - %s = %s\n", N(pbna), N(pbna), N(1 - pbna));
   outf(o, "= Chemins (on multiplie le long des branches)\nP(A ∩ B) = %s × %s = %s\nP(Ā ∩ B) = %s × %s = %s\n", N(pa), N(pba), N(pab), N(1 - pa), N(pbna), N(pnab));
-  outf(o, "= Probabilités totales\n! P(B) = P(A ∩ B) + P(Ā ∩ B) = %s\n", N(pb));
+  outf(o, "= Probabilités totales\n! P(B) = P(A ∩ B) + P(Ā ∩ B) = %s + %s = %s\n", N(pab), N(pnab), N(pb));
   if (pb > 0) outf(o, "= Dans l'autre sens (Bayes)\nP_B(A) = P(A ∩ B) / P(B) = %s / %s ≈ %s\n", N(pab), N(pb), N(round(pab / pb * 10000) / 10000));
   outf(o, "= Indépendance\n");
   if (fabs(pba - pb) < 1e-12) outf(o, "P_A(B) = P(B) : A et B sont indépendants.\nEn clair : savoir que A est arrivé ne change rien pour B.\n");

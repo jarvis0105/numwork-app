@@ -650,7 +650,8 @@ En bref : la probabilité de B quand on sait déjà que A est arrivé ; un arbre
 = Probabilité conditionnelle
 ! P_A(B) = P(A ∩ B)/P(A), si P(A) ≠ 0
 En clair : on ne regarde plus que les cas où A est arrivé.
-! P(A ∩ B) = P(A) × P_A(B) ; P_A(B̄) = 1 - P_A(B)
+! P(A ∩ B) = P(A) × P_A(B) ; P_A(B̄) = 1 - P_A(B) ; P(Ā) = 1 - P(A)
+! Dans l'autre sens : P_B(A) = P(A ∩ B)/P(B)
 = Probabilités totales
 A1, ..., An forment une partition de l'univers : ils sont deux à deux incompatibles, de probabilités non nulles, et leur réunion est l'univers.
 ! P(B) = P(A1 ∩ B) + ... + P(An ∩ B)
