@@ -380,7 +380,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Partie 1 : 24 %", "Partie 2 : 60 %", "Partie 3 : 16 %", "représente 24 % de", NULL}; HAS("part", "120 300 80", "", "", 0, 0, 0); }
   { const char *want[] = {"Partie 1 : 12 %", "total - parties = 1000 - 120 = 880", "20 % du total : 200", NULL}; HAS("part", "120", "1000", "20", 0, 0, 0); }
   { const char *want[] = {"! Une partie dépasse le total", NULL}; HAS("part", "120 300", "200", "", 0, 0, 0); }
-  { const char *want[] = {"! Prix d'équilibre P* = 3 ; quantité Q* = 30", "P = 1 : demande 50, offre 10 : pénurie de 40", "P = 5 : demande 10, offre 50 : excédent de 40", NULL}; HAS("offdem", "1 2 3 4 5", "50 40 30 20 10", "10 20 30 40 50", 0, 0, 0); }
+  { const char *want[] = {"! Prix d'équilibre P* = 3 ; quantité Q* = 30", "P = 1 : demande 50, offre 10 : pénurie de 50 - 10 = 40", "P = 5 : demande 10, offre 50 : excédent de 50 - 10 = 40", NULL}; HAS("offdem", "1 2 3 4 5", "50 40 30 20 10", "10 20 30 40 50", 0, 0, 0); }
   { const char *want[] = {"! Prix d'équilibre entre 2 et 3", "P* ≈ 2,25 ; Q* ≈ 35", NULL}; HAS("offdem", "1 2 3", "50 40 20", "10 30 50", 0, 0, 0); }
   { const char *want[] = {"! Pas d'équilibre dans le tableau", NULL}; HAS("offdem", "1 2", "50 40", "10 20", 0, 0, 0); }
   { const char *want[] = {"! Il faut une quantité demandée", NULL}; HAS("offdem", "1 2 3", "50 40", "10 20 30", 0, 0, 0); }

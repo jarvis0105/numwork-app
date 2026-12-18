@@ -5622,8 +5622,8 @@ static void run_offdem(const double *v, const char *const *s, Out *o) {
     double e = q[i] - d[i];
     outf(o, "P = %s : demande %s, offre %s : ", N(p[i]), N(d[i]), N(q[i]));
     if (fabs(e) < 1e-9) { outf(o, "équilibre\n"); if (eq < 0) eq = i; }
-    else if (e > 0) outf(o, "excédent de %s (offre > demande)\n", N(e));
-    else outf(o, "pénurie de %s (demande > offre)\n", N(-e));
+    else if (e > 0) outf(o, "excédent de %s - %s = %s (offre > demande)\n", N(q[i]), N(d[i]), N(e));
+    else outf(o, "pénurie de %s - %s = %s (demande > offre)\n", N(d[i]), N(q[i]), N(-e));
     if (i && lo < 0 && eq < 0 && (d[i - 1] - q[i - 1]) * (d[i] - q[i]) < 0) lo = i - 1;
   }
   outf(o, "= Ce qui se passe\n");
@@ -5636,10 +5636,11 @@ static void run_offdem(const double *v, const char *const *s, Out *o) {
   if (!inc) outf(o, "Attention : l'offre devrait monter avec le prix (les vendeurs gagnent plus). Vérifie le tableau.\n");
   if (eq >= 0) {
     outf(o, "= L'équilibre\n! P* = %s ; Q* = %s\n", N(p[eq]), N(d[eq]));
-    outf(o, "Dépense des acheteurs = recette des vendeurs = P* × Q* = %s\n", N(p[eq] * d[eq]));
+    outf(o, "P* : prix d'équilibre ; Q* : quantité échangée à ce prix.\n");
+    outf(o, "Dépense des acheteurs = recette des vendeurs = P* × Q* = %s × %s = %s\n", N(p[eq]), N(d[eq]), N(p[eq] * d[eq]));
     COPIE_BEGIN
     outf(W, "Le prix d'équilibre est le prix pour lequel la quantité demandée est égale à la quantité offerte.\n");
-    outf(W, "À P = %s : Qd = %s et Qo = %s, donc Qd - Qo = 0.\n", CP(p[eq]), CP(d[eq]), CP(q[eq]));
+    outf(W, "Au prix P = %s : quantité demandée Qd = %s et quantité offerte Qo = %s, donc Qd = Qo.\n", CP(p[eq]), CP(d[eq]), CP(q[eq]));
     outf(W, "« Selon [source], en [date], au prix de %s [unité], la quantité demandée et la quantité offerte sont égales à %s [unité] : "
             "c'est le prix d'équilibre. »\n", CP(p[eq]), CP(d[eq]));
     int k = eq > 0 ? eq - 1 : eq + 1 < n ? eq + 1 : -1;
@@ -5657,14 +5658,17 @@ static void run_offdem(const double *v, const char *const *s, Out *o) {
     double e0 = d[lo] - q[lo], e1 = d[lo + 1] - q[lo + 1], t = e0 / (e0 - e1);
     double P = p[lo] + t * (p[lo + 1] - p[lo]), Q = d[lo] + t * (d[lo + 1] - d[lo]);
     outf(o, "= L'équilibre\nAucun prix du tableau ne donne demande = offre : l'équilibre est entre %s et %s.\n", N(p[lo]), N(p[lo + 1]));
-    outf(o, "En reliant les points par des droites : P* ≈ %s ; Q* ≈ %s\n", M(P), M(Q));
+    outf(o, "En reliant les points par des droites : t = %s / (%s - %s) %s %s,\n", N(e0), N(e0), NP(e1), EQ(t), G(t));
+    outf(o, "P* ≈ %s + t × (%s - %s) ≈ %s ; Q* ≈ %s + t × (%s - %s) ≈ %s\n", N(p[lo]), N(p[lo + 1]), N(p[lo]), M(P), N(d[lo]), N(d[lo + 1]), N(d[lo]), M(Q));
     COPIE_BEGIN
     outf(W, "Le prix d'équilibre est le prix pour lequel la quantité demandée est égale à la quantité offerte.\n");
-    outf(W, "À P = %s : Qd - Qo = %s (%s) ; ", CP(p[lo]), CP(e0), e0 > 0 ? "pénurie" : "excédent");
-    outf(W, "à P = %s : Qd - Qo = %s (%s).\n", CP(p[lo + 1]), CP(e1), e1 > 0 ? "pénurie" : "excédent");
+    outf(W, "Écart entre quantité demandée et quantité offerte : à P = %s, Qd - Qo = %s - %s = %s (%s) ; ", CP(p[lo]), CP(d[lo]), CP(q[lo]), CP(e0), e0 > 0 ? "pénurie" : "excédent");
+    outf(W, "à P = %s, Qd - Qo = %s - %s = %s (%s).\n", CP(p[lo + 1]), CP(d[lo + 1]), CP(q[lo + 1]), CP(e1), e1 > 0 ? "pénurie" : "excédent");
     outf(W, "« Selon [source], en [date], le prix d'équilibre se situe entre %s et %s [unité] : l'écart entre demande et offre "
             "change de signe entre ces deux prix. »\n", CP(p[lo]), CP(p[lo + 1]));
-    outf(W, "En supposant les variations régulières entre les deux prix : P* ≈ %s et Q* ≈ %s (valeurs approchées).\n", VIRG(M(P)), VIRG(M(Q)));
+    outf(W, "En supposant les variations régulières entre les deux prix, l'écart s'annule à la fraction t = %s / (%s - %s) %s %s du chemin.\n", CP(e0), CP(e0), CPP(e1), EQ(t), VIRG(G(t)));
+    outf(W, "Donc P* ≈ %s + %s × (%s - %s) %s %s ", CP(p[lo]), VIRG(G(t)), CP(p[lo + 1]), CP(p[lo]), EQM(P), VIRG(M(P)));
+    outf(W, "et Q* ≈ %s + %s × (%s - %s) %s %s (valeurs approchées).\n", CP(d[lo]), VIRG(G(t)), CP(d[lo + 1]), CP(d[lo]), EQM(Q), VIRG(M(Q)));
     COPIE_END
     answers(o, "! Prix d'équilibre entre %s et %s\nEnviron P* ≈ %s ; Q* ≈ %s\n", N(p[lo]), N(p[lo + 1]), M(P), M(Q));
   } else {

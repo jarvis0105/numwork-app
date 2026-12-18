@@ -384,6 +384,11 @@ Prix 1, 2, 3, 4, 5 € ; quantités demandées 50, 40, 30, 20, 10 ; quantités o
 - À 4 € : offre 40 > demande 20 : excédent de 20, le prix baisse.
 ! À 3 € : demande = offre = 30 : P* = 3 €, Q* = 30.
 Calculateur : {{offdem}}.
+= Les formules
+Qd : quantité demandée ; Qo : quantité offerte ; P* et Q* : prix et quantité d'équilibre.
+! Pénurie = Qd - Qo (quand Qd > Qo) ; excédent = Qo - Qd (quand Qo > Qd)
+! À l'équilibre : Qd = Qo
+! Dépense des acheteurs = recette des vendeurs = P* × Q*
 = Mécanismes
 ! Prix trop haut → offre > demande (excédent) → les vendeurs baissent le prix → retour vers l'équilibre.
 ! Prix trop bas → demande > offre (pénurie) → le prix monte → retour vers l'équilibre.
