@@ -6596,12 +6596,23 @@ static void run_va(const double *v, const char *const *s, Out *o) {
     double vv = e2 - e * e;
     outf(o, "= Les réponses\n! E(X) = %s ; V(X) = %s ; σ(X) ≈ %s\n", N(e), N(vv < 0 ? 0 : vv), M(sqrt(vv < 0 ? 0 : vv)));
     outf(o, fabs(e) < 1e-12 ? "Si X est un gain : jeu équitable.\n" : e > 0 ? "Si X est un gain : jeu favorable au joueur.\n" : "Si X est un gain : jeu défavorable au joueur.\n");
-    outf(o, "= Pour la copie\nE(X) = ");
+    outf(o, "= Pour la copie\nLes probabilités sont entre 0 et 1 et leur somme vaut ");
+    for (int i = 0; i < n && i < 8; i++) outf(o, "%s%s", CP(p[i]), i + 1 < n && i < 7 ? " + " : "");
+    outf(o, n > 8 ? " + ... = 1 : on a bien une loi de probabilité.\n" : " = 1 : on a bien une loi de probabilité.\n");
+    outf(o, "Espérance : E(X) = x1 × p1 + x2 × p2 + ... + xn × pn\nE(X) = ");
     for (int i = 0; i < n && i < 8; i++) outf(o, "%s × %s%s", CPP(x[i]), CP(p[i]), i + 1 < n && i < 7 ? " + " : "");
     outf(o, n > 8 ? " + ... = %s.\n" : " = %s.\n", CP(e));
     if (fabs(e) < 1e-12) outf(o, "E(X) = 0 : si X représente le gain du joueur, le jeu est équitable.\n");
     else outf(o, "E(X) %s 0 : si X représente le gain du joueur, le jeu lui est %s.\n", e > 0 ? ">" : "<", e > 0 ? "favorable" : "défavorable");
-    outf(o, "V(X) = E(X²) - E(X)² = %s - %s² = %s, et σ(X) = √V(X) ≈ %s.\n", CP(e2), CPP(e), CP(vv < 0 ? 0 : vv), VIRG(M(sqrt(vv < 0 ? 0 : vv))));
+    outf(o, "Variance (formule de König-Huygens) : V(X) = E(X²) - E(X)²\nE(X²) = ");
+    for (int i = 0; i < n && i < 8; i++) outf(o, "%s² × %s%s", CPP(x[i]), CP(p[i]), i + 1 < n && i < 7 ? " + " : "");
+    outf(o, n > 8 ? " + ... = %s.\n" : " = %s.\n", CP(e2));
+    outf(o, "V(X) = %s - %s² = %s.\n", CP(e2), CPP(e), CP(vv < 0 ? 0 : vv));
+    {
+      double sd = sqrt(vv < 0 ? 0 : vv);
+      if (is_int(vv) && vv > 0 && !is_int(sd)) outf(o, "Écart-type : σ(X) = √V(X) = %s ≈ %s.\n", root_str(vv), VIRG(M(sd)));
+      else outf(o, "Écart-type : σ(X) = √V(X) %s %s.\n", is_int(sd) ? "=" : "≈", VIRG(M(sd)));
+    }
   }
   outf(o, "= Espérance\n! E(X) = somme des xi × pi\n  = ");
   for (int i = 0; i < n; i++) outf(o, "%s×%s%s", N(x[i]), N(p[i]), i + 1 < n ? " + " : "");
