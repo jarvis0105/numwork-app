@@ -4649,8 +4649,8 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
   double cc = 0, cs_ = 0; /* coefficients de cos(x) et de sin(x) */
   double k0 = 0, k2 = 0, k3 = 0; /* les valeurs exactes (angles sans x) : k0 + k2√2 + k3√3 */
   int exact_ok = 1;
-  char work[400] = "", res_terms[400] = "";
-  size_t lw = 0, lr = 0;
+  char work[400] = "", res_terms[400] = "", rl[480] = ""; /* rl : chaque règle citée, pour la copie */
+  size_t lw = 0, lr = 0, lrl = 0;
   int n = 0;
   outf(o, "= Chaque terme\n");
   while (aa_skip(&p)) {
@@ -4678,10 +4678,15 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
       fmt(angs, sizeof angs, "%s", trig_pi(aa_pi_coef * PI));
       if (rem_val(val, &q0, &q2, &q3)) {
         outf(o, "%s(%s) = %s\n", f == 1 ? "cos" : "sin", angs, rem_str(q0, q2, q3));
+        lrl += fmt(rl + lrl, sizeof rl - lrl, "%s(%s) = %s (valeur remarquable) ;\n", f == 1 ? "cos" : "sin", angs, rem_str(q0, q2, q3));
         k0 += sg * c * q0, k2 += sg * c * q2, k3 += sg * c * q3;
-      } else { outf(o, "%s(%s) ≈ %s\n", f == 1 ? "cos" : "sin", angs, G(val)); k0 += sg * c * val; exact_ok = 0; }
+      } else {
+        outf(o, "%s(%s) ≈ %s\n", f == 1 ? "cos" : "sin", angs, G(val)); k0 += sg * c * val; exact_ok = 0;
+        lrl += fmt(rl + lrl, sizeof rl - lrl, "%s(%s) ≈ %s (calculatrice en radians) ;\n", f == 1 ? "cos" : "sin", angs, VIRG(G(val)));
+      }
       double vv = sg * c * val;
-      lw += fmt(work + lw, sizeof work - lw, "%s%s", lw ? (vv < 0 ? " - " : " + ") : (vv < 0 ? "-" : ""), rem_val(fabs(vv), &q0, &q2, &q3) ? rem_str(q0, q2, q3) : G(fabs(vv)));
+      const char *vs = rem_val(val, &q0, &q2, &q3) ? rem_str(c * fabs(q0), c * fabs(q2), c * fabs(q3)) : G(fabs(vv)); /* 2sin(π/4) -> √2 */
+      lw += fmt(work + lw, sizeof work - lw, "%s%s", lw ? (vv < 0 ? " - " : " + ") : (vv < 0 ? "-" : ""), vs);
       continue;
     }
     /* cos est paire, sin impaire : on se ramène à +x */
@@ -4701,6 +4706,13 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
     else if (m == 1 && sx > 0) why = "quart de tour (π/2 + x)";
     else why = "cercle trigonométrique";
     outf(o, "%s(%s) = %s%s(x)   (%s)\n", f == 1 ? "cos" : "sin", ang, sign < 0 ? "-" : "", g == 1 ? "cos" : "sin", why);
+    {
+      char wy[48]; /* la règle sans le « (π - x) » du détail */
+      size_t wl = strchr(why, '(') ? (size_t)(strchr(why, '(') - why - 1) : strlen(why);
+      if (wl >= sizeof wy) wl = sizeof wy - 1;
+      memcpy(wy, why, wl), wy[wl] = 0;
+      lrl += fmt(rl + lrl, sizeof rl - lrl, "%s(%s) = %s%s(x) (%s%s) ;\n", f == 1 ? "cos" : "sin", ang, sign < 0 ? "-" : "", g == 1 ? "cos" : "sin", m == 0 ? "la fonction " : "", wy);
+    }
     double k = sg * c * sign;
     if (g == 1) cc += k; else cs_ += k;
     lw += fmt(work + lw, sizeof work - lw, "%s%s%s%s(x)", lw ? (k < 0 ? " - " : " + ") : (k < 0 ? "-" : ""), fabs(sg * c) != 1 ? N(fabs(sg * c)) : "", fabs(sg * c) != 1 ? "" : "", g == 1 ? "cos" : "sin");
@@ -4722,8 +4734,10 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
   outf(o, "= Les règles à connaître\ncos(-x) = cos x ; sin(-x) = -sin x\ncos(π - x) = -cos x ; sin(π - x) = sin x\ncos(π + x) = -cos x ; sin(π + x) = -sin x\n");
   outf(o, "cos(π/2 - x) = sin x ; sin(π/2 - x) = cos x\ncos(π/2 + x) = -sin x ; sin(π/2 + x) = cos x\n");
   COPIE_BEGIN
-  if (cc || cs_) outf(W, "Pour tout réel x :\n");
-  outf(W, "%s = %s\n%s = %s.\n", A_, work, A_, fin);
+  outf(W, cc || cs_ ? "Pour tout réel x, d'après les formules des angles associés :\n" : "D'après le cercle trigonométrique :\n");
+  if (lrl > 2 && rl[lrl - 2] == ';') rl[lrl - 3] = '.', rl[lrl - 2] = '\n', rl[lrl - 1] = 0; /* « ... (règle) ;\n » final -> « ... (règle).\n » */
+  outf(W, "%s", rl);
+  outf(W, "Donc %s = %s\n%s = %s.\n", A_, work, A_, fin);
   COPIE_END
   answers(o, "! %s = %s\n", A_, fin);
 }
