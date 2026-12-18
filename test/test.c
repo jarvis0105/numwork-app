@@ -452,7 +452,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"(250 - 200) / 200 × 100 = 25 %", "(1,25^(1/5) - 1) × 100 ≈ 4,56 %", NULL}; HAS("evol", "200", "250", "", "5", 0, 0); }
   { const char *want[] = {"(60 - 80) / 80 × 100 = -25 %", "une hausse de 33,33 % environ", NULL}; HAS("evol", "80", "60", "", "", 0, 0); } /* périodes vide : 1 */
   { const char *want[] = {"Q* = 0 - 2 × (-10/3)", "pas d'équilibre réaliste", NULL}; HAS("equil", "0", "2", "10", "1", "", 0); } /* bug : « 2 × -10/3 » */
-  { const char *want[] = {"Valeur réelle = 2000 / 110 × 100 ≈ 1818,18", NULL}; HAS("reel", "2000", "", "110", 0, 0, 0); }
+  { const char *want[] = {"indice des prix × 100 = 2000 / 110 × 100 ≈ 1818,18", NULL}; HAS("reel", "2000", "", "110", 0, 0, 0); }
   { const char *want[] = {"PIB = 1660", "Solde commercial = X - M = -50", "déficit commercial", "Ressources : PIB + M = 2410", "Emplois : C + FBCF + stocks + X = 2410", NULL}; HAS("pib", "1200", "500", "10", "700", "750", 0); }
   { const char *want[] = {"= 2000 - 440 = 1560", "= 1560 + 440 + 900 = 2900", "85,9 % de plus", NULL}; HAS("salaire", "2000", "440", "900", 0, 0, 0); }
   /* SES : tableau croisé (lectures, totaux reconnus, réponse de l'élève lue comme répartition ou composition) */

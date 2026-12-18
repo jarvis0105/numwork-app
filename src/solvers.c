@@ -5165,9 +5165,17 @@ static void run_reel(const double *v, const char *const *s, Out *o) {
   outf(o, "= Ce que ça veut dire\nProduction : c'est la production en volume.\nRevenu : c'est le pouvoir d'achat.\n");
   outf(o, "En clair : %s d'aujourd'hui permettent d'acheter autant que %s avant la hausse des prix.\n", M(val), M(r));
   if (cm > 1) outf(o, "La hausse des prix fait perdre %s.\n", M(val - r));
-  outf(o, "= Pour la copie\nValeur réelle = %s / %s%s %s %s.\n", VIRG(M(val)), isfinite(ind) ? VIRG(M(ind)) : VIRG(M(cm)), isfinite(ind) ? " × 100" : "", EQ(r), VIRG(M(r)));
-  outf(o, "« En euros constants, c'est-à-dire une fois la hausse des prix enlevée, %s euros courants valent %s euros de l'année de base. »\n", VIRG(M(val)), VIRG(M(r)));
-  outf(o, "Évolution en volume : on compare des valeurs en euros constants, pas en euros courants.\n");
+  COPIE_BEGIN
+  outf(W, "La valeur réelle (en euros constants) est la valeur nominale (en euros courants) dont on a retiré l'effet de la hausse des prix.\n");
+  outf(W, "Valeur réelle = valeur nominale / %s = %s / %s%s %s %s.\n", isfinite(ind) ? "indice des prix × 100" : "CM des prix", CP(val),
+       isfinite(ind) ? CP(ind) : CP(cm), isfinite(ind) ? " × 100" : "", EQM(r), VIRG(M(r)));
+  outf(W, "« Selon [source], une fois la hausse des prix entre [année de base] et [date] retirée, %s [euros courants] équivalent à %s%s euros constants de [année de base]. »\n",
+       CP(val), EQM(r)[0] == '=' ? "" : "environ ", VIRG(M(r)));
+  if (fabs(cm - 1) > 1e-12)
+    outf(W, "Les prix ont %s de %s %% : la valeur réelle est %s à la valeur nominale, %s.\n", cm > 1 ? "augmenté" : "baissé", VIRG(M(fabs(cm - 1) * 100)),
+         cm > 1 ? "inférieure" : "supérieure", cm > 1 ? "le pouvoir d'achat (ou le volume) est plus faible que ne le laissent croire les euros courants" : "le pouvoir d'achat (ou le volume) est plus élevé qu'il n'y paraît");
+  outf(W, "Pour mesurer une évolution en volume, on compare des valeurs en euros constants, jamais en euros courants.\n");
+  COPIE_END
   answers(o, "! Valeur réelle %s %s\nPrix : %s%s %% ; %s\n", EQ(r), M(r), cm >= 1 ? "+" : "", M((cm - 1) * 100),
           cm > 1 ? "le pouvoir d'achat (ou le volume) est plus faible que la valeur affichée." : cm < 1 ? "les prix ont baissé : la valeur réelle est plus grande." : "les prix n'ont pas changé.");
 }
