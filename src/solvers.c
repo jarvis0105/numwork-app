@@ -1226,7 +1226,7 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     double pc = (a - 1) * 100;
     outf(o,"= Traduire l'énoncé\nMultiplier par %s, c'est %s de %s %% (car %s = 1 %s %s/100).\n",N(a),pc>0?"une hausse":"une baisse",N(fabs(pc)),N(a),pc>0?"+":"-",N(fabs(pc)));
     if (d0) outf(o,"Puis on %s %s à chaque étape.\nPour retenir : %s de %s %% puis %s de %s donne u(n+1) = %s.\n",d0>0?"ajoute":"retire",N(fabs(d0)),pc>0?"hausse":"baisse",N(fabs(pc)),d0>0?"ajout":"retrait",N(fabs(d0)),rec_expr(a,0,0,d0,"u(n)","n"));
-    if (d0 && a < 1) outf(o,"Le niveau d'équilibre L = d/(1-a) = %s est celui où la %s de %s %% (%s %% de %s = %s) compense exactement l'ajout de %s.\n",N(d0/(1-a)),"perte",N(fabs(pc)),N(fabs(pc)),N(d0/(1-a)),N(fabs(d0)),N(fabs(d0)));
+    if (d0 && a < 1) outf(o,"Le niveau d'équilibre L = b/(1-a) = %s est celui où la %s de %s %% (%s %% de %s = %s) compense exactement l'ajout de %s.\n",N(d0/(1-a)),"perte",N(fabs(pc)),N(fabs(pc)),N(d0/(1-a)),N(fabs(d0)),N(fabs(d0)));
   }
   outf(o,"= Calcul des termes, étape par étape\nu(0) = %s\n",N(u0));
   double u=u0, prev=u0; int increasing=1,decreasing=1, constant=1;
@@ -1243,7 +1243,7 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
   outf(o,"= Résultat\nAprès %d étape%s, u(%s) = %s.\n",(int)n,n>1?"s":"",N(n),N(u));
   if(a!=1 && c2==0 && c1==0) {
     double L=d0/(1-a), C=u0-L;
-    outf(o,"= Formule explicite (cas affine)\nOn cherche d'abord la valeur fixe L : L = aL + d, donc L = d/(1-a) = %s.\nEn posant v(n)=u(n)-L, on obtient v(n+1)=a×v(n). La suite v est géométrique, donc v(n)=(u(0)-L)×a^n.\n",N(L));
+    outf(o,"= Formule explicite (cas affine)\nOn cherche d'abord la valeur fixe L : L = aL + b, donc L = b/(1-a) = %s/(1 - %s) = %s.\nEn posant v(n)=u(n)-L, on obtient v(n+1)=a×v(n). La suite v est géométrique, donc v(n)=(u(0)-L)×a^n.\n",N(d0),NP(a),N(L));
     {
       char ex[64];
       if (C == 0) fmt(ex, sizeof ex, "%s", N(L));
@@ -1253,7 +1253,7 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     }
     if(fabs(a)<1) outf(o,"Comme |%s|<1, %s^n tend vers 0 ; donc u(n) tend vers L = %s.\n",N(a),N(a),N(L));
   }
-  if(a==1 && c2==0 && c1==0) outf(o,"= Formule explicite\nComme on ajoute d à chaque étape, u(n)=u(0)+n×d = %s+n×(%s).\n",N(u0),N(d0));
+  if(a==1 && c2==0 && c1==0) outf(o,"= Formule explicite\nComme on ajoute r = %s à chaque étape, u(n) = u(0) + n × r = %s + n × %s.\n",N(d0),N(u0),NP(d0));
   (void)prev;
   {
     char var[80] = "", lim[160] = "";
@@ -1270,12 +1270,18 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
     COPIE_BEGIN
     if (a == 1 && c2 == 0 && c1 == 0) {
       outf(W, "Pour tout entier n, u(n+1) - u(n) = %s : la suite est arithmétique de raison r = %s.\n", CP(d0), CP(d0));
-      outf(W, "Donc u(n) = u(0) + n × r = %s + %s n, et u(%s) = %s.\n", CP(u0), CPP(d0), CP(n), CP(u));
+      outf(W, "Donc u(n) = u(0) + n × r = %s + %s n, ", CP(u0), CPP(d0));
+      outf(W, "et u(%s) = %s + %s × %s = %s.\n", CP(n), CP(u0), CP(n), CPP(d0), CP(u));
+      if (n >= 1) outf(W, "Somme des %s premiers termes : S = nombre de termes × (premier + dernier) / 2 = %s × (%s + %s) / 2 = %s.\n", CP(n + 1), CP(n + 1), CP(u0), CPP(u), CP((n + 1) * (u0 + u) / 2));
       outf(W, d0 > 0 ? "r > 0, donc la suite est strictement croissante.\n" : d0 < 0 ? "r < 0, donc la suite est strictement décroissante.\n" : "r = 0 : la suite est constante.\n");
     } else if (c2 == 0 && c1 == 0 && d0 == 0) {
       outf(W, "Pour tout entier n, u(n+1) = %s × u(n) : la suite est géométrique de raison q = %s.\n", CP(a), CP(a));
-      outf(W, "Donc u(n) = u(0) × q^n = %s × %s^n, et u(%s) = %s.\n", CP(u0), VIRG(PW(a)), CP(n), CP(u));
-      if (a > 0 && u0 != 0) outf(W, "u(n+1) - u(n) = u(n)(q - 1) = %s × %s^n × %s %s 0 : la suite est strictement %s.\n", CP(u0), VIRG(PW(a)), CPP(a - 1), u0 * (a - 1) > 0 ? ">" : "<",
+      outf(W, "Donc u(n) = u(0) × q^n = %s × %s^n, ", CP(u0), VIRG(PW(a)));
+      outf(W, "et u(%s) = %s × %s^%s %s %s.\n", CP(n), CP(u0), VIRG(PW(a)), CP(n), EQ(u), VIRG(G(u)));
+      if (n >= 1) { double sg = u0 * (1 - pow(a, n + 1)) / (1 - a);
+        outf(W, "Somme des %s premiers termes : S = u(0) × (1 - q^(n+1)) / (1 - q) = %s × (1 - %s^%s) ", CP(n + 1), CP(u0), VIRG(PW(a)), CP(n + 1));
+        outf(W, "/ (1 - %s) %s %s.\n", CPP(a), EQ(sg), VIRG(G(sg))); }
+      if (a > 0 && u0 != 0) outf(W, "u(n+1) - u(n) = u(n)(q - 1) = %s × %s^n × (%s - 1) %s 0 : la suite est strictement %s.\n", CP(u0), VIRG(PW(a)), CP(a), u0 * (a - 1) > 0 ? ">" : "<",
                                  u0 * (a - 1) > 0 ? "croissante" : "décroissante");
     } else if (a != 1 && c2 == 0 && c1 == 0) {
       double L = d0 / (1 - a);

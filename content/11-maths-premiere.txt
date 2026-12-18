@@ -113,6 +113,11 @@ u(n) = u(p) + (n - p) × r si on connaît u(p).
 ! u(n+1) = q × u(n) et u(n) = u(0) × q^n
 u(n) = u(p) × q^(n-p) si on connaît u(p).
 ! 1 + q + q² + ... + q^n = (1 - q^(n+1))/(1 - q), si q ≠ 1
+Somme des termes : arithmétique S = nombre de termes × (premier + dernier)/2 ; géométrique S = u(0) × (1 - q^(n+1))/(1 - q).
+= u(n+1) = a × u(n) + b
+! Valeur fixe L = b/(1 - a) (la solution de L = aL + b)
+! v(n) = u(n) - L est géométrique de raison a : v(n) = (u(0) - L) × a^n, donc u(n) = L + (u(0) - L) × a^n
+Si 0 < a < 1 : a^n tend vers 0, donc u(n) tend vers L.
 En clair : pas besoin de savoir d'avance le type. Le calculateur « Suites : termes, seuil » regarde les premiers termes et le trouve pour toi.
 Calculateur : {{suite}}.
 ##### Suites : généralités
