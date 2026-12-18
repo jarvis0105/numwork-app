@@ -454,9 +454,13 @@ Calculateurs : {{scal}} ; {{alkashi}}.
 En bref : décrire droites et cercles par des équations, pour tout calculer avec des nombres.
 
 = Droite
-! ax + by + c = 0, avec a et b pas tous les deux nuls.
+! Équation cartésienne : ax + by + c = 0, avec a et b pas tous les deux nuls.
 - Vecteur directeur : u(-b ; a).
 - Vecteur normal (perpendiculaire à la droite) : n(a ; b).
+! Équation réduite (droite non parallèle à l'axe des ordonnées) : y = mx + p.
+- m est le coefficient directeur (la pente), p l'ordonnée à l'origine ; u(1 ; m) dirige la droite.
+- Par A et B (xA ≠ xB) : m = (yB - yA)/(xB - xA).
+! M(x ; y) appartient à la droite ⇔ ses coordonnées vérifient l'équation.
 = Cercle de centre Ω(xΩ ; yΩ) et de rayon R
 ! (x - xΩ)² + (y - yΩ)² = R²
 = Cercle de diamètre [AB]
@@ -465,6 +469,20 @@ Calculateurs : {{droite}} ; {{cercle}}.
 ##### Géométrie repérée (1re)
 En bref : les méthodes : équation de droite, centre et rayon d'un cercle, projeté orthogonal.
 
+= Un point appartient-il à une droite ?
+1) Remplacer x par l'abscisse du point dans l'équation.
+2) Comparer le résultat à l'ordonnée du point : égal, le point est sur la droite ; différent, il n'y est pas.
+Ex : d : y = -6x + 15, A(2 ; -3) et B(5 ; -15).
+-6 × 2 + 15 = 3 ≠ -3 = yA, donc A n'appartient pas à d.
+-6 × 5 + 15 = -15 = yB, donc B appartient à d.
+Calculateur : {{droite}} (équation au 5e champ, A et B aux quatre premiers).
+= Équation réduite de (AB)
+1) xA ≠ xB, donc (AB) a une équation y = mx + p.
+2) Coefficient directeur : m = (yB - yA)/(xB - xA).
+3) A est sur (AB) : yA = m × xA + p, on en déduit p.
+4) Vérifier avec B.
+Ex : A(1 ; 2), B(3 ; 6) : m = (6 - 2)/(3 - 1) = 2 ; 2 = 2 × 1 + p, donc p = 0 et (AB) : y = 2x.
+Calculateur : {{droite}}.
 = Droite de vecteur normal n(a ; b)
 1) Écrire ax + by + c = 0 avec les coordonnées de n.
 2) Remplacer x et y par un point de la droite pour trouver c.
@@ -476,6 +494,11 @@ Ex : x² - 4x + y² + 2y = 4 ⇔ (x - 2)² + (y + 1)² = 9 : centre (2 ; -1), r 
 Calculateur : {{cercle}}.
 = Projeté orthogonal
 H projeté de A sur d : H est sur d et AH est normal à d.
+= Pièges
+- m = (yB - yA)/(xB - xA) : les y en haut, et le même ordre (B puis A) en haut et en bas.
+- xA = xB : pas de coefficient directeur, la droite a pour équation x = xA.
+- -6 × 2 = -12 : attention aux signes en remplaçant.
+- y = mx + p : u(1 ; m) ; ax + by + c = 0 : u(-b ; a). Ne pas mélanger les deux.
 = Parabole
 y = ax² + bx + c : sommet d'abscisse -b/(2a).
 = Exemple corrigé (type épreuve anticipée)
