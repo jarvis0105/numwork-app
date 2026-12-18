@@ -491,7 +491,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"f croissante sur ]-∞ ; -1], décroissante sur [-1 ; 1], croissante sur [1 ; +∞[", NULL}; HAS("deriv", "x^3-3x+1", "", "", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur [-10 ; -7,85]", NULL}; HAS("deriv", "sin(x)", "", "", 0, 0, 0); }
   assert(solver_find("etude") == solver_find("deriv"));
-  { const char *want[] = {"f(2) = 5", "f'(2) = 4", "y = 4x - 3", NULL}; HAS("tangente", "x^2+1", "2", 0, 0, 0, 0); }
+  { const char *want[] = {"f(2) = 2^2 + 1 = 5", "f'(2) = 2 × 2 = 4", "y = 4x - 3", NULL}; HAS("tangente", "x^2+1", "2", 0, 0, 0, 0); }
   { const char *want[] = {"= 3 × (-4) + 4 × 3 = 0", "orthogonaux", NULL}; HAS("scal", "3", "4", "-4", "3", 0, 0); }
   { const char *want[] = {"x² + y² - 4x + 2y - 4 = 0", NULL}; HAS("cercle", "2", "-1", "3", "", "", ""); }
   { const char *want[] = {"centre Ω(2 ; -1) et de rayon R = 3", NULL}; HAS("cercle", "", "", "", "-4", "2", "-4"); }

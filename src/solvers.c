@@ -1947,6 +1947,7 @@ static int cas_parse(const char *s) {
 static void cas_reset(void) { nex = perr = 0; }
 
 /* ----- Affichage ----- */
+static const char *pr_sub; /* non NULL : la variable est remplacée par ce texte (f(2) = 2^2 - 3 × 2) */
 static int prec(int i) {
   switch (ex[i].op) {
     case 'n': return ex[i].v < 0 ? 1 : strchr(N(ex[i].v), '/') ? 2 : 4;
@@ -1972,7 +1973,7 @@ static void pr_abs(Out *o, int i) { /* |coefficient| × le reste */
   E e = ex[i];
   double c = -ex[e.a].v;
   if (c != 1) outf(o, strchr(N(c), '/') ? "(%s)" : "%s", N(c));
-  if (c != 1 && ex[e.b].op == 'n') outf(o, "×");
+  if (c != 1 && (ex[e.b].op == 'n' || pr_sub)) outf(o, pr_sub ? " × " : "×");
   prp(o, e.b, c == 1 ? 3 : ex[e.b].op == '*' ? 2 : 3);
 }
 static void pr(Out *o, int i) {
@@ -1980,7 +1981,7 @@ static void pr(Out *o, int i) {
   static const char *const fname[] = {"ln", "sin", "cos", "tan"};
   switch (e.op) {
     case 'n': outf(o, "%s", N(e.v)); return;
-    case 'x': outf(o, "%c", VAR); return;
+    case 'x': if (pr_sub) outf(o, "%s", pr_sub); else outf(o, "%c", VAR); return;
     case 'p': outf(o, "π"); return;
     case 'e': outf(o, "e"); return;
     case '+':
@@ -1995,7 +1996,8 @@ static void pr(Out *o, int i) {
     case '*':
       if (pr_neg(i)) { outf(o, "-"); pr_abs(o, i); return; }
       prp(o, e.a, ex[e.a].op == 'n' ? 3 : 2);
-      if (ex[e.a].op != 'n' && prec(e.b) >= 3) outf(o, "×");
+      if (pr_sub) outf(o, " × ");
+      else if (ex[e.a].op != 'n' && prec(e.b) >= 3) outf(o, "×");
       prp(o, e.b, ex[e.b].op == '*' ? 2 : 3); /* 2x×e^x : produit dans un produit, sans parenthèses */
       return;
     case '/': prp(o, e.a, 2); outf(o, "/"); prp(o, e.b, 3); return;
@@ -2015,6 +2017,19 @@ static void prv(Out *o, int i) { /* une expression, écrite avec des virgules d�
   Out w = {t, sizeof t, 0};
   t[0] = 0;
   pr(&w, i);
+  outf(o, "%s", VS(t));
+}
+/* f(a) écrit avec a à la place de x, virgules décimales : « 2^2 - 3 × 2 » ; (-1) et (1/2) entre parenthèses */
+static const char *kstr(double k);
+static void prsub(Out *o, int i, double a) {
+  char sb[40], t[220];
+  const char *k = fabs(a * 10000 - round(a * 10000)) < 1e-9 ? N(a) : kstr(a); /* 0.5 reste 0,5 ; 1/3 s'écrit 1/3 */
+  fmt(sb, sizeof sb, a < 0 || strchr(k, '/') ? "(%s)" : "%s", k);
+  Out w = {t, sizeof t, 0};
+  t[0] = 0;
+  pr_sub = sb;
+  pr(&w, i);
+  pr_sub = NULL;
   outf(o, "%s", VS(t));
 }
 static void prl(Out *o, const char *before, int i, const char *after) {
@@ -6708,10 +6723,11 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
     }
     for (int i = 0; i < nx; i++) {
       double y0 = ev(f, xs[i]);
-      if (m == 0) { outf(W, "En a = %s : f(%s) = %s, donc la tangente est la droite horizontale y = %s.\n", VS(kstr(xs[i])), VS(kstr(xs[i])), CP(y0), CP(y0)); continue; }
+      outf(W, "En a = %s : f(%s) = ", VS(kstr(xs[i])), VS(kstr(xs[i]))); prsub(W, f, xs[i]);
+      if (m == 0) { outf(W, " %s %s, donc la tangente est la droite horizontale y = %s.\n", EQ(y0), VIRG(G(y0)), CP(y0)); continue; }
       const char *km = kstr(m);
-      if (xs[i] == 0) { outf(W, "En a = 0 : f(0) = %s, donc y = f'(0) × x + f(0), soit y = %s.\n", CP(y0), VS(lin3(m, y0, 0, "x", "", NULL))); continue; }
-      outf(W, "En a = %s : f(%s) = %s, donc y = %s%s%s", VS(kstr(xs[i])), VS(kstr(xs[i])), CP(y0), strchr(km, '/') ? "(" : "", m == 1 ? "" : m == -1 ? "-" : VS(km), strchr(km, '/') ? ")" : "");
+      if (xs[i] == 0) { outf(W, " = %s, donc y = f'(0) × x + f(0), soit y = %s.\n", CP(y0), VS(lin3(m, y0, 0, "x", "", NULL))); continue; }
+      outf(W, " %s %s, donc y = %s%s%s", EQ(y0), VIRG(G(y0)), strchr(km, '/') ? "(" : "", m == 1 ? "" : m == -1 ? "-" : VS(km), strchr(km, '/') ? ")" : "");
       if (y0 == 0) outf(W, "%s, soit y = %s.\n", xminus(xs[i]), VS(lin3(m, -m * xs[i], 0, "x", "", NULL)));
       else outf(W, "%s %s, soit y = %s.\n", xminus(xs[i]), VS(PMV(y0)), VS(lin3(m, y0 - m * xs[i], 0, "x", "", NULL)));
     }
@@ -6724,7 +6740,9 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
   NEED(isfinite(fa) && isfinite(dfa), "f n'est pas dérivable (ou pas définie) en ce point.");
   prl(o, "= La fonction\nf(x) = ", f, "\n");
   prl(o, "f'(x) = ", df, "\n");
-  outf(o, "= Les deux nombres utiles\nf(%s) = %s\nf'(%s) = %s (le coefficient directeur)\n", N(a), N(fa), N(a), N(dfa));
+  outf(o, "= Les deux nombres utiles\nf(%s) = ", N(a)); prsub(o, f, a);
+  outf(o, " %s %s\nf'(%s) = ", EQ(fa), G(fa), N(a)); prsub(o, df, a);
+  outf(o, " %s %s (le coefficient directeur)\n", EQ(dfa), G(dfa));
   char tg[120]; /* y = 4(x - 2) + 5, y = -(x + 1) - 3, y = (1/2)x + 1 */
   {
     const char *k = N(dfa);
@@ -6737,7 +6755,9 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
   if (dfa == 0) outf(o, "f'(a) = 0 : la tangente est horizontale (souvent un maximum ou un minimum).\n");
   COPIE_BEGIN
   outf(W, "f est dérivable en a = %s, avec f'(x) = ", CP(a)); prv(W, df);
-  outf(W, ".\nf(%s) = %s et f'(%s) = %s.\n", CP(a), CP(fa), CP(a), CP(dfa));
+  outf(W, ".\nf(%s) = ", CP(a)); prsub(W, f, a);
+  outf(W, " %s %s et f'(%s) = ", EQ(fa), VIRG(G(fa)), CP(a)); prsub(W, df, a);
+  outf(W, " %s %s.\n", EQ(dfa), VIRG(G(dfa)));
   outf(W, "La tangente à Cf au point d'abscisse %s a pour équation y = f'(a)(x - a) + f(a),\n", CP(a));
   if (a == 0) outf(W, "soit y = %s.\n", VS(lin3(dfa, p, 0, "x", "", NULL)));
   else outf(W, "soit y = %s, c'est-à-dire y = %s.\n", VS(tg), VS(lin3(dfa, p, 0, "x", "", NULL)));
@@ -7475,7 +7495,7 @@ const Solver solvers[] = {
    {"Les valeurs, séparées par des espaces", "Facultatif : l'effectif de chaque valeur"}, run_stats},
   {"tauxvar", "Nombre dérivé (définition)", "f'(a) avec le taux de variation.", 4, {"f(x)", "a", "h (facultatif)", "ta réponse"}, {"2x^2-x+3", "1", "", ""},
    {"Polynôme, k/x ou k√(x) ; x : touche x,n,t", "Abscisse a (ex : 1), ou f(-3), g(-3 + h)", "Facultatif : un h précis (pente sécante)", "Facultatif : f'(a), ou le taux : 4 + 2h"}, vr_tauxvar},
-  {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a)", 4, {"f(x)", "a", "ou pente m", "ta réponse"}, {"x^2+1", "2", "", ""},
+  {"tangente", "Tangente en un point", "y = f'(a)(x - a) + f(a)", 4, {"f(x)", "abscisse a", "ou pente m", "ta réponse"}, {"x^2+1", "2", "", ""},
    {"Ex : x^2 + 1 (x : touche x,n,t)", "Abscisse a du point (vide si pente m)", "Pente voulue m (0 : horizontale)", "Facultatif : y = 4x - 3"}, vr_tangente},
   {"scal", "Produit scalaire", "u·v ou AB·AC : longueurs, angle.", 6, {"x de u ou xA", "y de u ou yA", "x de v ou xB", "y de v ou yB", "xC", "yC"}, {"3", "4", "-4", "3", "", ""},
    {"x de u, ou xA si C est rempli", "y de u, ou yA", "x de v, ou xB", "y de v, ou yB",
