@@ -5285,7 +5285,7 @@ static void run_stats(const double *v, const char *const *s, Out *o) {
       t = w[j]; w[j] = w[j - 1]; w[j - 1] = t;
     }
   {
-    double md, a1, a2, k1, k3;
+    double md, a1 = 0, a2 = 0, k1, k3;
 #define RANK0(r, out) do { double acc_ = 0; out = x[n - 1]; for (int i_ = 0; i_ < n; i_++) { acc_ += w[i_]; if (acc_ >= (r) - 1e-9) { out = x[i_]; break; } } } while (0)
     if (is_int(N_) && (ll)N_ % 2 == 1) RANK0((N_ + 1) / 2, md);
     else { RANK0(N_ / 2, a1); RANK0(N_ / 2 + 1, a2); md = (a1 + a2) / 2; }
@@ -5301,15 +5301,30 @@ static void run_stats(const double *v, const char *const *s, Out *o) {
     for (int i = 0; i < n && n <= 6 && L2 < sizeof ms - 40; i++)
       L2 += nw ? fmt(ms + L2, sizeof ms - L2, "%s%s × %s", i ? " + " : "", CP(w[i]), CPP(x[i])) : fmt(ms + L2, sizeof ms - L2, "%s%s", i ? " + " : "", CPP(x[i]));
     outf(o, "= Pour la copie\nOn range les valeurs dans l'ordre croissant : %s.\n", ls);
-    outf(o, "L'effectif total est N = %s.\n", CP(N_));
+    if (nw && n <= 8) {
+      char ns[160];
+      size_t L3 = 0;
+      for (int i = 0; i < n; i++) L3 += fmt(ns + L3, sizeof ns - L3, "%s%s", i ? " + " : "", CP(w[i]));
+      outf(o, "L'effectif total est la somme des effectifs : N = %s = %s.\n", ns, CP(N_));
+    } else outf(o, "L'effectif total est N = %s.\n", CP(N_));
     if (L2) outf(o, "x̄ = (%s) / %s = %s / %s %s %s.\n", ms, CP(N_), CP(sum), CP(N_), EQ(mean), VIRG(M(mean)));
     else outf(o, "x̄ = %s / %s %s %s (%s des valeurs divisée par N).\n", CP(sum), CP(N_), EQ(mean), VIRG(M(mean)), nw ? "somme des produits effectif × valeur" : "somme");
     if (is_int(N_) && (ll)N_ % 2 == 1) outf(o, "N est impair, donc la médiane est la valeur de rang (N + 1) / 2 = %s : Me = %s.\n", CP((N_ + 1) / 2), CP(md));
-    else outf(o, "N est pair, donc la médiane est la moyenne des valeurs de rangs %s et %s : Me = %s.\n", CP(N_ / 2), CP(N_ / 2 + 1), CP(md));
+    else outf(o, "N est pair, donc la médiane est la moyenne des valeurs de rangs %s et %s : Me = (%s + %s) / 2 = %s.\n", CP(N_ / 2), CP(N_ / 2 + 1), CP(a1), CPP(a2), CP(md));
     outf(o, "N / 4 = %s ; Q1 est la valeur de rang %s (premier entier ≥ N / 4) : Q1 = %s.\n", CP(N_ / 4), CP(ceil(N_ / 4 - 1e-9)), CP(k1));
     outf(o, "3N / 4 = %s ; Q3 est la valeur de rang %s : Q3 = %s.\n", CP(3 * N_ / 4), CP(ceil(3 * N_ / 4 - 1e-9)), CP(k3));
-    outf(o, "L'écart interquartile vaut Q3 - Q1 = %s.\n", CP(k3 - k1));
-    outf(o, "V = (somme des %s(x - x̄)²) / N %s %s, et σ = √V ≈ %s.\n", nw ? "effectif × " : "", EQ(sq / N_), VIRG(G(sq / N_)), VIRG(G(sqrt(sq / N_))));
+    outf(o, "L'écart interquartile vaut Q3 - Q1 = %s - %s = %s.\n", CP(k3), CPP(k1), CP(k3 - k1));
+    char vs[260]; /* V = (1 × (9 - 11,8)² + ...) / N, au plus 6 valeurs */
+    size_t L4 = 0;
+    vs[0] = 0;
+    for (int i = 0; i < n && n <= 6 && L4 < sizeof vs - 45; i++) {
+      if (nw) L4 += fmt(vs + L4, sizeof vs - L4, "%s%s × ", i ? " + " : "", CP(w[i]));
+      else if (i) L4 += fmt(vs + L4, sizeof vs - L4, " + ");
+      L4 += fmt(vs + L4, sizeof vs - L4, "(%s - %s)²", CP(x[i]), VIRG(M(mean)));
+    }
+    if (vs[0] && L4 < sizeof vs - 45) outf(o, "Variance : V = (somme des %s(x - x̄)²) / N = (%s) / %s %s %s, ", nw ? "produits effectif × " : "", vs, CP(N_), EQ(sq / N_), VIRG(G(sq / N_)));
+    else outf(o, "Variance : V = (somme des %s(x - x̄)²) / N %s %s, ", nw ? "produits effectif × " : "", EQ(sq / N_), VIRG(G(sq / N_)));
+    outf(o, "et écart-type σ = √V = √%s ≈ %s.\n", VIRG(G(sq / N_)), VIRG(G(sqrt(sq / N_))));
   }
   outf(o, "= Valeurs rangées\n");
   for (int i = 0; i < n; i++) outf(o, nw ? "%s (×%s)%s" : "%s%s%s", N(x[i]), nw ? N(w[i]) : (i + 1 < n ? " ; " : ""), nw && i + 1 < n ? " ; " : "");
@@ -5336,8 +5351,8 @@ static void run_stats(const double *v, const char *const *s, Out *o) {
   outf(o, "Q3 = %s (rang %s : au moins 75 %% sont ≤ Q3)\n", N(q3), N(ceil(3 * N_ / 4 - 1e-9)));
   outf(o, "Écart interquartile Q3 - Q1 = %s\n", N(q3 - q1));
 #undef RANK
-  outf(o, "= Étendue et écart-type\nMin = %s ; Max = %s ; étendue = %s\n", N(x[0]), N(x[n - 1]), N(x[n - 1] - x[0]));
-  outf(o, "Écart-type σ ≈ %s\nEn clair : plus σ est grand, plus les valeurs sont éloignées de la moyenne.\n", N(round(sqrt(sq / N_) * 1e4) / 1e4));
+  outf(o, "= Étendue et écart-type\nMin = %s ; Max = %s ; étendue = Max - Min = %s - %s = %s\n", N(x[0]), N(x[n - 1]), N(x[n - 1]), NP(x[0]), N(x[n - 1] - x[0]));
+  outf(o, "Écart-type σ = √V ≈ %s (V : variance)\nEn clair : plus σ est grand, plus les valeurs sont éloignées de la moyenne.\n", N(round(sqrt(sq / N_) * 1e4) / 1e4));
 }
 
 /* ---------- SES : comptabilité nationale ---------- */

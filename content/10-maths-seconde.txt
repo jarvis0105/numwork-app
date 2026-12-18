@@ -179,13 +179,14 @@ Calculateur : {{sys2}}.
 En bref : résumer une série de valeurs : moyenne, médiane, quartiles, écart-type.
 
 = Moyenne
-x̄ = (n1 x1 + ... + np xp)/N
+x̄ = (n1 x1 + ... + np xp)/N, avec N = n1 + ... + np (l'effectif total)
 Linéarité : si y = ax + b alors ȳ = a x̄ + b.
 = Médiane, quartiles
 - Ranger les valeurs dans l'ordre croissant.
 - Médiane Me : partage en deux moitiés (N impair : valeur du milieu ; N pair : moyenne des deux du milieu).
 - Q1 : plus petite valeur telle qu'au moins 25 % des valeurs soient ≤ Q1. Q3 : idem 75 %.
-- Écart interquartile Q3 - Q1.
+- Q1 a pour rang le premier entier ≥ N/4 ; Q3, le premier entier ≥ 3N/4.
+- Écart interquartile Q3 - Q1 ; étendue = max - min.
 = Écart-type
 V = moyenne des carrés des écarts = (Σ ni (xi - x̄)²)/N
 σ = √V. Mesure la dispersion autour de x̄.

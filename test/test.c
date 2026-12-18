@@ -529,7 +529,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"pas l'équation d'une droite", NULL}; HAS("droite", "", "", "", "", "x^2+y=0", 0); }
   { const char *want[] = {"pas l'équation d'une droite", NULL}; HAS("droite", "", "", "", "", "xy=1", 0); }
   assert(solver_find("droite_cart") == solver_find("droite"));
-  { const char *want[] = {"9 ; 10 ; 12 ; 14 ; 15", "= 60 / 5 = 12", "Médiane = 12", "Q1 = 10", "Q3 = 14", "étendue = 6", NULL}; HAS("stats", "12 15 9 10 14", "", 0, 0, 0, 0); }
+  { const char *want[] = {"9 ; 10 ; 12 ; 14 ; 15", "= 60 / 5 = 12", "Médiane = 12", "Q1 = 10", "Q3 = 14", "étendue = Max - Min = 15 - 9 = 6", NULL}; HAS("stats", "12 15 9 10 14", "", 0, 0, 0, 0); }
   { const char *want[] = {"N = 4 est pair", "(2 + 3)/2", "Médiane = 2,5", NULL}; HAS("stats", "4;1;3;2", "", 0, 0, 0, 0); }
   { const char *want[] = {"Effectif total N = 10", "= 28 / 10 = 2,8", "Médiane = 3", NULL}; HAS("stats", "1 2 3 4", "1 3 3 3", 0, 0, 0, 0); }
   { const char *want[] = {"autant d'effectifs", NULL}; HAS("stats", "1 2 3", "1 2", 0, 0, 0, 0); }
