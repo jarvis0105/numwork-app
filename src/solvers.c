@@ -1549,6 +1549,17 @@ static const char *ev_pct(double t) { /* « +20 % », « -10 % » */
 /* Avec des taux : valeur d'arrivée (départ connu), valeur de départ (arrivée connue), ou taux global (rien d'autre). */
 static double ev_res; /* le résultat principal, pour « ta réponse » */
 static int ev_mode;   /* 0 : départ et arrivée ; 1 : on cherche l'arrivée ; 2 : le départ ; 3 : le taux global */
+/* « Pour la copie » des taux : CM = 1 + taux / 100 pour chaque taux, puis CM global et taux global, formules écrites. */
+static void ev_copie_cm(Out *W, const double *t, int nt, double n, const char *cms, double cm, double tg) {
+  outf(W, "Coefficient multiplicateur = 1 + taux / 100 : ");
+  for (int i = 0; i < nt; i++)
+    outf(W, "%s%s donne 1 %s %s / 100 = %s", i ? " ; " : "", ev_pct(t[i]), t[i] < 0 ? "-" : "+", VIRG(N(fabs(t[i]))), VIRG(G(1 + t[i] / 100)));
+  outf(W, ".\n");
+  if (nt > 1 || n > 1) {
+    outf(W, "Des évolutions successives : les coefficients multiplicateurs se multiplient, CM global = %s %s %s.\n", cms, EQ(cm), VIRG(G(cm)));
+    outf(W, "Taux global = (CM - 1) × 100 = (%s - 1) × 100 %s %s (les taux ne s'additionnent pas).\n", VIRG(G(cm)), EQ(tg), ev_pct(tg));
+  }
+}
 static void run_evol_rates(const double *t, int nt, const double *v, const char *const *s, Out *o) {
   double n = s[3][0] ? v[3] : 1;
   int hd = s[0][0] != 0, ha = s[1][0] != 0;
@@ -1571,44 +1582,41 @@ static void run_evol_rates(const double *t, int nt, const double *v, const char 
   for (int i = 0; i < nt; i++) outf(o, "%s : CM = 1 %s %s/100 = %s\n", ev_pct(t[i]), t[i] < 0 ? "-" : "+", VIRG(N(fabs(t[i]))), VIRG(G(1 + t[i] / 100)));
   if (nt > 1 || n > 1) {
     outf(o, "= Le CM global\nDes évolutions successives : on multiplie les CM.\nCM global = %s %s %s\n", cms, EQ(cm), VIRG(G(cm)));
-    outf(o, "Taux global = (CM - 1) × 100 %s %s\n", EQ(tg), ev_pct(tg));
+    outf(o, "Taux global = (CM - 1) × 100 = (%s - 1) × 100 %s %s\n", VIRG(G(cm)), EQ(tg), ev_pct(tg));
     double sum = 0;
     for (int i = 0; i < nt; i++) sum += nt == 1 ? t[i] * n : t[i];
     if (fabs(sum - tg) > 1e-9) outf(o, "Piège : ce n'est pas %s (les taux ne s'additionnent pas).\n", ev_pct(sum));
   }
-  outf(o, "Taux réciproque (pour revenir au départ) = 1/CM - 1 ≈ %s\n", ev_pct((1 / cm - 1) * 100));
+  outf(o, "Taux réciproque (pour revenir au départ) = (1 / CM - 1) × 100 = (1 / %s - 1) × 100 %s %s\n", VIRG(G(cm)), EQ((1 / cm - 1) * 100), ev_pct((1 / cm - 1) * 100));
   if (hd) {
     double vd = v[0], va = vd * cm;
     ev_mode = 1, ev_res = va;
     outf(o, "= La valeur d'arrivée\nVA = VD × CM = %s × %s %s %s\n", CP(vd), VIRG(G(cm)), EQ(va), VIRG(M(va)));
+    outf(o, "VD : valeur de départ ; VA : valeur d'arrivée ; CM : coefficient multiplicateur.\n");
     COPIE_BEGIN
-    if (nt > 1 || n > 1) outf(W, "Les CM successifs se multiplient : CM = %s %s %s, soit %s au total (les taux ne s'additionnent pas).\n", cms, EQ(cm), VIRG(G(cm)), ev_pct(tg));
-    else outf(W, "Une évolution de %s correspond à un coefficient multiplicateur CM = 1 %s %s/100 = %s.\n", ev_pct(t[0]), t[0] < 0 ? "-" : "+", VIRG(N(fabs(t[0]))), VIRG(G(cm)));
-    outf(W, "La valeur d'arrivée vaut VA = VD × CM = %s × %s %s %s.\n", CP(vd), VIRG(G(cm)), EQ(va), VIRG(M(va)));
+    ev_copie_cm(W, t, nt, n, cms, cm, tg);
+    outf(W, "Valeur d'arrivée = valeur de départ × CM = %s × %s %s %s.\n", CP(vd), VIRG(G(cm)), EQ(va), VIRG(M(va)));
     COPIE_END
     answers(o, "! Valeur d'arrivée %s %s\nCM = %s, soit %s au total\n", EQ(va)[0] == '=' ? ":" : "≈", M(va), G(cm), ev_pct(tg));
   } else if (ha) {
     double va = v[1], vd = va / cm;
     ev_mode = 2, ev_res = vd;
     outf(o, "= La valeur de départ\nVA = VD × CM, donc VD = VA / CM = %s / %s %s %s\n", CP(va), VIRG(G(cm)), EQ(vd), VIRG(M(vd)));
+    outf(o, "VD : valeur de départ ; VA : valeur d'arrivée ; CM : coefficient multiplicateur.\n");
     if (nt == 1 && n == 1 && va != 0)
       outf(o, "Piège : ce n'est pas %s %s %s %% de %s = %s (le pourcentage porte sur la valeur de départ, pas sur celle d'arrivée).\n",
            CP(va), t[0] >= 0 ? "-" : "+", VIRG(N(fabs(t[0]))), CP(va), VIRG(M(va * (1 - t[0] / 100))));
     COPIE_BEGIN
-    if (nt > 1 || n > 1) outf(W, "Les CM successifs se multiplient : CM = %s %s %s, soit %s au total (les taux ne s'additionnent pas).\n", cms, EQ(cm), VIRG(G(cm)), ev_pct(tg));
-    else outf(W, "Une évolution de %s correspond à un coefficient multiplicateur CM = %s.\n", ev_pct(t[0]), VIRG(G(cm)));
-    outf(W, "Comme VA = VD × CM, on a VD = VA / CM = %s / %s %s %s.\n", CP(va), VIRG(G(cm)), EQ(vd), VIRG(M(vd)));
+    ev_copie_cm(W, t, nt, n, cms, cm, tg);
+    outf(W, "Comme valeur d'arrivée = valeur de départ × CM, valeur de départ = valeur d'arrivée / CM = %s / %s %s %s.\n", CP(va), VIRG(G(cm)), EQ(vd), VIRG(M(vd)));
     COPIE_END
     answers(o, "! Valeur de départ %s %s\nCM = %s ; vérification : %s × %s %s %s\n", EQ(vd)[0] == '=' ? ":" : "≈", M(vd), G(cm), M(vd), G(cm), EQ(vd), N(va));
   } else {
     ev_mode = 3, ev_res = tg;
     COPIE_BEGIN
+    ev_copie_cm(W, t, nt, n, cms, cm, tg);
     if (nt == 1 && n == 1)
-      outf(W, "Une évolution de %s correspond à un CM = %s ; l'évolution réciproque vaut 1/%s - 1 ≈ %s.\n", ev_pct(t[0]), VIRG(G(cm)), VIRG(G(cm)), ev_pct((1 / cm - 1) * 100));
-    else {
-      outf(W, "Des évolutions successives : les coefficients multiplicateurs se multiplient, CM = %s %s %s.\n", cms, EQ(cm), VIRG(G(cm)));
-      outf(W, "Le taux d'évolution global vaut (%s - 1) × 100 %s %s.\n", VIRG(G(cm)), EQ(tg), ev_pct(tg));
-    }
+      outf(W, "Taux réciproque = (1 / CM - 1) × 100 = (1 / %s - 1) × 100 %s %s.\n", VIRG(G(cm)), EQ((1 / cm - 1) * 100), ev_pct((1 / cm - 1) * 100));
     COPIE_END
     if (nt == 1 && n == 1) answers(o, "! CM = %s ; taux réciproque ≈ %s\n", G(cm), ev_pct((1 / cm - 1) * 100));
     else answers(o, "! Taux global : %s (CM = %s)\n", ev_pct(tg), G(cm));
@@ -1655,32 +1663,34 @@ static void run_evol_(const double *v, const char *const *s, Out *o) {
   NEED(is_int(n) && n >= 1, "Nombre d'années (ou de périodes) : entier ≥ 1.");
   double cm = va / vd, t = cm - 1;
   outf(o, "= Évolution de %s à %s\n", N(vd), N(va));
-  outf(o, "Variation absolue = VA - VD = %s\n", N(va - vd));
-  outf(o, "Taux de variation = (VA-VD)/VD = %s/%s\n  %s %s %%\n", N(va - vd), N(vd), EQ(t * 100), M(t * 100));
-  outf(o, "Coef. multiplicateur CM = VA/VD %s %s\n", EQ(cm), G(cm));
-  outf(o, "Indice (base 100 au départ) %s %s\n", EQ(cm * 100), M(cm * 100));
+  outf(o, "VD : valeur de départ ; VA : valeur d'arrivée.\n");
+  outf(o, "Variation absolue = VA - VD = %s - %s = %s\n", N(va), NP(vd), N(va - vd));
+  outf(o, "Taux de variation = (VA - VD) / VD × 100 = (%s - %s) / %s × 100\n  %s %s %%\n", N(va), NP(vd), NP(vd), EQ(t * 100), M(t * 100));
+  outf(o, "Coefficient multiplicateur CM = VA / VD = %s / %s %s %s\n", N(va), NP(vd), EQ(cm), G(cm));
+  outf(o, "Indice (base 100 au départ) = CM × 100 %s %s\n", EQ(cm * 100), M(cm * 100));
   double tm = NAN;
   if (vd * va > 0) {
-    outf(o, "Taux réciproque (retour) = 1/CM - 1\n  ≈ %s %%\n", M((1 / cm - 1) * 100));
+    outf(o, "Taux réciproque (retour) = (1 / CM - 1) × 100\n  %s %s %%\n", EQ((1 / cm - 1) * 100), M((1 / cm - 1) * 100));
     outf(o, "En clair : pour revenir à %s, il faudrait %s de %s %% : ce n'est pas le même pourcentage.\n", N(vd), cm > 1 ? "une baisse" : "une hausse", M(fabs(1 / cm - 1) * 100));
     if (n > 1) {
       tm = (pow(cm, 1 / n) - 1) * 100;
-      outf(o, "= Sur %s ans : le TCAM\nTaux de croissance annuel moyen = CM^(1/n) - 1 = %s^(1/%s) - 1\n  ≈ %s %% par an\n", N(n), G(cm), N(n), M(tm));
+      outf(o, "= Sur %s ans : le TCAM\nTCAM = (CM^(1/n) - 1) × 100, avec n le nombre d'années\n  = (%s^(1/%s) - 1) × 100 ≈ %s %% par an\n", N(n), G(cm), N(n), M(tm));
       outf(o, "C'est le taux constant qui, répété %s fois, donne la même évolution. Ce n'est pas %s / %s = %s %% : les taux ne s'additionnent pas.\n", N(n), M(t * 100), N(n), M(t * 100 / n));
       outf(o, "Vérification : %s %% répété %s fois redonne × %s.\n", M(tm), N(n), G(pow(1 + tm / 100, n)));
     }
   }
-  outf(o, "= Pour la copie\nt = (VA - VD) / VD × 100 = (%s - %s) / %s × 100 %s %s %%.\n", CP(va), CPP(vd), CPP(vd), EQ(t * 100), VIRG(M(t * 100)));
-  outf(o, "CM = VA / VD = %s / %s %s %s ; indice (base 100 au départ) = CM × 100 %s %s.\n", CP(va), CPP(vd), EQ(cm), VIRG(G(cm)), EQ(cm * 100), VIRG(M(cm * 100)));
-  if (isfinite(tm)) outf(o, "TCAM = (CM^(1/n) - 1) × 100 = (%s^(1/%s) - 1) × 100 ≈ %s %% par an.\n", VIRG(G(cm)), N(n), VIRG(M(tm)));
+  outf(o, "= Pour la copie\nTaux d'évolution = (valeur d'arrivée - valeur de départ) / valeur de départ × 100 = (%s - %s) / %s × 100 %s %s %%.\n", CP(va), CPP(vd), CPP(vd), EQ(t * 100), VIRG(M(t * 100)));
+  outf(o, "Coefficient multiplicateur = valeur d'arrivée / valeur de départ = %s / %s %s %s.\n", CP(va), CPP(vd), EQ(cm), VIRG(G(cm)));
+  outf(o, "Indice (base 100 au départ) = CM × 100 = %s × 100 %s %s.\n", VIRG(G(cm)), EQ(cm * 100), VIRG(M(cm * 100)));
+  if (isfinite(tm)) outf(o, "TCAM = (CM^(1/n) - 1) × 100, avec n = %s années : (%s^(1/%s) - 1) × 100 ≈ %s %% par an.\n", N(n), VIRG(G(cm)), N(n), VIRG(M(tm)));
   outf(o, "« Selon [source], entre [date 1] et [date 2], [la grandeur] est passée de %s à %s [unité], ", CP(vd), CP(va));
   outf(o, "soit une %s de %s %% : elle a été multipliée par %s. »\n", t >= 0 ? "hausse" : "baisse", VIRG(M(fabs(t) * 100)), VIRG(G(cm)));
   outf(o, "« Base 100 en [date 1], l'indice vaut %s en [date 2]. »\n", VIRG(M(cm * 100)));
   if (cm >= 2) outf(o, "Multipliée par %s = hausse de %s %% (et non de %s %%).\n", VIRG(G(cm)), VIRG(M(t * 100)), VIRG(M(cm * 100)));
   if (cm > 0 && cm < 2 && fabs(cm - 1) > 1e-12) {
     double rr = fabs(1 / cm - 1) * 100;
-    outf(o, "Pour revenir à %s, il faudrait une %s de %s %%%s (CM = 1 / %s), ", CP(vd), cm > 1 ? "baisse" : "hausse", VIRG(M(rr)), EQ(rr)[0] == '=' ? "" : " environ", VIRG(G(cm)));
-    outf(o, "et non de %s %%.\n", VIRG(M(fabs(t) * 100)));
+    outf(o, "Taux réciproque = (1 / CM - 1) × 100 = (1 / %s - 1) × 100 %s %s%s %% : ", VIRG(G(cm)), EQ(rr), cm > 1 ? "-" : "+", VIRG(M(rr)));
+    outf(o, "pour revenir à %s, une %s de %s %% ne suffit pas.\n", CP(vd), cm > 1 ? "baisse" : "hausse", VIRG(M(fabs(t) * 100)));
   }
   if (isfinite(tm)) outf(o, "« Entre [date 1] et [date 2], elle a %s en moyenne de %s %% par an. »\n", tm >= 0 ? "augmenté" : "baissé", VIRG(M(fabs(tm))));
   outf(o, "= Rappel\nDes taux successifs se multiplient\n(via les CM), ils ne s'additionnent pas.\n");
@@ -7354,7 +7364,7 @@ const Solver solvers[] = {
    {"Nombre de répétitions de l'épreuve", "Probabilité d'un succès (ex : 1/6)", "Nombre de succès k dans P(X = k)", "Facultatif : ta probabilité, ex : 0.29"}, vr_binom},
   {"frac", "Fractions exactes", "Simplifie, ou calcule + - × ÷.", 4, {"nombre 1", "opération", "nombre 2", "ta réponse"}, {"3/4", "+", "5/6", ""},
    {"Ex : 3/4, 0.75 ou -2", "+ - × ÷ (vide = simplifier)", "Ex : 5/6", "Facultatif : ta fraction, ex : 19/12"}, run_frac},
-  {"evol", "Taux d'évolution, TCAM", "Taux, CM, valeur cherchée, taux successifs.", 5, {"départ", "arrivée", "taux %", "années", "ta réponse"}, {"200", "250", "", "", ""},
+  {"evol", "Taux d'évolution, TCAM", "Taux, CM, valeur cherchée, taux successifs.", 5, {"départ", "arrivée", "taux en %", "années", "ta réponse"}, {"200", "250", "", "", ""},
    {"Valeur au début (vide : à trouver)", "Valeur à la fin (vide : à trouver)", "Taux en % (ex : 20) ; 20 -10 : successifs", "Facultatif : nombre d'années", "Facultatif : ton taux en %, ou cm=1.25"}, run_evol},
   {"elast", "Élasticité-prix", "Les achats suivent-ils le prix ?", 2, {"prix %", "quantité %"}, {"10", "-15"},
    {"Variation du prix en % (ex : 10)", "Variation de la quantité demandée en %"}, run_elast},

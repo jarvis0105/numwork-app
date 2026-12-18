@@ -203,6 +203,7 @@ La moyenne est tirée vers le haut par les très hauts revenus ; la médiane non
 En bref : les calculs qui tombent à l'épreuve. Il suffit de diviser et de multiplier, et d'écrire la formule.
 
 = Taux de variation
+VD : valeur de départ ; VA : valeur d'arrivée.
 ! Taux de variation = (VA - VD) / VD × 100
 En clair : de combien ça a augmenté (ou baissé), en %.
 Ex : de 200 à 250 : (250 - 200) / 200 × 100 = 25 %.
@@ -210,14 +211,18 @@ Ex : de 200 à 250 : (250 - 200) / 200 × 100 = 25 %.
 ! CM = VA / VD
 En clair : par combien on a multiplié. CM > 1 : hausse ; CM < 1 : baisse.
 Ex : 250 / 200 = 1,25.
-Des taux successifs se multiplient : +10 % puis +10 % = × 1,1 × 1,1 = × 1,21, soit +21 % (pas +20 %).
+! CM = 1 + taux / 100 (baisse de 10 % : CM = 1 - 10/100 = 0,9)
+! VA = VD × CM et VD = VA / CM
+! Taux = (CM - 1) × 100
+! Taux réciproque = (1 / CM - 1) × 100
+Des taux successifs se multiplient : CM global = produit des CM. +10 % puis +10 % = × 1,1 × 1,1 = × 1,21, soit +21 % (pas +20 %).
 = Indice
 ! Indice = valeur de l'année / valeur de l'année de base × 100
 En clair : l'année de base vaut 100. Indice 125 : +25 % depuis la base.
 Changer de base : chaque indice / indice de la nouvelle base × 100.
 = Taux de croissance annuel moyen (TCAM)
-! TCAM = (VA / VD)^(1/n) - 1, n = nombre d'années
-Ex : de 200 à 250 en 5 ans : 1,25^(1/5) - 1 ≈ 0,046, soit ≈ 4,6 % par an (et non 25 / 5 = 5 %).
+! TCAM = ((VA / VD)^(1/n) - 1) × 100 = (CM^(1/n) - 1) × 100, n = nombre d'années
+Ex : de 200 à 250 en 5 ans : (1,25^(1/5) - 1) × 100 ≈ 4,6 % par an (et non 25 / 5 = 5 %).
 = Valeur en volume et pouvoir d'achat
 On enlève l'effet de la hausse des prix pour voir si on produit (ou achète) vraiment plus.
 ! Valeur en volume = valeur nominale / indice des prix × 100
