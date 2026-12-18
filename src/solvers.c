@@ -6070,18 +6070,25 @@ static void run_jeu(const double *v, const char *const *s, Out *o) {
   }
   COPIE_BEGIN
   outf(W, "Une stratégie dominante est la meilleure pour un joueur quoi que fasse l'autre ; un équilibre de Nash est une situation où aucun joueur ne gagne à changer seul de stratégie.\n");
-  if (da >= 0) outf(W, "Pour A : si B joue 1, jouer %d rapporte %s au lieu de %s ; si B joue 2, %s au lieu de %s.\n", da + 1,
-                    CP(GA(da, 0)), CP(GA(1 - da, 0)), CP(GA(da, 1)), CP(GA(1 - da, 1)));
-  if (db >= 0) outf(W, "Pour B : si A joue 1, jouer %d rapporte %s au lieu de %s ; si A joue 2, %s au lieu de %s.\n", db + 1,
-                    CP(GB(0, db)), CP(GB(0, 1 - db)), CP(GB(1, db)), CP(GB(1, 1 - db)));
+  if (da >= 0) outf(W, "Pour A : si B joue 1, jouer %d rapporte %s au lieu de %s ; si B joue 2, %s au lieu de %s. Jouer %d est donc la stratégie dominante de A.\n", da + 1,
+                    CP(GA(da, 0)), CP(GA(1 - da, 0)), CP(GA(da, 1)), CP(GA(1 - da, 1)), da + 1);
+  else outf(W, "A n'a pas de stratégie dominante : son meilleur choix dépend de celui de B.\n");
+  if (db >= 0) outf(W, "Pour B : si A joue 1, jouer %d rapporte %s au lieu de %s ; si A joue 2, %s au lieu de %s. Jouer %d est donc la stratégie dominante de B.\n", db + 1,
+                    CP(GB(0, db)), CP(GB(0, 1 - db)), CP(GB(1, db)), CP(GB(1, 1 - db)), db + 1);
+  else outf(W, "B n'a pas de stratégie dominante : son meilleur choix dépend de celui de A.\n");
   if (dil && kb >= 0) {
-    outf(W, "Quelle que soit la stratégie de l'autre, chaque joueur a intérêt à %s : c'est sa stratégie dominante.\n", da >= 0 && db >= 0 ? (da ? "jouer 2" : "jouer 1") : "changer de stratégie");
+    outf(W, "L'issue %s est l'équilibre de Nash : aucun joueur n'a intérêt à en sortir seul.\n", ce);
     outf(W, "À l'équilibre (%s), ils gagnent %s et %s, alors que %s, ils gagneraient %s et %s.\nLa poursuite par chacun de son intérêt individuel conduit donc à une situation moins favorable pour tous : c'est un dilemme du prisonnier.\n",
          ce, VIRG(N(g[ke][0])), VIRG(N(g[ke][1])), cb, VIRG(N(g[kb][0])), VIRG(N(g[kb][1])));
     if (kb / 2 != ke / 2)
       outf(W, "Application à l'oligopole : si la stratégie %d est « prix élevé » (entente) et la stratégie %d « prix bas », chaque entreprise a intérêt à tricher : l'entente est instable (et la clémence pousse à la dénoncer).\n",
            kb / 2 + 1, ke / 2 + 1);
-  } else if (nn) outf(W, "L'équilibre de Nash est %s : aucun joueur n'a intérêt à changer seul de stratégie.\n", eq);
+  } else if (nn) {
+    int ie = ke / 2, je = ke % 2;
+    outf(W, "Quand A joue %d et B joue %d, A gagne %s (%s s'il changeait seul) et B gagne %s (%s s'il changeait seul).\n", ie + 1, je + 1,
+         CP(GA(ie, je)), CP(GA(1 - ie, je)), CP(GB(ie, je)), CP(GB(ie, 1 - je)));
+    outf(W, "L'équilibre de Nash est %s : aucun joueur n'a intérêt à changer seul de stratégie.\n", eq);
+  }
   else outf(W, "Aucune case n'est stable : un joueur a toujours intérêt à changer de stratégie.\n");
   COPIE_END
   if (dil && kb >= 0) {
@@ -7545,7 +7552,7 @@ const Solver solvers[] = {
    {"Achats si le prix est nul (a de Qd)", "Achats perdus si le prix monte de 1", "Ventes si le prix est nul (c de Qo)", "Ventes en plus si le prix monte de 1", "Taxe par unité (négatif : subvention)"}, run_surplus},
   {"monop", "Monopole, oligopole", "Demande P = a - b×Q ; coût marginal Cm", 5, {"a", "b", "coût marginal", "coûts fixes", "entreprises"}, {"100", "1", "20", "", ""},
    {"Prix maximal : celui où Q = 0 (ex : 100)", "Baisse du prix par unité vendue en plus", "Coût d'une unité en plus (le même)", "Facultatif : coûts fixes (loyer...)", "Nb d'entreprises (vide ou 1 : monopole)"}, run_monop},
-  {"jeu", "Dilemme du prisonnier", "Gains de A et B selon leurs choix 1 ou 2", 4, {"A1 B1", "A1 B2", "A2 B1", "A2 B2"}, {"5 5", "0 8", "8 0", "2 2"},
+  {"jeu", "Dilemme du prisonnier", "Gains de A et B selon leurs choix 1 ou 2", 4, {"A:1 B:1", "A:1 B:2", "A:2 B:1", "A:2 B:2"}, {"5 5", "0 8", "8 0", "2 2"},
    {"A joue 1, B joue 1 : gains de A puis B", "A joue 1, B joue 2 : gains de A puis B", "A joue 2, B joue 1 : gains de A puis B", "A joue 2, B joue 2 : gains de A puis B"}, run_jeu},
   {"stats", "Moyenne, médiane", "Moyenne, médiane, quartiles, σ.", 2, {"valeurs", "effectifs"}, {"12 15 9 10 14", ""},
    {"Les valeurs, séparées par des espaces", "Facultatif : l'effectif de chaque valeur"}, run_stats},

@@ -504,7 +504,9 @@ Deux entreprises A et B choisissent un prix haut (entente) ou bas. Profits (A ; 
 - A bas, B haut : (15 ; 2)
 - A haut, B bas : (2 ; 15)
 - les deux prix bas : (5 ; 5)
-! Quoi que fasse l'autre, chacun gagne plus en baissant son prix (15 > 10 et 5 > 2) : les deux baissent et gagnent 5 au lieu de 10.
+* Stratégie dominante : la meilleure pour un joueur, quoi que fasse l'autre.
+* Équilibre de Nash : situation où aucun joueur ne gagne à changer seul de stratégie.
+! Quoi que fasse l'autre, chacun gagne plus en baissant son prix (15 > 10 et 5 > 2) : prix bas est la stratégie dominante ; les deux baissent (équilibre de Nash) et gagnent 5 au lieu de 10.
 Calculateur : {{jeu}}.
 - L'entente rapporterait plus aux deux, mais elle est instable : chacun a intérêt à tricher.
 - Pour tenir, une entente doit être surveillée et répétée dans le temps : c'est pourquoi les cartels s'organisent en secret.

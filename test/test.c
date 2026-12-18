@@ -392,8 +392,8 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! Chacune : q = 26,67 ; prix = 46,67", "Total Q = 53,33 ; profit de chacune = 711,11", "Monopole : P = 60 ; concurrence : P = 20", "! Tricher rapporte : si une seule produit 30, le prix tombe à 50 et son profit monte à 900", NULL}; HAS("monop", "100", "1", "20", "", "2", 0); }
   { const char *want[] = {"! Monopole : Q = 40 ; P = 60", NULL}; HAS("monop", "100", "1", "20", "", "1", 0); }
   { const char *want[] = {"! Nombre d'entreprises", NULL}; HAS("monop", "100", "1", "20", "", "2,5", 0); }
-  { const char *want[] = {"! Équilibre : A et B jouent 2 (gains 2 et 2)", "Dilemme : si A et B jouaient 1, les deux gagneraient plus (5 et 5)", "A : jouer 2 ; B : jouer 2", NULL}; HAS("jeu", "5 5", "0 8", "8 0", "2 2", 0, 0); }
-  { const char *want[] = {"Plusieurs équilibres", NULL}; HAS("jeu", "3 3", "0 0", "0 0", "1 1", 0, 0); }
+  { const char *want[] = {"! Équilibre : A et B jouent 2 (gains 2 et 2)", "Dilemme : si A et B jouaient 1, les deux gagneraient plus (5 et 5)", "A : jouer 2 ; B : jouer 2", "L'issue A et B jouent 2 est l'équilibre de Nash", NULL}; HAS("jeu", "5 5", "0 8", "8 0", "2 2", 0, 0); }
+  { const char *want[] = {"Plusieurs équilibres", "A gagne 3 (0 s'il changeait seul)", NULL}; HAS("jeu", "3 3", "0 0", "0 0", "1 1", 0, 0); }
   { const char *want[] = {"! Pas d'équilibre en stratégies simples", NULL}; HAS("jeu", "1 0", "0 1", "0 1", "1 0", 0, 0); }
   { const char *want[] = {"Pénurie", "il manque 30 unités", NULL}; HAS("equil", "100", "2", "10", "1", "20", 0); }
   { const char *want[] = {"P* = 100 / 3 ≈ 33,3", "Q* = 100 - 2 × P* ≈ 33,3", NULL}; HAS("equil", "100", "2", "0", "1", 0, 0); }
