@@ -389,6 +389,8 @@ Qd : quantité demandée ; Qo : quantité offerte ; P* et Q* : prix et quantité
 ! Pénurie = Qd - Qo (quand Qd > Qo) ; excédent = Qo - Qd (quand Qo > Qd)
 ! À l'équilibre : Qd = Qo
 ! Dépense des acheteurs = recette des vendeurs = P* × Q*
+Avec des droites : demande Qd = a - b × P et offre Qo = c + d × P.
+! Équilibre : a - b × P = c + d × P, donc P* = (a - c) / (b + d) et Q* = a - b × P*
 = Mécanismes
 ! Prix trop haut → offre > demande (excédent) → les vendeurs baissent le prix → retour vers l'équilibre.
 ! Prix trop bas → demande > offre (pénurie) → le prix monte → retour vers l'équilibre.

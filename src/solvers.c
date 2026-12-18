@@ -5143,6 +5143,7 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   double a = v[0], b = v[1], c = v[2], dd = v[3], pt = v[4];
   NEED(isfinite(a) && isfinite(b) && isfinite(c) && isfinite(dd), "Remplis a, b, c et d (demande Qd = a - b×P, offre Qo = c + d×P).");
   outf(o, "= Les deux courbes\nDemande : Qd = %s\nOffre : Qo = %s\n", lin3(a, -b, 0, "", "P", NULL), lin3(c, dd, 0, "", "P", NULL));
+  outf(o, "Qd : quantité demandée ; Qo : quantité offerte ; P : prix.\n");
   NEED(b + dd != 0, "b + d = 0 : les deux droites sont parallèles, pas d'équilibre.");
   double P = (a - c) / (b + dd), Q = a - b * P;
   outf(o, "= Prix d'équilibre\nOn cherche P tel que Qd = Qo :\n");
@@ -5154,9 +5155,10 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   outf(o, "! Q* = %s\n", N(Q));
   if (P < 0 || Q < 0) outf(o, "Attention : un prix ou une quantité négatifs n'ont pas de sens ici. Vérifie les signes de a, b, c, d.\n");
   outf(o, "Vérification : Qd = %s et Qo = %s %s %s × %s = %s : c'est bien la même quantité.\n", N(Q), N(c), dd < 0 ? "-" : "+", N(fabs(dd)), NP(P), N(c + dd * P));
-  outf(o, "Dépense des acheteurs = P* × Q* = %s\n", N(P * Q));
+  outf(o, "Dépense des acheteurs = P* × Q* = %s × %s = %s\n", NP(P), NP(Q), N(P * Q));
   COPIE_BEGIN
   outf(W, "À l'équilibre, la quantité demandée est égale à la quantité offerte :\n%s = %s\n", VS(lin3(a, -b, 0, "", "P", NULL)), VS(lin3(c, dd, 0, "", "P", NULL)));
+  outf(W, "⇔ %s - %s = (%s + %s)P ", CP(a), CPP(c), CP(b), CPP(dd));
   outf(W, "⇔ %s = %s ⇔ P* = %s / %s %s %s.\n", VS(lin3(b + dd, 0, 0, "P", "", NULL)), CP(a - c), CP(a - c), CP(b + dd), EQ(P), VIRG(G(P)));
   int exP = EQ(P)[0] == '=';
   outf(W, "On remplace dans la demande : Q* = %s - %s × %s %s %s.\n", CP(a), CP(b), exP ? CPP(P) : "P*", EQ(Q), VIRG(G(Q)));
@@ -5169,15 +5171,16 @@ static void run_equil(const double *v, const char *const *s, Out *o) {
   if (isfinite(pt) && fabs(pt) < 1e12) {
     double qd = a - b * pt, qo = c + dd * pt;
     if (fabs(qd - qo) > 1e-9)
-      outf(W, "À P = %s : Qd = %s et Qo = %s, Qd - Qo = %s : %s.\n", CP(pt), CP(qd), CP(qo), CP(qd - qo),
-           qd > qo ? "pénurie, le prix va monter" : "excédent, le prix va baisser");
+    { outf(W, "À P = %s : Qd = %s - %s × %s = %s ", CP(pt), CP(a), CP(b), CPP(pt), CP(qd));
+      outf(W, "et Qo = %s + %s × %s = %s ; ", CP(c), CPP(dd), CPP(pt), CP(qo));
+      outf(W, "Qd - Qo = %s - %s = %s : %s.\n", CP(qd), CPP(qo), CP(qd - qo), qd > qo ? "pénurie, le prix va monter" : "excédent, le prix va baisser"); }
   }
   COPIE_END
   answers(o, P < 0 || Q < 0 ? "! P* = %s ; Q* = %s\nUn prix ou une quantité négatifs : pas d'équilibre réaliste (vérifie les signes).\n"
                             : "! Prix d'équilibre P* = %s ; quantité Q* = %s\nÀ ce prix, offre = demande.\n", N(P), N(Q));
   if (isfinite(pt)) {
     double qd = a - b * pt, qo = c + dd * pt;
-    outf(o, "= Au prix P = %s\nQd = %s ; Qo = %s\n", N(pt), N(qd), N(qo));
+    outf(o, "= Au prix P = %s\nQd = %s - %s × %s = %s ; Qo = %s + %s × %s = %s\n", N(pt), N(a), N(b), NP(pt), N(qd), N(c), NP(dd), NP(pt), N(qo));
     if (fabs(qd - qo) < 1e-9) outf(o, "C'est le prix d'équilibre.\n");
     else if (qo > qd) outf(o, "! Excédent d'offre : %s unités en trop.\nLes vendeurs ne vendent pas tout : le prix va baisser.\n", N(qo - qd));
     else outf(o, "! Pénurie (excès de demande) : il manque %s unités.\nTrop d'acheteurs : le prix va monter.\n", N(qd - qo));
