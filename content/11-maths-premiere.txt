@@ -444,15 +444,15 @@ En bref : les trois exercices types, mesure principale, angles associés, équat
 Calculateur : {{trigconv}}.
 = Convertir degrés et radians
 La mesure en radians est proportionnelle à la mesure en degrés : α = x × π/180.
-Ex 1 : 33° = 33 × π/180 = 33π/180 = 11π/60 rad (on simplifie par 3).
-Ex 2 : 3π/8 rad = 3π/8 × 180/π = 3 × 180/8 = 67,5°.
+Ex : 33° = 33 × π/180 = 33π/180 = 11π/60 rad (on simplifie par 3).
+Ex : 3π/8 rad = 3π/8 × 180/π = 3 × 180/8 = 67,5°.
 Calculateur : {{trigconv}} (unité 2 pour une mesure en degrés).
 = Placer le point image d'un réel
 1) Enlever des tours complets (2π) pour arriver dans ]-π ; π] : 11π/4 = 3π/4 + 2π.
 2) Placer l'angle : π/2 = quart de tour, π = demi-tour, dans le sens direct si x > 0.
 3) Lire les coordonnées M(cos x ; sin x) avec les valeurs remarquables.
-Ex 1 : 11π/4 a le même point image que 3π/4, donc M(-√2/2 ; √2/2).
-Ex 2 : -5π/6 + 2π = 7π/6 : -5π/6 et 7π/6 ont le même point image, M(-√3/2 ; -1/2).
+Ex : 11π/4 a le même point image que 3π/4, donc M(-√2/2 ; √2/2).
+Ex : -5π/6 + 2π = 7π/6 : -5π/6 et 7π/6 ont le même point image, M(-√3/2 ; -1/2).
 = Points images à connaître
 - I(1 ; 0) : 0 et 2π.
 - (-1 ; 0) : π, -π, 3π = π + 2π, -5π = π - 6π.
@@ -462,12 +462,12 @@ Ex 2 : -5π/6 + 2π = 7π/6 : -5π/6 et 7π/6 ont le même point image, M(-√3/
 - π/3 et 7π/3 = π/3 + 2π : (1/2 ; √3/2) ; -π/3 : (1/2 ; -√3/2) ; 2π/3 : (-1/2 ; √3/2).
 - π/6 : (√3/2 ; 1/2) ; 7π/6 et -5π/6 : (-√3/2 ; -1/2).
 En clair : x et -x sont symétriques par rapport à l'axe des abscisses (même cos, sin opposés).
-= Trouver des réels qui ont un point donné pour image
+= Réels ayant un point image donné
 1) Lire un réel x0 associé au point. Ex : J, x0 = π/2.
 2) Tous les réels : x0 + 2kπ, k ∈ Z.
 3) Positifs avec k = 1 et k = 2 : 5π/2 et 9π/2. Négatifs avec k = -1 et k = -2 : -3π/2 et -7π/2.
 Calculateur : {{trigconv}} (il donne deux réels positifs et deux négatifs).
-= Démontrer cos(π/3) et cos(π/4) (au programme)
+= Démontrer cos(π/3) et cos(π/4)
 π/3 : l'angle IOM mesure 60° et OI = OM = 1. Le triangle IOM est isocèle avec un angle de 60°, donc équilatéral.
 La hauteur (MH) est aussi une médiane : H est le milieu de [OI], donc cos(π/3) = OH = 1/2.
 Puis sin²(π/3) = 1 - 1/4 = 3/4 et sin(π/3) > 0, donc sin(π/3) = √3/2.
