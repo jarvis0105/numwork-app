@@ -5229,15 +5229,22 @@ static void run_salaire(const double *v, const char *const *s, Out *o) {
     outf(o, "Les cotisations (%s en tout) financent la protection sociale : santé, retraite, chômage.\n", M(csal + cpat));
     outf(o, "En clair : pour verser %s au salarié, l'employeur dépense %s, soit %s %% de plus.\n", M(net), M(cout), M(round((cout / net - 1) * 1000) / 10));
     COPIE_BEGIN
-    outf(W, "Salaire net = salaire brut - cotisations salariales = %s - %s = %s.\n", CP(brut), CP(csal), CP(net));
-    outf(W, "Coût du travail pour l'employeur = salaire brut + cotisations patronales = %s + %s = %s.\n", CP(brut), CP(cpat), CP(cout));
-    outf(W, "Les cotisations (%s en tout) financent la protection sociale (santé, retraite, chômage).\n", CP(csal + cpat));
+    outf(W, "Le salaire brut est la rémunération avant cotisations ; le salaire net est ce que touche le salarié ; le coût du travail est ce que paie l'employeur.\n");
+    outf(W, "Salaire net = salaire brut - cotisations salariales = %s - %s = %s euros.\n", CP(brut), CP(csal), CP(net));
+    outf(W, "Coût du travail = salaire brut + cotisations patronales = %s + %s = %s euros.\n", CP(brut), CP(cpat), CP(cout));
+    outf(W, "« Selon [source], en [date], pour un salaire brut de %s euros, le salarié perçoit %s euros nets et l'employeur dépense %s euros. »\n",
+         CP(brut), CP(net), CP(cout));
+    outf(W, "Les cotisations sociales (%s euros en tout) financent la protection sociale (santé, retraite, chômage) : c'est une part socialisée du salaire.\n", CP(csal + cpat));
     COPIE_END
     answers(o, "! Net = %s ; coût pour l'employeur = %s\nCotisations en tout : %s\n", M(net), M(cout), M(csal + cpat));
     return;
   }
   COPIE_BEGIN
-  outf(W, "Salaire net = salaire brut - cotisations salariales = %s - %s = %s.\n", CP(brut), CP(csal), CP(net));
+  double tx = csal / brut * 100;
+  outf(W, "Le salaire brut est la rémunération avant cotisations ; le salaire net est ce que touche le salarié.\n");
+  outf(W, "Salaire net = salaire brut - cotisations salariales = %s - %s = %s euros.\n", CP(brut), CP(csal), CP(net));
+  outf(W, "Taux de cotisations salariales = %s / %s × 100 %s %s %% du salaire brut.\n", CP(csal), CP(brut), EQ1(tx), VIRG(P1(tx)));
+  outf(W, "« Selon [source], en [date], pour un salaire brut de %s euros, le salarié perçoit %s euros nets. »\n", CP(brut), CP(net));
   COPIE_END
   answers(o, "! Salaire net = %s\n", M(net));
 }
