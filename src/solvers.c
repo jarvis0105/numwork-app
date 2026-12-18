@@ -6466,12 +6466,29 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
       }
       pg = g;
     }
+    double gq[PD] = {0}; /* f'(x) - m, quand f' est un polynôme : résolution exacte (degré 1 ou 2) */
+    int gd = -1;
+    if (poly(df, gq) >= 0) gq[0] -= m, gd = pdeg(gq);
+    double gD = gd == 2 ? gq[1] * gq[1] - 4 * gq[2] * gq[0] : 0;
+    if (gd == 1 || gd == 2) {
+      double rr[2];
+      int nr = 0;
+      if (gd == 1) rr[nr++] = -gq[0] / gq[1];
+      else if (gD >= 0) {
+        double sd = sqrt(gD), r1 = (-gq[1] - sd) / (2 * gq[2]), r2 = (-gq[1] + sd) / (2 * gq[2]);
+        if (r1 > r2) { double t_ = r1; r1 = r2; r2 = t_; }
+        rr[nr++] = r1;
+        if (gD > 0) rr[nr++] = r2;
+      }
+      nx = 0;
+      for (int i = 0; i < nr; i++) if (isfinite(ev(f, rr[i]))) xs[nx++] = fabs(rr[i]) < 1e-12 ? 0 : rr[i];
+    }
     prl(o, "= La fonction\nf(x) = ", f, "\n");
     prl(o, "f'(x) = ", df, "\n");
-    outf(o, "= Pente %s\nUne tangente de pente %s est parallèle à toute droite y = %sx + p. On résout f'(x) = %s.\n", N(m), N(m), N(m), N(m));
+    outf(o, "= Pente %s\nUne tangente de pente %s est parallèle à toute droite y = %s + p. On résout f'(x) = %s.\n", N(m), N(m), lin3(m, 0, 0, "x", NULL, NULL), N(m));
     char ans[400];
     size_t L = 0;
-    if (!nx) L = fmt(ans, sizeof ans, "! Aucun point (entre -10 et 10) : f'(x) = %s n'a pas de solution.\n", N(m));
+    if (!nx) L = fmt(ans, sizeof ans, gd == 1 || gd == 2 ? "! Aucun point : f'(x) = %s n'a pas de solution.\n" : "! Aucun point (entre -10 et 10) : f'(x) = %s n'a pas de solution.\n", N(m));
     for (int i = 0; i < nx; i++) {
       double x0 = xs[i], y0 = ev(f, x0);
       DFact F;
@@ -6479,7 +6496,8 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
       if (m == 0 && dfact(f, df, &F) && df_fval(f, &F, x0, fv, sizeof fv)) /* tangente horizontale, valeur exacte : 8e^(-1.5) + 5 */
         L += fmt(ans + L, sizeof ans - L, "! En x = %s : f(%s) = %s ≈ %s, tangente horizontale y = %s\n", kstr(x0), kstr(x0), fv, G(y0), fv);
       else L += fmt(ans + L, sizeof ans - L, "! En x = %s : f(%s) %s %s, tangente y = %s\n", kstr(x0), kstr(x0), EQ(y0), N(y0), lin3(m, y0 - m * x0, 0, "x", "", NULL));
-      outf(o, "f'(%s) = %s : au point (%s ; %s), y = %s(x - %s) + %s\n", kstr(x0), N(m), kstr(x0), N(y0), N(m), N(x0), N(y0));
+      outf(o, "f'(%s) = %s : au point (%s ; %s), ", kstr(x0), N(m), kstr(x0), N(y0));
+      outf(o, "y = %s\n", lin3(m, y0 - m * x0, 0, "x", "", NULL));
     }
     if (nx) L += fmt(ans + L, sizeof ans - L, "Garde seulement les x de l'ensemble de définition de f.\n");
     COPIE_BEGIN
@@ -6488,6 +6506,28 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
     outf(W, "f'(x) = "); prv(W, df);
     { DFact F; char dt[120] = ""; if (dfact(f, df, &F)) { df_text(&F, dt, sizeof dt); char t[220]; Out w = {t, sizeof t, 0}; t[0] = 0; prv(&w, df); if (strcmp(t, VS(dt))) outf(W, " = %s", VS(dt)); } }
     outf(W, ".\n");
+    if (gd == 1) { /* 2x - 3 = 1 ⇔ 2x = 4 ⇔ x = 2 */
+      double dp[PD];
+      for (int k = 0; k < PD; k++) dp[k] = gq[k];
+      dp[0] += m;
+      outf(W, "On résout f'(x) = %s : %s = %s", CP(m), VS(pstr(dp)), CP(m));
+      if (dp[0] != 0) outf(W, " ⇔ %s = %s", VS(lin3(gq[1], 0, 0, "x", NULL, NULL)), CP(-gq[0]));
+      if (gq[1] != 1 && gq[0] != 0) outf(W, " ⇔ x = %s / %s", CP(-gq[0]), CPP(gq[1]));
+      outf(W, " ⇔ x = %s.\n", VS(kstr(xs[0])));
+    } else if (gd == 2) { /* le trinôme f'(x) - m et son discriminant */
+      outf(W, "On résout f'(x) = %s, c'est-à-dire %s = 0 : trinôme avec a = %s, b = %s, c = %s.\n", CP(m), VS(pstr(gq)), CP(gq[2]), CP(gq[1]), CP(gq[0]));
+      outf(W, "Δ = b² - 4ac = %s² - 4 × %s × %s = %s", CPP(gq[1]), CPP(gq[2]), CPP(gq[0]), CP(gD));
+      if (gD < 0) outf(W, " < 0 : l'équation n'a pas de solution réelle.\n");
+      else if (gD == 0) outf(W, " : une seule solution x0 = -b / (2a) = %s.\n", VS(kstr(xs[0])));
+      else {
+        outf(W, " > 0 : deux solutions,\n");
+        if (is_int(gD) && !is_int(sqrt(gD))) { /* (3 - √5)/2 : forme exacte */
+          outf(W, "x1 = (-b - √Δ) / (2a) = (%s - %s) / %s ≈ %s et ", CP(-gq[1]), VS(root_str(gD)), CPP(2 * gq[2]), CP(round(((-gq[1] - (gq[2] > 0 ? 1 : -1) * sqrt(gD)) / (2 * gq[2])) * 1000) / 1000));
+          outf(W, "x2 = (-b + √Δ) / (2a) = (%s + %s) / %s ≈ %s.\n", CP(-gq[1]), VS(root_str(gD)), CPP(2 * gq[2]), CP(round(((-gq[1] + (gq[2] > 0 ? 1 : -1) * sqrt(gD)) / (2 * gq[2])) * 1000) / 1000));
+        } else outf(W, "x1 = (-b - √Δ) / (2a) = %s et x2 = (-b + √Δ) / (2a) = %s.\n", VS(kstr((-gq[1] - sqrt(gD)) / (2 * gq[2]))), VS(kstr((-gq[1] + sqrt(gD)) / (2 * gq[2]))));
+      }
+    }
+    else outf(W, "On résout f'(x) = %s, à justifier selon f' (équation à transformer, ou étude du signe de f'(x) - %s) ; solutions cherchées ici entre -10 et 10.\n", CP(m), CP(m));
     if (!nx) outf(W, "L'équation f'(x) = %s n'a pas de solution : il n'existe pas de telle tangente.\n", CP(m));
     else {
       outf(W, "L'équation f'(a) = %s a pour solution%s ", CP(m), nx > 1 ? "s" : "");
@@ -6496,8 +6536,12 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
     }
     for (int i = 0; i < nx; i++) {
       double y0 = ev(f, xs[i]);
-      outf(W, "En a = %s : f(%s) = %s, donc y = %s%s %s, ", VS(kstr(xs[i])), VS(kstr(xs[i])), CP(y0), VS(kstr(m)), xminus(xs[i]), VS(PMV(y0)));
-      outf(W, "soit y = %s.\n", VS(lin3(m, y0 - m * xs[i], 0, "x", "", NULL)));
+      if (m == 0) { outf(W, "En a = %s : f(%s) = %s, donc la tangente est la droite horizontale y = %s.\n", VS(kstr(xs[i])), VS(kstr(xs[i])), CP(y0), CP(y0)); continue; }
+      const char *km = kstr(m);
+      if (xs[i] == 0) { outf(W, "En a = 0 : f(0) = %s, donc y = f'(0) × x + f(0), soit y = %s.\n", CP(y0), VS(lin3(m, y0, 0, "x", "", NULL))); continue; }
+      outf(W, "En a = %s : f(%s) = %s, donc y = %s%s%s", VS(kstr(xs[i])), VS(kstr(xs[i])), CP(y0), strchr(km, '/') ? "(" : "", m == 1 ? "" : m == -1 ? "-" : VS(km), strchr(km, '/') ? ")" : "");
+      if (y0 == 0) outf(W, "%s, soit y = %s.\n", xminus(xs[i]), VS(lin3(m, -m * xs[i], 0, "x", "", NULL)));
+      else outf(W, "%s %s, soit y = %s.\n", xminus(xs[i]), VS(PMV(y0)), VS(lin3(m, y0 - m * xs[i], 0, "x", "", NULL)));
     }
     COPIE_END
     answers(o, "%s", ans);
