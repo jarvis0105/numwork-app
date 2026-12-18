@@ -599,12 +599,14 @@ En bref : comment devient-on un individu social ?
 - Socialisation différenciée selon le milieu social : capital culturel transmis par la famille.
 - Socialisation différenciée selon le genre : jouets, activités, attentes différentes pour les filles et les garçons.
 = Auteurs
-- Durkheim : la socialisation est l'action de la génération adulte sur la jeune.
+- Durkheim : l'éducation est l'action exercée par les générations adultes sur celles qui ne sont pas encore mûres pour la vie sociale.
 - Bourdieu : l'habitus, façons de faire et de penser héritées de son milieu.
 - Lahire : l'individu est pluriel, socialisé par des instances parfois contradictoires.
 = Erreurs fréquentes
 - La socialisation ne s'arrête pas à l'enfance (socialisation secondaire).
 - L'individu n'est pas passif : il peut résister ou réinterpréter ce qu'on lui transmet.
+- Normes (règles concrètes) et valeurs (idéaux) ne se confondent pas : la norme « ne pas tricher » découle de la valeur d'honnêteté.
+- Socialisation différenciée ne veut pas dire inégalité naturelle : les écarts viennent de ce qui est transmis.
 = Pour la copie
 Ex : des enfants de cadres ont plus souvent des livres à la maison et des pratiques culturelles proches de l'école, ce qui facilite la réussite scolaire.
 #### Liens sociaux
