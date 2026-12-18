@@ -224,7 +224,9 @@ La tangente en A(a ; f(a)) est la droite passant par A de coefficient directeur 
 - (x^n)' = n x^(n-1)
 - (1/x)' = -1/x²
 - (√x)' = 1/(2√x), pour x > 0
-- (mx + p)' = m ; (e^x)' = e^x
+- (mx + p)' = m ; (e^x)' = e^x ; (e^(ax + b))' = a e^(ax + b)
+- (sin x)' = cos x ; (cos x)' = -sin x
+- Terminale : (e^u)' = u' e^u ; (ln x)' = 1/x ; (ln u)' = u'/u ; (√u)' = u'/(2√u) ; (u^n)' = n u' u^(n-1)
 = Somme, produit, quotient
 - (u + v)' = u' + v' et (ku)' = k u'
 ! (uv)' = u'v + uv'

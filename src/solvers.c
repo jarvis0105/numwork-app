@@ -2172,6 +2172,20 @@ static void sum_terms(Out *o, int i, int neg) { /* une ligne par terme d'une som
   prp(o, d(i), neg ? 2 : 1);
   outf(o, "\n");
 }
+/* Même chose sur une ligne, pour la copie : « (x^3)' = 3x^2 ; (-3x)' = -3 » (constantes omises) */
+static void sum_terms_line(Out *o, int i, int neg) {
+  E e = ex[i];
+  if (e.op == '+' || e.op == '-') {
+    sum_terms_line(o, e.a, neg);
+    sum_terms_line(o, e.b, e.op == '-' ? !neg : neg);
+    return;
+  }
+  if (cst(i)) return;
+  outf(o, "%s(%s", o->len ? " ; " : "", neg ? "-" : "");
+  pr(o, i);
+  outf(o, ")' = %s", neg ? "-" : "");
+  prp(o, d(i), neg ? 2 : 1);
+}
 
 /* Produit de polynômes, 0 si le degré déborde */
 static int pmul(const double *p, const double *q, double *c) {
@@ -2555,6 +2569,12 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
           prv(o, t.a), outf(o, " et v(x) = "), prv(o, t.b);
           outf(o, ".\nu'(x) = "), prv(o, d(t.a)), outf(o, " et v'(x) = "), prv(o, d(t.b));
           outf(o, t.op == '*' ? ", et (uv)' = u'v + uv'.\n" : ", et (u/v)' = (u'v - uv')/v^2.\n");
+        } else if (ex[f].op == '+' || ex[f].op == '-') {
+          char t2[200];
+          Out w = {t2, sizeof t2, 0};
+          t2[0] = 0;
+          sum_terms_line(&w, f, 0);
+          if (t2[0] && w.len < sizeof t2 - 1) outf(o, "f est une somme : on dérive chaque terme, %s.\n", VS(t2));
         }
       }
       outf(o, "f est dérivable sur %s et f'(x) = ", nsg ? "son ensemble de définition" : "R");
@@ -2648,7 +2668,7 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
         outf(o, "! %s local en x %s %s : f(x) %s %s\n", sg[i - 1].s > 0 ? "Maximum" : "Minimum", EQ(x), M(x), EQ(ev(f, x)), M(ev(f, x)));
       }
     }
-    if (!isfinite(v[1]) && !isfinite(v[2])) outf(o, "(Étude sur [-10 ; 10] : change les bornes avec les champs de et à.)\n");
+    if (!isfinite(v[1]) && !isfinite(v[2])) outf(o, "(Étude sur [-10 ; 10] : change les bornes avec les champs début et fin.)\n");
   }
 }
 
@@ -7413,7 +7433,7 @@ const Solver solvers[] = {
    {"Ex : 37π/6, ou un point (-√2/2 ; √2/2)", "1 = radians ; 2 = degrés", "Facultatif : la mesure principale, ex : π/6"}, run_trigconv},
   {"relative", "Position de deux courbes", "Cf au-dessus ou en dessous de Cg ?", 2, {"f(x)", "g(x)"}, {"x^2", "2x"},
    {"f(x), ex : x^2 (x : touche x,n,t)", "g(x), ex : 2x + 1"}, run_relative},
-  {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 4, {"f(x)", "de", "à", "ta réponse"}, {"x^2*e^x", "", "", ""},
+  {"deriv", "Dérivée et variations", "f'(x), variations, extremums.", 4, {"f(x)", "début", "fin", "ta réponse"}, {"x^2*e^x", "", "", ""},
    {"x : touche x,n,t ; e^x ln √ : leurs touches", "Début de l'intervalle d'étude (vide : -10)", "Fin de l'intervalle d'étude (vide : 10)", "Facultatif : ta dérivée f'(x)"}, vr_deriv},
   {"equa", "Équation pas à pas", "Résout une équation d'inconnue x.", 3, {"gauche", "droite", "ta réponse"}, {"x^2+2x", "3", ""},
    {"Membre de gauche, ex : x^2 + 2x", "Membre de droite, ex : 3 (vide : 0)", "Facultatif : ta réponse, ex : x=1 ou x=-3"}, run_equa},
