@@ -7026,8 +7026,8 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
   outf(o, th);
   double cA = (b * b + c * c - a * a) / (2 * b * c), cB = (a * a + c * c - b * b) / (2 * a * c);
   double Ad = acos(cA) * 180 / PI, Bd = acos(cB) * 180 / PI;
-  outf(o, "= Les angles\ncos(Â) = (b² + c² - a²) / (2bc) ≈ %s, Â ≈ %s°\n", M(cA), M(Ad));
-  outf(o, "cos(B̂) = (a² + c² - b²) / (2ac) ≈ %s, B̂ ≈ %s°\nĈ = 180° - Â - B̂ ≈ %s°\n", M(cB), M(Bd), M(180 - Ad - Bd));
+  outf(o, "= Les angles\ncos(Â) = (b² + c² - a²) / (2bc) %s %s, Â %s %s°\n", EQM(cA), M(cA), EQM(Ad), M(Ad));
+  outf(o, "cos(B̂) = (a² + c² - b²) / (2ac) %s %s, B̂ %s %s°\nĈ = 180° - Â - B̂ %s %s°\n", EQM(cB), M(cB), EQM(Bd), M(Bd), EQM(180 - Ad - Bd), M(180 - Ad - Bd));
   outf(o, "Vérification : Â + B̂ + Ĉ = 180°.\n");
   COPIE_BEGIN
   {
@@ -7039,12 +7039,12 @@ static void run_alkashi(const double *v, const char *const *s, Out *o) {
   outf(W, "D'après le théorème d'Al-Kashi, a² = b² + c² - 2bc × cos(Â), donc cos(Â) = (b² + c² - a²) / (2bc).\n");
   outf(W, "cos(Â) = (%s² + %s² - %s²) / (2 × %s × %s)", CPP(b), CPP(c), CPP(a), CPP(b), CPP(c));
   outf(W, " = %s / %s %s %s.\n", CP(b * b + c * c - a * a), CP(2 * b * c), EQ(cA), VIRG(G(cA)));
-  outf(W, "À la calculatrice (touche arccos), Â %s %s°.\n", EQ(Ad), VIRG(M(Ad)));
+  outf(W, "À la calculatrice (touche arccos), Â %s %s°.\n", EQM(Ad), VIRG(M(Ad)));
   outf(W, "De même, cos(B̂) = (a² + c² - b²) / (2ac) = (%s² + %s² - %s²) / (2 × %s × %s)", CPP(a), CPP(c), CPP(b), CPP(a), CPP(c));
-  outf(W, " = %s / %s %s %s, donc B̂ %s %s°.\n", CP(a * a + c * c - b * b), CP(2 * a * c), EQ(cB), VIRG(G(cB)), EQ(Bd), VIRG(M(Bd)));
-  outf(W, "La somme des angles d'un triangle vaut 180°, donc Ĉ = 180° - Â - B̂ ≈ 180 - %s - %s ≈ %s°.\n", VIRG(M(Ad)), VIRG(M(Bd)), VIRG(M(180 - Ad - Bd)));
+  outf(W, " = %s / %s %s %s, donc B̂ %s %s°.\n", CP(a * a + c * c - b * b), CP(2 * a * c), EQ(cB), VIRG(G(cB)), EQM(Bd), VIRG(M(Bd)));
+  outf(W, "La somme des angles d'un triangle vaut 180°, donc Ĉ = 180° - Â - B̂ %s 180 - %s - %s %s %s°.\n", EQM(Ad)[0] == '=' && EQM(Bd)[0] == '=' ? "=" : "≈", VIRG(M(Ad)), VIRG(M(Bd)), EQM(180 - Ad - Bd), VIRG(M(180 - Ad - Bd)));
   COPIE_END
-  answers(o, "! Â %s %s° ; B̂ %s %s° ; Ĉ %s %s°\n%s\n", EQ(Ad), M(Ad), EQ(Bd), M(Bd), EQ(180 - Ad - Bd), M(180 - Ad - Bd),
+  answers(o, "! Â %s %s° ; B̂ %s %s° ; Ĉ %s %s°\n%s\n", EQM(Ad), M(Ad), EQM(Bd), M(Bd), EQM(180 - Ad - Bd), M(180 - Ad - Bd),
           fabs(Ad - 90) < 1e-6 || fabs(Bd - 90) < 1e-6 || fabs(180 - Ad - Bd - 90) < 1e-6 ? "Le triangle est rectangle." : Ad > 90 || Bd > 90 || 180 - Ad - Bd > 90 ? "Un angle dépasse 90° : le triangle est obtusangle." : "Les trois angles sont aigus.");
 }
 
@@ -7631,7 +7631,7 @@ const Solver solvers[] = {
     "Facultatif : xC, pour calculer AB·AC", "Facultatif : yC"}, run_scal},
   {"cercle", "Équation de cercle", "Centre et rayon <-> équation.", 6, {"xΩ", "yΩ", "R", "a", "b", "c"}, {"2", "-1", "3", "", "", ""},
    {"Centre Ω : abscisse (ou vide)", "Centre Ω : ordonnée", "Rayon R", "Ou x² + y² + ax + by + c = 0 : a", "b de l'équation (devant y)", "c de l'équation (nombre seul)"}, run_cercle},
-  {"alkashi", "Al-Kashi", "Côté ou angles d'un triangle.", 4, {"a", "b", "c", "Â (°)"}, {"", "5", "7", "60"},
+  {"alkashi", "Al-Kashi", "Côté ou angles d'un triangle.", 4, {"côté a", "côté b", "côté c", "angle Â (°)"}, {"", "5", "7", "60"},
    {"Côté a, en face de Â (vide si inconnu)", "Côté b, en face de B̂", "Côté c, en face de Ĉ", "Angle Â en degrés (vide si inconnu)"}, run_alkashi},
   {"probacond", "Arbre de probabilités", "Probabilités totales, P_B(A).", 5, {"P(A)", "P_A(B)", "P_Ā(B)", "P(B)", "ta réponse"}, {"0.01", "0.95", "0.02", "", ""},
    {"Probabilité de A (ex : 0.3 ou 3/10)", "Probabilité de B quand A est arrivé", "B si A n'arrive pas (vide si inconnue)",

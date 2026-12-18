@@ -519,6 +519,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! x = -√2 ; x = 0 ; x = √2", NULL}; HAS("equa", "x^3-2x", "0", 0, 0, 0, 0); }
   { const char *want[] = {"! x ≈ 0,6823", "valeurs approchées", NULL}; HAS("equa", "x^3+x", "1", 0, 0, 0, 0); }
   { const char *want[] = {"! Â = 90° ; B̂ ≈ 36,87°", NULL}; HAS("alkashi", "5", "3", "4", "", 0, 0); }
+  { const char *want[] = {"Ĉ = 180° - Â - B̂ = 180 - 60 - 60 = 60°", "cos(Â) = (b² + c² - a²) / (2bc) = 0,5, Â = 60°", NULL}; HAS("alkashi", "3", "3", "3", "", 0, 0); }
   { const char *want[] = {"! Ces trois longueurs ne forment pas un triangle", NULL}; HAS("alkashi", "1", "1", "5", "", 0, 0); } /* bug : message caché en bas */
   { const char *want[] = {"! E(X) = 15 ; V(X) = 10,5 ; σ(X) ≈ 3,24", "σ(X) = √V(X) ≈ 3,24", NULL}; HAS("binom", "50", "0.3", "", 0, 0, 0); } /* k vide ; bug : σ ≈ 50 */
   { const char *want[] = {"‖AB‖ = √(2² + 2²) = 2√2 ; ‖AC‖ = √(4² + 5²) = √41", NULL}; HAS("scal", "1", "2", "3", "4", "5", "7"); }
