@@ -668,29 +668,46 @@ Une entreprise investit 100, avec 60 d'épargne : taux d'autofinancement = 60 / 
 3) Montrer le rôle du taux d'intérêt : coût pour l'emprunteur, rémunération pour le prêteur.
 - Les grandes entreprises accèdent plus facilement au marché financier ; les petites dépendent du crédit bancaire.
 #### Monnaie et création monétaire
-En bref : qu'est-ce que la monnaie et qui la crée ?
+En bref : la monnaie est surtout créée par les banques quand elles accordent des crédits ; la banque centrale en influence le coût.
 
 = Définitions à savoir
 * Monnaie : actif accepté par tous comme moyen de paiement.
-* Fonctions : intermédiaire des échanges, unité de compte, réserve de valeur.
+* Trois fonctions : intermédiaire des échanges, unité de compte (mesurer la valeur des biens), réserve de valeur.
 * Monnaie fiduciaire : billets et pièces.
-* Monnaie scripturale : dépôts sur des comptes bancaires (la plus grande part).
+* Monnaie scripturale : dépôts sur des comptes bancaires, utilisés par carte, virement ou chèque ; c'est la plus grande part.
 * Masse monétaire : quantité de monnaie en circulation.
 * Agrégats monétaires : M1 (billets, pièces, dépôts à vue), puis M2 et M3 (avec des placements vite transformables en monnaie).
-* Banque centrale (BCE) : banque des banques ; elle leur prête la monnaie centrale (refinancement) à ses taux directeurs.
-= Mécanismes
-! « Les crédits font les dépôts » : la banque accorde un crédit → elle crée un dépôt sur le compte de l'emprunteur → de la monnaie est créée. Le remboursement la détruit.
-- Limites : la demande de crédit des agents, la solvabilité des emprunteurs, les règles prudentielles, les taux de la banque centrale.
-! Hausse des taux directeurs → refinancement plus cher pour les banques → crédit plus cher → moins de création monétaire → freine l'inflation.
-= Exemple chiffré
-La banque prête 10 000 € à un ménage : elle inscrit 10 000 € sur son compte. La masse monétaire augmente de 10 000 € ; le remboursement les détruit.
-= Erreurs fréquentes
+* Banque centrale (BCE pour la zone euro) : banque des banques ; elle leur prête la monnaie centrale, à ses taux directeurs.
+* Marché monétaire : marché où les banques se prêtent la monnaie centrale à court terme.
+= La création monétaire
+1) Une entreprise demande un crédit de 10 000 € à sa banque.
+2) La banque inscrit 10 000 € sur le compte de l'entreprise : elle crée un dépôt.
+3) Ce dépôt est de la monnaie : la masse monétaire augmente de 10 000 €.
+4) Quand l'entreprise rembourse, cette monnaie est détruite.
+! « Les crédits font les dépôts. »
+= Bilans simplifiés (crédit de 10 000 €)
+- Banque : à l'actif, une créance sur l'entreprise de 10 000 € ; au passif, le dépôt de l'entreprise de 10 000 €.
+- Entreprise : à l'actif, 10 000 € de monnaie sur son compte ; au passif, une dette de 10 000 € envers la banque.
+= Le rôle de la banque centrale
+1) Les banques ont besoin de monnaie centrale : billets retirés par leurs clients, paiements vers les autres banques.
+2) Elles l'empruntent sur le marché monétaire ou à la banque centrale.
+3) La banque centrale pilote le taux d'intérêt à court terme de ce marché, par ses taux directeurs.
+! Hausse des taux directeurs → monnaie centrale plus chère → crédits plus chers → moins de crédits et de création monétaire → demande plus faible → l'inflation ralentit, mais l'activité aussi.
+- Baisse des taux : effet inverse, l'activité est soutenue.
+- Objectif de la BCE : la stabilité des prix, une inflation de 2 % à moyen terme (depuis 2021).
+= Limites à la création monétaire
+- La demande de crédit des agents et la solvabilité des emprunteurs.
+- Les règles prudentielles imposées aux banques.
+- Le coût de la monnaie centrale (taux directeurs).
+= Pièges fréquents
 - Les banques ne prêtent pas seulement l'épargne déposée : en prêtant, elles créent de la monnaie.
-- La BCE ne crée pas la monnaie scripturale des ménages : elle agit sur son coût, par ses taux.
-- Une banque qui crée de la monnaie a besoin de monnaie centrale (billets retirés par ses clients, paiements vers d'autres banques) : c'est pourquoi les taux directeurs comptent.
+- La BCE ne crée pas la monnaie scripturale : elle agit sur son coût, par ses taux.
 - Monnaie et richesse ne se confondent pas : créer de la monnaie ne crée pas de biens.
+- Le remboursement d'un crédit détruit de la monnaie.
 = Pour la copie
-Objectif de la BCE : la stabilité des prix, définie depuis 2021 comme une inflation de 2 % à moyen terme.
+1) Définir la monnaie et ses fonctions.
+2) Expliquer la création par le crédit, avec les bilans.
+3) Montrer l'action de la banque centrale : taux directeurs, crédit, prix et activité.
 #### Socialisation
 En bref : comment devient-on un individu social ?
 
