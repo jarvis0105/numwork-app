@@ -976,7 +976,7 @@ static void run_sys2(const double *v, const char *const *s, Out *o) {
   outf(o, "= Système\n%s = %s\n", lin3(a, b, 0, "x", "y", NULL), N(c));
   outf(o, "%s = %s\n", lin3(d, e, 0, "x", "y", NULL), N(f));
   double det = a * e - b * d;
-  outf(o, "= Déterminant\ndet = a×e - b×d = %s\n", N(det));
+  outf(o, "= Déterminant\ndet = a×e - b×d = %s × %s - %s × %s = %s\n", NP(a), NP(e), NP(b), NP(d), N(det));
   if (det != 0) {
     double x = (c * e - b * f) / det, y = (a * f - c * d) / det;
     outf(o, "det ≠ 0 : une solution unique (formules de Cramer)\n");
@@ -988,7 +988,9 @@ static void run_sys2(const double *v, const char *const *s, Out *o) {
     outf(o, "En clair : les deux droites se coupent au point (%s ; %s).\n", N(x), N(y));
     COPIE_BEGIN
     outf(W, "On note (L1) : %s = %s et (L2) : %s = %s.\n", VS(lin3(a, b, 0, "x", "y", NULL)), CP(c), VS(lin3(d, e, 0, "x", "y", NULL)), CP(f));
-    outf(W, "Le déterminant %s × %s - %s × %s = %s est non nul : les droites ne sont pas parallèles, le système a une unique solution.\n", CPP(a), CPP(e), CPP(b), CPP(d), CP(det));
+    outf(W, "C'est le système ax + by = c, dx + ey = f avec a = %s, b = %s, c = %s, ", CP(a), CP(b), CP(c));
+    outf(W, "d = %s, e = %s et f = %s.\n", CP(d), CP(e), CP(f));
+    outf(W, "Le déterminant a × e - b × d = %s × %s - %s × %s = %s est non nul : les droites ne sont pas parallèles, le système a une unique solution.\n", CPP(a), CPP(e), CPP(b), CPP(d), CP(det));
     if (d == 0 || a == 0) outf(W, (d == 0 ? e : b) == 1 ? "(L%d) donne %s = %s.\n" : "(L%d) donne %s = %s, donc y = %s.\n", d == 0 ? 2 : 1,
                               VS(lin3(d == 0 ? e : b, 0, 0, "y", NULL, NULL)), CP(d == 0 ? f : c), CP(y));
     else { /* on élimine x : a × (L2) - d × (L1) */

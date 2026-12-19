@@ -177,7 +177,10 @@ En bref : tout calculer avec les coordonnées : milieu, distance, équation de d
 ! Deux droites y = mx + p et y = m'x + p' sont parallèles ⇔ m = m'.
 En clair : m est la pente. Même pente = droites parallèles.
 = Systèmes 2×2
-Résoudre par substitution ou combinaison.
+Système ax + by = c et dx + ey = f. Résoudre par substitution ou combinaison.
+! Déterminant : det = a × e - b × d
+- Combinaison : a × (L2) - d × (L1) élimine x : (a × e - b × d) y = a × f - c × d.
+- Formules (vérification) : x = (c × e - b × f) / det et y = (a × f - c × d) / det.
 - det ≠ 0 : solution unique (droites sécantes).
 - det = 0 : aucune ou infinité de solutions.
 Calculateur : {{sys2}}.

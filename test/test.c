@@ -252,7 +252,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"S = ]-∞ ; 7/3]", NULL}; HAS("trinome", "0", "3", "-7", 0, 0, 0); }
   { const char *want[] = {"A = x^2 - x + 7", NULL}; HAS("dev", "(x+1)^2-3(x-2)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"Seulement les polynômes", NULL}; HAS("dev", "ln(x)", 0, 0, 0, 0, 0); }
-  { const char *want[] = {"2x + y = 5", "x - y = 1", "= -6/(-3) = 2", "= -3/(-3) = 1", "! x = 2 ; y = 1", "(on attendait 5)", NULL}; HAS("sys2", "2", "1", "5", "1", "-1", "1"); }
+  { const char *want[] = {"2x + y = 5", "x - y = 1", "= -6/(-3) = 2", "= -3/(-3) = 1", "! x = 2 ; y = 1", "(on attendait 5)", "a = 2, b = 1, c = 5, d = 1, e = -1 et f = 1.", "Le déterminant a × e - b × d = 2 × (-1) - 1 × 1 = -3", NULL}; HAS("sys2", "2", "1", "5", "1", "-1", "1"); }
   { const char *want[] = {"combinaison : 3 × (L2) + 2 × (L1).", "On ajoute membre à membre : 7y = 14, donc y = 14 / 7 = 2.", "On remplace y par 2 dans (L1) : 3x + 4 = 7, donc 3x = 3 et x = 1.", NULL}; HAS("sys2", "3", "2", "7", "-2", "1", "0"); }
   { const char *want[] = {"(L1) donne y = 5.\n", "x - 5 = 1, donc x = 6", NULL}; HAS("sys2", "0", "1", "5", "1", "-1", "1"); }
   { const char *want[] = {"infinité", NULL}; HAS("sys2", "1", "1", "2", "2", "2", "4"); }
