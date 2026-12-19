@@ -343,35 +343,44 @@ Solde négatif : déficit, financé par l'emprunt, qui augmente la dette publiqu
 Calculateurs : {{pib}} ; {{salaire}}.
 ### Première
 #### Raisonner en sciences sociales
-En bref : comment économistes, sociologues et politistes construisent leurs connaissances.
+En bref : les questions de chaque discipline et leur démarche commune (hypothèses, données, modèles), vues en seconde.
 
+= Les questions de base
+- Économie : « Qu'est-ce qu'une allocation efficace des ressources rares ? »
+- Sociologie : « Comment fait-on société ? Comment explique-t-on les comportements sociaux ? »
+- Science politique : « Comment se conquiert et s'exerce le pouvoir politique ? »
 = Définitions à savoir
-* Ceteris paribus : « toutes choses égales par ailleurs » ; on fait varier un seul facteur pour isoler son effet.
-* Modèle : représentation simplifiée de la réalité, pour l'expliquer.
+* Modèle : représentation simplifiée de la réalité ; il isole quelques variables pour expliquer un phénomène.
 * Hypothèse : réponse provisoire à une question, que l'on confronte ensuite aux données.
-* Corrélation : deux phénomènes varient ensemble (dans le même sens ou en sens inverse).
-* Causalité : la variation de l'un provoque la variation de l'autre.
-= La démarche scientifique
-- 1) Une question de départ.
-- 2) Ce que disent déjà les travaux existants.
-- 3) Des hypothèses.
-- 4) Le recueil et le traitement des données.
-- 5) La confrontation des hypothèses aux données : elles sont validées ou rejetées.
-= Méthodes
-- Économie : modèles, hypothèses, données chiffrées ; on raisonne souvent « toutes choses égales par ailleurs ».
-- Sociologie : enquêtes quantitatives (questionnaires, statistiques) et qualitatives (entretiens, observation).
-- Science politique : étude des comportements politiques (vote, engagement), du pouvoir et des institutions.
+* Ceteris paribus : « toutes choses égales par ailleurs » ; on fait varier un seul facteur pour isoler son effet.
+* Corrélation : deux variables évoluent ensemble, dans le même sens ou en sens inverse.
+* Causalité : la variation de l'une provoque la variation de l'autre.
+* Prénotion : idée toute faite, issue du sens commun, que la démarche scientifique met en question.
+* Neutralité axiologique : le chercheur s'appuie sur des faits et des preuves, pas sur ses valeurs.
+= La démarche, étape par étape
+1) Poser une question de départ, en écartant les prénotions.
+2) Lire les travaux existants.
+3) Formuler des hypothèses.
+4) Construire des indicateurs pour mesurer, puis recueillir les données (enquêtes, statistiques).
+5) Confronter les hypothèses aux données : elles sont validées ou rejetées.
 = Quantitatif ou qualitatif
-- Quantitatif : beaucoup de personnes, des réponses comparables, des chiffres ; il mesure « combien ».
-- Qualitatif : peu de personnes, en profondeur ; il comprend « comment » et « pourquoi ».
-- Les deux se complètent.
+- Quantitatif (questionnaire, statistiques) : beaucoup de personnes, réponses comparables ; il mesure « combien ».
+- Qualitatif (entretien, observation) : peu de personnes, en profondeur ; il explique « comment » et « pourquoi ».
+- Les deux méthodes se complètent.
+= Montrer une causalité
+1) Constater la corrélation.
+2) Écarter un troisième facteur qui expliquerait les deux variables.
+3) Vérifier le sens : A provoque B, et non B provoque A.
+4) Décrire le mécanisme qui relie A à B.
+Ex : glaces vendues et coups de soleil augmentent ensemble ; la cause commune est le soleil : corrélation sans causalité.
 = Pièges fréquents
-- Un modèle n'est pas faux parce qu'il simplifie : il simplifie pour expliquer.
-- Une corrélation peut venir d'un troisième facteur, ou d'une causalité dans l'autre sens.
+- Un modèle n'est pas faux parce qu'il simplifie : il simplifie pour expliquer, pas pour décrire.
+- Un modèle n'est pas un idéal à atteindre : il explique, il ne dit pas ce qui est souhaitable.
+- Corrélation n'est pas causalité.
 - Un résultat d'enquête dépend de l'échantillon et de la façon de poser les questions.
 = Pour la copie
 ! Corrélation n'est pas causalité : deux variables peuvent évoluer ensemble à cause d'un troisième facteur.
-Ex : glaces vendues et coups de soleil augmentent ensemble ; la cause commune est le soleil.
+- Pour justifier un lien de causalité, écrire le mécanisme : « A entraîne B, car… ».
 #### Marché concurrentiel
 En bref : comment se forment les prix sur un marché concurrentiel.
 
