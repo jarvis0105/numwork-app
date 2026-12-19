@@ -753,37 +753,50 @@ En bref : on apprend à agir et à penser selon son milieu ; cela explique des d
 = Pour la copie
 Ex : des enfants de cadres ont plus souvent des livres à la maison et des pratiques culturelles proches de l'école, ce qui facilite la réussite scolaire.
 #### Liens sociaux
-En bref : comment se construisent et évoluent les liens sociaux ?
+En bref : les liens sociaux sont plus choisis qu'avant, mais plus fragiles ; certaines situations les affaiblissent.
 
 = Définitions à savoir
 * Lien social : ensemble des relations qui unissent les individus et les groupes.
 * Groupe social : ensemble de personnes en interaction, qui ont conscience d'en faire partie.
-* Groupe d'appartenance / de référence : celui dont on fait partie / celui auquel on se compare ou veut ressembler.
 * Groupe primaire : relations directes et affectives (famille, amis).
 * Groupe secondaire : relations plus formelles et organisées (entreprise, association).
-* Réseau social : ensemble des relations d'un individu.
+* Sociabilité : ensemble des relations qu'un individu entretient avec les autres.
 * Capital social : ressources tirées de son réseau de relations.
-* Cohésion sociale : intensité des liens qui maintiennent la société unie.
-* Individualisation : processus par lequel l'individu s'émancipe des groupes traditionnels et choisit davantage ses appartenances.
-* PCS (Insee) : classement de la population selon la profession. Critères : actif ou inactif, salarié ou indépendant, secteur, qualification, position hiérarchique.
-= Les 4 liens (Paugam)
-Chaque lien apporte protection (« compter sur ») et reconnaissance (« compter pour »).
-- Lien de filiation : la famille.
-- Lien de participation élective : conjoint, amis, choisis.
-- Lien de participation organique : le travail, la place dans la division du travail.
-- Lien de citoyenneté : l'appartenance à une communauté politique, avec des droits.
-= Mécanismes
-! Solidarité mécanique (sociétés traditionnelles, liens par la ressemblance) → solidarité organique (sociétés modernes, liens par la complémentarité, la division du travail). Durkheim.
-- Individualisation : les liens sont plus choisis, donc plus fragiles (couple, famille recomposée), mais ils ne disparaissent pas.
-- Liens forts (proches) et liens faibles (connaissances) : les liens faibles aident plus à trouver un emploi (Granovetter).
-- Sociabilités numériques : elles entretiennent des liens à distance et en créent de nouveaux, sans effacer les différences sociales.
-- Précarités, isolements, ségrégations, ruptures familiales fragilisent les liens. Une rupture en entraîne souvent d'autres : chômage → moins de liens électifs → isolement (désaffiliation, Castel ; disqualification sociale, Paugam).
-= Erreurs fréquentes
-- Solidarité organique ne veut pas dire « plus de liens » : les liens changent de nature (complémentarité au lieu de ressemblance).
+* Individualisation : l'individu s'émancipe des groupes traditionnels et choisit davantage ses appartenances.
+* Solidarité mécanique : lien fondé sur la ressemblance (sociétés traditionnelles, Durkheim).
+* Solidarité organique : lien fondé sur la complémentarité, née de la division du travail (sociétés modernes, Durkheim).
+= Des liens variés
+- Famille, groupe de pairs, univers professionnel, associations, réseaux.
+Les 4 liens (Paugam) apportent protection (« compter sur ») et reconnaissance (« compter pour ») :
+- filiation : la famille ;
+- participation élective : conjoint, amis, choisis ;
+- participation organique : le travail ;
+- citoyenneté : l'appartenance à une communauté politique, avec des droits.
+= Les PCS (Insee)
+* PCS : classement de la population selon la profession.
+- Critères : statut (salarié ou indépendant), métier, qualification, position hiérarchique, secteur d'activité, taille de l'entreprise.
+- 6 groupes d'actifs : agriculteurs exploitants ; artisans, commerçants et chefs d'entreprise ; cadres et professions intellectuelles supérieures ; professions intermédiaires ; employés ; ouvriers.
+= De la solidarité mécanique à organique
+1) La division du travail se développe.
+2) Les individus se spécialisent et deviennent différents.
+3) Ils dépendent les uns des autres : la complémentarité remplace la ressemblance.
+4) L'individualisation progresse : les liens sont plus choisis, donc plus fragiles, mais ne disparaissent pas.
+= Sociabilités numériques
+- Elles entretiennent des liens à distance et en créent de nouveaux.
+- Elles multiplient les liens faibles, mais peuvent renforcer l'entre-soi ; elles n'effacent pas les différences sociales.
+- Liens faibles (connaissances) : ils aident plus que les liens forts à trouver un emploi (Granovetter).
+= Quand les liens s'affaiblissent
+- Facteurs : précarités (emploi, revenu), isolements, ségrégations, ruptures familiales.
+! Une rupture en entraîne souvent d'autres : chômage → moins de liens au travail et moins de liens électifs → isolement.
+- Désaffiliation (Castel) ; disqualification sociale (Paugam).
+= Pièges fréquents
+- Solidarité organique ne veut pas dire « plus de liens » : les liens changent de nature.
 - Individualisation n'est pas individualisme (égoïsme) : l'individu reste lié aux autres.
-- Groupe social et catégorie statistique ne se confondent pas : certaines PCS (professions intermédiaires) ne créent pas de sentiment d'appartenance.
+- Une PCS est une catégorie statistique, pas forcément un groupe social : ses membres n'ont pas toujours conscience d'en faire partie.
 = Pour la copie
-Ex : les réseaux sociaux numériques multiplient les liens faibles mais peuvent renforcer l'entre-soi.
+1) Définir le lien social et le type de solidarité.
+2) Montrer l'évolution : individualisation, liens choisis et numériques.
+3) Expliquer les facteurs qui fragilisent les liens, en enchaînant les ruptures.
 #### Déviance et contrôle social
 En bref : comment le contrôle social s'exerce-t-il ?
 
