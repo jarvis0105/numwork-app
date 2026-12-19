@@ -709,29 +709,47 @@ En bref : la monnaie est surtout créée par les banques quand elles accordent d
 2) Expliquer la création par le crédit, avec les bilans.
 3) Montrer l'action de la banque centrale : taux directeurs, crédit, prix et activité.
 #### Socialisation
-En bref : comment devient-on un individu social ?
+En bref : on apprend à agir et à penser selon son milieu ; cela explique des différences de comportements entre individus.
 
 = Définitions à savoir
 * Socialisation : processus par lequel l'individu apprend et intériorise les normes et les valeurs de la société.
 * Normes : règles de conduite (ex : saluer, être à l'heure).
 * Valeurs : idéaux qui guident l'action (ex : liberté, égalité).
-* Socialisation primaire : pendant l'enfance (famille, école, pairs).
-* Socialisation secondaire : à l'âge adulte (travail, couple, associations).
 * Instances de socialisation : groupes qui socialisent (famille, école, pairs, médias).
+* Socialisation primaire : pendant l'enfance (famille, école, pairs).
+* Socialisation secondaire : à l'âge adulte ; professionnelle, conjugale, politique.
 * Socialisation anticipatrice : adopter les normes d'un groupe qu'on veut rejoindre (Merton).
-= Mécanismes
-! Imitation, inculcation (récompenses et sanctions), interaction → l'enfant intériorise des façons d'agir, de penser, de sentir.
-- Socialisation différenciée selon le milieu social : capital culturel transmis par la famille.
-- Socialisation différenciée selon le genre : jouets, activités, attentes différentes pour les filles et les garçons.
+* Configuration familiale : forme de la famille (couple avec enfants, famille monoparentale, recomposée…).
+= Comment on intériorise
+1) L'enfant imite les adultes et ses pairs.
+2) On lui inculque des règles, par des récompenses et des sanctions.
+3) Il interagit et ajuste son comportement aux réactions des autres.
+! Il intériorise ainsi des façons d'agir, de penser et d'anticiper l'avenir.
+= Une socialisation socialement située
+- Selon le milieu social : le capital culturel transmis par la famille diffère.
+- Selon le genre : jouets, activités et attentes diffèrent pour les filles et les garçons.
+! Ces écarts expliquent des différences de comportements, de préférences et d'aspirations.
+= Les configurations familiales
+- La diversité des familles (monoparentale, recomposée…) modifie les conditions de la socialisation : nombre d'adultes présents, temps disponible, ressources, modèles proposés.
+= Socialisations secondaires
+- Professionnelle : on apprend les normes d'un métier.
+- Conjugale : le couple ajuste ses habitudes et ses goûts.
+- Politique : on se forge des opinions au contact de nouveaux groupes.
+- Elles prolongent ou modifient la socialisation primaire.
+= Trajectoires improbables
+1) L'individu reçoit des influences multiples : famille, école, pairs, médias.
+2) Ces influences peuvent être contradictoires.
+3) Une influence forte (un enseignant, un ami) peut l'emporter sur celle du milieu.
+! D'où des trajectoires improbables, comme une réussite scolaire en milieu populaire (Lahire).
 = Auteurs
 - Durkheim : l'éducation est l'action exercée par les générations adultes sur celles qui ne sont pas encore mûres pour la vie sociale.
 - Bourdieu : l'habitus, façons de faire et de penser héritées de son milieu.
 - Lahire : l'individu est pluriel, socialisé par des instances parfois contradictoires.
-= Erreurs fréquentes
-- La socialisation ne s'arrête pas à l'enfance (socialisation secondaire).
+= Pièges fréquents
+- La socialisation ne s'arrête pas à l'enfance.
 - L'individu n'est pas passif : il peut résister ou réinterpréter ce qu'on lui transmet.
-- Normes (règles concrètes) et valeurs (idéaux) ne se confondent pas : la norme « ne pas tricher » découle de la valeur d'honnêteté.
-- Socialisation différenciée ne veut pas dire inégalité naturelle : les écarts viennent de ce qui est transmis.
+- Norme (règle concrète) ≠ valeur (idéal) : la norme « ne pas tricher » découle de la valeur d'honnêteté.
+- Les écarts entre groupes viennent de ce qui est transmis, pas de la nature.
 = Pour la copie
 Ex : des enfants de cadres ont plus souvent des livres à la maison et des pratiques culturelles proches de l'école, ce qui facilite la réussite scolaire.
 #### Liens sociaux
