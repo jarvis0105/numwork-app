@@ -235,7 +235,11 @@ int main(int argc, char **argv) {
   { const char *want[] = {"Quotient", "Réduit : f'(x) = -2/(x - 1)^2", NULL}; HAS("deriv", "(x+1)/(x-1)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"f'(x) = 3(x + 1)^2", "Développé : f'(x) = 3x^2 + 6x + 3", NULL}; HAS("deriv", "(x+1)^3", 0, 0, 0, 0, 0); }
   { const char *want[] = {"f'(x) = 2cos(2x)", NULL}; HAS("deriv", "sin(2x)", 0, 0, 0, 0, 0); }
-  { const char *want[] = {"Saisie non comprise", NULL}; HAS("deriv", "3x+(", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"Il manque une parenthèse fermante", NULL}; HAS("deriv", "3x+(", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"Deux opérations se suivent", NULL}; HAS("deriv", "3x+*2", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"L'expression finit par « + »", NULL}; HAS("deriv", "3x+", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"« y » n'est pas reconnu", NULL}; HAS("deriv", "3y+1", 0, 0, 0, 0, 0); }
+  { const char *want[] = {"Une parenthèse « ) » est en trop", NULL}; HAS("deriv", "3x+1)", 0, 0, 0, 0, 0); }
   { const char *want[] = {"x^2 + 2x - 3 = 0", "x = -3 ou x = 1", "= Pour la copie\nx² + 2x = 3 ⇔ x² + 2x - 3 = 0 (on passe tout dans le membre de gauche).\n", NULL}; HAS("equa", "x^2+2x", "3", 0, 0, 0, 0); }
   { const char *r_ = run("equa", "x^2+2x", "3", 0, 0, 0, 0); if (strncmp(r_, "= Les réponses\n", 16)) { printf("ECHEC equa : les réponses ne sont pas en tête\n%s\n", r_); fails++; } }
   { const char *want[] = {"x = 7/3", NULL}; HAS("equa", "3x-2", "5", 0, 0, 0, 0); }
@@ -273,7 +277,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"while u <= seuil and n < n_max:", "= Tableur", "Conclusion : le premier rang recherché est n = 14", NULL}; HAS("suite", "20000", "1.03", "0", "", "30000", 0); }
   { const char *want[] = {"0,75 = 3/4", NULL}; HAS("frac", "0.75", "", "", 0, 0, 0); }
   { const char *want[] = {"-4/3 ÷ 3/2 = -4/3 × 2/3 = (-4 × 2)/(3 × 3) = -8/9", NULL}; HAS("frac", "-4/3", "/", "3/2", 0, 0, 0); }
-  { const char *want[] = {"Division par 0", NULL}; HAS("frac", "1", "/", "0", 0, 0, 0); }
+  { const char *want[] = {"On ne peut pas diviser par 0", NULL}; HAS("frac", "1", "/", "0", 0, 0, 0); }
   { const char *want[] = {"demande élastique", NULL}; HAS("elast", "10", "-15", 0, 0, 0, 0); }
   { const char *want[] = {"!", NULL}; HAS("binom", "10", "2", "1", 0, 0, 0); } /* p > 1 refusé */
 

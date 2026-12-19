@@ -817,9 +817,9 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     return;
   }
   double D = b*b - 4*a*c;
-  NEED(isfinite(D), "Le discriminant dépasse la capacité numérique.");
+  NEED(isfinite(D), "Nombres trop grands pour le calcul de Δ : prends des coefficients plus petits.");
   double alpha = -b/(2*a), beta = a*alpha*alpha+b*alpha+c;
-  NEED(isfinite(alpha) && isfinite(beta), "Le sommet dépasse la capacité numérique.");
+  NEED(isfinite(alpha) && isfinite(beta), "Nombres trop grands pour le calcul du sommet : prends des coefficients plus petits.");
   /* Les réponses d'abord ; le détail de chaque étape suit, dans l'ordre d'une copie. */
   /* racines exactes (fractions, ou (num ± k√m)/den), rangées dans l'ordre croissant */
   char x1s[64], x2s[64];
@@ -971,7 +971,7 @@ static const char *fmt_x(double k) { /* « 2 × » devant une ligne : « 2 », �
 }
 static void run_sys2(const double *v, const char *const *s, Out *o) {
   (void)s;
-  for (int i = 0; i < 6; i++) NEED(isfinite(v[i]), "Entre les six coefficients.");
+  for (int i = 0; i < 6; i++) NEED(isfinite(v[i]), "Remplis les 6 champs : a, b, c pour la 1re équation, d, e, f pour la 2e.");
   double a = v[0], b = v[1], c = v[2], d = v[3], e = v[4], f = v[5];
   outf(o, "= Système\n%s = %s\n", lin3(a, b, 0, "x", "y", NULL), N(c));
   outf(o, "%s = %s\n", lin3(d, e, 0, "x", "y", NULL), N(f));
@@ -1076,7 +1076,7 @@ static void run_droite(const double *v, const char *const *s, Out *o) {
   }
   for (int i = 0; i < 4; i++) NEED(isfinite(v[i]), "Entre les coordonnées de A et B (ou une équation dans le dernier champ).");
   double xa = v[0], ya = v[1], xb = v[2], yb = v[3];
-  NEED(!(xa == xb && ya == yb), "A et B sont confondus.");
+  NEED(!(xa == xb && ya == yb), "A et B sont le même point : il faut deux points différents pour avoir une droite.");
   outf(o, "= Points\nA(%s ; %s)  B(%s ; %s)\n", CP(xa), CP(ya), CP(xb), CP(yb));
   outf(o, "Milieu I(%s ; %s)\n", CP((xa + xb) / 2), CP((ya + yb) / 2));
   double dx = xb - xa, dy = yb - ya;
@@ -1315,9 +1315,9 @@ static void run_suite(const double *v, const char *const *s, Out *o) {
 static void run_binom(const double *v, const char *const *s, Out *o) {
   (void)s;
   double n = v[0], p = v[1], k = v[2];
-  NEED(is_int(n) && n >= 0 && n <= 100000, "n : entier entre 0 et 100000.");
-  NEED(isfinite(p) && p >= 0 && p <= 1, "p doit être entre 0 et 1.");
-  NEED(is_int(k) || !s[2][0], "k doit être un entier (ou laisse vide).");
+  NEED(is_int(n) && n >= 0 && n <= 100000, "n (nombre de répétitions) : un entier entre 0 et 100 000.");
+  NEED(isfinite(p) && p >= 0 && p <= 1, "p est une probabilité : entre 0 et 1 (ex : 1/6 ou 0.2).");
+  NEED(is_int(k) || !s[2][0], "k (nombre de succès) : un entier, ou laisse vide.");
   if (!s[2][0]) { /* sans k : la loi et ses indicateurs */
     COPIE_BEGIN
     outf(W, "On répète %s fois, de façon identique et indépendante, une épreuve de Bernoulli de succès p = %s : X suit la loi B(%s ; %s).\n", N(n), CP(p), N(n), CP(p));
@@ -1485,9 +1485,9 @@ static void run_frac_(const double *v, const char *const *s, Out *o) {
     answers(o, "! %s = %s\n", s[0], FR(a, b));
     return;
   }
-  NEED(op == '+' || op == '-' || op == '*' || op == '/', "Opération : + - × ou ÷");
+  NEED(op == '+' || op == '-' || op == '*' || op == '/', "Opération : tape + - × ou ÷ (ou laisse vide pour simplifier).");
   NEED(parse_q(s[2], &c, &d), "2e nombre : entier, décimal ou fraction (ex : 5/6).");
-  NEED(op != '/' || c != 0, "Division par 0 impossible.");
+  NEED(op != '/' || c != 0, "On ne peut pas diviser par 0 : change le 2e nombre.");
   const char *sym = op == '*' ? "×" : op == '/' ? "÷" : op == '+' ? "+" : "-";
   char lhs[80], mid[100] = "";
   fmt(lhs, sizeof lhs, "%s %s %s", FR(a, b), sym, FRP(c, d));
@@ -1739,7 +1739,7 @@ static void run_evol_(const double *v, const char *const *s, Out *o) {
 static void run_elast(const double *v, const char *const *s, Out *o) {
   (void)s;
   double dp = v[0], dq = v[1];
-  NEED(isfinite(dp) && isfinite(dq) && dp != 0, "Variation du prix non nulle requise.");
+  NEED(isfinite(dp) && isfinite(dq) && dp != 0, "La variation du prix ne peut pas être 0 % : on diviserait par 0.");
   double e = dq / dp;
   COPIE_BEGIN
   outf(W, "L'élasticité-prix de la demande mesure la sensibilité de la quantité demandée à une variation du prix.\n");
@@ -1959,15 +1959,56 @@ static const char *skip_def(const char *t) { /* « f(x) = 2x - 5 », « y = ... 
   while (*q == ' ') q++;
   return q != t && *q == '=' ? q + 1 : t;
 }
+static const char *cas_src, *cas_stop; /* la dernière saisie lue, et où la lecture s'est arrêtée (pour expliquer l'erreur) */
 static int cas_parse(const char *s) {
-  pp = s;
+  pp = cas_src = s;
   skip();
   pp = skip_def(pp); /* « f(x) = 2x - 5 » ou « y = 2x - 5 » : on garde ce qui suit le = */
   skip();
+  cas_stop = pp;
   if (!*pp) return -1;
   int r = p_expr();
   skip();
+  cas_stop = pp;
   return perr || *pp ? -1 : r;
+}
+/* Pourquoi la saisie n'est pas comprise, en une phrase : parenthèses, opération en trop ou à la fin, lettre inconnue. */
+#define OPS(c) ((c) == '*' ? "×" : (c) == '/' ? "÷" : (c) == '+' ? "+" : (c) == '-' ? "-" : "^")
+static const char *cas_why(void) {
+  static char b[120];
+  const char *s = cas_src ? cas_src : "";
+  int open = 0, close = 0;
+  const char *last = NULL, *prev = NULL;
+  while (*s == ' ') s++;
+  if (!*s) return "Le champ est vide : écris une expression (ex : 3x^2 + 2x - 1).";
+  for (const char *q = s; *q; q++) {
+    if (*q == '(') open++;
+    else if (*q == ')') close++;
+    if (*q != ' ') { prev = last; last = q; }
+    if (strchr("+*/^", *q) && q[1] && strchr("+*/^", q[1])) {
+      fmt(b, sizeof b, "Deux opérations se suivent (« %s%s ») : il manque un nombre entre les deux.", OPS(q[0]), OPS(q[1]));
+      return b;
+    }
+  }
+  (void)prev;
+  if (open > close) return "Il manque une parenthèse fermante « ) ».";
+  if (close > open) return "Une parenthèse « ) » est en trop, ou il manque une « ( ».";
+  if (last && strchr("+-*/^", *last)) { fmt(b, sizeof b, "L'expression finit par « %s » : il manque quelque chose après.", OPS(*last)); return b; }
+#undef OPS
+  const char *t = cas_stop && *cas_stop ? cas_stop : NULL;
+  if (t && ((*t >= 'a' && *t <= 'z') || (*t >= 'A' && *t <= 'Z'))) {
+    fmt(b, sizeof b, "« %c » n'est pas reconnu : la variable est x (touche x,n,t) ; e^, ln, √ : leurs touches.", *t);
+    return b;
+  }
+  if (t) {
+    char w[12];
+    size_t n = strlen(t) < 8 ? strlen(t) : 8;
+    while (n && ((unsigned char)t[n] & 0xC0) == 0x80) n--; /* (sans couper un caractère accentué) */
+    memcpy(w, t, n), w[n] = 0;
+    fmt(b, sizeof b, "Saisie non comprise à partir de « %s » : vérifie les signes (ex : 3x^2 + 2x - 1).", w);
+    return b;
+  }
+  return "Saisie non comprise : vérifie les parenthèses et les signes (ex : 3x^2 + 2x - 1).";
 }
 static void cas_reset(void) { nex = perr = 0; }
 
@@ -2188,7 +2229,7 @@ static double ev(int i, double x) {
   return NAN;
 }
 
-#define CAS_NEED(i) NEED((i) >= 0, "Saisie non comprise : vérifie les parenthèses et les signes (ex : 3x^2 + 2x - 1).")
+#define CAS_NEED(i) NEED((i) >= 0, cas_why())
 
 /* u et u' d'une règle */
 static void uline(Out *o, const char *u, int i) {
@@ -2689,7 +2730,7 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
     case 'x': outf(o, "(x)' = 1.\n"); break;
   }
   int df = d(f);
-  NEED(!perr, "Expression trop longue.");
+  NEED(!perr, "Expression trop longue : raccourcis-la, ou fais le calcul en plusieurs fois.");
   prl(o, "= Résultat\nf'(x) = ", df, "\n");
   double c[PD];
   if (poly(df, c) >= 0) { /* forme développée si elle est différente */
@@ -2942,9 +2983,9 @@ static void run_dev1(const char *const *s0, Out *o, char *pL) {
   *pL = L ? L : 'f';
   int fx = L != 0;
   NEED(!fx || s[1][0], "Pour écrire f(-3) ou f(3+h), donne f(x) dans le 2e champ (ex : 2x-5).");
-  NEED(!fx || !call_letter(s[0], 1, L), "Une seule fonction à la fois dans A.");
+  NEED(!fx || !call_letter(s[0], 1, L), "Une seule fonction à la fois dans A (ex : f(3 + h), pas f(3) + g(3)).");
   NEED(!fx || !call_letter(s[1], 1, 0), "Dans le 2e champ, écris seulement l'expression de f(x) (ex : 2x-5).");
-  NEED(fx ? dev_subst(s[0], s[1], in, sizeof in, 0, L) : fmt(in, sizeof in, "%s", s[0]) < sizeof in, "Saisie non comprise : vérifie les parenthèses.");
+  NEED(fx ? dev_subst(s[0], s[1], in, sizeof in, 0, L) : fmt(in, sizeof in, "%s", s[0]) < sizeof in, "Saisie non comprise : vérifie qu'il y a autant de « ( » que de « ) ».");
   int hx = 0, hh = 0;
   for (const char *c = in; *c; c++) hx |= *c == 'x', hh |= *c == 'h';
   NEED(L != 'h' || !hh, "Ta fonction s'appelle h, comme l'accroissement h : renomme-la (g par exemple).");
@@ -3435,7 +3476,7 @@ static void run_relative(const double *v, const char *const *s, Out *o) {
   int h = mk('-', f, g);
   double c[PD] = {0};
   int dh = df >= 0 && dg >= 0 ? poly(h, c) : -1;
-  NEED(!perr, "Expression trop longue.");
+  NEED(!perr, "Expression trop longue : raccourcis-la, ou fais le calcul en plusieurs fois.");
   if (dh < 0 || dh > 3) { /* e^x, ln, 1/x, degré 4... : signe de f - g lu par morceaux */
     prl(o, "= Fonctions étudiées\nf(x) = ", f, "\n");
     prl(o, "g(x) = ", g, "\n");
@@ -4098,7 +4139,7 @@ static void run_trigeq_(const double *v, const char *const *s, Out *o) {
     size_t L3 = strlen(s[3]);
     NEED(sc && L3 >= 4 && (s[3][L3 - 1] == ']' || s[3][L3 - 1] == '['), "Intervalle : écris par exemple [π ; 5π] ou ]-π ; 3π] (touche ; avec alpha).");
     size_t la = (size_t)(sc - s[3]) - 1, lb = L3 - (size_t)(sc - s[3]) - 2;
-    NEED(la < sizeof a_ && lb < sizeof b_, "Intervalle trop long.");
+    NEED(la < sizeof a_ && lb < sizeof b_, "Intervalle trop long à écrire : simplifie les bornes (ex : [π ; 5π]).");
     memcpy(a_, s[3] + 1, la), a_[la] = 0, memcpy(b_, sc + 1, lb), b_[lb] = 0;
     clo = cval(a_), chi = cval(b_), clc = s[3][0] == '[', chc = s[3][L3 - 1] == ']';
     NEED(isfinite(clo) && isfinite(chi) && clo < chi && chi - clo < 200, "Intervalle : deux bornes, la plus petite d'abord (ex : [-π ; 3π]).");
@@ -4949,7 +4990,7 @@ static void run_angles_assoc(const double *v, const char *const *s, Out *o) {
     const char *a0 = ++p;
     int depth = 1;
     while (*p && depth) { if (*p == '(') depth++; if (*p == ')') depth--; if (depth) p++; }
-    NEED(*p == ')', "Il manque une parenthèse fermante.");
+    NEED(*p == ')', "Il manque une parenthèse fermante « ) ».");
     int sx, m;
     NEED(aa_arg(a0, p, &sx, &m), "L'angle doit être x ou -x, plus ou moins un multiple de π/2 : π - x, π/2 + x, -x...");
     p++;
@@ -5400,11 +5441,11 @@ static void run_stats(const double *v, const char *const *s, Out *o) {
   if (!nw) for (int i = 0; i < n; i++) w[i] = 1;
   double N_ = 0, sum = 0, sq = 0;
   for (int i = 0; i < n; i++) {
-    NEED(w[i] >= 0, "Les effectifs doivent être ≥ 0.");
+    NEED(w[i] >= 0, "Un effectif ne peut pas être négatif.");
     N_ += w[i];
     sum += w[i] * x[i];
   }
-  NEED(N_ > 0, "L'effectif total est nul.");
+  NEED(N_ > 0, "Tous les effectifs valent 0 : il faut au moins une valeur comptée.");
   double mean = sum / N_;
   for (int i = 0; i < n; i++) sq += w[i] * (x[i] - mean) * (x[i] - mean);
   /* tri par insertion des couples (valeur, effectif) */
@@ -5612,7 +5653,7 @@ static void run_prod_(const double *v, const char *const *s, Out *o) {
   NEED(n >= 2, "Quantités : au moins 2 valeurs, séparées par des espaces (ex : 0 1 2 3 4).");
   NEED(k == n, "Il faut autant de coûts totaux que de quantités (une colonne CT pour chaque q).");
   NEED(np_ == 1 || np_ == n, "Prix : un seul prix (prix du marché), ou un prix par quantité (ex : 100 90 80 70).");
-  for (int i = 0; i < np_; i++) NEED(isfinite(pr[i]) && pr[i] >= 0 && pr[i] < 1e12, "Prix de vente : des nombres positifs.");
+  for (int i = 0; i < np_; i++) NEED(isfinite(pr[i]) && pr[i] >= 0 && pr[i] < 1e12, "Prix de vente : des nombres positifs (ex : 50).");
   int vp = np_ > 1;
   if (!vp) for (int i = 1; i < n; i++) pr[i] = pr[0];
 #define RT_(i) (pr[i] * q[i])
@@ -5762,7 +5803,7 @@ static void run_part(const double *v, const char *const *s, Out *o) {
   NEED(n >= 1, "Parties : une ou plusieurs valeurs, séparées par des espaces (ex : 120 300 80).");
   double sum = 0;
   for (int i = 0; i < n; i++) {
-    NEED(isfinite(x[i]) && fabs(x[i]) < 1e15, "Une partie n'est pas un nombre utilisable.");
+    NEED(isfinite(x[i]) && fabs(x[i]) < 1e15, "Une partie n'est pas un nombre : tape des nombres séparés par des espaces.");
     NEED(x[i] >= 0, "Une partie ne peut pas être négative (un effectif, une somme d'argent...).");
     sum += x[i];
   }
@@ -5900,7 +5941,7 @@ static double sp_area(double c, double d, double lo, double hi) { return c * (hi
 static void run_surplus(const double *v, const char *const *s, Out *o) {
   double a = v[0], b = v[1], c = v[2], d = v[3], t = s[4][0] ? v[4] : 0;
   NEED(isfinite(a) && isfinite(b) && isfinite(c) && isfinite(d), "Remplis a, b, c et d (demande Qd = a - b×P, offre Qo = c + d×P).");
-  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(c) < 1e9 && fabs(d) < 1e9, "Des valeurs plus petites, s'il te plaît (moins d'un milliard).");
+  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(c) < 1e9 && fabs(d) < 1e9, "Nombre trop grand : chaque valeur doit rester sous un milliard.");
   NEED(b > 0, "b doit être positif : la demande baisse quand le prix monte.");
   NEED(d > 0, "d doit être positif : l'offre monte avec le prix.");
   NEED(isfinite(t) && fabs(t) < 1e9, "Taxe par unité : un nombre (négatif pour une subvention), ou laisse vide.");
@@ -6015,7 +6056,7 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
   }
   double a = v[0], b = v[1], cm = v[2], cf = s[3][0] ? v[3] : 0;
   NEED(isfinite(a) && isfinite(b) && isfinite(cm), "Remplis a et b (demande P = a - b×Q) et le coût marginal.");
-  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(cm) < 1e9, "Des valeurs plus petites, s'il te plaît (moins d'un milliard).");
+  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(cm) < 1e9, "Nombre trop grand : chaque valeur doit rester sous un milliard.");
   NEED(b > 0, "b doit être positif : plus la quantité est grande, plus le prix baisse.");
   NEED(cm >= 0, "Le coût marginal ne peut pas être négatif.");
   NEED(a > cm, "a doit dépasser le coût marginal : sinon personne n'achète à un prix qui couvre le coût.");
@@ -6069,7 +6110,7 @@ static void run_monop(const double *v, const char *const *s, Out *o) {
 static void run_oligo(const double *v, const char *const *s, Out *o) {
   double a = v[0], b = v[1], cm = v[2], nd = s[3][0] ? v[3] : 2;
   NEED(isfinite(a) && isfinite(b) && isfinite(cm), "Remplis a et b (demande P = a - b×Q) et le coût marginal.");
-  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(cm) < 1e9, "Des valeurs plus petites, s'il te plaît (moins d'un milliard).");
+  NEED(fabs(a) < 1e9 && fabs(b) < 1e9 && fabs(cm) < 1e9, "Nombre trop grand : chaque valeur doit rester sous un milliard.");
   NEED(b > 0, "b doit être positif : plus la quantité est grande, plus le prix baisse.");
   NEED(cm >= 0, "Le coût marginal ne peut pas être négatif.");
   NEED(a > cm, "a doit dépasser le coût marginal : sinon personne n'achète à un prix qui couvre le coût.");
@@ -6134,7 +6175,7 @@ static void run_jeu(const double *v, const char *const *s, Out *o) {
     double x[3];
     int n = parse_list(s[k], x, 3);
     NEED(n == 2, "Chaque case : deux gains, celui de A puis celui de B (ex : 5 5).");
-    NEED(isfinite(x[0]) && isfinite(x[1]) && fabs(x[0]) < 1e9 && fabs(x[1]) < 1e9, "Un gain n'est pas un nombre utilisable.");
+    NEED(isfinite(x[0]) && isfinite(x[1]) && fabs(x[0]) < 1e9 && fabs(x[1]) < 1e9, "Un gain n'est pas un nombre : tape deux nombres par case (ex : 5 5).");
     g[k][0] = x[0], g[k][1] = x[1];
   }
 #define GA(i, j) g[(i) * 2 + (j)][0]
@@ -6430,7 +6471,7 @@ static void run_suite_auto(const double *v, const char *const *s, Out *o) {
   double t[12];
   int n = parse_list(s[0], t, 12), p = isfinite(v[1]) ? (int)v[1] : 0;
   NEED(n >= 3, "Écris au moins 3 termes qui se suivent, séparés par des espaces. Ex : 5 8 11 14");
-  NEED(is_int(v[1]) || !s[1][0], "Rang du premier terme : 0 ou 1 en général.");
+  NEED(is_int(v[1]) || !s[1][0], "Rang du premier terme : un entier, 0 ou 1 en général (vide : 0).");
   double want = v[2];
   outf(o, "= Les termes donnés\n");
   for (int i = 0; i < n; i++) outf(o, "u(%d) = %s%s", p + i, N(t[i]), i + 1 < n ? " ; " : "\n");
@@ -6770,7 +6811,7 @@ static void run_tauxvar(const double *v, const char *const *s, Out *o) {
 static void run_tangente(const double *v, const char *const *s, Out *o) {
   cas_reset();
   int f = cas_parse(s[0]);
-  NEED(f >= 0, "Je ne comprends pas f(x). Exemple : x^2 + 1.");
+  NEED(f >= 0, "f(x) n'est pas comprise : vérifie les signes et les parenthèses (ex : x^2 + 1).");
   double a = v[1];
   int df = d(f);
   if (!isfinite(a) && isfinite(v[2])) { /* une pente m donnée : où la tangente a-t-elle cette pente ? (parallèle à y = mx + p, horizontale si m = 0) */
@@ -6906,7 +6947,7 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
   }
   NEED(isfinite(a), "Donne le nombre a (l'abscisse du point), ou une pente m.");
   double fa = ev(f, a), dfa = ev(df, a);
-  NEED(isfinite(fa) && isfinite(dfa), "f n'est pas dérivable (ou pas définie) en ce point.");
+  NEED(isfinite(fa) && isfinite(dfa), "f n'est pas définie ou pas dérivable en a : choisis une autre abscisse.");
   prl(o, "= La fonction\nf(x) = ", f, "\n");
   prl(o, "f'(x) = ", df, "\n");
   outf(o, "= Les deux nombres utiles\nf(%s) = ", N(a)); prsub(o, f, a);
@@ -7000,7 +7041,7 @@ static void run_cercle(const double *v, const char *const *s, Out *o) {
   v = w_;
   if (isfinite(v[0]) && isfinite(v[1]) && isfinite(v[2])) {
     double xo = v[0], yo = v[1], R = v[2];
-    NEED(R > 0, "Le rayon doit être positif.");
+    NEED(R > 0, "Le rayon R doit être strictement positif (ex : 3).");
     outf(o, "= Équation du cercle\n! (x - xΩ)² + (y - yΩ)² = R²\n(%s)² + (%s)² = %s\n", lin3(1, -xo, 0, "x", "", NULL), lin3(0, 1, -yo, NULL, "y", ""), N(R * R));
     {
       const char *rest = lin3(-2 * xo, -2 * yo, xo * xo + yo * yo - R * R, "x", "y", "");
@@ -7051,7 +7092,7 @@ static void run_cercle(const double *v, const char *const *s, Out *o) {
 static void run_alkashi(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1], c = v[2], A = v[3];
-  NEED(isfinite(b) && isfinite(c) && b > 0 && c > 0, "Il faut au moins les côtés b et c (positifs).");
+  NEED(isfinite(b) && isfinite(c) && b > 0 && c > 0, "Il faut au moins les côtés b et c, deux longueurs positives.");
   static const char th[] = "= Théorème d'Al-Kashi\n! a² = b² + c² - 2bc × cos(Â)\nC'est Pythagore pour tous les triangles (si Â = 90°, cos Â = 0).\n";
   if (isfinite(A)) {
     double a2 = b * b + c * c - 2 * b * c * cos(A * PI / 180);
@@ -7167,7 +7208,7 @@ static void run_va(const double *v, const char *const *s, Out *o) {
   NEED(n > 0, "Valeurs de X séparées par des espaces. Ex : -2 0 5");
   NEED(m == n, "Il faut une probabilité pour chaque valeur. Ex : 0.5 0.3 0.2 (fractions ok : 1/2)");
   double sp = 0, e = 0, e2 = 0;
-  for (int i = 0; i < n; i++) { NEED(p[i] >= 0 && p[i] <= 1, "Chaque probabilité est entre 0 et 1."); sp += p[i]; e += x[i] * p[i]; e2 += x[i] * x[i] * p[i]; }
+  for (int i = 0; i < n; i++) { NEED(p[i] >= 0 && p[i] <= 1, "Une probabilité est toujours entre 0 et 1 (ex : 0.3 ou 3/10)."); sp += p[i]; e += x[i] * p[i]; e2 += x[i] * x[i] * p[i]; }
   outf(o, "= La loi de X\n");
   for (int i = 0; i < n; i++) outf(o, "P(X = %s) = %s\n", N(x[i]), N(p[i]));
   outf(o, fabs(sp - 1) < 1e-9 ? "Somme des probabilités = 1 : c'est bon.\n" : "Somme des probabilités = %s\n", N(sp));
@@ -7209,7 +7250,7 @@ static void run_va(const double *v, const char *const *s, Out *o) {
 static void run_droite_cart(const double *v, const char *const *s, Out *o) {
   (void)s;
   double a = v[0], b = v[1], c = isfinite(v[2]) ? v[2] : 0;
-  NEED(isfinite(a) && isfinite(b) && (a != 0 || b != 0), "a et b ne peuvent pas être nuls tous les deux.");
+  NEED(isfinite(a) && isfinite(b) && (a != 0 || b != 0), "Équation ax + by + c = 0 : a et b ne peuvent pas être nuls tous les deux.");
   outf(o, "= La droite\n%s = 0\n", lin3(a, b, c, "x", "y", ""));
   outf(o, "= Vecteurs\nVecteur directeur : u(-b ; a) = (%s ; %s)\nVecteur normal : n(a ; b) = (%s ; %s)\n", N(-b), N(a), N(a), N(b));
   if (b != 0) {
