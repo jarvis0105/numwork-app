@@ -40,6 +40,9 @@ En bref : les règles pour développer, factoriser et simplifier sans erreur.
 En clair : la racine ne se « coupe » pas sur une somme. Ex : √(9 + 16) = √25 = 5, mais √9 + √16 = 3 + 4 = 7.
 - √(x²) = |x|
 - Supprimer une racine au dénominateur : 1/√2 = √2/2
+= Développer
+! k(a + b) = ka + kb (distributivité)
+! (a + b)(c + d) = ac + ad + bc + bd (double distributivité)
 = Identités remarquables
 ! (a + b)² = a² + 2ab + b²
 ! (a - b)² = a² - 2ab + b²

@@ -2819,7 +2819,8 @@ static int dev_tools(int t) {
   if (x.op == '*') {
     if (dev_lin(x.a, p) && dev_lin(x.b, q) && ((p[1] == q[1] && p[0] == -q[0]) || (p[1] == -q[1] && p[0] == q[0]))) return 8;
     int r = dev_tools(x.a) | dev_tools(x.b);
-    return r ? r : ex[x.a].op == '+' || ex[x.a].op == '-' || ex[x.b].op == '+' || ex[x.b].op == '-' ? 1 : 0;
+    int sa = ex[x.a].op == '+' || ex[x.a].op == '-', sb = ex[x.b].op == '+' || ex[x.b].op == '-';
+    return r ? r : sa && sb ? 16 : sa || sb ? 1 : 0; /* 16 : double distributivité (a + b)(c + d) */
   }
   if (x.op == 'm') return dev_tools(x.a);
   return 0;
@@ -2901,7 +2902,9 @@ static void dev_body(const char *const *s, const char *in, Out *o, char L) {
     static const char *const tn[3] = {"(a + b)² = a² + 2ab + b²", "(a - b)² = a² - 2ab + b²", "(a + b)(a - b) = a² - b²"};
     int ni = 0, k2 = 0;
     for (int k = 1; k < 4; k++) ni += tools >> k & 1;
-    outf(W, "On développe avec %s%s", tools & 1 ? "la distributivité" : "", tools & 1 && ni ? " et " : "");
+    int ds = tools & 17;
+    outf(W, "On développe avec %s%s%s%s", tools & 1 ? "la distributivité k(a + b) = ka + kb" : "", (tools & 17) == 17 ? (ni ? ", " : " et ") : "",
+         tools & 16 ? "la double distributivité (a + b)(c + d) = ac + ad + bc + bd" : "", ds && ni ? " et " : "");
     if (ni) outf(W, ni > 1 ? "les identités remarquables " : "l'identité remarquable ");
     for (int k = 1; k < 4; k++) if (tools >> k & 1) outf(W, "%s%s", k2++ ? (k2 == ni ? " et " : ", ") : "", tn[k - 1]);
     outf(W, " :\n");

@@ -133,6 +133,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"! f(-3) = -11", "f(-3) = 2 × (-3) - 5", NULL}; HAS("dev", "f(-3)", "2x-5", 0, 0, 0, 0); }
   { const char *want[] = {"! f(3 + h) = 2h + 1", "f(3 + h) = 2(3 + h) - 5", NULL}; HAS("dev", "f(3+h)", "2x-5", 0, 0, 0, 0); }
   { const char *want[] = {"! f(-2 + h) = h^2 - 7h + 11", NULL}; HAS("dev", "f(-2+h)", "x^2-3x+1", 0, 0, 0, 0); }
+  { const char *want[] = {"la double distributivité (a + b)(c + d) = ac + ad + bc + bd :", "! A = 2x^2 + x - 3", NULL}; HAS("dev", "(x-1)(2x+3)", "", 0, 0, 0, 0); }
   { const char *want[] = {"! A = 2h + 1", NULL}; HAS("dev", "2(3+h)-5", "", 0, 0, 0, 0); }
   { const char *want[] = {"! f(1 + h) - f(1) = 2h^2 + 3h", "(2(1 + h)² - (1 + h) + 3) - (2 × 1² - 1 + 3)", NULL}; HAS("dev", "f(1+h)-f(1)", "2x^2-x+3", 0, 0, 0, 0); }
   { const char *want[] = {"donne f(x) dans le 2e champ", NULL}; HAS("dev", "f(2)", "", 0, 0, 0, 0); }
@@ -505,7 +506,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"⇔ 2x = 0\n⇔ x = 0 / 2", NULL}; HAS("equa", "2x+3", "3", 0, 0, 0, 0); } /* bug : « 2x = 0 » deux fois */
   { const char *want[] = {"Le champ b est vide", NULL}; HAS("trinome", "1", "", "2", 0, 0, 0); }
   /* Développer : l'étape développée terme par terme avant de réduire */
-  { const char *want[] = {"A = (x + 1)^2 - 3(x - 2)\nOn développe avec la distributivité et l'identité remarquable (a + b)^2 = a^2 + 2ab + b^2 :\nA = x^2 + 2x + 1 - 3x + 6\nA = x^2 - x + 7\n", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
+  { const char *want[] = {"A = (x + 1)^2 - 3(x - 2)\nOn développe avec la distributivité k(a + b) = ka + kb et l'identité remarquable (a + b)^2 = a^2 + 2ab + b^2 :\nA = x^2 + 2x + 1 - 3x + 6\nA = x^2 - x + 7\n", NULL}; HAS("dev", "(x+1)^2-3(x-2)", "", 0, 0, 0, 0); }
   { const char *want[] = {"A = x^2 - 2x + 1 - (x^2 - 4)\nA = x^2 - 2x + 1 - x^2 + 4 ", NULL}; HAS("dev", "(x-1)^2-(x+2)(x-2)", "", 0, 0, 0, 0); }
   /* Position de deux courbes : cas général (e^x, 1/x, degré 3 et plus) ; avant : refusé, ou « le tableau donne la suite » */
   { const char *want[] = {"! Cf au-dessus de Cg sur ]-∞ ; 0[ ∪ ]0 ; +∞[", "Intersections en x = 0\n", NULL}; HAS("relative", "e^x", "x+1", 0, 0, 0, 0); }
