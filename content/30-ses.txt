@@ -923,28 +923,48 @@ En bref : en partageant les risques, l'assurance et la protection sociale protè
 = Pour la copie
 Ex : l'assurance chômage verse un revenu de remplacement à ceux qui ont cotisé ; le RSA est une prestation d'assistance.
 #### Organisation des entreprises
-En bref : comment les entreprises sont-elles organisées et gouvernées ?
+En bref : une entreprise naît, grandit et disparaît ; elle est gouvernée et traversée par des relations de coopération, de hiérarchie et de conflit.
 
 = Définitions à savoir
-* Entreprise : organisation qui produit des biens ou services pour les vendre.
+* Entreprise : organisation qui produit des biens ou des services pour les vendre.
 * Gouvernance : façon dont l'entreprise est dirigée et contrôlée.
-* Parties prenantes : tous ceux concernés par l'entreprise (actionnaires, salariés, clients, fournisseurs, État).
-* Figures de l'entrepreneur. Par le statut : entrepreneur individuel, micro-entrepreneur, chef d'entreprise d'une société. Par la fonction : entrepreneur-innovateur (Schumpeter), manager (dirige sans posséder), actionnaire (possède le capital).
-* Autorité : pouvoir de donner des ordres qui sont acceptés. La hiérarchie en est une forme, mais l'autorité peut aussi reposer sur le consentement.
-* Diversité : par la taille (microentreprise : moins de 10 salariés ; PME : moins de 250 ; ETI : moins de 5 000 ; grande entreprise ; avec aussi des plafonds de chiffre d'affaires), le statut (entreprise individuelle, société) et le secteur (privé, public, économie sociale et solidaire).
-= Cycle de vie
-Création → croissance (embauches, rachats) → changement de statut (entreprise individuelle → société, entrée en bourse) → transmission ou disparition (faillite, rachat, cessation). Les disparitions font partie de la « destruction créatrice » (Schumpeter).
-= Mécanismes
-- Dans les grandes sociétés, ceux qui dirigent (managers) ne sont pas ceux qui possèdent (actionnaires) : la gouvernance sert à contrôler les dirigeants.
-- Jusqu'aux années 1980, pouvoir des managers (technostructure, Galbraith) ; ensuite, avec la financiarisation, priorité à la valeur pour l'actionnaire (stock-options pour aligner les managers).
-- Deux modèles de gouvernance : actionnarial (shareholder, au profit des actionnaires) et partenarial (stakeholder, toutes les parties prenantes ; ex : cogestion avec les salariés en Allemagne).
-- Décisions centralisées (firme pyramidale, tayloriste, adaptée à un environnement stable) ou décentralisées (autonomie d'équipes, plus réactive face à l'incertitude).
-- L'entreprise est un lieu de relations sociales : hiérarchie, coopération (travail en équipe), conflit (salaires, conditions de travail ; négociation, grève).
-- Les actionnaires veulent du profit, les salariés de bons salaires : intérêts parfois opposés, visibles dans le partage de la valeur ajoutée.
-= Erreurs fréquentes
-- Manager et actionnaire ne se confondent pas : le premier dirige, le second possède.
-- Microentreprise (catégorie de taille) et micro-entrepreneur (régime simplifié d'un entrepreneur individuel) sont deux choses différentes.
-- L'entreprise n'est pas que hiérarchie : sans coopération des salariés, elle ne fonctionne pas.
+* Autorité : pouvoir de donner des ordres qui sont acceptés ; la hiérarchie en est une forme.
+* Centralisation : les décisions sont prises au sommet. Décentralisation : elles sont confiées aux équipes ou aux unités.
+* Parties prenantes : tous ceux concernés par l'entreprise : salariés, managers, propriétaires ou actionnaires, partenaires d'une coopérative, clients, fournisseurs, État.
+= Les figures de l'entrepreneur
+Par le statut juridique :
+- entrepreneur individuel : il exerce en son nom propre ;
+- micro-entrepreneur : entrepreneur individuel au régime simplifié ;
+- chef d'entreprise : il dirige une société.
+Par la fonction :
+- entrepreneur-innovateur : il introduit des innovations (Schumpeter) ;
+- manager : il dirige sans posséder l'entreprise ;
+- actionnaire : il possède une part du capital.
+= Le cycle de vie
+1) Création.
+2) Croissance : embauches, rachats.
+3) Changement de statut juridique : entreprise individuelle → société, entrée en bourse.
+4) Disparition : faillite, rachat, cessation ; elle fait partie de la « destruction créatrice » (Schumpeter).
+- Tailles : microentreprise (moins de 10 salariés), PME (moins de 250), ETI (moins de 5 000), grande entreprise ; avec aussi des plafonds de chiffre d'affaires.
+= La gouvernance
+1) Dans les grandes sociétés, ceux qui dirigent (managers) ne sont pas ceux qui possèdent (actionnaires).
+2) Leurs intérêts peuvent diverger : les managers peuvent viser la taille, les actionnaires le profit.
+3) La gouvernance organise le contrôle des dirigeants.
+- Modèle actionnarial : au profit des actionnaires.
+- Modèle partenarial : toutes les parties prenantes comptent (ex : cogestion avec les salariés en Allemagne).
+- Galbraith : pouvoir des managers (technostructure).
+= Centraliser ou décentraliser
+- Centralisation : décisions au sommet, cohérence ; adaptée à un environnement stable.
+- Décentralisation : autonomie des équipes ; plus de réactivité face à l'incertitude.
+= Un lieu de relations sociales
+- Coopération : travail en équipe ; sans elle, l'entreprise ne fonctionne pas.
+- Hiérarchie : relations d'autorité entre dirigeants et salariés.
+- Conflit : salaires, conditions de travail ; il se règle par la négociation ou s'exprime par la grève.
+! Les actionnaires veulent du profit, les salariés de bons salaires : leurs intérêts s'opposent parfois, notamment sur le partage de la valeur ajoutée.
+= Pièges fréquents
+- Manager ≠ actionnaire : le premier dirige, le second possède.
+- Microentreprise (catégorie de taille) ≠ micro-entrepreneur (régime d'un entrepreneur individuel).
+- L'entreprise n'est pas que hiérarchie : elle repose aussi sur la coopération.
 = Pour la copie
 Ex : les entreprises de l'économie sociale et solidaire (coopératives, mutuelles) ont une gouvernance démocratique : une personne, une voix.
 ### Terminale
