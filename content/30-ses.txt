@@ -576,34 +576,52 @@ I : le cartel des yaourts, sanctionné de 192,7 millions d'euros en 2015 ; Yopla
 3) Montrer l'effet : prix plus élevé, quantité plus faible, perte sèche.
 4) Conclure sur la politique de la concurrence, avec un exemple du cours.
 #### Défaillances du marché
-En bref : les cas où le marché seul aboutit à un mauvais résultat pour la société.
+En bref : les cas où le marché seul aboutit à un résultat inefficace pour la société, et les réponses des pouvoirs publics.
 
 = Définitions à savoir
+* Défaillance du marché : situation où le marché, laissé à lui-même, n'aboutit pas à une situation efficace.
 * Externalité : effet de l'activité d'un agent sur un autre, sans compensation monétaire. Négative (pollution) ou positive (vaccination, recherche).
 * Bien collectif : non rival (ma consommation ne réduit pas la tienne) et non excluable (on ne peut empêcher personne d'en profiter). Ex : éclairage public, défense.
 * Bien commun : rival mais non excluable. Ex : poissons de la mer.
-* Asymétrie d'information : un des deux côtés de l'échange sait mieux que l'autre.
-* Sélection adverse : avant l'échange, l'asymétrie fait fuir les « bons » produits ou clients.
-* Aléa moral : après le contrat, une partie change de comportement sans que l'autre le voie.
-= Mécanismes
-! Externalité négative → le pollueur ne paie pas tout le coût → il produit plus que ce qui est souhaitable pour la société → l'État taxe, réglemente ou crée un marché de quotas.
-- Externalité positive → celui qui la crée n'est pas payé pour tout le bénéfice → il en produit trop peu → l'État subventionne ou rend obligatoire (vaccination).
-! Bien collectif → chacun attend que les autres paient (passager clandestin) → le marché en produit trop peu → financement par l'impôt.
-- Bien commun → surexploitation (tragédie des communs, Hardin).
-- Asymétrie d'information → l'acheteur se méfie et ne paie qu'un prix moyen → les vendeurs de bons produits se retirent → le marché peut disparaître (sélection adverse).
-= Auteurs
-- Akerlof : marché des voitures d'occasion, la sélection adverse.
-- Pigou : taxe égale au coût de l'externalité.
-- Ostrom : des communautés peuvent gérer elles-mêmes un bien commun.
+* Passager clandestin : agent qui profite d'un bien sans payer, en comptant sur les autres.
+* Information asymétrique : un côté de l'échange en sait plus que l'autre.
+* Sélection adverse : avant le contrat, l'asymétrie fait fuir les bons produits ou les bons clients.
+* Aléa moral : après le contrat, une partie change de comportement sans que l'autre puisse le voir.
+= Externalité négative : la pollution
+1) Le pollueur ne paie pas le coût qu'il impose aux autres.
+2) Son coût privé est inférieur au coût pour la société.
+3) Il produit plus que ce qui est souhaitable : le marché est défaillant.
+- Externalité positive : celui qui la crée n'est pas payé pour tout le bénéfice : il en produit trop peu.
 = Exemple chiffré
 Une usine pollue : chaque unité produite coûte 2 € aux riverains. Une taxe de 2 € par unité fait payer ce coût au pollueur (taxe pigouvienne) : il produit moins.
-= Erreurs fréquentes
+= Biens collectifs et communs
+! Bien collectif → chacun attend que les autres paient (passager clandestin) → aucune entreprise ne peut le faire payer → le marché en produit trop peu.
+! Bien commun → chacun prélève sans tenir compte des autres → surexploitation (tragédie des communs, Hardin).
+= Sélection adverse : voitures d'occasion
+1) Le vendeur connaît la qualité de sa voiture ; l'acheteur, non.
+2) L'acheteur ne propose qu'un prix moyen.
+3) Les vendeurs de bonnes voitures trouvent ce prix trop bas et se retirent.
+4) La qualité moyenne baisse, donc le prix aussi : le marché peut disparaître.
+! La sélection adverse peut mener à l'absence d'équilibre (Akerlof).
+= Aléa moral : l'assurance
+1) L'assureur ne peut pas observer le comportement de l'assuré.
+2) Une fois assuré, celui-ci est moins prudent.
+3) Les sinistres augmentent, donc le coût de l'assurance aussi.
+= Réponses des pouvoirs publics
+- Externalité négative : réglementation (normes, interdictions), taxe pigouvienne, marché de quotas d'émission.
+- Externalité positive : subvention, obligation (vaccination).
+- Bien collectif : production publique financée par l'impôt.
+- Bien commun : quotas de prélèvement ; Ostrom montre que des communautés peuvent aussi le gérer elles-mêmes.
+- Information asymétrique : obligation d'informer, garantie, signal (diplôme) ; franchise d'assurance contre l'aléa moral.
+= Pièges fréquents
 - Un bien collectif n'est pas « un bien produit par l'État » : c'est une question de rivalité et d'exclusion.
-- Sélection adverse (avant le contrat) et aléa moral (après) ne sont pas la même chose.
-- Bien commun (rival) et bien collectif (non rival) ne se confondent pas : les deux sont non excluables.
-- Une externalité passe hors du marché : il n'y a pas de paiement entre les agents concernés.
+- Bien commun (rival) et bien collectif (non rival) sont tous deux non excluables.
+- Sélection adverse (avant le contrat) ≠ aléa moral (après le contrat).
+- Une externalité passe hors du marché : aucun paiement entre les agents concernés.
 = Pour la copie
-Réponses à l'asymétrie : signal (diplôme, garantie), réglementation, franchise d'assurance (contre l'aléa moral).
+1) Définir la défaillance (externalité, bien collectif ou commun, information asymétrique).
+2) Expliquer le mécanisme qui rend le marché inefficace.
+3) Présenter la réponse publique adaptée, avec un exemple.
 #### Financement de l'économie
 En bref : comment les agents économiques se financent.
 
