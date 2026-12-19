@@ -840,36 +840,46 @@ Ex : porter un pyjama au lycée est déviant, pas délinquant.
 2) Montrer le processus : étiquetage, stigmatisation, carrière.
 3) Discuter la mesure : statistiques et enquêtes de victimation.
 #### Opinion publique et vote
-En bref : comment se forme l'opinion publique ? Le vote est-il un choix individuel ?
+En bref : les sondages mesurent et façonnent l'opinion publique ; le vote est un acte à la fois individuel et collectif.
 
 = Définitions à savoir
-* Opinion publique : ensemble des opinions d'une population sur un sujet, souvent mesurée par sondage. D'abord celle des catégories « éclairées », elle est devenue celle du plus grand nombre avec la démocratie.
-* Sondage : enquête sur un échantillon représentatif (méthode des quotas ou aléatoire), avec des questions simples et neutres.
+* Opinion publique : ensemble des opinions d'une population sur un sujet. D'abord celle des catégories « éclairées », elle est devenue celle du plus grand nombre avec la démocratie.
+* Sondage : enquête auprès d'un échantillon représentatif, choisi par quotas ou au hasard, avec des questions simples et neutres.
 * Démocratie d'opinion : les sondages fréquents pèsent sur les décisions et la communication des gouvernants.
 * Abstention : un inscrit ne vote pas. À distinguer de la non-inscription et du vote blanc ou nul.
-* Variables lourdes : caractéristiques sociales qui influencent le vote (âge, diplôme, profession, religion, patrimoine).
 * Volatilité électorale : vote intermittent (voter à certaines élections seulement) ou changement de préférence d'une élection à l'autre.
-= Calculs à savoir
-- Taux d'inscription = inscrits / personnes en âge de voter × 100.
-- Taux de participation = votants / inscrits × 100.
-- Taux d'abstention = abstentionnistes / inscrits × 100 = 100 - taux de participation.
-= Mécanismes
-! Plus de diplôme et d'intégration sociale → intérêt et sentiment de compétence politique → plus de participation.
-- Le contexte compte aussi : enjeux perçus et type d'élection (plus de participation à la présidentielle).
-- Abstention « dans le jeu » (désaccord ponctuel, électeurs politisés) et « hors jeu » (éloignement durable de la politique).
-- Le vote est individuel (préférences, offre électorale) et collectif (appartenances sociales).
-- Volatilité : déclin de l'identification gauche/droite, poids accru des enjeux de la campagne (vote sur enjeux).
-= Auteurs
-- Bourdieu : « l'opinion publique n'existe pas » (les sondages supposent que tout le monde a une opinion, que toutes se valent et que les questions posées sont celles que les gens se posent).
-- Lazarsfeld : on vote comme son groupe : « un individu pense politiquement comme il est socialement ».
+* Variables lourdes : caractéristiques sociales qui influencent le vote (âge, diplôme, profession, religion, patrimoine).
+= Les sondages
+- Échantillon représentatif : il reproduit la population selon quelques critères (quotas : sexe, âge, profession, région).
+- Débat : Bourdieu, « l'opinion publique n'existe pas » ; les sondages supposent que tout le monde a une opinion, que toutes se valent et que les questions posées sont celles que les gens se posent.
+= Les sondages transforment la démocratie
+- Contrôle des gouvernants : leur popularité est mesurée en permanence.
+- Participation électorale : un électeur peut s'abstenir, voter utile ou rallier le favori selon les sondages.
+- Communication politique : les candidats ajustent leurs thèmes aux sondages.
 = Exemple chiffré
-Sondage aléatoire auprès de 1 000 personnes, 52 % d'intentions de vote : la marge d'erreur est d'environ ± 3 points. Le vrai score est probablement entre 49 % et 55 % : on ne peut pas annoncer le gagnant.
-= Erreurs fréquentes
-- Les taux de participation et d'abstention se calculent sur les inscrits, pas sur toute la population.
+Sondage aléatoire auprès de 1 000 personnes, 52 % d'intentions de vote : marge d'erreur d'environ ± 3 points. Le vrai score est probablement entre 49 % et 55 % : on ne peut pas annoncer le gagnant.
+= Calculs à savoir
+! Taux d'inscription = inscrits / personnes en âge de voter × 100
+! Taux de participation = votants / inscrits × 100
+! Taux d'abstention = abstentionnistes / inscrits × 100 = 100 - taux de participation
+= Qui participe ?
+1) Plus de diplôme et une meilleure intégration sociale (emploi stable, couple, vie associative).
+2) Donc plus d'intérêt pour la politique et de sentiment de compétence politique.
+3) Donc une participation plus forte.
+- Variables de contexte : enjeux perçus de l'élection et type d'élection (plus de participation à la présidentielle).
+- Abstention « dans le jeu » (désaccord ponctuel, électeurs politisés) ou « hors jeu » (éloignement durable).
+= Un acte individuel et collectif
+- Individuel : expression de préférences, selon le contexte et l'offre électorale.
+- Collectif : expression d'appartenances sociales. Lazarsfeld : « un individu pense politiquement comme il est socialement ».
+= La volatilité électorale
+- Formes : intermittence du vote, changement de préférence.
+- Causes : poids de certaines variables sociales affaibli ou recomposé, déclin de l'identification politique (clivage gauche/droite), poids accru des variables de contexte.
+= Pièges fréquents
+- Participation et abstention se calculent sur les inscrits, pas sur toute la population.
 - Un sondage n'est pas une prévision : c'est une photographie à un moment donné, avec une marge d'erreur.
 - Volatilité ne veut pas dire fin des variables lourdes : elles influencent toujours le vote.
 = Pour la copie
-Le vote reste une affaire collective : les variables lourdes l'influencent toujours, même si l'électeur devient plus volatil.
+! Le vote reste une affaire collective : les variables lourdes l'influencent toujours, même si l'électeur devient plus volatil.
 #### Assurance et protection sociale
 En bref : comment l'assurance et la protection sociale aident à gérer les risques ?
 
