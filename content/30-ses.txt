@@ -623,32 +623,50 @@ Une usine pollue : chaque unité produite coûte 2 € aux riverains. Une taxe d
 2) Expliquer le mécanisme qui rend le marché inefficace.
 3) Présenter la réponse publique adaptée, avec un exemple.
 #### Financement de l'économie
-En bref : comment les agents économiques se financent.
+En bref : les agents à besoin de financement empruntent l'épargne des agents à capacité de financement ; le taux d'intérêt en est le prix.
 
 = Définitions à savoir
+* Revenu disponible : revenu dont disposent les ménages, réparti entre consommation et épargne.
 * Capacité de financement : épargne supérieure à l'investissement (souvent les ménages).
 * Besoin de financement : investissement supérieur à l'épargne (souvent les entreprises et l'État).
+* Taux d'intérêt : rémunération du prêteur et coût du crédit pour l'emprunteur ; c'est le prix sur le marché des fonds prêtables.
+* Taux d'intérêt réel : taux nominal corrigé de l'inflation ; environ taux nominal - taux d'inflation.
+* Excédent brut d'exploitation (EBE) : ce qui reste de la valeur ajoutée après les salaires et les impôts sur la production (subventions ajoutées) ; il sert à l'autofinancement.
 * Autofinancement : financer ses investissements avec ses propres ressources.
-* Financement externe indirect (intermédié) : crédit bancaire.
-* Financement externe direct : émission de titres sur les marchés financiers.
-* Action : titre de propriété d'une part de l'entreprise, rapporte un dividende.
-* Obligation : titre de dette, rapporte un intérêt.
-* Taux d'intérêt : prix de l'argent emprunté ; il est plus élevé si l'emprunteur est risqué ou si le prêt est long (prime de risque).
-* Taux d'intérêt réel : taux nominal (affiché) corrigé de l'inflation ; environ taux nominal - taux d'inflation.
 * Taux d'autofinancement : épargne brute / investissement × 100.
-* Déficit public : dépenses de l'État supérieures à ses recettes ; les déficits successifs font la dette publique.
+* Financement externe indirect : crédit bancaire (une banque s'intercale).
+* Financement externe direct : émission de titres sur le marché financier.
+* Action : titre de propriété d'une part de l'entreprise ; rapporte un dividende ; non remboursable.
+* Obligation : titre de dette ; rapporte un intérêt ; remboursée à l'échéance.
+* Solde budgétaire : recettes de l'État (fiscales et non fiscales) - dépenses ; négatif, c'est un déficit.
+= Le marché des fonds prêtables
+- Offre : l'épargne des agents à capacité de financement.
+- Demande : les emprunts des agents à besoin de financement.
+! Le taux d'intérêt s'ajuste pour égaliser épargne prêtée et emprunts.
 = Mécanismes
 ! Hausse des taux d'intérêt → crédit plus cher → moins d'investissement et de consommation → activité ralentie.
 ! Taux réel faible ou négatif → la dette pèse moins en pouvoir d'achat → l'emprunt et l'investissement sont encouragés.
-- L'État en déficit emprunte en émettant des obligations : la dette publique augmente.
+= Le déficit de l'État
+1) Les dépenses dépassent les recettes : solde budgétaire négatif.
+2) L'État couvre ce déficit par l'emprunt, en émettant des obligations.
+3) Les déficits successifs s'accumulent : c'est la dette publique.
+= Dépenses publiques : deux effets
+- Relance : les dépenses publiques augmentent la demande, donc la production.
+- Effet d'éviction : l'État emprunte beaucoup → le taux d'intérêt monte → les entreprises investissent moins.
+! Les deux effets sont contradictoires : l'effet total dépend de la situation.
 = Exemple chiffré
-Prêt à 4 %, inflation de 1,5 % : taux réel ≈ 4 - 1,5 = 2,5 %. Une entreprise investit 100, avec 60 d'épargne : taux d'autofinancement = 60 / 100 × 100 = 60 %.
+Prêt à 4 %, inflation de 1,5 % : taux réel ≈ 4 - 1,5 = 2,5 %.
+Une entreprise investit 100, avec 60 d'épargne : taux d'autofinancement = 60 / 100 × 100 = 60 % ; elle doit trouver 40 à l'extérieur.
 = Pièges fréquents
-- Financement direct : l'entreprise vend ses titres aux épargnants ; indirect : une banque s'intercale et prête.
-- Une action ne se rembourse pas (part de propriété) ; une obligation se rembourse (dette).
-- Le déficit est un flux (une année) ; la dette est un stock (l'accumulation des déficits).
+- Direct : l'entreprise vend ses titres aux épargnants ; indirect : une banque prête.
+- Une action ne se rembourse pas (propriété) ; une obligation se rembourse (dette).
+- Le déficit est un flux (une année) ; la dette est un stock (accumulation des déficits).
+- Taux réel ≠ taux nominal : on retire l'inflation.
 = Pour la copie
-Ex : une entreprise peut choisir entre crédit bancaire (taux négocié) et émission d'obligations sur le marché financier ; les grandes entreprises ont plus facilement accès au second.
+1) Identifier le besoin de financement de l'agent.
+2) Présenter les solutions : autofinancement, crédit bancaire, actions, obligations.
+3) Montrer le rôle du taux d'intérêt : coût pour l'emprunteur, rémunération pour le prêteur.
+- Les grandes entreprises accèdent plus facilement au marché financier ; les petites dépendent du crédit bancaire.
 #### Monnaie et création monétaire
 En bref : qu'est-ce que la monnaie et qui la crée ?
 
