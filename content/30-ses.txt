@@ -798,36 +798,47 @@ Les 4 liens (Paugam) apportent protection (« compter sur ») et reconnaissance 
 2) Montrer l'évolution : individualisation, liens choisis et numériques.
 3) Expliquer les facteurs qui fragilisent les liens, en enchaînant les ruptures.
 #### Déviance et contrôle social
-En bref : comment le contrôle social s'exerce-t-il ?
+En bref : la déviance est la transgression d'une norme ; elle dépend de la norme et de ceux qui la font appliquer.
 
 = Définitions à savoir
 * Norme sociale : règle informelle, sanctionnée par la réprobation du groupe (ex : saluer).
 * Norme juridique : règle écrite (loi, règlement), sanctionnée par une institution (ex : code de la route).
-* Déviance : transgression d'une norme sociale ou juridique.
-* Délinquance : transgression d'une norme juridique pénale, sanctionnée par la justice. Toute délinquance est une déviance, pas l'inverse.
-* Contrôle social : moyens pour faire respecter les normes.
-* Contrôle formel : par des institutions spécialisées (police, justice, règlement).
+* Contrôle social : ensemble des moyens qui font respecter les normes.
+* Contrôle formel : par des institutions spécialisées (police, justice, règlement intérieur).
 * Contrôle informel : par l'entourage (regard, moquerie, félicitation).
-* Autocontrôle : l'individu se contrôle lui-même car il a intériorisé la norme (Elias, la pudeur).
-* Stigmatisation : attribution d'une étiquette négative (le stigmate, Goffman).
-= Mécanismes
-! Étiquetage : un acte devient déviant quand il est désigné comme tel → la personne étiquetée intériorise l'étiquette → carrière déviante (Becker, « Outsiders »).
-- La déviance est relative : elle varie selon les époques, les sociétés et les groupes. Durkheim : un acte « est un crime parce que nous le réprouvons ».
-- Entrepreneurs de morale : ceux qui créent et font appliquer les normes.
-- Anomie : affaiblissement des normes (Durkheim) ; écart entre buts valorisés et moyens légitimes (Merton).
+* Autocontrôle : l'individu se contrôle lui-même car il a intériorisé la norme (Elias).
+* Déviance : transgression d'une norme, sociale ou juridique, ou désignation d'un acte comme tel.
+* Délinquance : transgression d'une norme juridique pénale, sanctionnée par la justice.
+* Stigmatisation : attribution d'une étiquette négative, le stigmate (Goffman).
+= Déviance et délinquance
+- Toute délinquance est une déviance ; l'inverse est faux.
+Ex : porter un pyjama au lycée est déviant, pas délinquant.
+= Une déviance relative
+- Elle varie selon les sociétés, les époques et, dans une même société, selon les groupes sociaux.
+- Durkheim : un acte « est un crime parce que nous le réprouvons ».
 - Durkheim : le crime est « normal », présent dans toute société ; la sanction rappelle les normes à tous.
-= Mesure de la délinquance
-- Statistiques de police et de justice : seulement les faits enregistrés.
+= Le processus d'étiquetage (Becker)
+1) Des entrepreneurs de morale créent la norme et la font appliquer.
+2) Un acte est désigné comme déviant, et son auteur étiqueté (« Outsiders »).
+3) L'étiquette le stigmatise : il est rejeté par les groupes « normaux ».
+4) Il se rapproche d'autres déviants et intériorise l'étiquette.
+! Il s'engage dans une carrière déviante.
+- Anomie : affaiblissement des normes (Durkheim) ; écart entre buts valorisés et moyens légitimes (Merton).
+= Mesurer la délinquance : les difficultés
+- Statistiques de police et de justice : seulement les faits enregistrés ; elles dépendent aussi de l'activité des services.
 - Enquêtes de victimation : on interroge des personnes ; elles révèlent le « chiffre noir ».
-- Taux de plainte : part des victimes qui déclarent avoir porté plainte. S'il est faible, les statistiques de police sous-estiment la délinquance.
+- Taux de plainte : part des victimes qui déclarent avoir porté plainte ; s'il est faible, les statistiques de police sous-estiment la délinquance.
 - Une loi nouvelle crée de nouveaux délits : comparer deux périodes est difficile.
-= Erreurs fréquentes
-- Déviant ne veut pas dire illégal : porter un pyjama au lycée est déviant, pas délinquant.
+= Pièges fréquents
+- Déviant ne veut pas dire illégal.
 - Aucun acte n'est déviant « en soi » : tout dépend de la norme et de qui la fait appliquer.
-- Les trois formes de contrôle (formel, informel, autocontrôle) ne s'excluent pas : elles agissent ensemble.
+- Les trois formes de contrôle agissent ensemble, elles ne s'excluent pas.
 - Une hausse des plaintes n'est pas forcément une hausse de la délinquance : les victimes portent peut-être plus souvent plainte.
 = Pour la copie
-Les statistiques de police mesurent autant l'activité de la police que la délinquance elle-même.
+! Les statistiques de police mesurent autant l'activité de la police que la délinquance elle-même.
+1) Définir la norme transgressée et le type de contrôle.
+2) Montrer le processus : étiquetage, stigmatisation, carrière.
+3) Discuter la mesure : statistiques et enquêtes de victimation.
 #### Opinion publique et vote
 En bref : comment se forme l'opinion publique ? Le vote est-il un choix individuel ?
 
