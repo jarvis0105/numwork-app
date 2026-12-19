@@ -446,7 +446,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"un prix par quantité", NULL}; HAS("prod", "0 1 2", "50 40", "10 20 30", "", "", 0); }
   /* NSI : adresse IP */
   /* Sens de variation */
-  { const char *want[] = {"f croissante sur ]-∞ ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; +∞[", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
+  { const char *want[] = {"f croissante sur ]-∞ ; -2], décroissante sur [-2 ; 0], croissante sur [0 ; +∞[", "Maximum local en x = -2", "Minimum local en x = 0 : f(x) = 0", "maximum local en x = -2, qui vaut f(-2) = (-2)² × e^(-2) = 4e^(-2) ≈ 0,54.", NULL}; HAS("deriv", "x^2*e^x", "", "", 0, 0, 0); }
   { const char *want[] = {"f décroissante sur [-3 ; 0[, décroissante sur ]0 ; 10]", NULL}; HAS("deriv", "1/x", "-3", "10", 0, 0, 0); }
   { const char *want[] = {"f croissante sur ]0 ; +∞[", NULL}; HAS("deriv", "ln(x)", "", "", 0, 0, 0); }
   { const char *want[] = {"f croissante sur [0 ; 10]", NULL}; HAS("deriv", "√x", "-3", "10", 0, 0, 0); }

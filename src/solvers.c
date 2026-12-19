@@ -2566,7 +2566,9 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
     if (!perr) {
       if (!isfinite(v[1]) && !isfinite(v[2])) var_infinite(f, df0, sg, nsg, va, vb);
       DFact F;
-      char dtx[120] = "", sgt[200] = "", ext[3][90];
+      char dtx[120] = "", sgt[200] = "", ext[3][90], exs[3][24], exf[3][80];
+      double exx[3];
+      int exmax[3], exap[3];
       double rr[2];
       int fok = dfact(f, df0, &F), nrr = fok ? df_roots(&F, rr) : 0, ne = 0;
       if (fok) df_text(&F, dtx, sizeof dtx), df_sign_text(&F, sgt, sizeof sgt);
@@ -2593,7 +2595,11 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
           const char *xs = NULL;
           char fv[80];
           for (int k = 0; k < nrr; k++) if (fabs(rr[k] - x) < 1e-6) xs = kstr(rr[k]), x = rr[k];
+          exap[ne] = !xs && EQM(x)[0] != '=';
           if (!xs) xs = M(x);
+          exx[ne] = x, exmax[ne] = sg[i - 1].s > 0, exf[ne][0] = 0;
+          fmt(exs[ne], sizeof exs[ne], "%s", xs);
+          if (fok && df_fval(f, &F, x, fv, sizeof fv)) fmt(exf[ne], sizeof exf[ne], "%s", fv);
           if (fok && df_fval(f, &F, x, fv, sizeof fv)) fmt(ext[ne], 90, "%s local en x = %s : f(%s) = %s ≈ %s", sg[i - 1].s > 0 ? "maximum" : "minimum", xs, xs, fv, M(ev(f, x)));
           else fmt(ext[ne], 90, "%s local en x %s %s : f(%s) %s %s", sg[i - 1].s > 0 ? "maximum" : "minimum", EQ(x), xs, xs, EQ(ev(f, x)), M(ev(f, x)));
           outf(o, "! %c%s\n", ext[ne][0] - 32, ext[ne] + 1);
@@ -2632,7 +2638,15 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
         if (!sg[i].s) continue;
         if (sg[i].s == 2) outf(o, "Sur %s, f'(x) = 0, donc f est constante.\n", VS(var_int(&sg[i])));
         else outf(o, "Sur %s, f'(x) %s 0, donc f est %s.\n", VS(var_int(&sg[i])), sg[i].s > 0 ? ">" : "<", var_word(sg[i].s));
-        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo && k < ne) outf(o, "f' s'annule en changeant de signe : f admet un %s.\n", VS(ext[k++]));
+        if (i && sg[i - 1].s * sg[i].s == -1 && !sg[i].lo && k < ne) { /* f(extremum) avec la valeur remplacée */
+          double y = ev(f, exx[k]);
+          const char *ex1 = VS(exs[k]);
+          outf(o, "f' s'annule en changeant de signe : f admet un %s local en x %s %s, qui vaut f(%s) = ", exmax[k] ? "maximum" : "minimum", exap[k] ? "≈" : "=", ex1, ex1);
+          prsub(o, f, exx[k]);
+          if (exf[k][0]) outf(o, " = %s ≈ %s.\n", VS(exf[k]), VIRG(M(y)));
+          else outf(o, " %s %s.\n", EQM(y), VIRG(M(y)));
+          k++;
+        }
       }
       outf(o, "(Dans la copie, justifie le signe de f'(x) : étude du signe de chaque facteur ou tableau de signes.)\n");
     }
