@@ -8,12 +8,13 @@ En bref : 4 heures, sur 20, en Terminale. Au début, tu choisis UN sujet : l'ép
 Barème en vigueur depuis la session 2027 (note de service du 11 septembre 2026).
 = Épreuve composée (EC)
 - Partie 1, mobilisation des connaissances : 3,5 points, une question, sans document.
-- Partie 2, étude d'un document statistique : 5,5 points, deux questions (Q1 sur 2 : lire et calculer ; Q2 sur 3,5 : expliquer avec tes connaissances).
-- Partie 3, raisonnement sur un dossier : 9 points, une consigne « Montrez que » avec 2 ou 3 documents.
+- Partie 2, étude d'un document statistique (120 données au plus) : 5,5 points, deux questions ; le barème de chacune est indiqué sur le sujet.
+- Partie 3, raisonnement sur un dossier : 9 points, 2 ou 3 documents de nature différente ; introduction, développement, conclusion.
 - Maîtrise de la langue (orthographe, syntaxe) : 2 points.
+- Les 3 parties portent sur 3 questions différentes du programme ; la partie 3 et la dissertation, sur des champs différents (économie ; sociologie et science politique ; regards croisés).
 = Dissertation
-Un sujet en forme de question et un dossier de 3 ou 4 documents factuels (surtout des statistiques). Introduction, 2 ou 3 parties, conclusion. 18 points + 2 points pour la langue.
-! Les notions de Première non reprises en Terminale peuvent servir, mais ne sont pas le cœur du sujet.
+Un sujet et un dossier de 3 ou 4 documents strictement factuels (surtout des statistiques). Problématique à construire, plan cohérent aux parties équilibrées. 2 points sur 20 pour l'orthographe et la syntaxe.
+! Les notions de Première non approfondies en Terminale doivent être connues et mobilisables, mais ne peuvent pas être le ressort essentiel du sujet.
 = Lequel choisir ?
 - L'EC si tu connais bien ton cours mais as du mal à construire un long plan : les questions sont guidées.
 - La dissertation si le sujet tombe sur un chapitre que tu maîtrises et que tu vois déjà ton plan.
@@ -27,9 +28,11 @@ Un sujet en forme de question et un dossier de 3 ou 4 documents factuels (surtou
 - Des mécanismes complets (une chaîne de causes, sans maillon manquant).
 - Des chiffres des documents, bien lus, avec leur unité.
 - Une réponse à la question posée, pas une récitation.
+- Un vocabulaire précis et un propos organisé, avec un fil conducteur.
 - Une langue correcte : relis l'orthographe et les accords (2 points sur 20).
+Grille officielle de la langue : orthographe, syntaxe, lexique, organisation de la réflexion.
 ##### Partie 1 : mobilisation des connaissances
-En bref : 3,5 points, sans document. Une question de cours précise, à traiter en une vingtaine de lignes : définir, expliquer le mécanisme, donner un exemple. Pas de forme imposée : l'essentiel est de répondre précisément.
+En bref : 3,5 points, une question, sans document. On répond avec ses connaissances : définir, expliquer le mécanisme, illustrer.
 
 = Lire la consigne
 - « Montrez que » : on démontre, sans discuter.
@@ -56,24 +59,24 @@ Question : « Montrez que les gains de productivité sont une source de croissan
 - Sauter un maillon du mécanisme (« le progrès technique augmente la croissance » ne suffit pas).
 - Faire une introduction et une conclusion longues : inutile en partie 1.
 ##### Partie 2 : étude d'un document
-En bref : 5,5 points. Un document statistique, deux questions : Q1 (2 points) lire et calculer pour répondre à la consigne ; Q2 (3,5 points) expliquer les données avec tes connaissances.
+En bref : 5,5 points. Un document statistique, deux questions. Souvent, la première fait lire et calculer, la seconde expliquer avec tes connaissances ; le barème de chaque question est sur le sujet.
 
 = Avant de répondre
 - Nature : tableau, graphique, carte.
 - Champ : qui, où (France entière, salariés du privé...).
 - Unité : %, euros, milliers, indice base 100, points.
 ! Présenter le document (titre, source) n'est pas demandé, mais repérer l'unité et lire la note sous le document évite les pièges.
-= Question 1 : lire et calculer (2 points)
+= Question 1 : lire et calculer
 « En 2022, en France, ... (donnée avec son unité). »
 - Choisis les données utiles et réponds à la consigne : deux lectures exactes sans dire « hausse » ou « baisse » ne suffisent pas pour une question d'évolution.
 - Calculs simples, faisables sans calculatrice : écart, coefficient multiplicateur, proportion, ordre de grandeur.
 « Entre 2010 et 2020, le PIB a augmenté de 12 % : (VA - VD) / VD × 100 = (112 - 100) / 100 × 100. »
 Formules et exemples : fiches « Phrases de lecture » et « Les formules de calcul ».
-= Question 2 : expliquer (3,5 points)
+= Question 2 : expliquer
 Consigne type : « À l'aide du document et de vos connaissances, montrez que ... ».
 - Mobilise les notions et mécanismes du cours qui expliquent les données.
 - Appuie chaque idée sur des chiffres précis du document (tu peux reprendre ceux de la Q1).
-- Pas de forme imposée, pas d'introduction ni de conclusion obligatoires ; les calculs ne sont pas exigés.
+- Réponds directement : pas besoin d'introduction ni de conclusion longues.
 « Le document montre que ... (chiffre). Cela s'explique par ... (mécanisme du cours) : en effet, ... »
 ! Sans données du document, ou sans connaissances du cours, pas de note maximale.
 = Les pièges
@@ -86,17 +89,17 @@ Consigne type : « À l'aide du document et de vos connaissances, montrez que ..
 - En Q1, ne pas expliquer les causes : c'est le rôle de la Q2.
 Calculateur : {{evol}}.
 ##### Partie 3 : raisonnement sur un dossier
-En bref : 9 points. Une consigne « Montrez que » : on démontre, on ne débat pas. Ce n'est pas une mini-dissertation : des paragraphes organisés qui s'appuient sur les documents et ton cours.
+En bref : 9 points. Le sujet demande le plus souvent de « montrer que » : on démontre, on ne débat pas. Attendus officiels : un raisonnement, les documents exploités, des connaissances personnelles, une introduction, un développement, une conclusion.
 
 = La structure
-- Au moins une phrase d'introduction qui rappelle la consigne (avec les définitions utiles).
+- Une introduction courte : définitions et reformulation de la consigne.
 - Des paragraphes, chacun pour une idée : leur nombre est libre (3 à 5 par exemple), ils n'ont pas à être équilibrés.
-- Au moins une phrase de conclusion qui synthétise et répond à la consigne.
+- Une conclusion courte, qui synthétise et répond à la consigne.
 = Un paragraphe AEI
 ! Affirmation (l'idée) → Explication (le mécanisme du cours) → Illustration (un chiffre lu dans un document, avec sa référence).
 « Premièrement, ... (affirmation). En effet, ... (explication : donc, ce qui entraîne...). Le document 2 le montre : selon l'INSEE, en 2021, ... (chiffre). »
 = Utiliser les documents
-- Utilise au moins 1 document sur 2, ou 2 sur 3 : « (doc. 1) ». Les exploiter tous, et bien, est valorisé.
+- Exploite les documents en les citant : « (doc. 1) ». Le texte officiel ne fixe pas de minimum : exploite-les tous.
 - Ne recopie pas : extrais un chiffre ou une idée et relie-le à un mécanisme du cours.
 - Ajoute des connaissances personnelles : une copie faite seulement avec les documents est incomplète.
 = Phrases types
@@ -106,7 +109,7 @@ En bref : 9 points. Une consigne « Montrez que » : on démontre, on ne débat 
 « De plus, ... ; enfin, ... »
 « Ainsi, (réponse à la question). »
 ##### La dissertation
-En bref : une question, un dossier de 3 ou 4 documents, 4 heures, 18 points + 2 pour la langue. Tu construis une argumentation : introduction, 2 ou 3 parties (chacune en 2 ou 3 sous-parties), conclusion.
+En bref : un sujet, un dossier de 3 ou 4 documents factuels, 4 heures. Tu réponds à la question par une argumentation fondée sur ta problématique : introduction, 2 ou 3 parties équilibrées (chacune en 2 ou 3 sous-parties), conclusion.
 
 = 1. Analyser le sujet (au brouillon)
 - Souligne et définis chaque mot important du sujet.
@@ -135,7 +138,7 @@ En bref : une question, un dossier de 3 ou 4 documents, 4 heures, 18 points + 2 
 « Ainsi, ... . On peut alors se demander si ... »
 = Erreurs à éviter
 - Un plan qui récite le cours au lieu de répondre à la question.
-- Une partie sans aucun chiffre des documents : utilise au moins 2 documents sur 3, ou 3 sur 4.
+- Une partie sans aucun chiffre des documents, ou, à l'inverse, un commentaire document par document : le dossier appuie ton raisonnement, il ne fait pas le plan.
 - N'utiliser que les documents, sans connaissances du cours : réponse incomplète.
 - Oublier de définir un terme du sujet dans l'introduction.
 - Une conclusion qui ajoute une idée nouvelle au lieu de répondre.
@@ -233,6 +236,9 @@ Ex : revenu 2 000 euros, indice des prix 110 : 2 000 / 110 × 100 ≈ 1 818 euro
 = Part
 ! Part = partie / total × 100 (le total : l'ensemble, souvent la somme des parties)
 ! Partie = part / 100 × total
+= Moyenne pondérée
+! Moyenne pondérée = somme des (valeur × coefficient) / somme des coefficients
+En clair : chaque valeur compte selon son poids (effectif, coefficient).
 = Taux de chômage, d'activité, d'emploi
 ! Taux de chômage = chômeurs / population active × 100
 ! Taux d'activité = actifs / population en âge de travailler × 100
