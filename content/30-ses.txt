@@ -382,22 +382,38 @@ Ex : glaces vendues et coups de soleil augmentent ensemble ; la cause commune es
 ! Corrélation n'est pas causalité : deux variables peuvent évoluer ensemble à cause d'un troisième facteur.
 - Pour justifier un lien de causalité, écrire le mécanisme : « A entraîne B, car… ».
 #### Marché concurrentiel
-En bref : comment se forment les prix sur un marché concurrentiel.
+En bref : sur un marché concurrentiel, le prix s'ajuste jusqu'à égaliser offre et demande.
 
 = Définitions à savoir
-* Marché : lieu (réel ou fictif) de rencontre entre offre et demande, où se fixe un prix.
-* Demande : quantité que les acheteurs veulent acheter à chaque prix ; elle baisse quand le prix monte.
-* Offre : quantité que les vendeurs veulent vendre à chaque prix ; elle monte avec le prix.
-* Prix d'équilibre : prix pour lequel la quantité offerte égale la quantité demandée.
-* Preneur de prix : en concurrence, aucun agent ne peut fixer seul le prix.
-* Surplus : gain retiré de l'échange (consommateur : prix maximal accepté - prix payé ; producteur : prix reçu - prix minimal accepté).
-* Concurrence pure et parfaite : modèle où 5 conditions sont réunies : atomicité (beaucoup d'acheteurs et de vendeurs), homogénéité des produits, libre entrée et sortie, transparence de l'information, libre circulation des facteurs de production.
+* Marché : lieu, réel ou fictif, de rencontre entre offre et demande, où se fixe un prix.
+* Institution : ensemble de règles qui organisent la vie en société ; le marché en est une (droits de propriété, contrats, monnaie, garantis par l'État).
+* Demande : quantité que les acheteurs veulent acheter à chaque prix ; elle baisse quand le prix monte (pente négative).
+* Offre : quantité que les vendeurs veulent vendre à chaque prix ; elle monte avec le prix (pente positive).
+* Équilibre : prix et quantité pour lesquels la quantité offerte égale la quantité demandée.
+* Preneur de prix : agent trop petit pour influencer le prix ; il le subit.
+* Coût marginal (Cm) : coût de production d'une unité supplémentaire.
+* Surplus du consommateur : prix maximal qu'il acceptait de payer - prix payé.
+* Surplus du producteur : prix reçu - prix minimal auquel il acceptait de vendre.
+* Gains à l'échange : surplus total (consommateurs + producteurs) ; l'échange profite aux deux côtés.
+= Du plus au moins concurrentiel
+- Concurrence pure et parfaite : nombreux vendeurs preneurs de prix.
+- Oligopole : quelques vendeurs.
+- Monopole : un seul vendeur, faiseur de prix.
+* Concurrence pure et parfaite : modèle à 5 conditions : atomicité (beaucoup d'acheteurs et de vendeurs), homogénéité des produits, libre entrée et sortie, transparence de l'information, libre circulation des facteurs de production.
 = Exemple chiffré
 Prix 1, 2, 3, 4, 5 € ; quantités demandées 50, 40, 30, 20, 10 ; quantités offertes 10, 20, 30, 40, 50.
 - À 2 € : demande 40 > offre 20 : pénurie de 20, le prix monte.
 - À 4 € : offre 40 > demande 20 : excédent de 20, le prix baisse.
 ! À 3 € : demande = offre = 30 : P* = 3 €, Q* = 30.
+- Surplus du consommateur (6 - 3) × 30 / 2 = 45 € ; surplus du producteur 3 × 30 / 2 = 45 € ; surplus total 90 €.
 Calculateur : {{offdem}}.
+= Taxe forfaitaire (même tableau)
+Taxe de 2 € par unité, versée par les vendeurs : ils reçoivent le prix payé - 2 €.
+- Nouvel équilibre : prix payé 4 €, prix reçu 2 €, quantité 20 au lieu de 30.
+- Recette de l'État : 2 × 20 = 40 €.
+- Surplus du consommateur 20 €, du producteur 20 € : 20 + 20 + 40 = 80 € au lieu de 90 €.
+! Perte sèche : 2 × (30 - 20) / 2 = 10 € ; l'acheteur paie la moitié de la taxe (4 - 3 = 1 € sur 2 €).
+Calculateurs : {{equil}} ; {{surplus}}.
 = Les formules
 Qd : quantité demandée ; Qo : quantité offerte ; P* et Q* : prix et quantité d'équilibre.
 ! Pénurie = Qd - Qo (quand Qd > Qo) ; excédent = Qo - Qd (quand Qo > Qd)
@@ -412,25 +428,32 @@ Taxe t par unité : prix payé Pa, prix reçu Pv = Pa - t, et Qd(Pa) = Qo(Pa - t
 ! Recette de l'État = t × Q ; perte sèche = t × (Q* - Q) / 2
 ! Part de la taxe payée par l'acheteur = (Pa - P*) / t × 100
 = Mécanismes
-! Prix trop haut → offre > demande (excédent) → les vendeurs baissent le prix → retour vers l'équilibre.
-! Prix trop bas → demande > offre (pénurie) → le prix monte → retour vers l'équilibre.
-- Le producteur produit tant que le prix couvre le coût marginal : il s'arrête quand Cm = prix.
-- Une taxe déplace l'offre vers la gauche : prix payé plus élevé, quantité plus faible.
-- Une subvention fait l'inverse.
-= Déplacements des courbes
-- Demande vers la droite : hausse du revenu, mode, prix d'un bien substituable qui monte.
+! Prix trop haut → offre > demande (excédent) → les vendeurs baissent le prix → retour à l'équilibre.
+! Prix trop bas → demande > offre (pénurie) → les acheteurs font monter le prix → retour à l'équilibre.
+= D'où vient la courbe d'offre
+1) Le producteur cherche le profit maximal.
+2) Il produit une unité de plus tant que le prix couvre son coût marginal.
+3) Le coût marginal augmente avec la quantité : il s'arrête quand Cm = prix.
+4) Si le prix monte, il produit davantage : l'offre croît avec le prix.
+= Sur la courbe ou déplacement
+- Le prix du bien change : on glisse SUR la courbe.
+- Un autre facteur change : la courbe se DÉPLACE.
+- Demande vers la droite : hausse du revenu, mode, hausse du prix d'un bien substituable.
 - Offre vers la droite : progrès technique, baisse du coût des matières premières.
-- Un changement de prix fait bouger SUR la courbe ; un autre facteur DÉPLACE la courbe.
-= Élasticité-prix
+- Taxe : l'offre se déplace vers la gauche ; prix payé plus haut, quantité plus faible. Subvention : l'inverse.
+= Élasticité-prix (complément)
 * Élasticité-prix de la demande : variation en % de la quantité demandée quand le prix augmente de 1 %.
 Ex : le prix monte de 10 %, les achats baissent de 15 % : e = -15 / 10 = -1,5 : demande élastique.
-Calculateurs : {{equil}} ; {{elast}} ; {{prod}}.
-= Erreurs fréquentes
-- « La demande baisse » (la courbe se déplace) n'est pas « la quantité demandée baisse » (on glisse sur la courbe après une hausse du prix).
-- Une taxe sur les vendeurs n'est pas payée par eux seuls : le prix payé par les acheteurs monte aussi.
+Calculateurs : {{elast}} ; {{prod}}.
+= Pièges fréquents
+- « La demande baisse » (la courbe se déplace) n'est pas « la quantité demandée baisse » (on glisse sur la courbe).
+- Une taxe versée par les vendeurs n'est pas payée par eux seuls : le prix payé par les acheteurs monte aussi.
+- Le producteur ne s'arrête pas quand le profit total est nul, mais quand le coût marginal atteint le prix.
+- Le surplus total est maximal à l'équilibre, pas quand le prix est le plus bas.
 = Pour la copie
-Le marché est une institution : il suppose des règles (droits de propriété, contrats) garanties par l'État.
-Le marché concurrentiel maximise le surplus total : c'est un argument pour la concurrence, mais il suppose des hypothèses rarement réunies (concurrence pure et parfaite).
+! À l'équilibre concurrentiel, la somme des surplus est maximale : tout échange qui profite aux deux côtés a lieu.
+- Le marché est une institution : il suppose des règles garanties par l'État.
+- Ce résultat suppose la concurrence pure et parfaite, rarement réunie.
 #### Marchés imparfaits
 En bref : avec peu de vendeurs, les prix montent et les quantités baissent ; l'État protège la concurrence.
 
