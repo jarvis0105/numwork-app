@@ -258,6 +258,9 @@ int main(int argc, char **argv) {
     run("deriv", "x^2*e^x", 0, 0, 0, 0, 0);
     if (!(t->on && t->kind == 1 && t->n == 4 && !strcmp(t->x[0], "-∞") && !strcmp(t->x[1], "-2") && !strcmp(t->x[3], "+∞") && !strcmp(t->y[1], "0,54") &&
           !strcmp(t->y[2], "0") && t->z[1] && t->z[2] && t->s[0] == 1 && t->s[1] == -1 && t->s[2] == 1)) { printf("ECHEC tableau de variations de x²e^x\n"); fails++; }
+    run("tangente", "x^3", "", "3", 0, 0, 0); /* pente 3 : tangentes en -1 et 1, deux droites parallèles sur le graphique */
+    if (!(trig_graph.on && trig_graph.u.c.nl == 2 && trig_graph.u.c.lm == 3 && fabs(trig_graph.u.c.lp[0] - 2) < 1e-6 && fabs(trig_graph.u.c.lp[1] + 2) < 1e-6 && strstr(buf, "en orange les tangentes")))
+      { printf("ECHEC graphique des tangentes de pente 3\n%s\n", buf); fails++; }
     run("deriv", "1/x", 0, 0, 0, 0, 0);
     if (!(t->on && t->n == 3 && t->hole[1] && !t->y[1][0] && t->s[0] == -1 && t->s[1] == -1)) { printf("ECHEC valeur interdite dans le tableau de 1/x\n"); fails++; }
   }

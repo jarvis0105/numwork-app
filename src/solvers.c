@@ -6920,6 +6920,25 @@ static void run_tauxvar(const double *v, const char *const *s, Out *o) {
   fn_rename(o, L);
 }
 
+/* Abscisses (entre -10 et 10, 6 au plus) où la tangente a la pente m : f'(x) = m, valeurs simples arrondies (2, 3/2). */
+static int tan_slope_pts(int f, int df, double m, double *xs) {
+  int nx = 0;
+  double pg = ev(df, -10) - m;
+  for (int k = 1; k <= 4000 && nx < 6; k++) {
+    double x1 = -10 + k * 0.005, g = ev(df, x1) - m, x0 = x1 - 0.005;
+    if (isfinite(g) && isfinite(pg) && (g == 0 || (g > 0) != (pg > 0))) {
+      double lo = x0, hi = x1, glo = pg;
+      for (int it = 0; it < 60; it++) { double md = (lo + hi) / 2, gm = ev(df, md) - m; if ((gm > 0) == (glo > 0)) lo = md, glo = gm; else hi = md; }
+      double r = (lo + hi) / 2;
+      ll pp, qq;
+      if (fabs(r - round(r)) < 1e-7) r = round(r);
+      else if (to_frac(r, &pp, &qq) && qq <= 100 && fabs(r - (double)pp / qq) < 1e-7) r = (double)pp / qq;
+      if (isfinite(ev(f, r)) && (!nx || fabs(xs[nx - 1] - r) > 1e-6)) xs[nx++] = r;
+    }
+    pg = g;
+  }
+  return nx;
+}
 static void run_tangente(const double *v, const char *const *s, Out *o) {
   cas_reset();
   int f = cas_parse(s[0]);
@@ -6928,21 +6947,7 @@ static void run_tangente(const double *v, const char *const *s, Out *o) {
   int df = d(f);
   if (!isfinite(a) && isfinite(v[2])) { /* une pente m donnée : où la tangente a-t-elle cette pente ? (parallèle à y = mx + p, horizontale si m = 0) */
     double m = v[2], xs[6];
-    int nx = 0;
-    double pg = ev(df, -10) - m;
-    for (int k = 1; k <= 4000 && nx < 6; k++) {
-      double x1 = -10 + k * 0.005, g = ev(df, x1) - m, x0 = x1 - 0.005;
-      if (isfinite(g) && isfinite(pg) && (g == 0 || (g > 0) != (pg > 0))) {
-        double lo = x0, hi = x1, glo = pg;
-        for (int it = 0; it < 60; it++) { double md = (lo + hi) / 2, gm = ev(df, md) - m; if ((gm > 0) == (glo > 0)) lo = md, glo = gm; else hi = md; }
-        double r = (lo + hi) / 2;
-        ll pp, qq;
-        if (fabs(r - round(r)) < 1e-7) r = round(r);
-        else if (to_frac(r, &pp, &qq) && qq <= 100 && fabs(r - (double)pp / qq) < 1e-7) r = (double)pp / qq;
-        if (isfinite(ev(f, r)) && (!nx || fabs(xs[nx - 1] - r) > 1e-6)) xs[nx++] = r;
-      }
-      pg = g;
-    }
+    int nx = tan_slope_pts(f, df, m, xs);
     double gq[PD] = {0}; /* f'(x) - m, quand f' est un polynôme : résolution exacte (degré 1 ou 2) */
     int gd = -1;
     if (poly(df, gq) >= 0) gq[0] -= m, gd = pdeg(gq);
@@ -7951,6 +7956,35 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
   } else if (!strcmp(id, "tangente") || !strcmp(id, "deriv")) {
     double lo = -5, hi = 5, a = 0;
     int tg = !strcmp(id, "tangente");
+    if (tg && !isfinite(cval(s[1])) && isfinite(cval(s[2]))) { /* pente m donnée : les tangentes parallèles, en droites */
+      double m = cval(s[2]), xs[6];
+      cas_reset();
+      int f = cas_parse(s[0]);
+      if (f < 0) return;
+      int nx = tan_slope_pts(f, d(f), m, xs);
+      if (!nx || perr) return;
+      lo = xs[0] - 2, hi = xs[nx - 1] + 2;
+      if (hi - lo < 6) lo -= (6 - (hi - lo)) / 2, hi = lo + 6;
+      gr_begin(GR_COURBES, lo, hi);
+      if (!gr_expr(0, s[0])) { trig_graph.on = 0; return; }
+      trig_graph.u.c.lm = (float)m;
+      for (int i = 0; i < nx && i < 3; i++) {
+        double fx = gr_eval(s[0], xs[i]);
+        trig_graph.u.c.lp[trig_graph.u.c.nl++] = (float)(fx - m * xs[i]);
+        gr_mark(xs[i], fx);
+      }
+      gr_fit(0);
+      { /* hauteur resserrée autour des points de contact : sinon les droites parallèles se confondent */
+        TrigGraph *g = &trig_graph;
+        double ya = g->u.c.my[0], yb = ya;
+        for (int i = 1; i < g->u.c.nm; i++) ya = fmin(ya, g->u.c.my[i]), yb = fmax(yb, g->u.c.my[i]);
+        double w = fmax(3, 1.5 * fabs(m) + (yb - ya) / 2);
+        if (yb - ya + 2 * w < g->yhi - g->ylo) g->ylo = ya - w, g->yhi = yb + w, g->ystep = gr_nice(g->yhi - g->ylo, 5);
+      }
+      fmt(leg, sizeof leg, "En bleu la courbe de f ; en orange %s, de pente %s, aux points marqués.", nx > 1 ? "les tangentes (parallèles)" : "la tangente", G(m));
+      gr_out(o, leg);
+      return;
+    }
     if (tg) { a = cval(s[1]); if (!isfinite(a)) return; lo = a - 4, hi = a + 4; }
     else {
       double l = s[1][0] ? cval(s[1]) : -5, h = s[2][0] ? cval(s[2]) : 5;
@@ -7964,7 +7998,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
       for (int k = 0; k < GR_N; k++) trig_graph.u.c.y[1][k] = (float)(d * (gr_x(k) - a) + fa);
       trig_graph.u.c.nc = 2;
       gr_mark(a, fa);
-      fmt(leg, sizeof leg, "En couleur la courbe de f, dans l'autre couleur sa tangente au point (%s ; %s).", G(a), G(fa));
+      fmt(leg, sizeof leg, "En bleu la courbe de f, en orange sa tangente au point (%s ; %s).", G(a), G(fa));
     } else {
       cas_reset();
       int i = cas_parse(s[0]);
@@ -7973,7 +8007,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
       const float *y = trig_graph.u.c.y[0];
       for (int k = 1; k + 1 < GR_N; k++) /* les extremums : là où la courbe change de sens */
         if (isfinite(y[k - 1]) && isfinite(y[k + 1]) && ((y[k] > y[k - 1] && y[k] >= y[k + 1]) || (y[k] < y[k - 1] && y[k] <= y[k + 1]))) gr_mark(gr_x(k), y[k]);
-      fmt(leg, sizeof leg, "En couleur f, dans l'autre couleur f' : f monte là où f' est au-dessus de l'axe. Les points : extremums.");
+      fmt(leg, sizeof leg, "En bleu f, en orange f' : f monte là où f' est au-dessus de l'axe. Les points : extremums.");
     }
     gr_fit(0);
     gr_out(o, leg);
@@ -7992,7 +8026,7 @@ void solver_graph(const char *id, const double *v, const char *const *s, Out *o)
     if (!gr_expr(0, s[0]) || !gr_expr(1, s[1])) { trig_graph.on = 0; return; }
     for (int i = 0; i < nz; i++) gr_mark(z[i], gr_eval(s[0], z[i]));
     gr_fit(0);
-    gr_out(o, "En couleur Cf, dans l'autre couleur Cg ; les points : là où elles se coupent.");
+    gr_out(o, "En bleu Cf, en orange Cg ; les points : là où elles se coupent.");
   } else if (!strcmp(id, "trigsigne")) {
     double lo = 0, hi = 2 * PI, a = v[0], b = v[1], c = v[2];
     int lc = 1, hc = 1;

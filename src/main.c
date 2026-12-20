@@ -1178,13 +1178,14 @@ static void plot_other(int y, int h, rgb bg) {
       if (yy >= Y0 && yy <= Y1) gr_dot(SX(g->u.s.n0 + k), yy, BLUE);
     }
   } else {
-    for (int c = g->u.c.nc - 1; c >= 0; c--) { /* la courbe 2 d'abord : la courbe principale passe devant */
+    for (int c = g->u.c.nc + g->u.c.nl - 1; c >= 0; c--) { /* droites et courbe 2 d'abord : la courbe principale passe devant */
       int py = -1;
       for (int x = X0; x <= X1; x++) {
         double fk = (double)(x - X0) / (X1 - X0) * (GR_N - 1);
         int k = (int)fk;
         if (k >= GR_N - 1) k = GR_N - 2;
-        double a = g->u.c.y[c][k], b = g->u.c.y[c][k + 1], v = a + (b - a) * (fk - k);
+        double v = c >= g->u.c.nc ? g->u.c.lm * (lo + (hi - lo) * (x - X0) / (X1 - X0)) + g->u.c.lp[c - g->u.c.nc]
+                                  : g->u.c.y[c][k] + (g->u.c.y[c][k + 1] - g->u.c.y[c][k]) * (fk - k);
         if (!isfinite(v) || v < ylo - (yhi - ylo) || v > yhi + (yhi - ylo)) { py = -1; continue; }
         int yy = SY(v);
         if (yy < Y0) yy = Y0 - 1;

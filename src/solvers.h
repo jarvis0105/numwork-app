@@ -60,7 +60,7 @@ typedef struct {
   double A, a, b, B, K, lo, hi, ylo, yhi, xstep, ystep;
   union {
     struct { double r[48], plo[32], phi[32]; } t;
-    struct { int nc, nm; float y[2][GR_N], mx[8], my[8]; } c;
+    struct { int nc, nm, nl; float y[2][GR_N], mx[8], my[8], lm, lp[3]; } c; /* nl droites y = lm·x + lp (tangentes parallèles) */
     struct { int n0, n, hasL; float u[64], L; } s;
     struct { int np, trig, line; float cx, cy, R, k, px[12], py[12]; double ang[12]; } k;
   } u;
