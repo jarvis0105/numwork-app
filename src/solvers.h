@@ -78,6 +78,20 @@ _Static_assert(sizeof(TrigGraph) <= SCR_VSLOT - SCR_TRIG, "trig_graph déborde d
 #else
 extern TrigGraph trig_graph;
 #endif
+/* Tableaux dessinés (lignes « @@V0 » à « @@V2 » de la sortie) : kind 1 = variations (x, signe de f'(x), flèches de f),
+   kind 2 = signes (x, signe de l'expression). n points (bornes, racines, valeurs interdites), n - 1 morceaux :
+   s = 1 / -1 (croissante ou +, décroissante ou -), 2 constante (f' = 0), 0 non définie (hachuré) ;
+   z : 0 sous le point ; hole : double barre (valeur interdite) ; y : valeur de f au point (variations). */
+#define VT_PTS 8
+#define VT_MAX 3
+typedef struct {
+  int on, kind, n;
+  char lab[2][10], x[VT_PTS][12], y[VT_PTS][12];
+  signed char s[VT_PTS - 1];
+  unsigned char z[VT_PTS], hole[VT_PTS];
+} VarTab;
+extern VarTab var_tab[VT_MAX];
+void var_tab_reset(void);
 /* Après un calcul : le graphique de la réponse quand il aide (parabole, courbes, suite, cercle), ajouté à la sortie. */
 void solver_graph(const char *id, const double *v, const char *const *s, Out *o);
 const char *trig_pi(double x); /* π/6, -5π/6, ou un décimal */ /* "3", "-2.5", "1/3", "2e-3" -> double, NAN if invalid */

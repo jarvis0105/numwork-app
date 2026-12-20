@@ -868,8 +868,10 @@ static int g_n, g_fh; /* texte en cours de mise en page : nombre de lignes, prem
 static int card_end(int i) { return i >= g_fh && lines[i].style != WRAP_HEAD && (i + 1 >= g_n || lines[i + 1].style == WRAP_HEAD); }
 #define HERO_H 38
 #define PLOT_H 140
+#define TAB_H(t) ((t)->kind == 1 ? 114 : 54) /* tableau de variations : 3 rangées ; de signes : 2 */
 static int lh(int i) {
   int st = lines[i].style;
+  if (st == WRAP_TABLE) return TAB_H(&var_tab[lines[i].indent % VT_MAX]) + (card_end(i) ? 4 : 0);
   return st == WRAP_HEAD ? HEAD_H : (st == WRAP_HERO ? HERO_H : st == WRAP_PLOT ? PLOT_H : LINE_H) + (card_end(i) ? 4 : 0);
 }
 /* Grand résultat : « a = √39 ≈ 6.245 » -> nom « a », signe « ≈ », valeur « 6.245 » (en chiffres Geist 22),
@@ -901,6 +903,10 @@ static int layout(const char *text) { /* découpe le texte et note où commencen
   for (int k = 0; k < g_n; k++) if (lines[k].style == WRAP_HEAD) { g_fh = k; break; }
   for (int k = 0; k < g_n; k++) /* « @@G » : la place du graphique (seulement s'il y a un calcul à dessiner) */
     if (lines[k].len >= 3 && !strncmp(lines[k].p, "@@G", 3)) lines[k].style = trig_graph.on ? WRAP_PLOT : WRAP_TEXT, lines[k].len = trig_graph.on ? lines[k].len : 0;
+    else if (lines[k].len >= 4 && !strncmp(lines[k].p, "@@V", 3) && lines[k].p[3] >= '0' && lines[k].p[3] < '0' + VT_MAX) { /* tableau dessiné */
+      int t = lines[k].p[3] - '0', on = var_tab[t].on;
+      lines[k].style = on ? WRAP_TABLE : WRAP_TEXT, lines[k].indent = (unsigned char)t, lines[k].len = on ? lines[k].len : 0;
+    }
   /* « Les réponses » qui commence par un seul résultat court, sur une seule ligne : il passe en grand */
   for (int k = g_fh; k + 1 < g_n; k++) {
     if (lines[k].style != WRAP_HEAD || lines[k].len < 12 || strncmp(lines[k].p, "Les réponses", 12)) continue;
@@ -919,6 +925,7 @@ static int fit(int top, int n) {
   while (top + k < n && h + lh(top + k) <= TEXT_H) h += lh(top + k++);
   /* un titre seul en bas de page, alors que son graphique passe à la page suivante : il part avec lui */
   if (k > 1 && top + k < n && lines[top + k].style == WRAP_PLOT && lines[top + k - 1].style == WRAP_HEAD) k--;
+  if (k > 1 && top + k < n && lines[top + k].style == WRAP_TABLE) k--; /* (sa ligne d'annonce, ou son titre, part avec lui) */
   return k ? k : 1;
 }
 static int last_top(int n) {
@@ -1019,6 +1026,70 @@ static void plot_draw(int y, int h, rgb bg) {
     for (int k = 0; k < g->nr; k++) { int x = SX(g->u.t.r[k]), yk = SY(g->K); rbox(x - 3, yk - 3, 7, 7, 3, INK, ICE, 3); }
   #undef SX
   #undef SY
+}
+
+/* Tableau de variations ou de signes (voir solvers.h), comme au tableau : colonne des noms, rangée des x,
+   rangée des signes (0 sous les zéros, double barre aux valeurs interdites), puis les flèches de f et ses valeurs. */
+static void tb_line(int x0, int y0, int x1, int y1, rgb c) { /* trait de 2 px, pour les flèches */
+  int n = abs(x1 - x0) > abs(y1 - y0) ? abs(x1 - x0) : abs(y1 - y0);
+  for (int i = 0; i <= n; i++) fill(x0 + (n ? (x1 - x0) * i / n : 0), y0 + (n ? (y1 - y0) * i / n : 0), 2, 2, c);
+}
+static void tb_text(const char *s, int cx, int y, int maxc, rgb c) { /* centré sur cx, sans sortir du cadre */
+  int w = width_chars(s);
+  if (w > maxc) w = maxc;
+  int x = cx - w * SMALL_W / 2;
+  if (x < 66) x = 66;
+  if (x + w * SMALL_W > 296) x = 296 - w * SMALL_W;
+  text(s, -1, maxc, x, y, 0, c, ICE);
+}
+static void table_draw(const VarTab *t, int y, int h, rgb bg) {
+  soft(12, y + 2, 288, h - 4, R_CARD, 1, ICE, bg);
+  if (t->n < 2) return;
+  int X0 = 84, X1 = 280, Y0 = y + 6, Ys = y + 26, Yf = y + 48, Ye = y + h - 6;
+  int px[VT_PTS], gap = (X1 - X0) / (t->n - 1), maxc = gap / SMALL_W;
+  if (maxc < 3) maxc = 3;
+  for (int i = 0; i < t->n; i++) px[i] = X0 + (X1 - X0) * i / (t->n - 1);
+  rgb grid = mix(LINE, ICE, 70), hatch = mix(LINE, ICE, 35);
+  int last = t->kind == 1 ? Ye : Yf - 2;
+  fill(62, Y0, 1, last - Y0, grid); /* colonne des noms */
+  fill(16, Ys - 2, 280, 1, grid);
+  if (t->kind == 1) fill(16, Yf - 2, 280, 1, grid);
+  text("x", -1, 1, 34, Y0 + 2, 0, TEXT, ICE);
+  text(t->lab[0], -1, 6, 38 - width_chars(t->lab[0]) * SMALL_W / 2, Ys + 2, 0, TEXT, ICE);
+  if (t->kind == 1) text(t->lab[1], -1, 6, 38 - width_chars(t->lab[1]) * SMALL_W / 2, (Yf + Ye) / 2 - 7, 0, TEXT, ICE);
+  for (int i = 0; i + 1 < t->n; i++) /* morceaux où f n'est pas définie : hachurés */
+    if (!t->s[i]) fill(px[i] + 2, Ys - 1, px[i + 1] - px[i] - 3, last - Ys + 1, hatch);
+  for (int i = 0; i < t->n; i++) {
+    tb_text(t->x[i], px[i], Y0 + 2, maxc, TEXT);
+    if (t->hole[i]) { fill(px[i] - 2, Ys - 1, 1, last - Ys + 1, INK); fill(px[i] + 1, Ys - 1, 1, last - Ys + 1, INK); }
+    else if (t->z[i]) { fill(px[i], Ys - 1, 1, 3, grid); tb_text("0", px[i], Ys + 2, 1, TEXT); fill(px[i], Ys + 17, 1, Yf - Ys - 18, grid); }
+    else if (i && i + 1 < t->n) fill(px[i], Ys - 1, 1, Yf - Ys - 2, grid);
+  }
+  for (int i = 0; i + 1 < t->n; i++) {
+    int m = (px[i] + px[i + 1]) / 2, s = t->s[i];
+    if (s) tb_text(s == 1 ? "+" : s == -1 ? "-" : "0", m, Ys + 2, 1, s == 1 ? BLUE : s == -1 ? RED : TEXT);
+  }
+  if (t->kind != 1) return;
+  int yT = Yf + 1, yB = Ye - 15, aT = Yf + 18, aB = Ye - 18, aM = (Yf + Ye) / 2;
+  for (int i = 0; i < t->n; i++) { /* valeurs de f : en haut si elle est atteinte en fin de montée ou en début de descente */
+    if (!t->y[i][0]) continue;
+    int l = i ? t->s[i - 1] : 0, r = i + 1 < t->n ? t->s[i] : 0;
+    int top = l == 1 || (l != -1 && r == -1), mid = !top && l != -1 && r != 1 && (l == 2 || r == 2);
+    tb_text(t->y[i], px[i], top ? yT : mid ? aM - 7 : yB, maxc, TEXT);
+  }
+  for (int i = 0; i + 1 < t->n; i++) { /* les flèches */
+    int s = t->s[i];
+    if (!s) continue;
+    int xa = px[i] + 8, xb = px[i + 1] - 8, ya = s == 1 ? aB : s == -1 ? aT : aM, yb = s == 1 ? aT : s == -1 ? aB : aM;
+    if (s == 2) xa = px[i] + 20, xb = px[i + 1] - 20;
+    if (xb - xa < 6) xa = px[i] + 3, xb = px[i + 1] - 3;
+    tb_line(xa, ya, xb, yb, INK);
+    double dx = xb - xa, dy = yb - ya, L = sqrt(dx * dx + dy * dy);
+    if (L < 1) continue;
+    dx /= L, dy /= L;
+    for (int sd = -1; sd <= 1; sd += 2) /* la pointe : deux traits de 6 px à ±35° */
+      tb_line(xb, yb, xb - (int)lround(6 * (dx * 0.82 - sd * dy * 0.57)), yb - (int)lround(6 * (dy * 0.82 + sd * dx * 0.57)), INK);
+  }
 }
 
 /* Les autres graphiques (voir solvers.h) : courbes échantillonnées, termes d'une suite, cercle (repère orthonormé). */
@@ -1217,6 +1288,7 @@ static eadk_event_t reader(const char *title, const char *body) {
         soft_c(8, y0, 296, hh, R_CARD, 0, bg, BG, t | b << 1);
       }
       if (st == WRAP_PLOT) { plot_draw(y, h - (card_end(k) ? 4 : 0), bg); y += h; continue; }
+      if (st == WRAP_TABLE) { table_draw(&var_tab[l->indent % VT_MAX], y, h - (card_end(k) ? 4 : 0), bg); y += h; continue; }
       if (st == WRAP_HERO) { /* grand résultat : creux, filet cyan, « a ≈ » puis la valeur en grand, calcul exact à droite */
         Hero hr = {0}; /* (hero_parse ne remplit pas tout si la ligne est mal formée) */
         hero_parse(p, len, &hr);
@@ -1631,6 +1703,7 @@ static void solver_screen(const Solver *sv) {
       Out o = {out_buf, OUT_BUF_SIZE, 0};
       out_buf[0] = 0;
       trig_graph.on = 0;
+      var_tab_reset();
       sv->run(v, s, &o);
       solver_graph(sv->id, v, s, &o); /* (le dessin de la réponse, quand il aide) */
       copie_reorder(&o);

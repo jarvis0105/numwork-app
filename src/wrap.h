@@ -2,8 +2,9 @@
 #define WRAP_H
 
 enum { WRAP_TEXT, WRAP_HEAD, WRAP_IMPORTANT, WRAP_BULLET, WRAP_DEF, WRAP_EX,
-       WRAP_HERO, WRAP_PLOT }; /* posés par l'appli (pas par wrap_text) : HERO sur le résultat unique de « Les réponses »,
-                               PLOT sur la ligne « @@G » (le graphique d'un calcul de trigonométrie) */
+       WRAP_HERO, WRAP_PLOT, WRAP_TABLE }; /* posés par l'appli (pas par wrap_text) : HERO sur le résultat unique de « Les réponses »,
+                               PLOT sur la ligne « @@G » (le graphique d'un calcul),
+                               TABLE sur « @@V0 » à « @@V2 » (tableau de variations ou de signes dessiné) */
 
 typedef struct {
   const char *p;

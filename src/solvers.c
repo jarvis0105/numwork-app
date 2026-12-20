@@ -497,39 +497,107 @@ static const char *EQM(double x) { return fabs(x * 100 - round(x * 100)) < 1e-6 
 
 /* ---------- Maths ---------- */
 
+/* Tableaux dessinés (voir solvers.h) : trois au plus par calcul. vt_begin renvoie -1 s'il n'y a plus de place :
+   l'appelant écrit alors le tableau en texte. */
+VarTab var_tab[VT_MAX];
+void var_tab_reset(void) { for (int k = 0; k < VT_MAX; k++) var_tab[k].on = 0; }
+static int vt_begin(int kind, const char *l0, const char *l1) {
+  for (int k = 0; k < VT_MAX; k++)
+    if (!var_tab[k].on) {
+      VarTab *t = &var_tab[k];
+      memset(t, 0, sizeof *t);
+      t->kind = kind;
+      fmt(t->lab[0], sizeof t->lab[0], "%s", l0);
+      fmt(t->lab[1], sizeof t->lab[1], "%s", l1);
+      return k;
+    }
+  return -1;
+}
+static void vt_pt(int k, const char *x, const char *y, int z, int hole) {
+  VarTab *t = &var_tab[k];
+  if (t->n >= VT_PTS) return;
+  fmt(t->x[t->n], sizeof t->x[0], "%s", x);
+  fmt(t->y[t->n], sizeof t->y[0], "%s", y ? y : "");
+  t->z[t->n] = (unsigned char)z, t->hole[t->n] = (unsigned char)hole;
+  t->n++;
+}
+static void vt_seg(int k, int sgn) { VarTab *t = &var_tab[k]; if (t->n >= 1 && t->n <= VT_PTS) t->s[t->n - 1] = (signed char)sgn; }
+static void vt_out(Out *o, int k) { var_tab[k].on = 1; outf(o, "@@V%d\n", k); }
+static const char *var_b(double x);
+/* Nombre court pour une case du tableau : exact s'il est simple (-2/3, √2), sinon arrondi au centième, virgule décimale. */
+static const char *vt_num(double x) {
+  if (fabs(x * 100 - round(x * 100)) < 1e-6 && fabs(x) < 1e4) return VIRG(M(x)); /* 2,5 et -0,25 comme dans la copie */
+  const char *b = var_b(x);
+  int w = 0;
+  for (const char *p = b; *p; p++) w += ((unsigned char)*p & 0xC0) != 0x80;
+  return VIRG(w <= 6 ? b : M(x));
+}
+/* Tableau de signes dessiné : -∞, racines r[0..nr) (0 dessous), +∞ ; sg[0..nr] : signe sur chaque morceau. */
+static int vt_signs(Out *o, const char *name, const double *r, int nr, const int *sg) {
+  int k = vt_begin(2, name, "");
+  if (k < 0 || nr > VT_PTS - 2) { if (k >= 0) var_tab[k].on = 0; return 0; }
+  vt_pt(k, "-∞", NULL, 0, 0);
+  for (int i = 0; i < nr; i++) vt_seg(k, sg[i]), vt_pt(k, vt_num(r[i]), NULL, 1, 0);
+  vt_seg(k, sg[nr]), vt_pt(k, "+∞", NULL, 0, 0);
+  vt_out(o, k);
+  return 1;
+}
+static void tri_table(Out *o, const char *intro, const double *r, int nr, const int *sg) { /* annonce + tableau de signes de f(x) */
+  char tb[16];
+  Out w = {tb, sizeof tb, 0};
+  tb[0] = 0;
+  if (vt_signs(&w, "f(x)", r, nr, sg)) outf(o, "%s%s", intro, tb);
+}
 /* Tableaux de signes compacts : deux lignes alignées, lisibles sur l'écran NumWorks.
    Les racines sont nommées x0, x1, x2 dans le tableau et précisées juste au-dessus. */
 static void sign_table_two_roots(Out *o, const char *name, double a, double r1, double r2) {
   const char *outside = a > 0 ? "+" : "-";
   const char *inside = a > 0 ? "-" : "+";
   outf(o, "= Tableau de signes de %s\n", name);
-  outf(o, "x1 = %s ; x2 = %s\n", N(r1), N(r2));
-  outf(o, "x       -∞ | x1 | x2 | +∞\n");
-  outf(o, "%s    %s | 0 | %s | 0 | %s\n", name, outside, inside, outside);
+  double r[2] = {r1, r2};
+  int sg[3] = {a > 0 ? 1 : -1, a > 0 ? -1 : 1, a > 0 ? 1 : -1};
+  if (strcmp(vt_num(r1), VIRG(N(r1))) || strcmp(vt_num(r2), VIRG(N(r2)))) outf(o, "x1 = %s ; x2 = %s\n", N(r1), N(r2));
+  if (!vt_signs(o, name, r, 2, sg)) {
+    if (!strcmp(vt_num(r1), VIRG(N(r1))) && !strcmp(vt_num(r2), VIRG(N(r2)))) outf(o, "x1 = %s ; x2 = %s\n", N(r1), N(r2));
+    outf(o, "x       -∞ | x1 | x2 | +∞\n");
+    outf(o, "%s    %s | 0 | %s | 0 | %s\n", name, outside, inside, outside);
+  }
   outf(o, "Lecture : le signe est %s à l'extérieur et %s entre les racines.\n",
        a > 0 ? "positif" : "négatif", a > 0 ? "négatif" : "positif");
 }
 
 static void sign_table_double_root(Out *o, const char *name, double a, double root) {
   const char *side = a > 0 ? "+" : "-";
-  outf(o, "= Tableau de signes de %s\nx0 = %s\n", name, N(root));
-  outf(o, "x       -∞ | x0 | +∞\n");
-  outf(o, "%s    %s  |  0 | %s\n", name, side, side);
+  outf(o, "= Tableau de signes de %s\n", name);
+  int sg[2] = {a > 0 ? 1 : -1, a > 0 ? 1 : -1};
+  if (strcmp(vt_num(root), VIRG(N(root)))) outf(o, "x0 = %s\n", N(root));
+  if (!vt_signs(o, name, &root, 1, sg)) {
+    if (!strcmp(vt_num(root), VIRG(N(root)))) outf(o, "x0 = %s\n", N(root));
+    outf(o, "x       -∞ | x0 | +∞\n");
+    outf(o, "%s    %s  |  0 | %s\n", name, side, side);
+  }
   outf(o, "Le signe ne change pas au passage de la racine double.\n");
 }
 
 static void sign_table_linear(Out *o, const char *name, double coefficient, double root) {
   const char *left = coefficient > 0 ? "-" : "+";
   const char *right = coefficient > 0 ? "+" : "-";
-  outf(o, "= Tableau de signes de %s\nx0 = %s\n", name, N(root));
-  outf(o, "x       -∞ | x0 | +∞\n");
-  outf(o, "%s    %s  |  0 | %s\n", name, left, right);
+  outf(o, "= Tableau de signes de %s\n", name);
+  int sg[2] = {coefficient > 0 ? -1 : 1, coefficient > 0 ? 1 : -1};
+  if (strcmp(vt_num(root), VIRG(N(root)))) outf(o, "x0 = %s\n", N(root));
+  if (!vt_signs(o, name, &root, 1, sg)) {
+    if (!strcmp(vt_num(root), VIRG(N(root)))) outf(o, "x0 = %s\n", N(root));
+    outf(o, "x       -∞ | x0 | +∞\n");
+    outf(o, "%s    %s  |  0 | %s\n", name, left, right);
+  }
 }
 
 static void sign_table_no_roots(Out *o, const char *name, int sign) {
   outf(o, "= Tableau de signes de %s\n", name);
-  outf(o, "x       ]-∞ ; +∞[\n");
-  outf(o, "%s    %s\n", name, sign > 0 ? "+" : "-");
+  if (!vt_signs(o, name, NULL, 0, &sign)) {
+    outf(o, "x       ]-∞ ; +∞[\n");
+    outf(o, "%s    %s\n", name, sign > 0 ? "+" : "-");
+  }
   outf(o, "Aucune racine réelle : le signe est constant sur R.\n");
 }
 
@@ -877,12 +945,19 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
            x1s[0] == '-' ? "+" : "-", x1s + (x1s[0] == '-'), x2s[0] == '-' ? "+" : "-", x2s + (x2s[0] == '-'));
       outf(o, "Comme a %s 0, f(x) est du signe de a à l'extérieur des racines : f(x) > 0 sur %s et f(x) < 0 sur %s.\n",
            a > 0 ? ">" : "<", a > 0 ? VIRG(out_iv) : VIRG(in_iv), a > 0 ? VIRG(in_iv) : VIRG(out_iv));
+      double rr[2] = {fmin((-b - sqrt(D)) / (2 * a), (-b + sqrt(D)) / (2 * a)), fmax((-b - sqrt(D)) / (2 * a), (-b + sqrt(D)) / (2 * a))};
+      int sg[3] = {a > 0 ? 1 : -1, a > 0 ? -1 : 1, a > 0 ? 1 : -1};
+      tri_table(o, "Tableau de signes :\n", rr, 2, sg);
     } else if (D == 0) {
       outf(o, "Δ = 0, donc l'équation f(x) = 0 admet une unique solution : x0 = -b / (2a) = %s / (2 × %s) = %s.\n", CP(-b), CPP(a), CP(alpha));
       outf(o, "Donc S = { %s } et f(x) = a(x - x0)² = %s%s².\n", CP(alpha), a == 1 ? "" : a == -1 ? "-" : CP(a), VS(xminus(alpha)));
       outf(o, "f(x) est du signe de a pour tout x, et s'annule seulement en %s.\n", CP(alpha));
+      int sg[2] = {a > 0 ? 1 : -1, a > 0 ? 1 : -1};
+      tri_table(o, "Tableau de signes :\n", &alpha, 1, sg);
     } else {
       outf(o, "Δ < 0, donc l'équation f(x) = 0 n'a pas de solution réelle : S est vide.\nf(x) garde le signe de a, donc f(x) %s 0 pour tout réel x.\n", a > 0 ? ">" : "<");
+      int sg = a > 0 ? 1 : -1;
+      tri_table(o, "Tableau de signes :\n", NULL, 0, &sg);
     }
     outf(o, "Le sommet a pour abscisse α = -b / (2a) = %s / (2 × %s) = %s ", CP(-b), CPP(a), CP(alpha));
     outf(o, "et f(α) = aα² + bα + c = %s × %s² ", CPF(a), CPF(alpha));
@@ -890,6 +965,14 @@ static void run_secdeg(const double *v, const char *const *s, Out *o) {
     outf(o, "+ %s = %s.\n", CPF(c), CP(beta));
     outf(o, "Comme a %s 0, f est %s sur ]-∞ ; %s] et %s sur [%s ; +∞[ : elle admet un %s égal à %s, atteint en x = %s.\n",
          a > 0 ? ">" : "<", a > 0 ? "décroissante" : "croissante", CP(alpha), a > 0 ? "croissante" : "décroissante", CP(alpha), a > 0 ? "minimum" : "maximum", CP(beta), CP(alpha));
+    int k = vt_begin(1, "f'(x)", "f");
+    if (k >= 0) {
+      vt_pt(k, "-∞", NULL, 0, 0), vt_seg(k, a > 0 ? -1 : 1);
+      vt_pt(k, vt_num(alpha), vt_num(beta), 1, 0), vt_seg(k, a > 0 ? 1 : -1);
+      vt_pt(k, "+∞", NULL, 0, 0);
+      outf(o, "Tableau de variations :\n");
+      vt_out(o, k);
+    }
   }
   outf(o, "= Discriminant\nLe discriminant permet de connaître le nombre de racines réelles.\nFormule : Δ = b² - 4ac\nRemplacement : Δ = %s² - 4 × %s × %s\nCalcul : Δ = %s\n", NP(b), NP(a), NP(c), N(D));
   if (D > 0) {
@@ -2406,6 +2489,24 @@ static const char *var_int(const VarSeg *g) {
   else fmt(b + n, 64 - n, "%s%s", var_b(g->x1), g->hi ? "[" : "]");
   return b;
 }
+/* Tableau de variations dessiné à partir des morceaux : bornes (±∞ si l'étude se prolonge), 0 sous les zéros de f',
+   double barre aux valeurs interdites, valeur de f aux bornes et aux extremums (exacte si simple). */
+static int vt_variations(Out *o, int f, int df, const VarSeg *sg, int n) {
+  if (n < 1 || n > VT_PTS - 1) return 0;
+  int k = vt_begin(1, "f'(x)", "f");
+  if (k < 0) return 0;
+  for (int i = 0; i <= n; i++) {
+    double x = i < n ? sg[i].x0 : sg[n - 1].x1;
+    int hole = i == 0 ? sg[0].lo : i == n ? sg[n - 1].hi : (sg[i].lo || sg[i - 1].hi);
+    int inf = i == 0 && x == var_lo ? -1 : i == n && x == var_hi ? 1 : 0;
+    double y = ev(f, x), dy = ev(df, x);
+    int ok = !inf && !hole && isfinite(y);
+    vt_pt(k, inf < 0 ? "-∞" : inf > 0 ? "+∞" : vt_num(x), ok ? vt_num(y) : NULL, ok && isfinite(dy) && fabs(dy) < 1e-9, hole);
+    if (i < n) vt_seg(k, sg[i].s);
+  }
+  vt_out(o, k);
+  return 1;
+}
 /* Sans bornes saisies, l'étude se fait sur [-10 ; 10] ; si f' garde le même signe (et f existe) bien au-delà,
    jusqu'à ±1000, le premier ou le dernier intervalle s'écrit avec -∞ ou +∞. */
 static void var_infinite(int f, int df, const VarSeg *sg, int n, double a, double b) {
@@ -2674,6 +2775,12 @@ static void run_deriv(const double *v, const char *const *s, Out *o) {
         prv(&w, df0);
         if (strcmp(t, VS(dtx))) outf(o, "Donc f'(x) = %s.\n", VS(dtx));
         if (sgt[0]) outf(o, "%s.\n", VS(sgt));
+      }
+      { /* le tableau de variations, dessiné (le texte « @@V » devient le tableau à l'écran) */
+        char tb[16];
+        Out w = {tb, sizeof tb, 0};
+        tb[0] = 0;
+        if (vt_variations(&w, f, df0, sg, nsg)) outf(o, "Tableau de variations :\n%s", tb);
       }
       for (int i = 0, k = 0; i < nsg; i++) {
         if (!sg[i].s) continue;
@@ -3351,7 +3458,12 @@ static int cubic_real_roots(double A, double B, double C, double D,
 static void relative_cubic_sign_table(Out *o, double A,
                                       const double roots[3],
                                       const int mult[3], int n) {
-  outf(o, "= Tableau de signes de h(x)\nx       ]-∞");
+  outf(o, "= Tableau de signes de h(x)\n");
+  int sg[4], sgn = A > 0 ? -1 : 1;
+  sg[0] = sgn;
+  for (int i = 0; i < n; i++) { if (mult[i] % 2) sgn = -sgn; sg[i + 1] = sgn; }
+  if (vt_signs(o, "h(x)", roots, n, sg)) return;
+  outf(o, "x       ]-∞");
   for (int i=0;i<n;i++) outf(o, " | %s", N(roots[i]));
   outf(o, " | +∞\nh(x)    %s", A>0?"-":"+");
   int sign=A>0?-1:1;

@@ -27,6 +27,7 @@ static const char *run(const char *id, const char *a, const char *b, const char 
   Out o = {buf, sizeof buf, 0};
   buf[0] = 0;
   trig_graph.on = 0;
+  var_tab_reset();
   sv->run(v, s, &o);
   solver_graph(id, v, s, &o);
   copie_reorder(&o);
@@ -247,7 +248,19 @@ int main(int argc, char **argv) {
   { const char *want[] = {"x ≈ 0,5671432", "1 solution", NULL}; HAS("equa", "e^(-x)", "x", 0, 0, 0, 0); }
   { const char *want[] = {"! x = -1 ; x = 2\n", NULL}; HAS("equa", "x^3-3x", "2", 0, 0, 0, 0); }
   { const char *want[] = {"x1 = (-b - √Δ)/(2a)", "x2 = (-b + √Δ)/(2a)", "= Forme canonique", "S = [2 ; 3]" , NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
-  { const char *want[] = {"f(x) < 0 : S = ]2 ; 3[", "x       -∞ | x1 | x2 | +∞", "f(x)    + | 0 | - | 0 | +", "Lecture : le signe est positif", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
+  { const char *want[] = {"f(x) < 0 : S = ]2 ; 3[", "Tableau de signes :\n@@V0\n", "Tableau de variations :\n@@V1\n", "Lecture : le signe est positif", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
+  { /* tableaux dessinés : signes de x² - 5x + 6, variations (minimum -0,25 en 2,5), puis variations de x²e^x */
+    const VarTab *t = &var_tab[0], *u = &var_tab[1];
+    run("trinome", "1", "-5", "6", 0, 0, 0);
+    if (!(t->on && t->kind == 2 && t->n == 4 && !strcmp(t->x[0], "-∞") && !strcmp(t->x[1], "2") && !strcmp(t->x[2], "3") && t->z[1] && t->z[2] &&
+          t->s[0] == 1 && t->s[1] == -1 && t->s[2] == 1)) { printf("ECHEC tableau de signes du trinôme\n"); fails++; }
+    if (!(u->on && u->kind == 1 && u->n == 3 && !strcmp(u->x[1], "2,5") && !strcmp(u->y[1], "-0,25") && u->s[0] == -1 && u->s[1] == 1)) { printf("ECHEC tableau de variations du trinôme\n"); fails++; }
+    run("deriv", "x^2*e^x", 0, 0, 0, 0, 0);
+    if (!(t->on && t->kind == 1 && t->n == 4 && !strcmp(t->x[0], "-∞") && !strcmp(t->x[1], "-2") && !strcmp(t->x[3], "+∞") && !strcmp(t->y[1], "0,54") &&
+          !strcmp(t->y[2], "0") && t->z[1] && t->z[2] && t->s[0] == 1 && t->s[1] == -1 && t->s[2] == 1)) { printf("ECHEC tableau de variations de x²e^x\n"); fails++; }
+    run("deriv", "1/x", 0, 0, 0, 0, 0);
+    if (!(t->on && t->n == 3 && t->hole[1] && !t->y[1][0] && t->s[0] == -1 && t->s[1] == -1)) { printf("ECHEC valeur interdite dans le tableau de 1/x\n"); fails++; }
+  }
   { const char *want[] = {"S = ]-∞ ; 2[ ∪ ]3 ; +∞[", NULL}; HAS("trinome", "1", "-5", "6", 0, 0, 0); }
   { const char *want[] = {"S = ]-∞ ; 2] ∪ [3 ; +∞[", NULL}; HAS("trinome", "-1", "5", "-6", 0, 0, 0); }
   { const char *want[] = {"S = {1}", "racine double", NULL}; HAS("trinome", "1", "-2", "1", 0, 0, 0); }
@@ -273,7 +286,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"h(x) = -x + 1", "x = 1", "Tableau de signes de h(x)", "en dessous de Cg", NULL}; HAS("relative", "1", "x", 0, 0, 0, 0); }
   { const char *want[] = {"aucune intersection réelle", "signe de a", "au-dessus de Cg", NULL}; HAS("relative", "x^2+1", "0", 0, 0, 0, 0); }
   { const char *want[] = {"une racine double", "se touchent", "sans se traverser", NULL}; HAS("relative", "x^2", "0", 0, 0, 0, 0); }
-  { const char *want[] = {"h(x) = -5x^2 + 4x + 1", "x1 = -0,2", "x2 = 1", "Cf est au-dessus de Cg", NULL}; HAS("relative", "3x^3-5x^2+2", "3x^3-4x+1", 0, 0, 0, 0); }
+  { const char *want[] = {"h(x) = -5x^2 + 4x + 1", "x1 = (-b - √Δ)/(2a)", "Tableau de signes de h(x)\n@@V0\n", "Cf est au-dessus de Cg", NULL}; HAS("relative", "3x^3-5x^2+2", "3x^3-4x+1", 0, 0, 0, 0); }
   { const char *want[] = {"while u <= seuil and n < n_max:", "= Tableur", "Conclusion : le premier rang recherché est n = 14", NULL}; HAS("suite", "20000", "1.03", "0", "", "30000", 0); }
   { const char *want[] = {"0,75 = 3/4", NULL}; HAS("frac", "0.75", "", "", 0, 0, 0); }
   { const char *want[] = {"-4/3 ÷ 3/2 = -4/3 × 2/3 = (-4 × 2)/(3 × 3) = -8/9", NULL}; HAS("frac", "-4/3", "/", "3/2", 0, 0, 0); }
@@ -298,7 +311,7 @@ int main(int argc, char **argv) {
   { const char *want[] = {"h(x) = 2x^3 - 3x^2 - 4x + 5", "Trois racines réelles distinctes", "x = 1", "Cf est au-dessus", "Cf est en dessous", NULL};
     HAS("relative", "2x^3-4x^2-3x+2", "-x^2+x-3", 0, 0, 0, 0); }
   /* Annale 2026 Antilles : parabole et droite, deux intersections. */
-  { const char *want[] = {"h(x) = x^2 + x - 6", "x1 = -3", "x2 = 2", "Cf est au-dessus de Cg", "Cf est en dessous de Cg", NULL};
+  { const char *want[] = {"h(x) = x^2 + x - 6", "x1 = (-b - √Δ)/(2a) = -3", "x2 = (-b + √Δ)/(2a) = 2", "Cf est au-dessus de Cg", "Cf est en dessous de Cg", NULL};
     HAS("relative", "x^2+2x-3", "x+3", 0, 0, 0, 0); }
   /* Cubique avec racine double : les courbes se touchent sans traverser. */
   { const char *want[] = {"Deux racines réelles distinctes", "multiplicité 2", "se touchent sans se traverser", NULL};
