@@ -3,36 +3,49 @@
 ## Mathématiques
 ### Seconde
 #### !equa Équation pas à pas
+? résoudre ; résoudre une équation ; équation du premier degré ; isoler x ; inconnue
 #### !dev Développer, réduire
 ? développer ; réduire ; f(a+h)
 #### !sys2 Système de 2 équations
+? système ; deux inconnues ; résoudre un système ; substitution ; combinaison
 #### !frac Fractions exactes
+? fraction ; simplifier une fraction ; dénominateur commun ; calcul exact
 #### !droite Droite : équation, pente
 ? équation réduite ; coefficient directeur ; droite passant par ; équation cartésienne ; vecteur directeur ; vecteur normal
 #### !stats Moyenne, médiane
+? moyenne ; médiane ; quartiles ; écart interquartile ; écart-type ; série statistique ; effectifs
 ### Première
 #### !trinome Second degré ax²+bx+c
-? second degré ; discriminant ; trinôme ; racines ; forme canonique ; parabole
+? second degré ; discriminant ; trinôme ; racines ; forme canonique ; parabole ; factoriser ; forme factorisée ; signe d'un trinôme ; tableau de signes ; inéquation du second degré
 #### !relative Position de deux courbes
+? position relative ; au-dessus ; en dessous ; intersection de deux courbes ; points d'intersection ; étudier le signe d'une différence
 #### !suite Suites : termes, seuil
 ? suite géométrique ; suite arithmétique ; raison ; seuil ; algorithme de seuil ; terme général ; limite d'une suite
 #### !tauxvar Nombre dérivé (définition)
 ? taux de variation ; f(a+h) ; nombre dérivé ; limite quand h tend vers 0 ; sécante
 #### !deriv Dérivée et variations
-? dérivée ; variations ; tableau de variations ; maximum ; minimum ; extremum ; étude de fonction
+? dérivée ; dériver ; variations ; tableau de variations ; sens de variation ; croissante ; décroissante ; maximum ; minimum ; extremum ; étude de fonction
 #### !tangente Tangente en un point
 ? tangente ; équation de la tangente
 #### !trigeq Équation, inéquation trigo
+? équation trigonométrique ; inéquation trigonométrique ; résoudre cos ; résoudre sin
 #### !angles Angles associés
+? angles associés ; simplifier cos ; simplifier sin ; pi moins x
 #### !trigconv Radians, mesure principale
 ? mesure principale ; point image ; placer sur le cercle ; cercle trigonométrique ; enroulement ; symétrique
 #### !scal Produit scalaire
+? produit scalaire ; orthogonal ; vecteurs orthogonaux ; angle entre deux vecteurs ; norme
 #### !alkashi Al-Kashi
+? Al-Kashi ; triangle quelconque ; calculer un côté ; calculer un angle
 #### !cercle Équation de cercle
+? équation de cercle ; centre et rayon ; cercle de centre
 #### !probacond Arbre de probabilités
+? probabilité conditionnelle ; arbre pondéré ; probabilités totales ; indépendance ; événements indépendants
 #### !va Variable aléatoire
+? espérance ; variance ; écart-type ; loi de probabilité ; jeu équitable ; gain moyen
 ### Terminale
 #### !binom Loi binomiale
+? loi binomiale ; schéma de Bernoulli ; épreuve de Bernoulli ; succès
 ## SES
 ### Seconde
 #### !evol Taux d'évolution, TCAM
@@ -42,10 +55,14 @@
 #### !offdem Offre et demande (tableau)
 ? offre ; demande ; pénurie ; excédent ; prix d'équilibre ; tableau d'offre et de demande
 #### !pib PIB par la demande
+? PIB ; produit intérieur brut ; consommation ; investissement ; FBCF ; exportations ; importations
 ### Première
 #### !equil Équilibre de marché
+? équilibre de marché ; prix d'équilibre ; quantité d'équilibre ; fonction de demande ; fonction d'offre
 #### !elast Élasticité-prix
+? élasticité ; élasticité-prix ; élastique ; inélastique ; sensibilité au prix
 #### !prod Coûts, recette, profit
+? coût total ; coût moyen ; coût marginal ; recette ; profit ; seuil de rentabilité ; seuil de fermeture ; rendements
 #### !surplus Surplus et taxe
 ? surplus du consommateur ; surplus du producteur ; gains à l'échange ; taxe ; subvention ; perte sèche ; incidence fiscale
 #### !monop Monopole, oligopole
@@ -53,7 +70,9 @@
 #### !jeu Dilemme du prisonnier
 ? dilemme du prisonnier ; théorie des jeux ; oligopole ; entente ; cartel ; équilibre de Nash ; stratégie dominante
 #### !reel Volume, pouvoir d'achat
+? pouvoir d'achat ; valeur réelle ; en volume ; déflater ; indice des prix ; inflation
 #### !salaire Salaire et coût du travail
+? salaire brut ; salaire net ; cotisations sociales ; coût du travail ; super-brut
 ### Terminale
 #### !mobil Table de mobilité
 ? table de mobilité ; table de destinée ; table de recrutement ; mobilité observée ; mobilité structurelle ; fluidité sociale ; odds ratio
